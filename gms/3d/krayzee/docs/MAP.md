@@ -26,7 +26,7 @@ air base promised with D33. Design background: docs/AIRPORTS.md. This file is wh
   Imogen's voice as Much Snoring. LAND, ATC, DEMAND IT (+ refuel), DEMAND TAKEOFF and scoring all work there.
 - In a plane the farm cannot take: the map says TOO SHORT, FLY THERE / START HERE are refused with a quip, and the
   aircraft chips on the ground at the farm refuse the jumbo/herc/F-35 the same way.
-- Story missions, the intro and online rooms always fly from C-Tower 1: starting one from elsewhere swaps home first.
+- Story missions and the intro always fly from C-Tower 1: starting one from elsewhere swaps home first. Online rooms fly from the room's airport option (royal, farm, airbase or palace; ONLINE.md §19).
 - `?airport=farm|airbase|royal` starts the game at that airport (if the plane fits; otherwise C-Tower 1).
 
 ## The airports
@@ -173,7 +173,7 @@ refused with the quip. `--falsify=surface|refuse|tower` must go red.
   a vertical landing (needs the STOVL lane's AP).
 - (done) Autopilot `_minRun()` is per type now (roll × 1.4, ≥ 150 m).
 - (done, C5 + D38) Sheep scatter: see "Sheep" below; buzzing a flock pays the Woolly Jumper bonus. No Grand Tour PP bonus for a
-  trip; online rooms stay at C-Tower 1.
+  trip; online rooms stay at the room airport.
 
 ## AI traffic pools (AIRLINERS, V1 A5, 2026-11-23)
 Each airport's AI comes from its data: `aiTypes` (the light pool; the old main.js list is the fallback) and, at the air base,

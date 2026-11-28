@@ -2,6 +2,7 @@
 //   node tools/net/test-mp4.mjs            real run, then the falsification run
 //   node tools/net/test-mp4.mjs --real     real run only
 //   node tools/net/test-mp4.mjs --keep     leave Chrome running
+//   KRZ_CDP_PORT=9721 node tools/net/test-mp4.mjs   use a Chrome already started on that port (not started or stopped here)
 //   node tools/net/test-mp4.mjs --trace    print the bump, the wake-up and the ATC before/after in detail
 // A hosts; B, C, D follow. ICE restart on a network change (D), a Rubber head-on bump (C × D), C frozen like a
 // backgrounded iPhone (the host's autopilot flies it, control comes back where the AP left it), C's two reports
@@ -15,7 +16,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as buildGame } from './gen-main.mjs';
 
-const CDP_PORT = 9561, NET_PORT = 8740, WEB_PORT = 8741;
+const OWN_CDP = !process.env.KRZ_CDP_PORT;
+const CDP_PORT = +(process.env.KRZ_CDP_PORT || 9561), NET_PORT = 8740, WEB_PORT = 8741;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const NETURL = `ws://127.0.0.1:${NET_PORT}/gms/3d/krayzee/net`;
 const GAME = `${WEB}/gms/3d/krayzee/tools/net/gen/index.html`;
@@ -41,7 +43,7 @@ const web = createServer((req, res) => {
 const bin = join(tmpdir(), 'krayzeenet-mp4');
 execFileSync('go', ['build', '-o', bin, '.'], { cwd: SERVER, stdio: 'inherit' });
 const srv = spawn(bin, [], { env: { ...process.env, KRAYZEE_ADDR: `127.0.0.1:${NET_PORT}`, KRAYZEE_DEV_AUTH: '1', KRAYZEE_ICE_URL: 'off', KRAYZEE_GRACE_MS: '30000', KRAYZEE_IDLE_MS: '0' }, stdio: 'ignore' });
-execFileSync(CDP, ['start', '--port', String(CDP_PORT), '--idle', '120', '--max', '1200', '--', '--disable-background-timer-throttling',
+if (OWN_CDP) execFileSync(CDP, ['start', '--port', String(CDP_PORT), '--idle', '120', '--max', '1200', '--', '--disable-background-timer-throttling',
   '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-angle=metal'], { stdio: 'inherit' });
 
 let browser = null;
@@ -309,7 +311,7 @@ try {
   }
 } finally {
   srv.kill(); web.close();
-  if (!process.argv.includes('--keep')) { try { execFileSync(CDP, ['stop', String(CDP_PORT)], { stdio: 'ignore' }); } catch (e) { /* stopped */ } }
+  if (OWN_CDP && !process.argv.includes('--keep')) { try { execFileSync(CDP, ['stop', String(CDP_PORT)], { stdio: 'ignore' }); } catch (e) { /* stopped */ } }
 }
 console.log(bad ? `${bad} FAILED` : 'all passed');
 process.exit(bad ? 1 : 0);

@@ -211,6 +211,7 @@ export function finishBig(rig, ctx, opts = {}) {
   rig.setControls = (c = {}) => { sc(c); if (typeof c.gear === 'number' && Number.isFinite(c.gear)) ctx.gear = clamp(c.gear, 0, 1); };
   rig.setStairs = (on) => { ctx.stairs = !!on; };
   rig.setRamp = (v) => { ctx.ramp = clamp(+v || 0, 0, 1); };
+  rig.rampWant = () => ctx.ramp ?? 0;
   // callers set castShadow on every mesh: keep prop discs / spinning blades / lights out of the shadow pass, and the
   // flight deck + pilot too (they sit inside the hull, so their shadows could never be seen)
   const pin = (o) => { if (o.isMesh && !Object.getOwnPropertyDescriptor(o, 'castShadow')?.get) Object.defineProperty(o, 'castShadow', { get: () => false, set() {} }); };

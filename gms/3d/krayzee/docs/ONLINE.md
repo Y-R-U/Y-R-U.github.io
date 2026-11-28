@@ -1,6 +1,8 @@
 # Krayzee online rooms: architecture (lane ONLINE, 2026-10-21)
 
-Status (2026-10-29, lane ACCESS): deploy prepared for games.br8t.com port 8018 (D36, approved); sign-in required to
+Status (2026-11-29, lane ONLINE-F2): V1 F2 code done (§19): STOVL nozzle/fan interpolated on remote planes, gear /
+Herc ramp / afterburner shown on remote jets, and a room flies from any of the four airports (`airport` room option,
+server allowlist). The two-phone test is Aaron's. Earlier (2026-10-29, lane ACCESS): deploy prepared for games.br8t.com port 8018 (D36, approved); sign-in required to
 create/join, free daily online games counted via the payments service (docs/ACCESS.md §3), F-35 nozzle/fan in state
 packets, rooms at C-Tower 1 only for v1. Earlier: (2026-10-22, lane NET): **O1–O5 done, local only** (LAN mode deferred, D5). Nothing is deployed. `js/main.js`
 carries the §15 wiring (O4 and O5 needed none; `tools/net/gen-main.mjs` skips patches already applied, by marker). O4 = §17,
@@ -84,6 +86,8 @@ The host is also always the right peer to take over, because it already has a li
 - flags (on ground, overriding, gear, crashed, parachute): 1 byte
 - flaps and hull %: 1 byte each
 - room-time milliseconds: u16, wrapping
+- STOVL types only (F-35, throne): +2 bytes after the 32 (nozzle, lift fan, u8 ×255). The flags byte carries gear selected
+  down (bit 4) and Herc ramp open (bit 128). §19.
 
 | stream | rate | per follower | notes |
 |---|---|---|---|
@@ -590,4 +594,50 @@ UI, LAN mode if wanted; a "Reconnecting…" pill and a toast when the host's aut
 your plane); `net.status()` gives the same in one word.
 
 **Deferred:** LAN / home-wifi mode (D5).
+
+## 19. V1 F2: STOVL state and airport rooms (2026-11-29, lane ONLINE-F2)
+
+**Packet.** Layout unchanged for the first 32 bytes (`js/flight/netstate.js`). A STOVL sender (`ac.P.stovl`: F-35, the
+throne's jet pack) appends 2 bytes, `packExt` / `readExt`: nozzle and lift-fan door, each u8 × 255 (0.4 % steps). Data
+message 35 bytes instead of 33, about 30 B/s more per F-35 at 15 Hz. Older clients read only the first 32 bytes and ignore
+the rest. Flags: bit 4 (`gear`) used to be always set; it is now "gear selected down" (`ac.gearWant`), so an old sender reads
+as gear down. Bit 128 (`ramp`) is new: the Herc's ramp is open (`rig.rampWant()`, set by js/world/cargodrop.js).
+
+**Remote side.** `applyRemote` poses nozzle and fan at the same render time as position and rotation (linear between the two
+samples around it), so they never run ahead of the plane; the rig eases on top (f35.js / throne.js). Before F2 the newest
+packet's value was written straight in, ~100 ms ahead of the pose. Also set from each sample: `gearWant` for jets and
+retractables (remote jets were always gear-down), `ab` from throttle ≥ `abFrom` while not jet-borne (remote afterburners never
+lit), `rampWant` (traffic.js passes it to `rig.setRamp` for remote planes). Not done: the host's relayed states for a peer its
+autopilot is holding (O4) and the AI `T` batches stay 32 bytes, so a held F-35 shows the nozzle aft; the Jumbo's boarding
+stairs (parked only, boarding.js) and the Spitfire's retracting gear (traffic.js only drives gear for jets) are not sent.
+
+**Airport rooms.** Room option `airport`: `royal` (default) | `farm` | `airbase` | `palace` (`ROOM_AIRPORTS` in
+js/net/options.js; the server keeps the same allowlist in settings.go `roomAirports`, anything else becomes `royal`). The
+`runway` option only means something at C-Tower 1, so any other airport forces `wind` (client and server). The lobby's
+create/options sheet has an Airport row; the summary line leads with the airport's short name (the public list shows it).
+- **Spawn and tower.** The lobby's `onStart` (main.js) swaps to the room's airport (`kingdom.ensure(id)`) before
+  `onPlay('online')`, so every member, the host included, loads that airport's world, layout, ATC and tower
+  (`wiring.setWorld`). The host's ATC is the one at that airport (Farmer Mudge at the farm). Stands: every other stand while
+  the room fits that way, else side by side (the farm has 4, the lawn 3).
+- **Plane picker.** The room view has a "Your aircraft" card (`createLobby({ aircraft })`, main.js passes get / set / lock).
+  A type the airport cannot take (`canUse`, data/airports/kingdom.js) is greyed, shakes when tapped, and the lobby message
+  line shows that airport's quip (the same text the Kingdom Map and the ground chips use). Career-locked types say their
+  lock. In an online room `aircraftType()` returns `roomPlane(set, pick)`: the pick if the airport takes it, else the first of
+  Runabout / Moth / Bathtub / Cub that it does (the lawn refuses the Runabout, so a lawn room falls back to the Moth).
+- **Flying elsewhere.** Online is "room airport only": the Kingdom Map chip opens only in Free Flight, so nobody can ferry
+  to another airport in a room. One world is loaded at a time, so other airports are not drawn at all, except the Palace
+  Lawn, which is part of C-Tower 1's world: in a royal room it is visible and you can land on it, but the room's tower is
+  C-Tower 1 and the butler stays silent (and the other way round in a palace room). Changing the airport needs the room back
+  in the lobby (the server ignores `set` during a flight).
+- **Mixed versions.** A client from before F2 ignores `airport` and spawns at C-Tower 1; the deploy replaces every client
+  on the next load, so this only matters for a tab left open over a deploy.
+
+**Tests.** `node tools/net/test-interp.mjs` (+8: nozzle at render time, old 32-byte packet, gear/ramp flags, farm/lawn
+fallbacks, allowlist); `go test ./...` (TestSettingsAndRankGates: airport allowlist + runway reset);
+`node tools/net/test-mp.mjs --only=f2` (two real game pages; `--f2=hover|farm`, `--nofalsify`): A's F-35 does a vertical
+take-off and B's remote nozzle/fan must stay inside what A had between `t − delay − one packet` and `t`, match in the hover
+(rig), and move without a snap; a farm room puts both pages at Muckle Bottom on farmyard stands with Mudge's tower, B's
+`?plane=jumbo` falls back to the Runabout, and tapping the Jumbo shows Mudge's quip. Falsify runs built in: B drops the
+STOVL bytes (hover checks go red), `kingdom.ensure` pinned to C-Tower 1 (airport + tower checks go red, the picker checks
+stay green). `KRZ_CDP_PORT=<port>` makes test-mp / test-mp4 use an already-running Chrome.
 

@@ -2,6 +2,19 @@
 // may still change. The server (settings.go) only checks shape and range; the game applies these.
 import { ROOM_TYPES, HOST_OPTIONS, AIRCRAFT_CLASSES } from '../../data/modes.js';
 import { RANKS } from '../../data/ranks.js';
+import { KINGDOM, canUse } from '../../data/airports/kingdom.js';
+
+// F2: a room flies from one airport (server allowlist: settings.go roomAirports). Runway choice is C-Tower 1's only.
+export const ROOM_AIRPORTS = ['royal', 'farm', 'airbase', 'palace'];
+export const airportOf = (set) => KINGDOM[ROOM_AIRPORTS.includes(set?.airport) ? set.airport : 'royal'];
+// Fallback order when the picked plane cannot use the room's airport (or is locked): small first.
+const FALLBACK = ['c172', 'tiger', 'bathtub', 'cub'];
+export function roomPlane(set, type, unlocked = () => true) {
+  const def = airportOf(set);
+  if (type && canUse(def, type).ok && unlocked(type)) return type;
+  return FALLBACK.find((t) => canUse(def, t).ok && unlocked(t)) || 'bathtub';
+}
+export function planeRefusal(set, type) { const u = canUse(airportOf(set), type); return u.ok ? null : u; }
 
 export const TYPE_IDS = Object.keys(ROOM_TYPES);
 const rankIdx = (id) => Math.max(0, RANKS.findIndex((r) => r.id === id));
@@ -17,6 +30,7 @@ export function defaultsFor(type) {
     maxPlayers: T.maxPlayers || HOST_OPTIONS.maxPlayers.default,
     voices: 'first_come',
     runway: 'wind',
+    airport: 'royal',
     minutes: T.minutes ?? 0,
     target: T.target || 5000,
     outrageGain: T.outrageGain || 1,
@@ -39,7 +53,8 @@ export function normalise(set, hostRank = 'baron') {
   if (!H.protection.includes(s.protection)) s.protection = d.protection;
   if (!H.partialStartPct.includes(s.partialStart)) s.partialStart = 100;
   if (!H.traffic.includes(s.traffic)) s.traffic = d.traffic;
-  if (!H.runway.includes(s.runway)) s.runway = 'wind';
+  if (!ROOM_AIRPORTS.includes(s.airport)) s.airport = 'royal';
+  if (!H.runway.includes(s.runway) || s.airport !== 'royal') s.runway = 'wind';
   if (!H.minutes.includes(s.minutes)) s.minutes = d.minutes;
   if (!H.target.includes(s.target)) s.target = d.target;
   if (!H.outrageGain.includes(s.outrageGain)) s.outrageGain = 1;
@@ -59,7 +74,7 @@ export function summary(set) {
   const T = ROOM_TYPES[set.type] || ROOM_TYPES.court;
   const prot = { rubber: 'impossiRubber', partial: `Partial ${set.partialStart}%`, realistic: 'Realistic' }[set.protection] || set.protection;
   const len = set.type === 'joust' ? `Best of ${T.rounds}` : set.type === 'coronation' ? `First to ${set.target.toLocaleString('en')}` : set.minutes ? `${set.minutes} min` : 'No clock';
-  return { name: T.name, blurb: T.blurb, parts: [prot, `${set.traffic} traffic`, len, `${set.maxPlayers} max`] };
+  return { name: T.name, blurb: T.blurb, airport: airportOf(set).short, parts: [airportOf(set).short, prot, `${set.traffic} traffic`, len, `${set.maxPlayers} max`] };
 }
 
 export { ROOM_TYPES, HOST_OPTIONS, AIRCRAFT_CLASSES };

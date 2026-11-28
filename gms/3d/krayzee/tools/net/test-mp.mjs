@@ -4,7 +4,10 @@
 //   node tools/net/test-mp.mjs --only=game     two real game pages (O3): tools/net/gen/ = js/main.js + the ONLINE §15 wiring
 //   node tools/net/test-mp.mjs --only=o5       O5 polish: podium layout (3 sizes + falsification), quick join, list meta,
 //                                              kick-vote sheet, data saver toggle, Reconnecting… state
+//   node tools/net/test-mp.mjs --only=f2       V1 F2: a remote F-35's nozzle/fan in hover (+ falsify), a farm room (+ falsify);
+//                                              --f2=hover|farm runs one of the two, --nofalsify skips the falsification runs
 //   node tools/net/test-mp.mjs --keep          leave Chrome running
+//   KRZ_CDP_PORT=9721 node tools/net/test-mp.mjs …   use a Chrome already started on that port (not started or stopped here)
 // Serves the repo root itself on :8739. Screenshots: docs/shots/net/.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, createReadStream, statSync } from 'node:fs';
@@ -14,7 +17,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as buildGame } from './gen-main.mjs';
 
-const CDP_PORT = 9561, NET_PORT = 8738, WEB_PORT = 8739;
+const OWN_CDP = !process.env.KRZ_CDP_PORT;
+const CDP_PORT = +(process.env.KRZ_CDP_PORT || 9561), NET_PORT = 8738, WEB_PORT = 8739;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const SITE = `${WEB}/gms/3d/krayzee/tools/net/sandbox.html`;
 const NETURL = `ws://127.0.0.1:${NET_PORT}/gms/3d/krayzee/net`;
@@ -41,7 +45,7 @@ const web = createServer((req, res) => {
 const bin = join(tmpdir(), 'krayzeenet-mp');
 execFileSync('go', ['build', '-o', bin, '.'], { cwd: SERVER, stdio: 'inherit' });
 const srv = spawn(bin, [], { env: { ...process.env, KRAYZEE_ADDR: `127.0.0.1:${NET_PORT}`, KRAYZEE_DEV_AUTH: '1', KRAYZEE_ICE_URL: 'off', KRAYZEE_GRACE_MS: '3000', KRAYZEE_IDLE_MS: '0' }, stdio: 'ignore' });
-execFileSync(CDP, ['start', '--port', String(CDP_PORT), '--idle', '120', '--max', '900', '--', '--disable-background-timer-throttling',
+if (OWN_CDP) execFileSync(CDP, ['start', '--port', String(CDP_PORT), '--idle', '120', '--max', '900', '--', '--disable-background-timer-throttling',
   '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-angle=metal'], { stdio: 'inherit' });
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
 
@@ -478,10 +482,122 @@ async function runGame(mode) {
   return { fails, passes };
 }
 
+// ---------------------------------------------------------------- V1 F2: STOVL state in snapshots, room airports
+async function openLobby(T) {
+  for (let i = 0; i < 20 && !(await T.ev('!!document.querySelector(".kzn.on")')); i++) { await T.tap('[data-a="online"]').catch(() => {}); await sleep(500); }
+  return T.until('window.__krzNet?.net?.connected', 15000);
+}
+async function f2Room(mode, { qa = '', qb = '', airport = null } = {}) {
+  const A = await gameTab('Dirk', 'm', 'toff', 'K-DIRK', '#b3122e'), B = await gameTab('Mo', 'f', 'bubba', 'K-MOMO', '#1f4e8c');
+  const q = (uid) => `net=${encodeURIComponent(NETURL)}&uid=${uid}-${mode}&noaccount=1&quality=low&intro=0`;
+  await A.go(q('dirk') + qa, GAME); await B.go(q('mo') + qb, GAME);
+  const booted = await A.until('window.__krayzeeReady === true', 60000) && await B.until('window.__krayzeeReady === true', 60000);
+  await sleep(800);
+  const lob = booted && await openLobby(A) && await openLobby(B);
+  await A.tap('[data-a="create"]');
+  if (airport) await A.tap(`.kz-seg[data-k="airport"] [data-v="${airport}"]`);
+  await A.tap('[data-a="ok"]');
+  await A.until('__krzNet.net.room && document.querySelector(".kzn").dataset.view === "room"');
+  const code = await A.ev('document.querySelector("[data-s=code]").textContent');
+  await B.tap('#kzn-code'); await B.send('Input.insertText', { text: code }); await B.tap('[data-a="join"]');
+  const joined = await A.until('__krzNet.net.room?.members.length === 2') && await B.until('document.querySelector(".kzn").dataset.view === "room"');
+  return { A, B, ready: booted && lob && joined };
+}
+const IN_PLAY = 'window.__game.S.mode === "play" && __game.S.playMode === "online" && __krzNet.session?.attached';
+
+async function runF2Hover(mode) {
+  const fails = [], passes = [];
+  const ok = (cond, label, extra = '') => { (cond ? passes : fails).push(label); console.log(`${cond ? 'ok  ' : 'FAIL'} [f2-hover${mode === 'falsify' ? '-falsify' : ''}] ${label}${extra ? ` — ${extra}` : ''}`); };
+  const { A, B, ready } = await f2Room(mode, { qa: '&plane=f35' });
+  try {
+    ok(ready, 'two game pages in one room (A flies the F-35)');
+    // falsify: B's copy of every snapshot loses the STOVL bytes (what the packet did before F2)
+    if (mode === 'falsify') await B.ev(`import('/gms/3d/krayzee/js/net/interp.js').then((m) => { const p = m.RemoteTrack.prototype.push; m.RemoteTrack.prototype.push = function (st, rt) { delete st.nozzle; delete st.fan; return p.call(this, st, rt); }; return true; })`);
+    await A.tap('[data-a="start"]');
+    ok(await A.until(IN_PLAY, 30000) && await B.until(IN_PLAY, 30000), 'both pages in the online flight');
+    const aId = await A.ev('__krzNet.net.id');
+    const remote = `__game.traffic.list.find((x) => x.ac.id === 'p:${aId}')`;
+    ok(await B.until(`!!(${remote})?.rig?.jetState && ${remote}.rig.root.visible`, 20000), "B draws A's F-35 rig");
+    await sleep(1500);
+    ok(await A.ev('__game.S.player.ap.verticalTakeoff()'), 'A starts a vertical take-off');
+    const sa = `(() => { const ac = __game.S.player.ac; return { rt: __krzNet.net.roomTime(), n: ac.nozzle, f: ac.liftFan, agl: ac.agl }; })()`;
+    const sb = `(() => { const e = ${remote}, tr = __krzNet.net.track('${aId}'); const j = e.rig.jetState(); return { rt: __krzNet.net.roomTime(), n: e.ac.nozzle, f: e.ac.liftFan, d: tr?.delay ?? 0, rn: j.nozzle, rf: j.liftFan }; })()`;
+    const SA = [], SB = [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < 9000) {
+      const [a, b] = await Promise.all([A.ev(sa), B.ev(sb)]);
+      SA.push(a); SB.push(b);
+      await sleep(60);
+    }
+    // within one interpolation delay: B's value at room time t is a value A had between t − delay − one packet and t
+    const within = (k, b) => {
+      const w = SA.filter((a) => a.rt >= b.rt - b.d - 90 && a.rt <= b.rt + 30);
+      if (!w.length) return true;
+      const lo = Math.min(...w.map((a) => a[k])), hi = Math.max(...w.map((a) => a[k]));
+      return b[k] >= lo - 0.03 && b[k] <= hi + 0.03;
+    };
+    const tail = SB.filter((b) => b.rt > SA[0].rt + 600);
+    const badN = tail.filter((b) => !within('n', b)), badF = tail.filter((b) => !within('f', b));
+    const peakA = Math.max(...SA.map((a) => a.n)), peakFA = Math.max(...SA.map((a) => a.f));
+    ok(peakA > 0.5 && peakFA > 0.5, "A's own F-35 converts (nozzle down, fan doors open)", `nozzle ${peakA.toFixed(2)}, fan ${peakFA.toFixed(2)}`);
+    ok(tail.length > 20 && !badN.length, "B's remote nozzle follows A's within one interpolation delay", `${badN.length}/${tail.length} outside${badN[0] ? `, e.g. ${JSON.stringify(badN[0])}` : ''}`);
+    ok(tail.length > 20 && !badF.length, "B's remote lift-fan doors follow A's within one interpolation delay", `${badF.length}/${tail.length} outside`);
+    const la = SA[SA.length - 1], lb = SB[SB.length - 1];
+    ok(la.agl > 10 && Math.abs(lb.rn - la.n) < 0.06 && Math.abs(lb.rf - la.f) < 0.06, "in the hover B's rig shows A's nozzle and fan state", `A ${la.n.toFixed(2)}/${la.f.toFixed(2)} agl ${la.agl.toFixed(0)}, B rig ${lb.rn.toFixed(2)}/${lb.rf.toFixed(2)}`);
+    const jump = Math.max(...SB.slice(1).map((b, i) => Math.abs(b.rn - SB[i].rn) / Math.max(0.03, (b.rt - SB[i].rt) / 1000)));
+    ok(jump < 4, "B's rig nozzle moves smoothly (no snap)", `max ${jump.toFixed(2)}/s`);
+  } catch (e) { ok(false, 'f2 hover run threw', e.message); } finally { await A.close(); await B.close(); }
+  return { fails, passes };
+}
+
+async function runF2Farm(mode) {
+  const fails = [], passes = [];
+  const ok = (cond, label, extra = '') => { (cond ? passes : fails).push(label); console.log(`${cond ? 'ok  ' : 'FAIL'} [f2-farm${mode === 'falsify' ? '-falsify' : ''}] ${label}${extra ? ` — ${extra}` : ''}`); };
+  const { A, B, ready } = await f2Room(mode, { qb: '&plane=jumbo', airport: 'farm' });
+  try {
+    ok(ready, 'host creates a room at Muckle Bottom, B joins');
+    ok(await A.ev('__krzNet.net.room.set.airport') === 'farm' && await B.ev('__krzNet.net.room.set.airport') === 'farm', 'the server keeps airport "farm" in the room options');
+    const quip = await B.ev(`import('/gms/3d/krayzee/data/airports/kingdom.js').then((m) => m.canUse(m.KINGDOM.farm, 'jumbo').quip)`);
+    ok(await B.ev('document.querySelector("[data-plane=c172]")?.getAttribute("aria-pressed") === "true"'), "B's Jumbo pick is not the room's plane: the picker falls back to the Runabout");
+    await B.tap('[data-plane="jumbo"]');
+    const msg = await B.ev('document.querySelector(".kzn-msg").textContent');
+    ok(msg === quip && /Mudge/.test(msg) && await B.ev('document.querySelector("[data-plane=jumbo]").getAttribute("aria-pressed") !== "true"'), "the room's plane picker refuses the Jumbo with Farmer Mudge's quip", msg);
+    if (mode === 'falsify') for (const T of [A, B]) await T.ev('(() => { const k = window.__kingdom, e = k.ensure; k.ensure = () => e.call(k, "royal"); return true; })()');
+    await A.tap('[data-a="start"]');
+    ok(await A.until(IN_PLAY, 40000) && await B.until(IN_PLAY, 40000), 'both pages in the online flight');
+    const where = `(async () => { const L = await import('/gms/3d/krayzee/js/world/layout.js'); const p = __game.S.player.ac.pos; return { ap: L.AIRPORT.id, k: __kingdom.state().airport, stand: Math.min(...L.STANDS.map((s) => Math.hypot(p.x - s.position[0], p.z - s.position[2]))), end: __game.wiring.activeEnd(), mudge: !!__game.wiring.towerLines?.has('farm'), type: __game.S.player.ac.type }; })()`;
+    await sleep(1500);
+    const wa = await A.ev(where), wb = await B.ev(where);
+    ok(wa.ap === 'farm' && wb.ap === 'farm' && wa.k === 'farm' && wb.k === 'farm', 'both pages fly from Muckle Bottom', `${wa.ap}/${wb.ap}`);
+    ok(wa.stand < 30 && wb.stand < 30, 'both spawn on a farmyard stand', `${wa.stand.toFixed(1)} m / ${wb.stand.toFixed(1)} m`);
+    ok(['07', '25'].includes(wa.end) && wa.mudge && wb.mudge, "the host's ATC runs the farm strip with Farmer Mudge's tower", JSON.stringify({ end: wa.end, mudge: wa.mudge }));
+    ok(wb.type === 'c172', 'B flies the Runabout, not the refused Jumbo', wb.type);
+    const bId = await B.ev('__krzNet.net.id');
+    ok(await A.until(`!!__game.wiring.atc.strip('p:${bId}')`, 8000), "Mudge's ATC (on the host) tracks B");
+  } catch (e) { ok(false, 'f2 farm run threw', e.message); } finally { await A.close(); await B.close(); }
+  return { fails, passes };
+}
+
 let bad = 0;
 try {
-  if (!ONLY || ONLY === 'o5') bad += (await runO5()).fails.length;
-  if (ONLY !== 'game' && ONLY !== 'o5') {
+  if (ONLY === 'f2') {
+    buildGame();
+    const which = (process.argv.find((a) => a.startsWith('--f2=')) || '').slice(5), fal = !process.argv.includes('--nofalsify');
+    if (which !== 'farm') {
+      bad += (await runF2Hover('real')).fails.length;
+      const h = fal && await runF2Hover('falsify');
+      const hc = !h || (h.fails.some((x) => x.startsWith("B's remote nozzle follows")) && h.fails.some((x) => x.startsWith('in the hover B')));
+      if (h) console.log(`${hc ? 'ok  ' : 'FAIL'} falsify: with the STOVL bytes dropped, the hover checks fail`); if (!hc) bad++;
+    }
+    if (which !== 'hover') {
+      bad += (await runF2Farm('real')).fails.length;
+      const f = fal && await runF2Farm('falsify');
+      const fc = !f || (f.fails.some((x) => x.startsWith('both pages fly from Muckle Bottom')) && f.passes.some((x) => x.startsWith("the room's plane picker refuses")));
+      if (f) console.log(`${fc ? 'ok  ' : 'FAIL'} falsify: with the swap pinned to C-Tower 1, the farm checks fail`); if (!fc) bad++;
+    }
+  }
+  if (ONLY === 'f2') { /* only F2 */ } else if (!ONLY || ONLY === 'o5') bad += (await runO5()).fails.length;
+  if (ONLY !== 'game' && ONLY !== 'o5' && ONLY !== 'f2') {
     bad += await phoneShots();
     for (const mode of ['direct', 'relay']) bad += (await run(mode)).fails.length;
     // Falsification: A sends a frozen plane. The movement check must fail, or it was never measuring anything.
@@ -490,7 +606,7 @@ try {
     console.log(`${caught ? 'ok  ' : 'FAIL'} falsify: a frozen plane fails "B sees A's plane move"`);
     if (!caught) bad++;
   }
-  if (ONLY !== 'sandbox' && ONLY !== 'o5') {
+  if (ONLY !== 'sandbox' && ONLY !== 'o5' && ONLY !== 'f2') {
     buildGame();
     bad += (await runGame('real')).fails.length;
     if (process.argv.includes('--trace')) throw new Error('trace run: falsification skipped');
@@ -503,7 +619,7 @@ try {
 } finally {
 
   srv.kill(); web.close();
-  if (!process.argv.includes('--keep')) { try { execFileSync(CDP, ['stop', String(CDP_PORT)], { stdio: 'ignore' }); } catch (e) { /* stopped */ } }
+  if (OWN_CDP && !process.argv.includes('--keep')) { try { execFileSync(CDP, ['stop', String(CDP_PORT)], { stdio: 'ignore' }); } catch (e) { /* stopped */ } }
 }
 console.log(bad ? `${bad} FAILED` : 'all passed');
 process.exit(bad ? 1 : 0);

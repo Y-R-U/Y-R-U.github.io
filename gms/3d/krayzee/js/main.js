@@ -268,6 +268,7 @@ function attachGame() {
 const FLYABLE = ['c172', 'tiger', 'bathtub', 'jumbo', 'herc', 'f35', 'cub', 'pitts', 'throne', 'spitfire', 'bizjet', 'a320']; // ROSTER, ROSTER2, AIRLINERS
 function aircraftType() {
   const q = params.get('plane');
+  if (S.playMode === 'online' && netOptions) return netOptions.roomPlane(onlineRoom(), roomPick(), roomUnlocked); // F2: the room's airport may refuse it
   if (FLYABLE.includes(q)) return q;
   if (S.playMode === 'story' && FLYABLE.includes(S.storyPlane)) return S.storyPlane; // STORY3: the mission's plane
   const a = settings().aircraft;
@@ -297,6 +298,8 @@ function setDifficulty(d, fromSettings = false) {
 }
 // Online (docs/ONLINE.md §15): live only with ?net= until the server is deployed.
 let net = null, lobby = null, session = null, netOptions = null;
+const roomPick = () => (FLYABLE.includes(params.get('plane')) ? params.get('plane') : settings().aircraft);
+const roomUnlocked = (t) => FLYABLE.includes(t) && (t === params.get('plane') || ui.aircraftUnlocked(t));
 const onlineRoom = () => { try { return net?.room?.set && netOptions ? netOptions.normalise(net.room.set) : null; } catch (e) { return null; } };
 async function onOnline() {
   try {
@@ -306,7 +309,9 @@ async function onOnline() {
       net = createNet({ profile: () => ui.getProfile(), getToken: accountToken });
       session = createSession({ net, scene, traffic, wiring, attract, createPlane, applyEnv, env, career, ui, hud, fx, log,
         onExit: () => { quitPlay(); ui.showMenu(); lobby.show(true); } });
-      lobby = createLobby({ net, profile: () => ui.getProfile(), onStart: async () => { lobby.show(false); ui.enterGameplay(); await kingdom?.ensure('royal'); /* MAP */ await onPlay('online'); if (S.player) session.attach(S.player); }, onClose: () => ui.showMenu() });
+      lobby = createLobby({ net, profile: () => ui.getProfile(), onClose: () => ui.showMenu(),
+        aircraft: { get: roomPick, set: (t) => { SET = saveSettings({ ...settings(), aircraft: t }); }, lock: (t) => (roomUnlocked(t) ? '' : ui.aircraftLockText(t) || 'Locked') }, // F2
+        onStart: async () => { lobby.show(false); ui.enterGameplay(); await kingdom?.ensure(opts.airportOf(net.room?.set).id); /* MAP, F2: the room's airport */ await onPlay('online'); if (S.player) session.attach(S.player); } });
     }
     lobby.show(true);
   } catch (e) { console.warn('online', e); ui.toast?.('Online rooms', 'The radio mast is down. Try again later.'); ui.showMenu(); }

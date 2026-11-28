@@ -1,7 +1,7 @@
 // Game-facing net API (docs/ONLINE.md §15). createNet() → events + send helpers; GAMEPLAY wires it later.
 import { Net, KIND } from './link.js';
 import { RemoteTrack } from './interp.js';
-import { unpackState } from '../flight/netstate.js';
+import { unpackState, packExt, readExt, EXT_BYTES } from '../flight/netstate.js';
 import { RANKS } from '../../data/ranks.js';
 
 const Q = new URLSearchParams(location.search);
@@ -47,9 +47,7 @@ export function createNet({ server = DEFAULT_SERVER, profile = () => ({}), getTo
 
   net.on('data', (peer, bytes) => {
     if (bytes[0] !== KIND.STATE || bytes.length < 33 || held.has(peer)) return;
-    const st = unpackState(bytes.subarray(1, 33));
-    if (bytes.length >= 35) { st.nozzle = bytes[33] / 255; st.fan = bytes[34] / 255; } // F2: STOVL nozzle + lift fan
-    pushState(peer, st);
+    pushState(peer, readExt(unpackState(bytes.subarray(1, 33)), bytes.subarray(1)));
   });
   net.on('peerLeft', (id) => { tracks.delete(id); held.delete(id); });
   net.on('left', () => { tracks.clear(); held.clear(); api.setAutopilot(false); });
@@ -152,12 +150,9 @@ export function createNet({ server = DEFAULT_SERVER, profile = () => ({}), getTo
       lastState = now;
       const b = ac.packState({ ...opts, roomTimeMs: net.roomTime() });
       if (!ac.P?.stovl) return api.sendPlaneBytes(b);
-      // F2: a STOVL plane adds two bytes after the 32-byte state (older clients read only the 32): nozzle, lift fan
-      const x = new Uint8Array(34);
+      const x = new Uint8Array(32 + EXT_BYTES);
       x.set(b);
-      x[32] = Math.max(0, Math.min(255, Math.round((ac.nozzle || 0) * 255)));
-      x[33] = Math.max(0, Math.min(255, Math.round((ac.liftFan || 0) * 255)));
-      return api.sendPlaneBytes(x);
+      return api.sendPlaneBytes(packExt(ac, x));
     },
     sendPlaneBytes(bytes) {
       const out = new Uint8Array(1 + bytes.length);

@@ -156,6 +156,15 @@ func TestSettingsAndRankGates(t *testing.T) {
 	if len(s.Decrees) != 0 || !s.Ranked || s.Minutes != 10 {
 		t.Fatalf("duke gates wrong: %+v", s)
 	}
+	if s.Airport != "royal" {
+		t.Fatal("airport default", s.Airport)
+	}
+	for in, want := range map[string]string{`"farm"`: "farm", `"airbase"`: "airbase", `"palace"`: "palace", `"mars"`: "royal", `"FARM"`: "royal", `7`: "royal"} {
+		s = cleanSettings(json.RawMessage(`{"airport":`+in+`,"runway":"04"}`), "baron")
+		if s.Airport != want || (want != "royal" && s.Runway != "wind") || (want == "royal" && s.Runway != "04") {
+			t.Fatalf("airport %s → %q runway %q", in, s.Airport, s.Runway)
+		}
+	}
 	if cleanName("  fuck   off ", "Pilot") != "Pilot" || cleanName("Lady  <b>Mo</b>", "x") != "Lady bMo/b" {
 		t.Fatal("name cleaning", cleanName("Lady  <b>Mo</b>", "x"))
 	}

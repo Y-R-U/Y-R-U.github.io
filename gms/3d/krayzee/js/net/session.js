@@ -378,7 +378,6 @@ export function createSession({ net, scene, traffic, wiring, createPlane, applyE
     r.visible = true;
     const L = tr.latest();
     if (rec.ent) rec.ent.apOff = !!L?.overriding;
-    if (L && L.nozzle != null) { ac.nozzle = L.nozzle; ac.liftFan = L.fan; } // F2: the F-35's nozzle + lift-fan doors (traffic.js poses the rig)
     rec.st = s;
     return s;
   }
@@ -432,7 +431,8 @@ export function createSession({ net, scene, traffic, wiring, createPlane, applyE
   function dropAI(id) { const rec = ais.get(id); if (rec) { removeRec(rec); ais.delete(id); } voices.delete(id); }
 
   // ---------------------------------------------------------------- spawn
-  const standOf = (id) => STANDS[((Math.max(0, net.members.findIndex((m) => m.id === id)) * 2) + 1) % STANDS.length];
+  // every other stand while the room fits that way (the farm has 4, the lawn 3), else side by side
+  const standOf = (id) => { const i = Math.max(0, net.members.findIndex((m) => m.id === id)), n = STANDS.length; return STANDS[(net.members.length * 2 <= n ? i * 2 + 1 : i) % n]; };
   function clearStands() { for (const m of net.members) { const s = standOf(m.id); safe(() => attract?.clearAround(s.position[0], s.position[2], 30)); } }
   function placeAtStand() {
     const s = standOf(net.id);
@@ -782,7 +782,7 @@ export function createSession({ net, scene, traffic, wiring, createPlane, applyE
       if (!debug.noResend) for (const m of unacked.values()) net.toHost(m);
       push(dbg.resent, { n: unacked.size, to: net.hostId, skipped: debug.noResend });
     }
-    if (P && net.room && !meHeld) safe(() => net.sendPlane(P.ac, { hull: P.ac.crashed ? 0 : 100, overriding: traffic.modeOf(P) !== 'AUTOPILOT' }, now));
+    if (P && net.room && !meHeld) safe(() => net.sendPlane(P.ac, { hull: P.ac.crashed ? 0 : 100, overriding: traffic.modeOf(P) !== 'AUTOPILOT', ramp: (P.rig?.rampWant?.() ?? 0) > 0.5 }, now));
     for (const [id, rec] of humans) {
       const tr = net.track(id);
       if (!rec.ent && rec.ac && tr?.samples.length) { enter(rec, `p:${id}`, { name: member(id)?.name || rec.hi?.name, kind: 'human', intent: 'circuits', color: rec.hi?.livery?.primary, label: '' }); registerHuman(id, rec); }

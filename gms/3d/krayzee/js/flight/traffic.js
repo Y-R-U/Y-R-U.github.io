@@ -272,6 +272,7 @@ export class Traffic {
       } else if (e.ac.P.stovl && e.rig.setNozzle && (e._nzShown !== e.ac.nozzle || e._lfShown !== e.ac.liftFan)) {   // ROSTER: the throne's jet pack
         e._nzShown = e.ac.nozzle; e._lfShown = e.ac.liftFan; e.rig.setNozzle(e.ac.nozzle); e.rig.setLiftFan?.(e.ac.liftFan);
       }
+      if (e.remote && e.rig.setRamp && e._rampShown !== e.ac.rampWant) { e._rampShown = e.ac.rampWant; e.rig.setRamp(e.ac.rampWant || 0); } // F2: a remote Herc's ramp
       if (e.player) e.rig.updateInstruments(e.ac.instruments());
       e.rig.update(dt);
     }

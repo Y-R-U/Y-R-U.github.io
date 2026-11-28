@@ -3,7 +3,9 @@
 // Self-contained: mounts its own root and injects its CSS; reuses the menu's kz-btn/kz-seg look from ui.css.
 import { el, esc, onTap, injectCss, ICON } from '../ui/dom.js';
 import { VOICES } from '../ui/voices.js';
-import { TYPE_IDS, ROOM_TYPES, HOST_OPTIONS, defaultsFor, normalise, fixedKeys, summary, canDecree, canRanked } from './options.js';
+import { TYPE_IDS, ROOM_TYPES, HOST_OPTIONS, defaultsFor, normalise, fixedKeys, summary, canDecree, canRanked, ROOM_AIRPORTS, airportOf, roomPlane, planeRefusal } from './options.js';
+import { KINGDOM } from '../../data/airports/kingdom.js';
+import { HANGAR, SHORT } from '../ui/aircraft.js';
 import { helloFromProfile, accountToken } from './index.js';
 import { access } from '../game/access.js';
 import { ACCESS } from '../../data/access.js';
@@ -27,7 +29,8 @@ export function roomMeta(r, ageS = 0) {
   return { text: 'In the lobby · join now', crown: false };
 }
 
-export function createLobby({ net, profile = () => ({}), onStart, onClose, parent = document.body } = {}) {
+// aircraft (F2, optional): { get() → the picked type, set(type), lock(type) → career lock text or '' }
+export function createLobby({ net, profile = () => ({}), onStart, onClose, aircraft = null, parent = document.body } = {}) {
   injectCss();
   injectLobbyCss();
   ensurePassCss();
@@ -187,7 +190,8 @@ export function createLobby({ net, profile = () => ({}), onStart, onClose, paren
         ${seg('traffic', H.traffic, 'AI traffic')}
         ${s.type === 'coronation' ? seg('target', H.target, 'Target', (x) => Number(x).toLocaleString('en')) : s.type === 'joust' ? '' : seg('minutes', H.minutes, 'Time limit', (x) => (Number(x) ? `${x} min` : 'None'))}
         ${s.type === 'joust' ? '' : seg('maxPlayers', [2, 3, 4, 5, 6, 7, 8], 'Players')}
-        ${seg('runway', H.runway, 'Runway', (x) => (x === 'wind' ? 'Wind' : x))}
+        ${seg('airport', ROOM_AIRPORTS, 'Airport', (x) => KINGDOM[x]?.short || x)}
+        ${s.airport === 'royal' ? seg('runway', H.runway, 'Runway', (x) => (x === 'wind' ? 'Wind' : x)) : ''}
         ${seg('outrageGain', H.outrageGain, 'Tower outrage', (x) => `×${x}`)}
         ${seg('voices', H.voices, 'Voices', (x) => (x === 'first_come' ? 'First to pick' : 'Duplicates OK'))}
         ${canRanked(myRank()) ? seg('ranked', [false, true], 'Ranked', (x) => (String(x) === 'true' ? 'Ranked' : 'Casual')) : ''}
@@ -261,6 +265,7 @@ export function createLobby({ net, profile = () => ({}), onStart, onClose, paren
           }).join('')}</div>
         </div>
       </div>
+      ${planeCard(r.set)}
       ${saverRow()}
       <div class="kzn-foot">
         <button class="kz-btn ghost" data-a="leave">Leave</button>
@@ -271,6 +276,7 @@ export function createLobby({ net, profile = () => ({}), onStart, onClose, paren
       </div>
     </div>`;
     body.querySelectorAll('[data-v]').forEach((b) => onTap(b, () => { if (!b.disabled && b.getAttribute('aria-pressed') !== 'true') net.claim(b.dataset.v); }, 'tick'));
+    body.querySelectorAll('[data-plane]').forEach((b) => onTap(b, () => pickPlane(b), 'tick'));
     body.querySelectorAll('[data-kick]').forEach((b) => onTap(b, () => { if (!b.disabled) kickSheet(b.dataset.kick); }));
     bindSaver();
     bind({
@@ -284,6 +290,28 @@ export function createLobby({ net, profile = () => ({}), onStart, onClose, paren
         navigator.clipboard?.writeText(url).then(() => say('Link copied.'), () => say(url, 8000));
       },
     });
+  }
+
+  // F2: the room's plane picker. A plane the room's airport cannot take is refused with that tower's quip.
+  const unlocked = (t) => !aircraft?.lock?.(t);
+  function planeCard(set) {
+    if (!aircraft) return '';
+    const ap = airportOf(set), mine = roomPlane(set, aircraft.get(), unlocked);
+    return `<div class="kzn-card"><div class="kzn-lbl">Your aircraft <span>from ${esc(ap.short)}</span></div><div class="kzn-voices kzn-planes">${HANGAR.map((t) => {
+      const no = planeRefusal(set, t), lock = aircraft.lock?.(t) || '';
+      return `<button class="kzn-voice kzn-plane" data-plane="${t}" aria-pressed="${t === mine}" ${no ? 'data-refused="1"' : ''} ${lock ? 'data-locked="1"' : ''}>
+        <b>${esc(SHORT[t] || t)}</b><small>${no ? `Needs ${no.need} m` : lock ? esc(lock) : t === mine ? 'Yours' : 'Free'}</small></button>`;
+    }).join('')}</div></div>`;
+  }
+  function pickPlane(b) {
+    const t = b.dataset.plane, set = net.room?.set;
+    if (!set || !aircraft) return;
+    const no = planeRefusal(set, t);
+    if (no) { b.classList.remove('nope'); b.getBoundingClientRect(); b.classList.add('nope'); say(no.quip, 4500); return; }
+    const lock = aircraft.lock?.(t);
+    if (lock) { say(`${SHORT[t] || t} · ${lock}`); return; }
+    aircraft.set(t);
+    renderRoom();
   }
 
   // Kick / vote-out confirmation (§8): an in-lobby sheet, never a browser dialog.
@@ -500,7 +528,9 @@ function injectLobbyCss() {
 .kzn-voice b { font: italic 400 17px/1.1 var(--kz-serif, Georgia, serif); }
 .kzn-voice small { font: 11.5px var(--kz-sans, sans-serif); color: var(--kz-dim, #cbc2ad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kzn-voice[aria-pressed="true"] { border-color: var(--kz-gold, #e2b04a); background: linear-gradient(180deg, rgba(226,176,74,.22), rgba(226,176,74,.06)); }
-.kzn-voice[data-taken] { opacity: .42; filter: grayscale(.8); }
+.kzn-voice[data-taken], .kzn-plane[data-refused], .kzn-plane[data-locked] { opacity: .42; filter: grayscale(.8); }
+.kzn-plane.nope { animation: kzn-nope .32s; }
+@keyframes kzn-nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .kzn-voice:disabled { cursor: default; }
 @media (orientation: landscape) and (max-height: 520px) {
   .kzn-top h1 { font-size: 24px; } .kzn-top h1 small { display: none; }

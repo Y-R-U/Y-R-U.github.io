@@ -43,6 +43,7 @@ var (
 	densities    = []string{"none", "light", "busy", "chaos"}
 	voiceModes   = []string{"first_come", "duplicates_allowed"}
 	runways      = []string{"wind", "27", "09", "04", "22"}
+	roomAirports = []string{"royal", "farm", "airbase", "palace"} // js/net/options.js ROOM_AIRPORTS
 	minuteSteps  = []int{5, 8, 10, 12, 15, 0}
 	targetSteps  = []int{3000, 5000, 8000, 12000}
 	outrageSteps = []float64{0.5, 1, 1.5}
@@ -66,6 +67,7 @@ type settings struct {
 	MaxPlayers   int      `json:"maxPlayers"`
 	Voices       string   `json:"voices"`
 	Runway       string   `json:"runway"`
+	Airport      string   `json:"airport"`
 	Minutes      int      `json:"minutes"`
 	Target       int      `json:"target"`
 	OutrageGain  float64  `json:"outrageGain"`
@@ -122,7 +124,11 @@ func cleanSettings(raw json.RawMessage, hostRank string) settings {
 	}
 	s.Traffic = oneOf(s.Traffic, densities, "busy")
 	s.Voices = oneOf(s.Voices, voiceModes, "first_come")
+	s.Airport = oneOf(s.Airport, roomAirports, "royal")
 	s.Runway = oneOf(s.Runway, runways, "wind")
+	if s.Airport != "royal" {
+		s.Runway = "wind" // the runway ids are C-Tower 1's
+	}
 	if s.MaxPlayers == 0 {
 		s.MaxPlayers = roomCap
 	}
