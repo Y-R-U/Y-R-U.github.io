@@ -93,7 +93,8 @@ export function createScore(opts = {}) {
     if (!amount) return;
     if (forward) emit('outrageDelta', { amount, why });
     if (S.outrageSource === 'events') return;
-    const v = S.outrage + amount * (amount > 0 ? mode.outrageGain : 1);
+    let v = S.outrage + amount * (amount > 0 ? mode.outrageGain : 1);
+    if (S.frozen > 0) v = Math.min(v, OUTRAGE.max - 1); // still fuming: no second scandal until the freeze ends (as ATC's meter)
     if (v >= OUTRAGE.max) { setOutrage(OUTRAGE.max, why); scandal({}); } else setOutrage(v, why);
   }
 

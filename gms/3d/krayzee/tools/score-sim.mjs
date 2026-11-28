@@ -163,14 +163,15 @@ section('outrage and Royal Scandal (internal meter, no ATC)');
   const before = g.state().pending;
   g.handleEvent(inf('apron_landing'));
   ok(sc && sc.forfeit === Math.round(before * 0.25), `scandal at 100 forfeits 25 % of pending (${sc?.forfeit} of ${before})`);
-  eq(g.state().outrage, 60, 'outrage resets to 60');
+  eq(g.state().outrage, 85, 'outrage resets to 85 (stays Meltdown)');
   eq(g.state().frozen, 60, 'frozen for 60 s');
   ok(/KRAYZEE HERALD/.test(sc.headline), 'Herald headline');
   const p = g.state().pending;
   g.update(10); g.handleEvent(inf('tower_buzz'));
   eq(g.state().pending, p, 'infraction during freeze worth ×0');
+  let pp = 0; g.on('pp', (e) => { if (e.amount > 0) pp = e.amount; });
   g.update(51); g.handleEvent(inf('low_pass'));
-  ok(g.state().pending > p, 'scores again after 60 s');
+  ok(pp > 0, `scores again after 60 s (+${pp})`);
 }
 {
   const g = game(); let sc = 0; g.on('scandal', () => sc++);

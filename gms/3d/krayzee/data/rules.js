@@ -71,7 +71,7 @@ export const OUTRAGE = {
   max: 100,
   tiers: [ { tier: 1, min: 0, name: 'Professional' }, { tier: 2, min: 25, name: 'Strained' }, { tier: 3, min: 50, name: 'Cracking' }, { tier: 4, min: 80, name: 'Meltdown' } ],
   decayPer3s: 1,
-  scandal: { pendingForfeit: 0.25, frozenFor: 60, resetTo: 60, headlineSecs: 3 },
+  scandal: { pendingForfeit: 0.25, frozenFor: 60, resetTo: 85, headlineSecs: 3 },
 };
 
 export const PROTECTION = {

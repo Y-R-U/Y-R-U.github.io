@@ -57,7 +57,7 @@ export const AIRCRAFT = {
     },
   },
   tiger: {
-    name: "Grandfather's Moth", type: 'DH.82A Tiger Moth', class: 'vintage', status: 'model', model: 'tiger', ppMult: 1.3, unlockRank: 'earl',
+    name: "Grandfather's Moth", type: 'DH.82A Tiger Moth', class: 'vintage', status: 'ready', model: 'tiger', ppMult: 1.3, unlockRank: 'earl',
     dims: { length: 7.29, span: 8.94, height: 2.68, wingArea: 22.2 },
     mass: { empty: 506, mtow: 828, typical: 780 },
     engine: { hp: 130, kind: 'piston', props: 1, maxRpm: 2350, idleRpm: 650, note: 'Gipsy Major I, inverted inline four' },
@@ -380,7 +380,7 @@ export const AIRCRAFT = {
   },
   autogyro:  { name: 'Spinning Jenny', type: 'autogyro', class: 'silly', status: 'planned', ppMult: 1.4, unlockRank: 'prince',                             speeds: { vr: 30, approach: 35, cruise: 70 }, notes: 'near-vertical landings; cannot hover', cockpit: 'open_trike' },
   bathtub: {
-    name: 'Royal Flying Bathtub', type: 'clawfoot tub, propeller on the taps', class: 'silly', status: 'model', model: 'bathtub', ppMult: 1.6, unlockRank: 'story',
+    name: 'Royal Flying Bathtub', type: 'clawfoot tub, propeller on the taps', class: 'silly', status: 'ready', model: 'bathtub', ppMult: 1.6, unlockRank: 'story',
     dims: { length: 5.72, span: 5.5, height: 2.5, wingArea: 15 },
     mass: { empty: 330, mtow: 520, typical: 450 },
     engine: { hp: 95, kind: 'piston', props: 1, maxRpm: 2700, idleRpm: 700, note: 'hidden under the soap dish; drives the brass three-blade on the tap spout' },

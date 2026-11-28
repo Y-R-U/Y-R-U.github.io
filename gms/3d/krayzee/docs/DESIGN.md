@@ -140,7 +140,7 @@ Decay: −1 per 3 s of rule-abiding flight with the autopilot engaged; −10 on 
 
 **Royal Scandal** (outrage hits 100): the newspapers find out. A "THE KRAYZEE HERALD" headline card slides in
 (non-blocking, 3 s). Effects: 25 % of Pending PP is forfeited; the tower issues "return to stand immediately"; for 60 s
-every infraction is worth ×0 (the press are watching, nothing counts); outrage resets to 60. In Story, some missions
+every infraction is worth ×0 (the press are watching, nothing counts); outrage resets to 85, so the tower stays in Meltdown. While it is frozen there is no decay and no second scandal, and each new provocation stretches the freeze (to 120 s at most). Meltdown cools at half speed and has to fall 10 below 80 to drop a tier. Each scandal also makes the tower wait longer before it starts calming (6 s × (1 + scandals, up to 3)), counted from the end of the freeze. Left alone, a scandal means about 2½ minutes of Meltdown (atc-sim "towermood"). In Story, some missions
 fail on Scandal (§3.2).
 
 ### 1.4 Near-misses and collisions by protection mode

@@ -93,8 +93,10 @@ export const OUTRAGE_CFG = {
   decayPerSec: (OUTRAGE?.decayPer3s ?? 1) / 3,
   calmDelay: 6,
   hysteresis: 4,
-  scandalReset: OUTRAGE?.scandal?.resetTo ?? 60,
+  scandalReset: OUTRAGE?.scandal?.resetTo ?? 85,
   scandalFrozen: OUTRAGE?.scandal?.frozenFor ?? 60,
+  frozenMax: 120, frozenPerPt: 1,
+  meltdownDecay: 0.5, meltdownHysteresis: 10,
 };
 
 // Routine tower line ids (DESIGN §5.5) per command type.

@@ -16,6 +16,7 @@ if (typeof args['falsify-ap'] === 'string') { const { FALSIFY } = await import('
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (args.falsify) { falsify(); process.exit(0); }
 const { createATC, geometry: Gm } = await import(args.atc ? pathToFileURL(path.join(args.atc, 'js/atc/index.js')).href : '../js/atc/index.js');
+const { newMeter, addOutrage, decayOutrage } = await import(args.atc ? pathToFileURL(path.join(args.atc, 'js/atc/outrage.js')).href : '../js/atc/outrage.js');
 const DT = 0.1;
 const AIRPORT = typeof args.airport === 'string' && args.airport !== 'royal' ? args.airport : null;
 const XF = AIRPORT ? await airportXform(AIRPORT) : null;
@@ -614,7 +615,25 @@ function crimes() {
   check('crimes: mid-air collision', has(W, 'collision').length === 1 && W.radio.some((e) => e.type === 'collision'));
   W = solo('scandal', (W) => air(W, [0, 3000], 400, 90, 40, [[3000, 3000, 400]], 40), 1);
   W.atc.addOutrage(120, null);
-  check('crimes: Royal Scandal at 100 outrage, resets to 60', W.radio.some((e) => e.type === 'scandal') && W.atc.composure().outrage === 60 && W.atc.composure().frozen);
+  check('crimes: Royal Scandal at 100 outrage, resets to 85 (stays Meltdown)', W.radio.some((e) => e.type === 'scandal') && W.atc.composure().outrage === 85 && W.atc.composure().tier === 4 && W.atc.composure().frozen);
+  {
+    // TOWERMOOD: a scandal leaves the tower in Meltdown for minutes, provoking it again keeps it there, and it cools slower each time.
+    const sim = (pokeEvery, secs) => {
+      const m = newMeter(); addOutrage(m, 120, 0); let t = 0, melt = 0, scandals = 0;
+      for (; t < secs; t += 0.5) {
+        if (pokeEvery && t > 0 && t % pokeEvery === 0) scandals += addOutrage(m, 10, t).filter((c) => c.kind === 'scandal').length;
+        decayOutrage(m, 0.5, t, true);
+        if (m.tier >= 4) melt += 0.5;
+      }
+      return { melt, scandals, m };
+    };
+    const quiet = sim(0, 600), poked = sim(20, 240);
+    check('towermood: left alone after a scandal, Meltdown lasts 2–4 min', quiet.melt >= 120 && quiet.melt <= 240, `melt ${quiet.melt}s`);
+    check('towermood: kept provoked (+10 every 20 s) → Meltdown throughout, ≤2 more scandals in 4 min', poked.melt === 240 && poked.scandals <= 2, `melt ${poked.melt}s scandals ${poked.scandals}`);
+    const twice = newMeter(); addOutrage(twice, 120, 0); addOutrage(twice, 120, 200);
+    let t2 = 200, tm = 0; for (; t2 < 900; t2 += 0.5) { decayOutrage(twice, 0.5, t2, true); if (twice.tier >= 4) tm += 0.5; }
+    check('towermood: a second scandal holds a longer grudge', tm > quiet.melt, `2nd ${tm}s vs 1st ${quiet.melt}s`);
+  }
   return out;
 }
 
