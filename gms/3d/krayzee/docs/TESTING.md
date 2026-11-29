@@ -266,6 +266,21 @@ route plus `extendDownwind`, and Free Flight did not reach it in 30 min.
 
 The findings with repro steps and owners are in the LOOPTEST report to the manager (MANAGER_STATE).
 
+## Wall-time soak and phone perf (V1 G1, `tools/soak.mjs`, `tools/phone-perf.mjs`)
+- `node tools/soak.mjs [--minutes=30] [--port=9721] [--falsify=leak]`: the real game for N minutes of WALL time at timescale 1,
+  portrait 390×844 DPR 3 touch, in a fresh tab. Sorties cycle C172 / F-35 / Jumbo / Herc / Bathtub by the aircraft chips, START
+  HERE on the map, one FLY THERE ferry per sortie, stick / throttle latch + AUTO / view / LAND / DEMAND IT / DEMAND TAKEOFF taps,
+  then Quit to menu. Every 30 s: CDP heap before and after a forced GC, renderer.info, DOM nodes / listeners, AI count, audio
+  nodes (created, and JS wrappers still alive), rAF fps. After each hop and at each menu stop the AI is sent home
+  (`__kingdom.quietTraffic`) and geometries/textures are compared with the first reading of the same key (`menu:<airport>` or
+  `<airport>:<plane>`). PASS: no page errors; post-GC heap after a 3 min warm-up grows ≤ 25 % and is not climbing (linear fit
+  R² > 0.5 with > 10 % fitted growth fails); repeat readings within ±10 % (never tighter than ±2 objects: the menu holds ~13
+  textures); fps p10 of the last 5 min ≥ 80 % of the first 5 min; no rAF gap > 2 s. `--falsify=leak` makes every ferry leave
+  its world undisposed, `--falsify=listener` puts back the G1 career-listener leak; both must go red. Output: `docs/review/soak/soak-<stamp>.{csv,json,md}`.
+- `node tools/phone-perf.mjs [--rates=4,6] [--secs=20]`: default quality (D6 auto), 390×844 DPR 3, C-Tower 1 with its AI,
+  CPU throttled: take-off in chase and cockpit, a downwind circuit in both, then 60 s for the governor and 30 s back at 1×.
+  Output: `docs/review/soak/phone-perf-<stamp>.json` and a table on stdout.
+
 ## Full regression (manager gate)
 `tools/verify-all.sh [port] > verify.log 2>&1`, then `grep -E "^== |passed|green;|✗|FAIL|GREEN" verify.log`. Every node gate, then each browser suite one at a time on one Chrome (missions 1–10 Easy + M2 Medium, the map tour, test-loop quick/jets/roster/roster2/full). Several hours: run it once per round in the background; lanes run only the targeted tests for what they changed.
 

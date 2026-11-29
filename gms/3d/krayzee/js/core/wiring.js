@@ -102,6 +102,7 @@ export function createWiring({ ui, audio, world, traffic, hud, ghud, career, log
     safe(() => traffic.setAIProtection?.(protection === 'realistic' ? null : protection));
     const roomOpts = room ? { mode: room.type || mode, partialStartPct: room.partialStart, ...(room.outrageGain ? { outrageGain: room.outrageGain } : {}) } : {};
     W.room = room;
+    safe(() => W.game?.dispose?.());
     W.game = createGame({ mode, career, playerId: 'player', name: p.name, gender: p.gender, protection, difficulty: W.difficulty, autoBank: mode === 'free' ? 15 : false, ...roomOpts });
     const g = W.game;
     for (const e of traffic.list) if (!e.player && e.rankIndex != null) g.setPilotRank?.(idOf(e), e.rankIndex);
@@ -167,6 +168,7 @@ export function createWiring({ ui, audio, world, traffic, hud, ghud, career, log
     safe(() => W.tasks?.detach()); // TASKS
     for (const f of [...off.splice(0), ...gameOff.splice(0)]) safe(() => f?.());
     safe(() => ghud?.score.detach());
+    safe(() => W.game?.dispose?.());
     W.game = null;
     safe(() => W.radio?.setVisible(false));
     safe(() => traffic.setAIProtection?.('rubber'));

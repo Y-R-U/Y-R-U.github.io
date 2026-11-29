@@ -17,6 +17,7 @@ export function createGame(opts = {}) {
   const title = () => { const r = RANKS[score.state().rankIndex]; return opts.gender === 'f' ? r.f : r.m; };
   const score = createScore({ ...opts, rankIndex, title: opts.title || (opts.gender === 'f' ? RANKS[rankIndex].f : RANKS[rankIndex].m) });
 
+  let offCareer = null;
   if (career) {
     let sinceBank = { scandals: 0, crashes: 0, infractions: 0 };
     score.on('pp', (e) => { if (e.id && e.id !== 'banter' && e.id !== 'impeccable' && e.id !== 'sheep_scatter' && e.id !== 'cargo_drop') sinceBank.infractions++; }); // SHEEP2/STAIRS: bonuses, not rules
@@ -26,7 +27,8 @@ export function createGame(opts = {}) {
       career.addPP(e.amount, sinceBank);
       sinceBank = { scandals: 0, crashes: 0, infractions: 0 };
     });
-    career.on('rankUp', (r) => {
+    // RELEASE-G1: the career outlives every game; without the unsubscribe each play kept its whole world alive through this
+    offCareer = career.on('rankUp', (r) => {
       if (followCareer) score.setRankIndex(r.to);
       emitOut('rankUp', { ...r, title: opts.gender === 'f' ? r.rank.f : r.rank.m, text: `PROMOTED! ${(opts.gender === 'f' ? r.rank.f : r.rank.m).toUpperCase()}` });
     });
@@ -50,6 +52,7 @@ export function createGame(opts = {}) {
     restore: score.restore,
     career,
     title,
+    dispose() { offCareer?.(); offCareer = null; },
     get difficulty() { return score.difficulty; },
     state: () => ({ ...score.state(), lifetimePP: career?.lifetimePP ?? null, careerRankIndex: career?.rankIndex ?? null, nextGoal: career?.nextGoal() ?? null }),
     on(t, fn) {

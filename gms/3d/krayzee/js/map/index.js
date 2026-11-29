@@ -283,7 +283,10 @@ export function createKingdom(ctx) {
     }
     if (!K.dest || !P || P.ac.crashed || (S.playMode !== 'free' && !K.owner)) return false;
     if (P.ac.onGround) { if (!K.owner) K.ferry = false; return false; }
-    if (!K.ferry && P.ac.agl > 80 && !P.ap.landing) setFerry(P);
+    // RELEASE-G1: a stick touch mid-trip hands back through replan(), which cannot rejoin the one-leg ferry route and
+    // circles the home field instead while the map still shows the trip: put the ferry leg back once the AP flies again
+    const lost = K.ferry && !K.owner && !/^departure ferry/.test(P.ap.route?.name || '') && !P.ap.manualNow && !P.ap.overridden && !P.ap.recovering;
+    if ((!K.ferry || lost) && P.ac.agl > 80 && !P.ap.landing) setFerry(P);
     if (sameWorld(here().id, K.dest)) {
       const [tx, tz] = destXZ(K.dest);
       if (Math.hypot(P.ac.pos.x - tx, P.ac.pos.z - tz) < TRAVEL.nearM) swap(K.dest, 'near');
