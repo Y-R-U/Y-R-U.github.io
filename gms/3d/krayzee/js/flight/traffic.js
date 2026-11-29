@@ -10,7 +10,7 @@ export const OVERRIDE = { deadzone: 0.08, wait: 1.5, blend: 2.0 };
 export const FALSIFY_TR = {};
 // Wake turbulence (arcade, survivable): per roster `wake` class. str = peak roll acceleration (rad/s²) at the core,
 // r = core radius (m), life = seconds a vortex lasts (sinking SINK m/s). Only planes under half the source's mass feel it.
-export const WAKE = { super: { str: 7, r: 45, life: 70 }, heavy: { str: 4, r: 32, life: 50 }, medium: { str: 1.8, r: 18, life: 30 }, SINK: 0.6, band: [-30, 30], every: 0.5 };
+export const WAKE = { super: { str: 7, r: 45, life: 70 }, heavy: { str: 4, r: 32, life: 50 }, medium: { str: 1.8, r: 18, life: 30 }, SINK: 0.6, band: [-30, 30], every: 0.5, dvMax: 3, dvRecover: 1, groundFade: 40, bankMax: 0.6, FALSIFY_SINK: false };
 const QUIPS = {
   warn: ['Your Majesty, that way lies Abroad. We do not do Abroad.', 'Sire, the map ends rather soon. The cartographer is on holiday.', 'Your Grace, beyond those hills there be foreigners. Turn back?'],
   turnback: ['Turning you home, Sire. Abroad has been informed you are not coming.', 'Royal escort engaged: home we go, Your Majesty. Mind the hedge.', 'The Kingdom ends here, Your Grace. The autopilot insists.'],
@@ -507,9 +507,14 @@ export class Traffic {
           if (!best || s > best.s) best = { s, side: lat >= 0 ? 1 : -1, src: e };
         }
       }
+      a._wakeDv = Math.max(0, (a._wakeDv || 0) - WAKE.dvRecover * dt);
       if (!best || best.s < 0.05) continue;
-      a.w.z += best.side * best.s * dt;           // the vortex on that side rolls you
-      a.vel.y -= best.s * 1.2 * dt;               // and the downwash pushes you down
+      // the vortex on that side rolls you, but no deeper than WAKE.bankMax: past it the AP gets the wings back
+      if (WAKE.FALSIFY_SINK || !(-best.side * (a.bank || 0) > 0 && Math.abs(a.bank || 0) > WAKE.bankMax)) a.w.z += best.side * best.s * dt;
+      // and the downwash pushes you down: a bounded gust (a follower sat in a heavy's wake down the whole final was
+      // pushed 400 m short into the grass), fading out near the ground where the vortices spread
+      const dv = Math.min(best.s * 1.2 * dt * Math.min(1, Math.max(0, a.agl) / WAKE.groundFade), Math.max(0, WAKE.dvMax - a._wakeDv));
+      if (!WAKE.FALSIFY_SINK) { a.vel.y -= dv; a._wakeDv += dv; } else a.vel.y -= best.s * 1.2 * dt;
       if (a.time - (a._wakeT ?? -99) > 6) { a._wakeT = a.time; a.emit('wake', { from: best.src.ac.id, strength: +best.s.toFixed(2), cls: typeInfo(best.src.ac.type).wake }); }
     }
   }

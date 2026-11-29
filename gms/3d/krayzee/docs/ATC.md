@@ -97,6 +97,13 @@ No landing clearance by 500 m from the threshold → ATC sends you around. Takeo
   Spacing behind a full-stop lander is `T.spacingFull` (60 s), or `T.spacingFullType[type]` for slow types (Tiger 85 s,
   bathtub 75 s). At C-Tower 1, touchdown to clear of the runway measured 30 s for a C172, 72 s for a Tiger (it floats
   350 m, rolls past A3 and taxis to A2) and 62 s for the bathtub. The strip's `type` comes from bridge.js.
+- **Landing clearance is given back (POLISH1)** when an arrival is stretched (`extendDownwind`, including the departure
+  slot made for a waiting departure) and when it leaves the sequence without landing (an AI gone round onto its departure
+  legs): kept, the clearance reserved the runway through the very gap (palace soak: a departure held 400 s). It is
+  re-issued on base/final as usual. `FALSIFY.keepClearance` (airport-check / atc-sim `--falsify-atc=keepClearance`).
+- **Stand reached (POLISH1)**: a plane sent to a stand that sits still off the runway within 4× `standReached` (48 m) of it
+  has arrived (an AI Dash 8 parks ~40 m off the air base mark). Never "reached", the stand stayed reserved after it left
+  and the next plane placed there scored a `stand_steal` (air base seed 21). `FALSIFY.keepStand`.
 - **Jets (JETCORE)**: a strip whose type has `circuitScale` > 1 (jumbo ×2.3, herc ×1.3, f35 ×1.6) is tracked on its
   own stretched circuit (`circ(end, ext, type)` → `circuitFor(end, { off, up, fin })` from `routes.circuitOpts`), so
   its leg/remaining distance are right on a 2.6 km downwind. `spacingFullType` jumbo 95 / herc 70 / f35 65 s, plus

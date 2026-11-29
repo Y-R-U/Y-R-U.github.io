@@ -2,7 +2,7 @@
 // Scenarios: jets (jumbo/herc/f35, --only=jumbo) | roster (cub/pitts/throne, --only=, --falsify=roll|loop|vto|short|brake) | landmany | feel | circuit | override | cutin | stall | taxi | traffic | types | typeoverride | typeground | all
 import { Aircraft, TYPES, GL } from '../js/flight/aircraft.js';
 import { AIRCRAFT } from '../data/aircraft.js';
-import { Autopilot } from '../js/flight/autopilot.js';
+import { Autopilot, FALSIFY as APFALS } from '../js/flight/autopilot.js';
 import { Traffic } from '../js/flight/traffic.js';
 import { circuitRoute, circuitLegs, arrivalRoute, departureRoute, runwayEnd, onRunway, fromRunway, standInfo, holdPoint } from '../js/flight/routes.js';
 import { KT, FT } from '../js/flight/vmath.js';
@@ -888,7 +888,7 @@ async function scFix3(types = ['c172', 'tiger', 'bathtub'], { noRunOk = [], ownD
 const JETS = ['jumbo', 'herc', 'f35'];
 export const JET_NUMBERS = {};
 async function scJets(list = JETS) {
-  const { planLandAhead, armLandNow } = await import('../js/assist/landahead.js');
+  const { planLandAhead, armLandNow, FALSIFY: LANDFALS } = await import('../js/assist/landahead.js');
   const { fakeWorld, layout } = await import('../js/assist/test/fakeworld.mjs');
   const { finishZone, DEFAULT_SPOT } = await import('../js/game/finish.js');
   const { BOUNDARY, homeCenter, heavySpot, isHeavy } = await import('../js/flight/routes.js');
@@ -1011,6 +1011,33 @@ async function scJets(list = JETS) {
       const t = R.step(700, R.stopped), rw = p.runway && layout.RUNWAYS.find((r) => r.ends.includes(p.runway));
       check(`${type} LAND in the climb-out: an open runway (not closed 04/22, not a field), landed and stopped without hitting anyone`, !p.fail && p.kind === 'runway' && rw && !rw.closed && t != null && !R.ac.crashed, `${p.label || p.fail}/${p.pattern}, stopped ${t?.toFixed(0)} s ${R.ac.crashed ? 'CRASH ' + R.ac.crashReason : ''}`);
     }
+    // C3 (POLISH1). LAND tapped at 70-250 m in the climb-out: the base turn is sized for the jet's circuit speed, so it
+    // rolls out on the centreline first time (a jumbo at 75 m looped through a 360° and touched down 44 m off it, in the grass)
+    {
+      const out = [];
+      if (args.includes('--falsify=vturn')) LANDFALS.vturn = true;
+      for (const tap of [70, 80, 120, 250]) {
+        const [x, z] = fromRunway(e27, 10, 0);
+        const R = setup(type, { x, z, heading: e27.hdg }, circuitRoute('27', { type }));
+        R.step(200, () => !R.ac.onGround && R.ac.agl > tap);
+        let p = R.plan(); for (let k = 0; k < 60 && p.fail; k++) { R.step(2); p = R.plan(); }
+        if (!p.fail) R.ap.landAt(p);
+        const t = R.step(700, R.stopped), td = R.ev.td[0], ga = R.ev.ap.filter((x) => x.type === 'goaround').length;
+        out.push({ ok: !p.fail && t != null && td?.surface === 'runway' && !ga && td.fpm < 600, d: `tap@${tap}: ${p.label || p.fail}/${p.pattern} td ${td?.surface}/${td?.fpm} GA ${ga}${t == null ? ' NOT stopped' : ''}` });
+      }
+      LANDFALS.vturn = false;
+      if (type === 'jumbo') {
+        // the backstop: a jet LAND still off the centreline inside 450 m goes round, never into the grass beside it
+        LANDFALS.vturn = true; if (args.includes('--falsify=jetlat')) APFALS.jetLat = true;
+        const [x, z] = fromRunway(e27, 10, 0), R = setup(type, { x, z, heading: e27.hdg }, circuitRoute('27', { type }));
+        R.step(200, () => !R.ac.onGround && R.ac.agl > 75);
+        const p = R.plan(); if (!p.fail) R.ap.landAt(p);
+        const t = R.step(900, R.stopped), ga = R.ev.ap.filter((x) => x.type === 'goaround').length;
+        LANDFALS.vturn = false; APFALS.jetLat = false;
+        check('jumbo LAND off the centreline (old base geometry): goes round inside 450 m, then lands on the runway', ga > 0 && t != null && R.ev.td.every((d) => d.surface === 'runway'), `GA ${ga}, td ${R.ev.td.map((d) => d.surface + '/' + d.fpm).join(' ')}${t == null ? ' NOT stopped' : ''}`);
+      }
+      check(`${type} LAND from 70-250 m in the climb-out: first-time touchdown on the runway (no go-around, < 600 fpm)`, out.every((o) => o.ok), out.map((o) => (o.ok ? '' : '✗ ') + o.d).join('; '));
+    }
     // D. go-around on final (tower or AP): climbs away (never below 15 m after), comes round and lands
     {
       const e = runwayEnd('27'), [x, z] = fromRunway(e, -2600, 0);
@@ -1110,6 +1137,22 @@ async function scJets(list = JETS) {
       if (!C.onGround && t - lastWake < 4) maxBank = Math.max(maxBank, Math.abs(C.bank - bank0));   // bank the wake put in (not the AP's own turns)
     }
     check(`wake: a C172 0.8 km behind a jumbo down the final meets its wake (${wake}×), gets rolled (${(maxBank * 57.3).toFixed(0)}° within 4 s of an encounter) and survives to land`, wake > 0 && maxBank > 0.35 && !C.crashed && !!td, `td ${td?.fpm} fpm ${td?.surface}, crash ${C.crashed ? C.crashReason : 'no'}`);
+    // POLISH1: a LAND (tower go-around refused) 500-800 m behind a jumbo sat in its wake down the whole final; the
+    // unbounded downwash / roll put an F-35 400 m short in the grass (loop f35-medium field LAND). Every follower lands.
+    if (args.includes('--falsify=wake')) WAKE.FALSIFY_SINK = true;
+    const out = [];
+    for (const ft of ['f35', 'bizjet', 'a320', 'c172']) for (const gap of [500, 800]) {
+      const tr2 = new Traffic(env), tg = Math.tan(4 * Math.PI / 180);
+      const J2 = new Aircraft({ type: 'jumbo' }), [x0, z0] = fromRunway(e, -3000, 0); J2.place({ x: x0, z: z0, alt: 3130 * tg, heading: 270, speed: TYPES.jumbo.vapp, throttle: 0.4, flaps: 1 }, env);
+      const j2 = new Autopilot(J2); tr2.add({ aircraft: J2, ap: j2, name: 'JUMBO' }); j2.setRoute(arrivalRoute('27', { type: 'jumbo', stand: 'auto' })); j2.replan();
+      const F = new Aircraft({ type: ft }), [fx, fz] = fromRunway(e, -3000 - gap, 0); F.place({ x: fx, z: fz, alt: (3130 + gap) * tg, heading: 270, speed: TYPES[ft].vapp * 1.05, throttle: 0.4, flaps: 1 }, env);
+      const fa = new Autopilot(F); tr2.add({ aircraft: F, ap: fa, name: 'F', player: true }); fa.setRoute(circuitRoute('27', { type: ft })); fa.replan(); fa.noAvoid = true;
+      let n = 0, td2 = null;
+      for (let t = 0; t < 300 && !td2 && !F.crashed; t += 1 / 60) { tr2.update(1 / 60); for (const ev of F.events.splice(0)) { if (ev.type === 'wake') n++; if (ev.type === 'touchdown') td2 = ev; } }
+      out.push({ ok: n > 0 && td2?.surface === 'runway' && !F.crashed, d: `${ft}@${gap}: ${n}× wake, td ${td2?.surface}/${td2?.fpm} ${F.crashed ? 'CRASH ' + F.crashReason : ''}` });
+    }
+    WAKE.FALSIFY_SINK = false;
+    check('wake: f35 / bizjet / a320 / c172 0.5 and 0.8 km behind a jumbo all the way down the final: rolled and pushed, but touch down on the runway', out.every((o) => o.ok), out.filter((o) => !o.ok).map((o) => o.d).join('; ') || out.map((o) => o.d).join('; '));
   }
   for (const t of types) console.log(`  ${t}: ${JSON.stringify(JET_NUMBERS[t])}`);
 }

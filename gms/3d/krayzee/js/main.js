@@ -805,7 +805,7 @@ function skipToRunway() {
   const dem = P.ap.demand && typeof S.demandEnd === 'string' ? S.demandEnd : null;
   try {
     wiring.link?.skipToRunway ? wiring.link.skipToRunway(P, dem || undefined) : P.ap.skipToRunway(dem || wiring.activeEnd());
-    if (dem) P.ap.demandTakeoff({ ends: [dem], prefer: dem });
+    if (dem) P.ap.demandTakeoff({ ends: [dem], prefer: dem, active: wiring.activeEnd?.() ?? dem });
   } catch (e) { console.warn('skipToRunway', e); return; }
   log('skipToRunway', {});
 }

@@ -41,7 +41,10 @@ export function landProfile(type = LAND_TYPE) {
     return { ...LAND, type, vApp: Math.max(LAND.vApp * k, f.vapp ?? 0), orbitR: Math.round(LAND.orbitR * k * k), homeR: Math.round(2300 * k * k) };
   }
   const k = a.circuitScale ?? 1, vApp = f.vapp;
-  return { ...LAND, type, name: a.name.replace(/^The /, ''), runwayOnly: true, vApp, maxGrad: 0.075, sink: 5.5, maxD: 9000, homeR: 12000, homeAny: true,
+  // vTurn: a jet flies LAND's join legs at its scaled circuit speed (autopilot _kt(75)), well above Vapp: the base
+  // geometry is sized for that (a jumbo base sized at Vapp overshot the final into a 360° and landed 44 m off the centreline)
+  const vTurn = FALSIFY.vturn ? vApp : Math.max(vApp, f.vcruise * 75 / 95);
+  return { ...LAND, type, name: a.name.replace(/^The /, ''), runwayOnly: true, vApp, vTurn, maxGrad: 0.075, sink: 5.5, maxD: 9000, homeR: 12000, homeAny: true,
     minLen: Math.round((a.performance?.landingRollM ?? 600) * 1.15 + 150), orbitR: Math.max(LAND.orbitR, Math.round(vApp * vApp / (G * Math.tan(25 * DEG)))) };
 }
 export const FAIL_TEXT = { tooHigh: 'GO LOWER', tooFast: 'SLOW DOWN', nothingAhead: 'NO FIELD AHEAD', onGround: 'ON THE GROUND', tooLow: 'CLIMB A BIT' };
@@ -227,7 +230,7 @@ function buildPath(c, st, F) {
   const dx = x - T[0], dz = z - T[1];
   const sP = dx * ux + dz * uz, lP = dx * rx + dz * rz;
   const hRel = wrap180(H - c.heading);
-  const r = Math.max(300, (st.pro.vApp * st.pro.vApp) / (G * Math.tan(LAND.bankDeg * DEG)));
+  const vT = st.pro.vTurn ?? st.pro.vApp, r = Math.max(300, (vT * vT) / (G * Math.tan(LAND.bankDeg * DEG)));
   const dist = Math.hypot(dx, dz);
   // STORY tuning: a shorter final when already close (was 600–1400 m, ≈2.5 min at 1× from a few km out)
   let Lf = Math.max(Math.min(1200, Math.max(600, dist * 0.3)), LAND.flightAim + 300);

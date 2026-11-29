@@ -173,6 +173,21 @@ async function until(cond, simBudget, { label = 'condition', every = 250, realCa
     await sleep(every);
   }
 }
+// DEMAND TAKEOFF → airborne: the taxi + roll get `budget`; time held short (the AP's "RUNWAY BUSY" wait for someone on the
+// runway, ≤ 40 s by design, or the tower's hold short) is the game's own traffic wait and gets its own allowance
+const HOLD_ALLOW = 60;
+async function untilAirborne(budget, label, rec) {
+  let held = 0, last = null;
+  const r = await until((s) => {
+    if (last != null && /^HOLD SHORT/.test(s.p?.phase || '')) held += s.simT - last;
+    last = s.simT;
+    return s.p && !s.p.gnd && s.p.agl > 10;
+  }, budget + HOLD_ALLOW, { label });
+  rec.heldSim = r1(held);
+  const waits = r.simS - Math.min(held, HOLD_ALLOW);
+  if (waits > budget) fail(`${label}: ${r1(r.simS)} s sim, ${r1(waits)} s after the hold-short allowance (${rec.heldSim} s held) > ${budget}`);
+  return r;
+}
 const waitReal = async (fn, ms, every = 150) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await sleep(every); } return null; };
 // a real tap that must take effect; headless Chrome sometimes eats a touchStart, so up to 3 tries (counted)
 async function tapUntil(sel, effect, { tries = 3, ms = 1500, rec } = {}) {
@@ -544,7 +559,7 @@ async function runCase([plane, diff, orient]) {
   if (await waitReal(() => D.rect('.krz-reel'), 3500)) await skipReel();
 
   // 8. DEMAND TAKEOFF → 9. airborne again
-  await step('DEMAND TAKEOFF', B.takeoffBtn + B.airborne2, async (rec) => {
+  await step('DEMAND TAKEOFF', 0, async (rec) => {   // budgets inside: offered ≤ takeoffBtn, airborne ≤ airborne2 + hold-short allowance
     const b = await until((s) => s.ground?.takeoff, B.takeoffBtn, { label: 'DEMAND TAKEOFF offered' });
     rec.offeredSim = r1(b.simS);
     // the Herald reel hides the action buttons while it is open (after a rank-up ceremony it opens late): skip it
@@ -555,9 +570,9 @@ async function runCase([plane, diff, orient]) {
     const nDT = () => D.evSafe('__game.log().filter((l) => l.type === "demandTakeoff").length', 0);
     const n0 = await nDT();
     await tapUntil('.krz-gbtn-to', async (s) => !s.p.gnd || (await nDT()) > n0, { rec, ms: 2500 });
-    const a = await until((s) => s.p && !s.p.gnd && s.p.agl > 10, B.airborne2, { label: 'airborne again' });
+    const a = await untilAirborne(B.airborne2, 'airborne again', rec);
     rec.airborneSim = r1(a.simS);
-    return `offered after ${rec.offeredSim}s, airborne ${rec.airborneSim}s sim after the tap; PP ${M.last.pending} pending`;
+    return `offered after ${rec.offeredSim}s, airborne ${rec.airborneSim}s sim after the tap${rec.heldSim ? ` (${rec.heldSim}s held short)` : ''}; PP ${M.last.pending} pending`;
   });
 
   // what the AP will fly next: a player's route must never end in an AI despawn leg (it flies off the map → GONE)
@@ -583,7 +598,7 @@ async function runCase([plane, diff, orient]) {
     if (M.crashes) fail(`crashed in the field: ${JSON.stringify(M.events.filter((e) => e.type === 'crash'))}`);
     return `${rec.pick} [${rec.landing}]${now ? ' + LAND NOW' : ''}; touchdown on ${rec.surface} after ${r1(td.simS)}s sim`;
   });
-  await step('field: DEMAND TAKEOFF', B.fieldTakeoffBtn + B.fieldAirborne, async (rec) => {
+  await step('field: DEMAND TAKEOFF', 0, async (rec) => {
     const s0 = M.last;
     rec.finish = s0.finish;
     // a field inside the finish zone (Easy, < 300 m from the runway) offers DEMAND IT first; DEMAND TAKEOFF follows the bank
@@ -595,8 +610,8 @@ async function runCase([plane, diff, orient]) {
     const nDT = () => D.evSafe('__game.log().filter((l) => l.type === "demandTakeoff").length', 0);
     const n0 = await nDT();
     await tapUntil('.krz-gbtn-to', async (s) => !s.p.gnd || (await nDT()) > n0, { rec, ms: 2500 });
-    const a = await until((s) => s.p && !s.p.gnd && s.p.agl > 10, B.fieldAirborne, { label: 'airborne from the field' });
-    return `${rec.bankedFirst ? "banked first (in zone); " : ""}offered ${r1(b.simS)}s after stop (DEMAND IT ${s0.finish?.state}${s0.finish?.reason ? ': ' + s0.finish.reason : ''}); airborne ${r1(a.simS)}s sim`;
+    const a = await untilAirborne(B.fieldAirborne, 'airborne from the field', rec);
+    return `${rec.bankedFirst ? "banked first (in zone); " : ""}offered ${r1(b.simS)}s after stop (DEMAND IT ${s0.finish?.state}${s0.finish?.reason ? ': ' + s0.finish.reason : ''}); airborne ${r1(a.simS)}s sim${rec.heldSim ? ` (${rec.heldSim}s held short)` : ''}`;
   });
 
   // quit with pending PP: the confirm must appear and show the number; Keep flying keeps the game; Quit ends it

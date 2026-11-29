@@ -159,7 +159,7 @@ export function linkTraffic(atc, traffic, { playerId = 'player', intentOf = null
     demandTakeoff(e) {
       const a = atc.activeRunway();
       const ends = Object.entries(a.open).filter(([, o]) => o).flatMap(([rw]) => atc.geo?.runwayById(rw)?.ends ?? rw.split('/'));
-      return e.ap?.demandTakeoff({ ends, prefer: a.end });
+      return e.ap?.demandTakeoff({ ends, prefer: a.end, active: a.end });
     },
     // spawn/respawn/teleport: no crimes for a few seconds, ATC state reset; lined up on a departure end = first in line
     placed(e, secs = 8) {

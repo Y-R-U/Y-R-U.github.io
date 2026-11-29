@@ -6,6 +6,10 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { HANGAR, aircraftLock } from '../js/ui/aircraft.js';
+import { careerRankIndex } from '../js/game/career.js';
+// the chips a career shows locked, from the roster (data/aircraft.js unlockRank) and js/ui/aircraft.js's rules
+const lockedAt = (pp, story = false) => HANGAR.filter((a) => aircraftLock(a, 'm', { rankIndex: careerRankIndex(pp, 0, 0), storyComplete: story })).join();
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const PORT = +arg('port', 9441), ONLY = arg('only', '');
@@ -165,19 +169,21 @@ async function run(view) {
     // 5. parked aircraft chips: locked up front, requirement on tap
     await bench('n=3&me=1&chips=0');
     let g = await ev('__bench.ghud.ground.state');
-    ok(g.locked.join() === 'tiger,bathtub', 'career 0: Moth + Bathtub locked up front', JSON.stringify(g));
+    ok(g.locked.join() === lockedAt(0), `career 0: ${lockedAt(0)} locked up front`, JSON.stringify(g));
     ok(await ev(`!!document.querySelector('[data-a="tiger"] svg') && !document.querySelector('[data-a="c172"] svg') && document.querySelector('[data-a="tiger"]').textContent === 'Moth' && /0\\.5\\)$/.test(getComputedStyle(document.querySelector('[data-a="tiger"]')).color)`), 'padlock + dimmed label on locked chips only');
     await tap('[data-a="tiger"]');
     g = await until(`__bench.ghud.ground.state.why && __bench.ghud.ground.state`, 1);
     ok(g && /^Moth · Reach Earl · 6,000 PP$/.test(g.why), 'tap a locked chip → requirement', g?.why);
     ok(!(await ev('window.__benchLog || []')).some((l) => l[0] === 'aircraft'), 'locked tap does not switch the plane');
     await shot('chips-locked');
+    // 12 chips: the row scrolls sideways (style.js) and the Bathtub is off its visible end, as a thumb would swipe it in
+    await ev(`document.querySelector('[data-a="bathtub"]').scrollIntoView({ inline: 'nearest', block: 'nearest' }), 1`); await sleep(150);
     await tap('[data-a="bathtub"]');
-    ok(await until(`/Bathtub · Finish the Story/.test(__bench.ghud.ground.state.why)`, 1), 'Bathtub says finish the Story');
+    ok(await until(`/Bathtub · Finish the Story/.test(__bench.ghud.ground.state.why)`, 1), 'Bathtub says finish the Story', await ev('__bench.ghud.ground.state.why'));
     ok(!hit(await rect('.krz-plane-why'), await rect('.krz-court')), 'requirement line clear of the ladder');
     await bench('n=3&me=1&chips=6000&g=f');
     g = await ev('__bench.ghud.ground.state');
-    ok(g.locked.join() === 'bathtub', 'Countess (6,000 PP): Moth unlocked', JSON.stringify(g));
+    ok(g.locked.join() === lockedAt(6000) && !g.locked.includes('tiger'), 'Countess (6,000 PP): Moth unlocked, the rest by rank', JSON.stringify(g));
     await tap('[data-a="tiger"]');
     ok(await until(`(window.__benchLog || []).some((l) => l[0] === 'aircraft' && l[1] === 'tiger')`, 1), 'unlocked chip fires onAircraft');
     ok(!(await ev('__bench.ghud.ground.state.why')), 'no requirement line for an unlocked pick');
@@ -211,7 +217,7 @@ async function run(view) {
     await sleep(1200);
     await ev(`(() => { try { __game.ghud.coach.complete(); } catch (e) {} return 1; })()`);
     const chips = await until(`__game.ghud.ground.state.aircraft && __game.ghud.ground.state`, 6);
-    ok(chips && chips.locked.join() === 'tiger,bathtub', 'game: parked chips show Moth/Bathtub locked', JSON.stringify(chips));
+    ok(chips && chips.locked.join() === lockedAt(0), 'game: parked chips show the career-0 locks', JSON.stringify(chips));
     await sleep(500); // HUD4: the chips re-place (≤250 ms) once the coach bubble has gone
     await tap('[data-a="tiger"]');
     ok(await until(`/Reach Earl/.test(__game.ghud.ground.state.why)`, 1.5), 'game: locked chip explains by real tap', await ev('__game.ghud.ground.state.why'));

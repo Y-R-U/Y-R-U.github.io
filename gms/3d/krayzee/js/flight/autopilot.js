@@ -564,7 +564,12 @@ export class Autopilot {
       if (!r0.name?.startsWith('circuits')) return { route: r0, i: ti, override: { end } };   // a story route: just this end
     }
     if (this.isPlayer || r0) {
-      const r = circuitRoute(end, this._circOpts());
+      // POLISH1: a wrong-way departure (the reciprocal of ATC's active end, whose circuit is on the same side) flies its
+      // circuit on the other side: the same side put its downwind head-on into the active circuit's (herc 54 m)
+      const o = { ...this._circOpts() }, act = this._activeEnd, a = act && act !== end && runwayEnd(act), e = runwayEnd(end);
+      delete o.side;
+      if (a && a.rw === e.rw && circuitSide(end) !== circuitSide(act) && !FALSIFY.wrongSide) o.side = circuitSide(end) === 'left' ? 'right' : 'left';
+      const r = circuitRoute(end, o);
       return { route: r, i: r.legs.findIndex((l) => l.kind === 'takeoff'), override: null };
     }
     const r = departureRoute(end);
@@ -574,8 +579,9 @@ export class Autopilot {
 
   // D21 DEMAND TAKEOFF: taxi straight to the nearest usable runway start and go — no queue, no clearance.
   // ends: candidate runway ends (default 09/27's); prefer: the active end (others cost 25 % more).
-  demandTakeoff({ ends = allRunwayEnds().filter((e) => !e.rw.closed).map((e) => e.id), prefer = null, minRun = null } = {}) {
+  demandTakeoff({ ends = allRunwayEnds().filter((e) => !e.rw.closed).map((e) => e.id), prefer = null, minRun = null, active = prefer } = {}) {
     const ac = this.ac;
+    this._activeEnd = active;
     // JETCORE: a jet needs its takeoff run plus 10 % (the jumbo: the whole runway, from the threshold)
     minRun ??= this._minRun();
     if (!ac.onGround) return false;
@@ -1093,7 +1099,9 @@ export class Autopilot {
     }
     if (this.overridden || (this.landing && this._landDown)) return;
     const hi = ac.alt - gpAlt;
-    if (d < 450 && ((Math.abs(p.l) > (this.landing ? 45 : 35) && d < (this.landing ? 150 : 450) && !(this.landing && ac.agl < 5)) || hi > (this.landing && e.len > 900 ? 80 : 45))) return this._goAround(Math.abs(p.l) > 35 ? 'not lined up' : 'too high');   // LAND on a long runway: land long rather than go round
+    // POLISH1: a jet's LAND onto a real runway goes round rather than put its gear in the grass beside it
+    const latLim = this.landing ? (P.jet && !e.virtual && !FALSIFY.jetLat ? Math.min(45, (e.width || 45) / 2 + 2) : 45) : 35;
+    if (d < 450 && ((Math.abs(p.l) > latLim && d < (this.landing && latLim === 45 ? 150 : 450) && !(this.landing && ac.agl < 5)) || hi > (this.landing && e.len > 900 ? 80 : 45))) return this._goAround(Math.abs(p.l) > 35 ? 'not lined up' : 'too high');   // LAND on a long runway: land long rather than go round
     if (ac.agl < 50 && herr > (this.landing ? 45 : 30) && !(this.landing && ac.agl < 5)) return this._goAround('not lined up');   // LAND a few metres up: put it down, don't climb away
     if (d < -150) return this._goAround('overshot');
     if (this.landing) {

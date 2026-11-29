@@ -6,6 +6,7 @@ import { newMeter, addOutrage, decayOutrage, tierName } from './outrage.js';
 
 export { GEO as geometry };
 export { INFRACTIONS, T as THRESHOLDS } from './rules.js';
+export const FALSIFY = {};   // test switches (tools/airport-check.mjs --falsify-atc=keepClearance)
 
 const GROUND_CMDS = ['taxi', 'crossRunway', 'lineUpWait', 'clearedTakeoff', 'cancelTakeoff', 'holdPosition', 'vacate'];
 const LAND_CMDS = ['clearedLand', 'clearedTouchAndGo'];
@@ -323,7 +324,13 @@ export function createATC(opts = {}) {
       const wants = land ? !landingNow : inRegion && !landingNow && (!s.cmds.goAround || ignoringGA) && s.intent !== 'depart' && !(d.g);
       const list = (S.seqs[end] ||= []);
       const at = list.indexOf(id);
-      if (!wants) { if (at >= 0) list.splice(at, 1); continue; }
+      if (!wants) {
+        if (at >= 0) list.splice(at, 1);
+        // POLISH1: out of the sequence and not landing (an AI gone round onto its departure legs, flying off): a kept landing
+        // clearance reserved the runway for nobody (palace soak: a departure held 400 s)
+        if (cfg.authority && !landingNow && !land && !FALSIFY.keepClearance && (s.cmds.clearedLand || s.cmds.clearedTouchAndGo)) revokeLanding(s);
+        continue;
+      }
       if (at < 0) insertSorted(list, id, end);
     }
     for (const end of Object.keys(S.seqs)) reorder(end);
@@ -411,6 +418,9 @@ export function createATC(opts = {}) {
     if (secs <= 2 || s.ext >= T.maxExtend) return;
     s.ext = Math.min(T.maxExtend, s.ext + secs / (EXT_SECS / (s.spd || 1)) + 50);
     s.rem = Math.round(Gm.circuitProgress(circ(end, s.ext, s.type), d.p2, d.track, s.leg, d.agl).remaining);
+    // POLISH1: a stretched arrival gives its landing clearance back (re-cleared on base): kept, it reserved the runway
+    // through the very gap it was stretched to make (palace soak: a departure held 400 s behind a cleared downwind)
+    if (!FALSIFY.keepClearance && (s.cmds.clearedLand || s.cmds.clearedTouchAndGo)) revokeLanding(s);
     issue(s, { type: 'extendDownwind', metres: Math.round(s.ext / 25) * 25, runwayEnd: end, follow, ...(reason ? { reason } : {}) });
   }
 
@@ -660,6 +670,7 @@ export function createATC(opts = {}) {
     }
     const keys = mutexKeys(rw.id);
     const runwayClear = !blk.length && !resv.length && !intr;
+    if (S.dbg) S.why = { first, blk, resv, intr, minRem: Math.round(minRem), minEta: Math.round(minEta), traffic, opp: Math.round(oppositeRem(end, first)) };   // harness: why the first departure waits
     const goOk = runwayClear && minRem > (d.linedUp ? T.arrivalBlockLinedUp : T.arrivalBlockDep) && !traffic && oppositeRem(end, first) > T.oppositeBlock;
     // line up behind a lander that is already rolling away down the runway
     // line up only if it can still roll before the next arrival: once landers rolling/vacating along the runway are
@@ -730,7 +741,10 @@ export function createATC(opts = {}) {
       // at the stand
       if (c.taxi?.dest === 'stand') {
         const st = Gm.STANDS.find((x) => x.id === c.taxi.stand);
-        if (st && Gm.dist2(d.p2, [st.position[0], st.position[2]]) < T.standReached && d.gs < 1) {
+        // POLISH1: parked short of the stand mark (an AI Dash 8 stops ~40 m off it at the air base) counts as there once it
+        // has sat still: never "reached", the stand stayed reserved after it left and the next plane put there 'stole' it
+        const reach = !FALSIFY.keepStand && (s.still || 0) > 3 && !d.paved ? T.standReached * 4 : T.standReached;
+        if (st && Gm.dist2(d.p2, [st.position[0], st.position[2]]) < reach && d.gs < 1) {
           drop(s, 'taxi'); s.stand = st.id; S.standOwner[st.id] = s.id;
           if (s.intent !== 'circuits' && s.intent !== 'depart') s.done = true;
         }

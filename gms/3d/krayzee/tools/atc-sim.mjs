@@ -15,7 +15,8 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] 
 if (typeof args['falsify-ap'] === 'string') { const { FALSIFY } = await import('../js/flight/autopilot.js'); for (const k of args['falsify-ap'].split(',')) FALSIFY[k] = true; }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (args.falsify) { falsify(); process.exit(0); }
-const { createATC, geometry: Gm } = await import(args.atc ? pathToFileURL(path.join(args.atc, 'js/atc/index.js')).href : '../js/atc/index.js');
+const { createATC, geometry: Gm, FALSIFY: ATCF } = await import(args.atc ? pathToFileURL(path.join(args.atc, 'js/atc/index.js')).href : '../js/atc/index.js');
+if (typeof args['falsify-atc'] === 'string' && ATCF) for (const k of args['falsify-atc'].split(',')) ATCF[k] = true;
 const { newMeter, addOutrage, decayOutrage } = await import(args.atc ? pathToFileURL(path.join(args.atc, 'js/atc/outrage.js')).href : '../js/atc/outrage.js');
 const DT = 0.1;
 const AIRPORT = typeof args.airport === 'string' && args.airport !== 'royal' ? args.airport : null;
@@ -1058,19 +1059,20 @@ async function jetLand() {
     const t1 = t;
     while (t - t1 < 700 && !pac.crashed && !(P.ap.done && pac.onGround && pac.speed < 0.5)) { step(); watch(); }
     // then DEMAND TAKEOFF from where it stopped with a rival at the hold (who ATC lines up): never touch it, get airborne
-    let up = null;
+    let up = null, demEnd = null, phT = null;
     if (!hits.length && !pac.crashed && P.ap.done) {
       P.ap.taxiIn({ stand: 'S4' });   // Hard: to the terminal first (the loop case)
       const tq = t; while (t - tq < 400 && !pac.crashed && !(P.ap.leg?.kind === 'park' && pac.speed < 0.3)) { step(); watch(); }
       spawn('holding');
-      link.demandTakeoff(P);
+      demEnd = link.demandTakeoff(P);
       const t2 = t;
+      const ph = {};
       while (t - t2 < 420 && !pac.crashed && !(up = !pac.onGround && pac.agl > 30 ? t - t2 : null)) {
-        step(); watch();
+        step(); watch(); const pk = P.ap.phase === 'TAXI' ? (pac.speed < 1 ? 'TAXI stopped' : pac.speed < 5 ? 'TAXI slow' : 'TAXI') : P.ap.phase; ph[pk] = (ph[pk] || 0) + 1 / 60; if (P.ap.phase === 'TAXI') ph.dist = (ph.dist || 0) + pac.speed / 60; phT = ph; if (args.dbgstop && P.ap.phase === 'TAXI' && pac.speed < 1 && Math.round((t - t2) * 60) % 120 === 0) console.log(`  STOP t=${(t - t2).toFixed(0)} ${pac.pos.x.toFixed(0)},${pac.pos.z.toFixed(0)} hdg ${pac.heading.toFixed(0)} sub ${P.ap.sub} cmds ${JSON.stringify(atc.instructionsFor(link.idOf(P)))} lbl ${P.ap._holdLbl} wa ${P.ap.waitAhead?.toFixed(1)} hp ${P.ap._holdingPos?.()}`);
         if (args.dbgjet && Math.round((t - t2) * 60) % 1800 === 0) console.log(`  JL ${jet}#${seed} t=${(t - t2).toFixed(0)} P ${P.ap.phase} end ${P.ap.cur?.e?.id} cmds ${atc.instructionsFor(link.idOf(P)).map((c) => c.type)} ${whyHeld(atc).replace(/\n/g, " ")} ${pac.pos.x.toFixed(0)},${pac.pos.z.toFixed(0)} | ` + tr.list.filter((o) => o !== P && o.ac.onGround && R.onRunway(o.ac.pos.x, o.ac.pos.z, 0)).map((o) => `${o.name} ${o.ap?.phase} ${o.ac.pos.x.toFixed(0)},${o.ac.pos.z.toFixed(0)} ${JSON.stringify(atc.strip(link.idOf(o)))?.slice(0, 120)}`).join(' ; '));
       }
     }
-    res.push({ jet, seed, ok: !hits.length && !pac.crashed && up != null, d: `${up != null ? 'demand→air ' + up.toFixed(0) + ' s ' : 'DEMAND TAKEOFF not airborne (' + P.ap.phase + ') '}` + `${jet}#${seed} ${plan?.label || plan?.fail}/${plan?.pattern} ${hits.join('; ') || (P.ap.done && pac.onGround ? 'stopped ' + (t - t1).toFixed(0) + ' s' : 'not stopped ' + P.ap.phase)}` });
+    res.push({ jet, seed, ok: !hits.length && !pac.crashed && up != null, d: `${up != null ? 'demand→air ' + up.toFixed(0) + ' s ' : 'DEMAND TAKEOFF not airborne (' + P.ap.phase + ') '}` + `${jet}#${seed} ${plan?.label || plan?.fail}/${plan?.pattern} ${args.dbgjet && phT ? `[${demEnd}: ` + Object.entries(phT).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + '] ' : ''}${hits.join('; ') || (P.ap.done && pac.onGround ? 'stopped ' + (t - t1).toFixed(0) + ' s' : 'not stopped ' + P.ap.phase)}` });
   }
   Math.random = realRandom;
   if (args.dbgjet) for (const r of res) console.log('  JL', r.ok ? 'ok  ' : 'FAIL', r.d);
@@ -1179,21 +1181,24 @@ async function headOnDep() {
     P.ap.setRoute(R0().circuitRoute('27', { type })); W.link.placed(P, 1);
     W.step(0.5);
     const end = W.link.demandTakeoff(P);
-    let minD = 1e9, hit = null, gaA = 0, why = '', climbed = false;
-    W.step(120, () => {
+    let minD = 1e9, hit = null, gaA = 0, why = '', climbed = false, minAfter = 1e9, afterAt = '';
+    W.step(+(args.hdsecs || 240), () => {
       for (const ev of ac.events.splice(0)) if (ev.type === 'collision' || ev.type === 'crash') hit ??= `${ev.type} ${ev.reason || ev.other || ''} @${W.t.toFixed(0)}`;
       for (const ev of ai.ap.events.splice(0)) { if (ev.type === 'goaround') { gaA++; why ||= ev.reason || ''; } if (args.dbgev && gaA < 8) console.log(`   ev t${W.t.toFixed(1)} ${JSON.stringify(ev).slice(0, 120)} sub ${ai.ap.sub} leg ${ai.ap.leg?.kind} agl ${ai.ac.agl.toFixed(0)}`); }
       // the climb-out (to 200 m AGL) is the head-on; the circuits after it only have to stay contact-free
-      if (!ai.ac.crashed && !(ai.ac.onGround && ac.onGround) && !(climbed ||= ac.agl > 200)) minD = Math.min(minD, Math.hypot(ai.ac.pos.x - ac.pos.x, ai.ac.pos.y - ac.pos.y, ai.ac.pos.z - ac.pos.z));
+      const dd = Math.hypot(ai.ac.pos.x - ac.pos.x, ai.ac.pos.y - ac.pos.y, ai.ac.pos.z - ac.pos.z);
+      if (!ai.ac.crashed && !(ai.ac.onGround && ac.onGround) && !(climbed ||= ac.agl > 200)) minD = Math.min(minD, dd);
+      else if (climbed && !ai.ac.onGround && !ac.onGround && dd < minAfter) { minAfter = dd; afterAt = `t${W.t.toFixed(0)} ${P.ap.phase}/${ai.ap.phase} dy ${(ai.ac.pos.y - ac.pos.y).toFixed(0)}`; }
       if (args.dbghd && Math.round(W.t * 60) % 60 === 0) console.log(`   t${W.t.toFixed(0)} P ${ac.pos.x.toFixed(0)},${ac.pos.z.toFixed(0)},${ac.pos.y.toFixed(0)} ${ac.gs.toFixed(0)} | AI ${ai.ac.pos.x.toFixed(0)},${ai.ac.pos.z.toFixed(0)},${ai.ac.pos.y.toFixed(0)} ${ai.ap.phase} ${ai.ap._gaHead ? 'HEAD' : ''}`);
       return !!hit;
     });
-    const ok = !hit && minD > (ac.P.jet ? 90 : 50) + ac.dims.span / 2 && gaA <= 3;   // and no go-around loop back onto the same final
-    rows.push({ ok, d: `${type} on ${end} vs ${ai_t} final ${ad}: ${hit || `closest ${minD.toFixed(0)} m`}, AI ${ai.ap.phase} GA ${gaA}${why ? ` (${why})` : ''}` });
+    // POLISH1: then its circuit (the wrong-way end's, flown on the far side) never meets the AI's: >= 250 m once both are up
+    const ok = !hit && minD > (ac.P.jet ? 90 : 50) + ac.dims.span / 2 && gaA <= 3 && minAfter >= 250;   // and no go-around loop back onto the same final
+    rows.push({ ok, d: `${type} on ${end} vs ${ai_t} final ${ad}: ${hit || `closest ${minD.toFixed(0)} m`}, after ${minAfter.toFixed(0)} m ${afterAt}, AI ${ai.ap.phase} GA ${gaA}${why ? ` (${why})` : ''}` });
   }
   if (args.dbgjet) for (const r of rows) console.log('  HD', r.ok ? 'ok  ' : 'FAIL', r.d);
   const bad = rows.filter((r) => !r.ok);
-  check(`DEMAND TAKEOFF on the reciprocal (09) with AI on final for 27 (${rows.length}): no contact in 120 s, nobody within 90 m (jets) / 50 m + half span on the climb-out, AI ≤ 3 go-arounds`, !bad.length, (bad.length ? bad : rows.slice(0, 4)).map((r) => r.d).join(' | '));
+  check(`DEMAND TAKEOFF on the reciprocal (09) with AI on final for 27 (${rows.length}): no contact in 240 s, nobody within 90 m (jets) / 50 m + half span on the climb-out, >= 250 m in the circuits after, AI ≤ 3 go-arounds`, !bad.length, (bad.length ? bad : rows.slice(0, 4)).map((r) => r.d).join(' | '));
 }
 
 // FLIGHTFIX7 (loop f35: "AP took back after 5.1 s" / "throttle latched: not within 3 s"): an F-35 7.1 km out, fast and
