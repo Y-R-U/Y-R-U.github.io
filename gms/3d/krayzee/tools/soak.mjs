@@ -6,8 +6,10 @@
 // reading with the same key (menu:<airport> or <airport>:<plane>).
 //   ~/.claude/bin/cdp start --port 9721 --idle 7200 --max 21600 -- --use-angle=metal
 //   node tools/soak.mjs [--minutes=30] [--port=9721] [--falsify=leak|listener] [--tag=name]
+//   --snaps=1,3,5 --snapdir=<dir>: heap snapshots at those menu stops, all in this one CDP session (node ids match)
 //   node tools/soak.mjs --rejudge=docs/review/soak/soak-<stamp>.json      (re-apply the GPU rule to a finished run)
-// falsify: leak = every ferry leaves its world undisposed; listener = the career's rankUp unsubscribe becomes a no-op
+// falsify: leak = every ferry leaves its world undisposed; listener = the career's rankUp unsubscribe becomes a no-op;
+//   audiocache = the decoded radio-line cache is unbounded again (POLISH2)
 // Output: docs/review/soak/soak-<stamp>[-tag].csv, .json, .md
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,6 +25,8 @@ const PORT = +arg('port', 9721), BASE = arg('url', 'http://127.0.0.1:8888/gms/3d
 const MINUTES = +arg('minutes', 30), FALSIFY = arg('falsify', ''), TAG = arg('tag', FALSIFY ? `falsify-${FALSIFY}` : '');
 const WARM = +arg('warm', 3) * 60, SAMPLE = 30;
 const SORTIE = +arg('sortie', 5.2) * 60;
+const SNAPS = String(arg('snaps', '')).split(',').filter(Boolean).map(Number), SNAPDIR = arg('snapdir', '');
+let menuStops = 0;
 // plane, START HERE airport, FLY THERE destination
 const PLAN = [['c172', 'royal', 'farm'], ['f35', 'airbase', 'royal'], ['jumbo', 'royal', 'airbase'], ['herc', 'airbase', 'royal'], ['bathtub', 'farm', 'royal']];
 const PROFILE = { name: 'Soak', gender: 'm', company: 'Soak Air', primary: '#b3122e', secondary: '#f4efe6', accent: '#d4a017', voice: 'toff', registration: 'K-SOAK' };
@@ -80,18 +84,20 @@ async function sample(force = false) {
   const m0 = await metrics();
   await gc();
   const m1 = await metrics();
+  let hu = null; try { hu = await D.send('Runtime.getHeapUsage'); } catch (e) { /* older Chrome */ }
   const gpu = await D.evSafe(GPU, {}) || {};
+  const aCache = await D.evSafe(`import('./js/audio/index.js').then((m) => { const a = m.getAudio(); if (a && ${FALSIFY === 'audiocache'}) a.cacheMax = 1e9; return a?.cacheSize?.() ?? null; })`, null);
   const s = await snap();
   const row = { t: Math.round(t), mode: gpu.mode, plane: gpu.type, airport: gpu.airport, phase: s?.p?.phase || '', agl: s?.p ? Math.round(s.p.agl) : '', view: s?.view,
-    heapMB: r1(m0.JSHeapUsedSize / 1048576), heapGcMB: r1(m1.JSHeapUsedSize / 1048576), heapTotMB: r1(m1.JSHeapTotalSize / 1048576),
+    heapMB: r1(m0.JSHeapUsedSize / 1048576), heapGcMB: r1(m1.JSHeapUsedSize / 1048576), heapTotMB: r1(m1.JSHeapTotalSize / 1048576), bufMB: hu?.backingStorageSize != null ? r1(hu.backingStorageSize / 1048576) : '',
     geo: gpu.geo, tex: gpu.tex, prog: gpu.prog, calls: gpu.calls, ktris: gpu.tris != null ? Math.round(gpu.tris / 1000) : '', sceneGeo: gpu.sceneGeo, sceneTex: gpu.sceneTex, objs: gpu.objs,
-    dom: m1.Nodes, listeners: m1.JSEventListeners, docs: m1.Documents, ai: gpu.ai, aCreated: fr.aCreated, aLive: fr.aLive,
+    dom: m1.Nodes, listeners: m1.JSEventListeners, docs: m1.Documents, ai: gpu.ai, aCreated: fr.aCreated, aLive: fr.aLive, aCache,
     frames: fr.d.length, fpsMed: q(0.5) ? r1(1000 / q(0.5)) : '', fpsP10: q(0.9) ? r1(1000 / q(0.9)) : '', maxMs: sorted.length ? Math.round(sorted.at(-1)) : '',
     gaps: fr.gaps.length, errors: D.errors.length, q: gpu.q };
   for (const g of fr.gaps) notes.push(`t=${Math.round(t)} frozen frame ${g[1]} ms`);
   rows.push(row);
   if (D.errors.length > errSeen) { for (const e of D.errors.slice(errSeen)) log('  ERROR', e); errSeen = D.errors.length; }
-  log(`t=${row.t}s ${row.mode} ${row.plane || '-'}@${row.airport} ${row.phase} agl ${row.agl} | heap ${row.heapMB}→${row.heapGcMB} MB | geo ${row.geo} tex ${row.tex} prog ${row.prog} calls ${row.calls} | dom ${row.dom} ai ${row.ai} audio ${row.aLive}/${row.aCreated} | fps ${row.fpsMed}/${row.fpsP10} max ${row.maxMs}ms`);
+  log(`t=${row.t}s ${row.mode} ${row.plane || '-'}@${row.airport} ${row.phase} agl ${row.agl} | heap ${row.heapMB}→${row.heapGcMB} MB buf ${row.bufMB} | geo ${row.geo} tex ${row.tex} prog ${row.prog} calls ${row.calls} | dom ${row.dom} ai ${row.ai} audio ${row.aLive}/${row.aCreated} cache ${row.aCache} | fps ${row.fpsMed}/${row.fpsP10} max ${row.maxMs}ms`);
 }
 
 // AI sent home, a GC, then the world + player (or world only at the menu) counted
@@ -102,10 +108,22 @@ async function quietRead(key, why) {
   const g = await D.evSafe(GPU, {});
   const m = await metrics();
   const base = quiet.find((x) => x.key === key);
-  const r = { t: Math.round(tNow()), key, why, geo: g.geo, tex: g.tex, prog: g.prog, ai: g.ai, heapGcMB: r1(m.JSHeapUsedSize / 1048576) };
+  let hu = null; try { hu = await D.send('Runtime.getHeapUsage'); } catch (e) { /* */ }
+  const r = { t: Math.round(tNow()), key, why, geo: g.geo, tex: g.tex, prog: g.prog, ai: g.ai, heapGcMB: r1(m.JSHeapUsedSize / 1048576), bufMB: hu?.backingStorageSize != null ? r1(hu.backingStorageSize / 1048576) : null };
   if (base) { r.dGeo = r1((g.geo - base.geo) / base.geo * 100); r.dTex = r1((g.tex - base.tex) / base.tex * 100); }
   quiet.push(r);
-  log(`  quiet[${key}] ${why}: geo ${g.geo} tex ${g.tex} prog ${g.prog} (ai left ${g.ai}) heap ${r.heapGcMB} MB${base ? ` vs base ${base.geo}/${base.tex}: ${r.dGeo}% / ${r.dTex}%` : ' (baseline)'}`);
+  log(`  quiet[${key}] ${why}: geo ${g.geo} tex ${g.tex} prog ${g.prog} (ai left ${g.ai}) heap ${r.heapGcMB} MB buf ${r.bufMB}${base ? ` vs base ${base.geo}/${base.tex}: ${r.dGeo}% / ${r.dTex}%` : ' (baseline)'}`);
+}
+
+async function heapSnap(name) {
+  mkdirSync(SNAPDIR, { recursive: true });
+  const f = join(SNAPDIR, name + '.heapsnapshot'), parts = [];
+  D.onEvent = (d) => { if (d.method === 'HeapProfiler.addHeapSnapshotChunk') parts.push(d.params.chunk); };
+  await gc(); await gc();
+  await D.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false, captureNumericValue: false }, 300000);
+  D.onEvent = null;
+  writeFileSync(f, parts.join(''));
+  log(`  heap snapshot ${f}`);
 }
 
 async function tapUntil(sel, effect, { tries = 3, ms = 2000 } = {}) {
@@ -232,6 +250,8 @@ async function sortie([plane, from, to], endAt) {
   await quitToMenu();
   const k = await K();
   await quietRead(`menu:${k?.airport}`, `menu after ${plane}`);
+  menuStops++;
+  if (SNAPDIR && SNAPS.includes(menuStops)) await heapSnap(`stop${menuStops}`);
 }
 
 function fitSlope(pts) {
@@ -254,6 +274,16 @@ function gpuRule(quiet) {
     (comps.length ? ` (largest change geo ${Math.max(...comps.map((q) => d(q, 'geo')))}/${Math.min(...comps.map((q) => d(q, 'geo')))}, tex ${Math.max(...comps.map((q) => d(q, 'tex')))}/${Math.min(...comps.map((q) => d(q, 'tex')))})` : ' — no repeat key, rule not tested') };
 }
 
+// POLISH2: ArrayBuffer backing stores (decoded audio, geometry arrays) are outside JSHeapUsedSize: each menu reading after
+// the warm-up vs the first at that menu, after a GC; > 5 MB and > 15 % fails (the unbounded radio cache: +12.8 MB, +22 % in 13 min)
+function bufRule(quiet) {
+  const mq = quiet.filter((q) => q.key.startsWith('menu:') && q.bufMB != null && q.t >= WARM);
+  const grow = mq.map((q) => { const f = mq.find((x) => x.key === q.key); return { q, d: q.bufMB - f.bufMB, pc: f.bufMB ? (q.bufMB - f.bufMB) / f.bufMB * 100 : 0 }; }).filter((x) => x.q !== mq.find((y) => y.key === x.q.key));
+  if (!grow.length) return null;
+  const w = grow.reduce((a, b) => (b.d > a.d ? b : a));
+  return { pass: !(w.d > 5 && w.pc > 15), detail: `${grow.length} repeat menu readings; largest growth ${w.q.key} ${r1(w.d)} MB (${r1(w.pc)} %) at t=${w.q.t}` };
+}
+
 function judge() {
   const R = {};
   R.errors = { pass: D.errors.length === 0, detail: D.errors.length ? [...new Set(D.errors)].slice(0, 8) : 'none' };
@@ -263,6 +293,7 @@ function judge() {
   const growth = h0 ? (h1 - h0) / h0 * 100 : 0, proj = h0 ? fit.slope * (post.length ? (post.at(-1).t - post[0].t) / 60 : 0) / h0 * 100 : 0;
   const climbing = fit.r2 > 0.5 && proj > 10;
   R.heap = { pass: growth <= 25 && !climbing, detail: `post-GC heap after ${WARM / 60} min warm-up ${h0} → ${h1} MB (${r1(growth)} %), slope ${r1(fit.slope * 100) / 100} MB/min, R² ${r1(fit.r2 * 100) / 100}, fitted growth ${r1(proj)} %${climbing ? ' — CLIMBING' : ''}` };
+  const br = bufRule(quiet); if (br) R.buffers = br;
   R.gpu = gpuRule(quiet);
   const end = rows.at(-1)?.t || 0;
   const a = p10fps(allFrames.filter((f) => f[0] <= 300)), b = p10fps(allFrames.filter((f) => f[0] >= end - 300));
@@ -289,7 +320,7 @@ function writeMd(base, { ok, res, sorties: i, minutes = MINUTES }) {
 if (arg('rejudge', '')) {
   const f = String(arg('rejudge')), J = JSON.parse(readFileSync(f, 'utf8'));
   rows.push(...J.rows); hops.push(...J.hops); quiet.push(...J.quiet); notes.push(...J.notes); Object.assign(acts, J.acts);
-  J.rules.gpu = gpuRule(quiet); J.ok = Object.values(J.rules).every((r) => r.pass);
+  J.rules.gpu = gpuRule(quiet); { const br = bufRule(quiet); if (br) J.rules.buffers = br; } J.ok = Object.values(J.rules).every((r) => r.pass);
   stamp = f.match(/soak-(.+?)\.json$/)[1];
   writeFileSync(f, JSON.stringify(J, null, 1));
   writeMd(f.replace(/\.json$/, ''), { ok: J.ok, res: J.rules, sorties: J.sorties ?? '?', minutes: J.minutes });
@@ -305,6 +336,7 @@ if (arg('rejudge', '')) {
 D = await connect(PORT);
 await D.send('Performance.enable');
 await D.send('HeapProfiler.enable');
+await D.send('Network.enable'); await D.send('Network.setCacheDisabled', { cacheDisabled: true });
 await D.send('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
 await D.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true, screenOrientation: { type: 'portraitPrimary', angle: 0 } });
 await D.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

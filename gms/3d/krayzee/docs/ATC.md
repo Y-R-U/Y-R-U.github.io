@@ -101,6 +101,8 @@ No landing clearance by 500 m from the threshold → ATC sends you around. Takeo
   slot made for a waiting departure) and when it leaves the sequence without landing (an AI gone round onto its departure
   legs): kept, the clearance reserved the runway through the very gap (palace soak: a departure held 400 s). It is
   re-issued on base/final as usual. `FALSIFY.keepClearance` (airport-check / atc-sim `--falsify-atc=keepClearance`).
+- **A bounce is the same landing (POLISH2)**: a touchdown within 10 s of a cleared touchdown on the same runway keeps that
+  clearance (the first touchdown drops `clearedLand`; a Pitts' hop on the farm's grass read as `unauth_landing`). `FALSIFY.bounceClr`.
 - **Stand reached (POLISH1)**: a plane sent to a stand that sits still off the runway within 4× `standReached` (48 m) of it
   has arrived (an AI Dash 8 parks ~40 m off the air base mark). Never "reached", the stand stayed reserved after it left
   and the next plane placed there scored a `stand_steal` (air base seed 21). `FALSIFY.keepStand`.
@@ -264,6 +266,8 @@ node tools/atc-sim.mjs                 # 103 checks, ~3.5 min (+ landseq/placed/
                                        # C172+Tiger+bathtub) on the rolling terrain + castle
 node tools/atc-sim.mjs --only=flight "--run=jets among light traffic"   # JETCORE: 30 min, 3 in 11 spawns a jet, one at a time
 node tools/atc-sim.mjs --only=flight "--run=herc + f35"            # JETCORE: the fast/short-field pair (seed 61)
+node tools/atc-sim.mjs --only=lightga [--falsify-ap=lightGA]   # POLISH2: a light AI sent round re-circuits once and lands (busy pattern: leaves)
+node tools/atc-sim.mjs --only=flight --seedOffset=N              # the soaks on other seeds (they are chaotic: judge a fix over several)
 node tools/atc-sim.mjs --only=jetland [--starts=6] [--dbgjet]     # JETCORE: the player's jet LAND + DEMAND TAKEOFF amid AI, Realistic
 node tools/atc-sim.mjs --only=flight --run=mixed [--seed=61] [--control]   # --control adds a C172-only run, same seed
 node tools/atc-sim.mjs --falsify       # breaks each detector/fix in a temp copy of js/atc; all 32 must be CAUGHT

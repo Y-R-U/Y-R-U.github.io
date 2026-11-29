@@ -16,15 +16,16 @@ export async function connect(port) {
   const D = { errors: [], warns: [] };
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
+    if (d.method && D.onEvent) D.onEvent(d);
     if (d.id && pending.has(d.id)) { const { r, j } = pending.get(d.id); pending.delete(d.id); d.error ? j(new Error(d.error.message)) : r(d.result); return; }
     if (d.method === 'Runtime.exceptionThrown') D.errors.push(String(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).split('\n').slice(0, 3).join(' | '));
     else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') D.errors.push(d.params.args.map((a) => a.value ?? a.description).join(' ').split('\n').slice(0, 3).join(' | '));
     else if (d.method === 'Debugger.paused') D.onPaused?.(d.params);
     else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'warning') D.warns.push(d.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 200));
   };
-  const send = (method, params = {}) => new Promise((r, j) => {
+  const send = (method, params = {}, ms = 30000) => new Promise((r, j) => {
     const id = ++seq; pending.set(id, { r, j }); ws.send(JSON.stringify({ id, method, params }));
-    setTimeout(() => { if (pending.has(id)) { pending.delete(id); j(new Error(`CDP timeout ${method}`)); } }, 30000);
+    setTimeout(() => { if (pending.has(id)) { pending.delete(id); j(new Error(`CDP timeout ${method}`)); } }, ms);
   });
   D.send = send;
   D.close = () => ws.close();

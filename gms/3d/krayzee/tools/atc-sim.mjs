@@ -670,7 +670,7 @@ async function flightWorld(o = {}) {
   const wind = o.wind || { from: 270, kt: 8 };
   const atc = createATC({ wind: XF ? { ...wind, from: XF.H(wind.from) } : wind, detectCollisions: false });
   const link = linkTraffic(atc, tr, { mischief: o.mischief ?? 0, rnd });
-  const W = { atc, tr, link, t: 0, ai: [], evs: [], instr: [], ap: {}, stats: { arrivals: 0, departures: 0, tgs: 0, crashes: 0, spawned: 0, apGA: 0, holdWaitMax: 0, patternMax: 0, stuck: 0, ext: 0, slow: 0, bounces: 0, minClear: 1e9, minClearAt: '' }, runwayChanges: [] };
+  const W = { atc, tr, link, t: 0, ai: [], evs: [], instr: [], ap: {}, stats: { arrivals: 0, departures: 0, tgs: 0, crashes: 0, spawned: 0, apGA: 0, holdWaitMax: 0, patternMax: 0, stuck: 0, ext: 0, slow: 0, bounces: 0, minClear: 1e9, minClearAt: '', gaLeft: 0, gaLeftLight: 0 }, runwayChanges: [] };
   atc.on('event', (e) => W.evs.push(e));
   atc.on('instruction', (e) => { W.instr.push(e); if (args.dbg && (args.dbg === true || args.dbg.split(',').includes(e.cmd.type))) console.log(`  t=${e.t} ${e.to} ${JSON.stringify(e.cmd).slice(0, 150)} ${JSON.stringify(atc.strip(e.to))}`); });
   atc.on('runwayChange', (e) => W.runwayChanges.push(e));
@@ -713,10 +713,12 @@ async function flightWorld(o = {}) {
         for (const ev of e.ap.events.splice(0)) {
           if (args.trace && (args.trace === true || e.name === args.trace || link.idOf(e) === args.trace)) console.log(`  TR t=${W.t.toFixed(1)} ${e.name}/${link.idOf(e)} ${JSON.stringify(ev)} leg=${e.ap.i}:${e.ap.leg?.kind}/${e.ap.leg?.label} ${ac.pos.x.toFixed(0)},${ac.alt.toFixed(0)},${ac.pos.z.toFixed(0)} ${(ac.speed / 0.5144).toFixed(0)}kt`);
           if (ev.type === 'landed' && ev.end !== atc.activeRunway().end) W.stats.wrongEnd = (W.stats.wrongEnd || 0) + 1;
-          if (ev.type === 'landed') { W.stats.arrivals++; if (e.born != null && !e.landedOnce) W.stats.patternMax = Math.max(W.stats.patternMax, W.t - e.born); e.landedOnce = true; }
+          if (ev.type === 'landed') { W.stats.arrivals++; if (e.born != null && !e.landedOnce) { const k = e.gaArr ? 'patternMaxGA' : 'patternMax'; W.stats[k] = Math.max(W.stats[k] || 0, W.t - e.born); } e.landedOnce = true; }
           if (ev.type === 'touchandgo') W.stats.tgs++;
+          if (ev.type === 'goaround' && e.born != null && !e.landedOnce) e.gaArr = true;
           if (ev.type === 'goaround' && !/^Tower/.test(ev.reason || '')) { W.stats.apGA++; W.ap[ev.reason] = (W.ap[ev.reason] || 0) + 1; if (args.dbgap) console.log(`  AP-GA t=${W.t.toFixed(0)} ${e.name} ${ev.reason} ${JSON.stringify(atc.strip(link.idOf(e)))}`); }
           if (ev.type === 'extend') W.stats.ext++;
+          if (ev.type === 'takeoffroll' && e.holdAt != null && args.dbghold && W.t - e.holdAt > 200) console.log(`  HOLD ${e.name} ${e.holdAt.toFixed(0)}→${W.t.toFixed(0)}`);
           if (ev.type === 'takeoffroll' && e.holdAt != null) { W.stats.holdWaitMax = Math.max(W.stats.holdWaitMax, W.t - e.holdAt); e.holdAt = null; }
         }
         for (const ev of ac.events.splice(0)) { if (ev.type === 'crash') { W.stats.crashes++; if (!args.quiet) console.log(`  CRASH t=${W.t.toFixed(0)} ${e.name} ${ev.reason} ${e.ap.phase} ${ac.pos.x.toFixed(0)},${ac.pos.z.toFixed(0)} hdg ${ac.heading.toFixed(0)} gs ${ac.gs.toFixed(1)} wait ${e.ap.waitAhead?.toFixed(1)}`); } if (ev.type === 'impact') W.stats.bounces++; }
@@ -731,7 +733,7 @@ async function flightWorld(o = {}) {
         }
         if (Math.hypot(ac.pos.x - e.lastMove.x, ac.pos.z - e.lastMove.z) > 5 || /PARK|BOARD|HOLD SHORT$|LINED UP/.test(e.ap.phase) || !ac.onGround) e.lastMove = { t: W.t, x: ac.pos.x, z: ac.pos.z };
         else if (W.t - e.lastMove.t > 240) { W.stats.stuck++; if (!args.quiet) console.log(`  STUCK t=${W.t.toFixed(0)} ${e.name} ${e.ap.phase} ${ac.pos.x.toFixed(0)},${ac.pos.z.toFixed(0)} ${JSON.stringify(atc.strip(link.idOf(e)))} ${atc.instructionsFor(link.idOf(e)).map((c) => c.type)} cx=${JSON.stringify(e.ap.cur?.crossings)} cc=${[...(e.ap.crossClear || [])]} yield=${e.ap.yieldTo} ${whyHeld(atc)}`); e.lastMove = { t: W.t, x: ac.pos.x, z: ac.pos.z }; }
-        if (e.ap.done && e.ap.phase === 'GONE') { W.stats.departures++; despawn(e); }
+        if (e.ap.done && e.ap.phase === 'GONE') { W.stats.departures++; if (e.gaArr && !e.landedOnce) { W.stats.gaLeft++; if (!ac.P.jet) W.stats.gaLeftLight++; } despawn(e); }
         else if (ac.crashed) { e.deadT = (e.deadT || 0) + dt; if (e.deadT > 5) despawn(e); }
       }
       if (W.ai.length < max + (o.circuits || 0) && (respawnT -= dt) <= 0) { respawnT = 12 + rnd() * 15; spawn(rnd() < 0.55 ? 'arrive' : 'depart', { wait: 2 }); }
@@ -739,7 +741,7 @@ async function flightWorld(o = {}) {
   };
   W.done = () => { Math.random = realRandom; };
   W.aiBad = () => W.evs.filter((e) => AI_BAD.includes(e.type) && !e.isPlayer);
-  W.summary = () => `arr ${W.stats.arrivals} dep ${W.stats.departures} t&g ${W.stats.tgs} GA ${W.atc.counts.goArounds || 0}+ap${W.stats.apGA}${Object.keys(W.ap).length ? JSON.stringify(W.ap) : ''} sepLoss ${W.atc.counts.separation_loss || 0} holdMax ${W.stats.holdWaitMax.toFixed(0)}s patternMax ${W.stats.patternMax.toFixed(0)}s stuck ${W.stats.stuck} crash ${W.stats.crashes}`;
+  W.summary = () => `arr ${W.stats.arrivals} dep ${W.stats.departures} t&g ${W.stats.tgs} GA ${W.atc.counts.goArounds || 0}+ap${W.stats.apGA}${Object.keys(W.ap).length ? JSON.stringify(W.ap) : ''} sepLoss ${W.atc.counts.separation_loss || 0} holdMax ${W.stats.holdWaitMax.toFixed(0)}s patternMax ${W.stats.patternMax.toFixed(0)}s stuck ${W.stats.stuck} crash ${W.stats.crashes} gaLeft ${W.stats.gaLeft} patternMaxGA ${(W.stats.patternMaxGA || 0).toFixed(0)}s`;
   return W;
 }
 
@@ -1201,6 +1203,32 @@ async function headOnDep() {
   check(`DEMAND TAKEOFF on the reciprocal (09) with AI on final for 27 (${rows.length}): no contact in 240 s, nobody within 90 m (jets) / 50 m + half span on the climb-out, >= 250 m in the circuits after, AI ≤ 3 go-arounds`, !bad.length, (bad.length ? bad : rows.slice(0, 4)).map((r) => r.d).join(' | '));
 }
 
+// POLISH2: a light AI arrival sent round (tower) flies one more circuit and lands; it used to rejoin its departure legs and
+// leave. Short final (600 m), long final (3 km, out onto the downwind line), and a busy pattern (two more arrivals on final
+// / downwind: it leaves as before). Each case must land (or, busy, leave) without a separation loss.
+async function lightGA() {
+  const rows = [];
+  for (const [type, d, busy] of [['c172', 600, 0], ['tiger', 600, 0], ['bathtub', 600, 0], ['cub', 600, 0], ['c172', 3000, 0], ['tiger', 3000, 0], ['c172', 600, 1]]) {
+    const W = await seqWorld(5);
+    const a = d > 1500 ? W.spawn('final', { dist: d + 900, type }) : W.spawn('downwind', { type });   // a downwind spawn keeps its departure legs to leave by
+    if (busy) { W.spawn('arrive', { type: 'c172' }); W.spawn('arrive', { type: 'c172' }); }
+    const e27 = R0().runwayEnd('27');
+    let sent = false, recirc = false, landed = null, gone = false, far = 0;
+    W.step(900, () => {
+      const q = R0().toRunway(e27, a.ac.pos.x, a.ac.pos.z);
+      if (!sent && a.ap.leg?.kind === 'approach' && -q.s + 130 < d) { sent = true; a.ap._goAround('Tower: too close behind traffic'); if (args.dbgga) console.log(`  GA t=${W.t.toFixed(0)} load ${a.ap._patternLoad()} ${W.ai.map((o) => `${o.name} ${o.ap.phase} ${Math.hypot(o.ac.pos.x, o.ac.pos.z).toFixed(0)}`).join('; ')}`); }
+      for (const ev of a.ap.events.splice(0)) { if (ev.type === 'replan' && ev.circuit) recirc = true; if (ev.type === 'landed' && landed == null) landed = W.t; }
+      far = Math.max(far, Math.hypot(a.ac.pos.x, a.ac.pos.z));
+      if (a.ap.phase === 'GONE' || (a.ap.leg?.label || '').startsWith('DEPARTING')) gone = true;
+      return landed != null || gone;
+    });
+    const sep = W.evs.filter((e) => ['separation_loss', 'near_miss', 'collision'].includes(e.type));
+    const ok = busy ? gone && !recirc && !sep.length : sent && recirc && landed != null && !gone && !sep.length && far < 9000;
+    rows.push({ ok, d: `${type} GA ${d} m${busy ? ' busy' : ''}: ${recirc ? 'circuit' : 'no circuit'}, ${landed != null ? `landed ${landed.toFixed(0)} s` : gone ? 'left' : 'airborne'}, max ${(far / 1000).toFixed(1)} km${sep.length ? ', ' + sep.map((e) => e.type).join() : ''}` });
+  }
+  check('light AI sent round (tower) flies one more circuit and lands, short or long final; a busy pattern sends it on its way', rows.every((r) => r.ok), rows.map((r) => r.d).join(' | '));
+}
+
 // FLIGHTFIX7 (loop f35: "AP took back after 5.1 s" / "throttle latched: not within 3 s"): an F-35 7.1 km out, fast and
 // heading out, is inside the boundary's rearm ring but predicted past the turn line: the escort's turnback and clear
 // alternated every frame. One turnback, held until it points home.
@@ -1409,7 +1437,7 @@ if (!XF) { SCEN.flightcut = flightCutIn; SCEN.gameplay = gameplay; SCEN.avoid = 
 SCEN.flight = flightSoak;
 // after the soaks: aircraft ids are global, and the soaks' see-and-avoid tie-breaks (higher id gives way) depend on them
 if (!XF) Object.assign(SCEN, { landseq: landSeq, placed: placedLineUp, closedx: closedCrossing, uturn, refusedga: refusedGA, jetland: jetLand });   // jetland last: it adds planes (global ids)
-if (!XF) Object.assign(SCEN, { farmland: farmLand, headon: headOn, headondep: headOnDep, edgeflap: edgeFlap, airliners });
+if (!XF) Object.assign(SCEN, { farmland: farmLand, headon: headOn, headondep: headOnDep, edgeflap: edgeFlap, airliners, lightga: lightGA });
 for (const [name, fn] of Object.entries(SCEN)) {
   if (args.only && args.only !== name) continue;
   const t0 = Date.now();

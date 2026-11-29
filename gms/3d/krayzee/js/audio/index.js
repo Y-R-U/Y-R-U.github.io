@@ -413,15 +413,20 @@ export function createAudioSystem(ctx, opts = {}) {
   })();
   const radioEvents = (typeof EventTarget !== 'undefined') ? new EventTarget() : null;
   S.radioEvents = radioEvents;
+  // POLISH2: least recently used first out, room for the voices in use (a tower bank ~114 lines, a pilot 36, preloaded).
+  // Unbounded, every bank of every tower and pilot visited stayed decoded (~1,250 lines): the soak's slow memory drift
   const cache = new Map();
+  S.cacheMax = 256;
+  S.cacheSize = () => cache.size;
   S.loadBuffer = (url) => {
-    if (!cache.has(url)) {
-      const p = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })
-        .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)));
-      p.catch(() => cache.delete(url));
-      cache.set(url, p);
-    }
-    return cache.get(url);
+    let p = cache.get(url);
+    if (p) { cache.delete(url); cache.set(url, p); return p; }
+    p = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })
+      .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)));
+    p.catch(() => { if (cache.get(url) === p) cache.delete(url); });
+    cache.set(url, p);
+    while (cache.size > S.cacheMax) cache.delete(cache.keys().next().value);
+    return p;
   };
   S.preload = (urls) => Promise.allSettled([].concat(urls).map(S.loadBuffer));
 

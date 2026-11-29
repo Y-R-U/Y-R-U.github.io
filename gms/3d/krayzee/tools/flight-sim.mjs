@@ -15,6 +15,7 @@ const env = {
 const args = process.argv.slice(2);
 const TRACE = args.includes('--trace');
 const scen = args.find((a) => !a.startsWith('--')) || 'all';
+for (const a of args) if (a.startsWith('--falsify-ap=')) for (const k of a.slice(13).split(',')) APFALS[k] = true;   // POLISH2: put an autopilot fix back
 
 function mk(traffic, place, route, opts = {}) {
   const ac = new Aircraft(opts.type ? { type: opts.type } : { dims: { gearHeight: 1.2 } });

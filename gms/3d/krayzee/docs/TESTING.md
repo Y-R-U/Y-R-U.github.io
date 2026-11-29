@@ -276,7 +276,10 @@ The findings with repro steps and owners are in the LOOPTEST report to the manag
   `<airport>:<plane>`). PASS: no page errors; post-GC heap after a 3 min warm-up grows ≤ 25 % and is not climbing (linear fit
   R² > 0.5 with > 10 % fitted growth fails); repeat readings within ±10 % (never tighter than ±2 objects: the menu holds ~13
   textures); fps p10 of the last 5 min ≥ 80 % of the first 5 min; no rAF gap > 2 s. `--falsify=leak` makes every ferry leave
-  its world undisposed, `--falsify=listener` puts back the G1 career-listener leak; both must go red. Output: `docs/review/soak/soak-<stamp>.{csv,json,md}`.
+  its world undisposed, `--falsify=listener` puts back the G1 career-listener leak; both must go red. POLISH2: **buffers** rule
+  (ArrayBuffer backing stores from `Runtime.getHeapUsage`, outside JSHeapUsedSize: a menu reading > 5 MB and > 25 % over the
+  first at that menu fails), `--falsify=audiocache` (the decoded radio-line cache unbounded again) must go red; `--snaps=2,7,10
+  --snapdir=<dir>` writes heap snapshots at those menu stops in the one CDP session (ids comparable for a diff). Output: `docs/review/soak/soak-<stamp>.{csv,json,md}`.
 - `node tools/phone-perf.mjs [--rates=4,6] [--secs=20]`: default quality (D6 auto), 390×844 DPR 3, C-Tower 1 with its AI,
   CPU throttled: take-off in chase and cockpit, a downwind circuit in both, then 60 s for the governor and 30 s back at 1×.
   Output: `docs/review/soak/phone-perf-<stamp>.json` and a table on stdout.

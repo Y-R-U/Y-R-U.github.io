@@ -7,6 +7,8 @@
 // node tools/airport-check.mjs [--minutes=30] [--only=farm] [--seed=N] [--control] [--nosoak] [--quiet]   (--control adds a C-Tower 1 soak)
 //   soak debug: --dbg (spawn/land/gone + phase times), --dbghold (why ATC holds a departure), --dbgga, --dbgstand;
 //   --falsify-atc=keepClearance|keepStand puts back a POLISH1 ATC bug (palace 3/9, air base 21 go red)
+//   POLISH2: --trace=acN [--from=s --to=s --every] per-second (or per-frame) state of one AI; --types=a,b another AI pool;
+//   --falsify-ap=<FALSIFY key> / --falsify-atc=bounceClr put back a POLISH2 fix; --strict-stuck counts queued planes as stuck
 // node tools/airport-check.mjs --break=short|overlap|graph|approach|lawn|lawnprop|lawnfloor|aipool|ailear   breaks the data on purpose: the run must go red
 import { KINGDOM, ORDER, canUse } from '../data/airports/kingdom.js';
 import * as L from '../js/world/layout.js';
@@ -158,12 +160,14 @@ if (!args.nosoak) {
     { id: 'palace', types: KINGDOM.palace.aiTypes, max: 4, seed: 31 },   // what js/world/aipool.js lets fly there
   ];
   // POLISH1: seeds that once failed stay in the default run (--seed=N runs one seed, the defaults only once each)
-  const MORE = { airbase: [3, 11, 12, 21], palace: [3, 9] };
+  const MORE = { airbase: [3, 11, 12, 21], palace: [3, 9, 1, 5, 8, 10], farm: [1, 12] };   // POLISH2: palace 1/5/8/10, farm 1/12
   if (!args.seed) for (const so of [...SOAKS]) for (const sd of MORE[so.id] || []) SOAKS.splice(SOAKS.indexOf(so) + 1 + (MORE[so.id].indexOf(sd)), 0, { ...so, seed: sd, extra: true });
   if (typeof args['falsify-atc'] === 'string') for (const k of args['falsify-atc'].split(',')) ATCF[k] = true;
+  if (typeof args['falsify-ap'] === 'string') { const { FALSIFY: APF } = await import('../js/flight/autopilot.js'); for (const k of args['falsify-ap'].split(',')) APF[k] = true; }
   const mins = +(args.minutes || 30);
   for (const so of SOAKS) {
     if (args.only && args.only !== so.id) continue;
+    if (typeof args.types === 'string') so.types = args.types.split(',');   // try a different AI pool
     L.registerAirport(defs[so.id]); L.setAirport(so.id);
     const rnd = seeded(+(args.seed || so.seed)), real = Math.random; Math.random = rnd;
     const Gm = makeGeometry(defs[so.id]);
@@ -199,7 +203,7 @@ if (!args.nosoak) {
       tr.update(dt); link.update(dt); st.t = t;
       for (const e of [...ai]) {
         for (const ev of e.ap.events.splice(0)) {
-          if (args.dbgga && /goaround|replan|landcancel/.test(ev.type)) console.log(`  AP t=${t.toFixed(0)} ${e.ac.id} ${e.name} ${ev.type} ${ev.reason || ''} route ${e.ap.route?.name} [${e.ap.route?.legs.map((l) => l.label || l.kind).join('>')}] i=${e.ap.i} at ${e.ac.pos.x.toFixed(0)},${e.ac.pos.z.toFixed(0)} agl ${e.ac.agl.toFixed(0)}`);
+          if (args.dbgga && /goaround|replan|landcancel/.test(ev.type)) console.log(`  AP t=${t.toFixed(0)} ${e.ac.id} ${e.name} ${ev.type} ${ev.reason || ''}${ev.to ? ' →' + ev.to : ''} route ${e.ap.route?.name} [${e.ap.route?.legs.map((l) => l.label || l.kind).join('>')}] i=${e.ap.i} at ${e.ac.pos.x.toFixed(0)},${e.ac.pos.z.toFixed(0)} agl ${e.ac.agl.toFixed(0)}`);
           if (ev.type === 'landed' && args.dbg) console.log(`  LANDED t=${t.toFixed(0)} ${e.name} ${e.ac.id} after ${(t - e.born).toFixed(0)} s ${Object.entries(e.ph || {}).filter(([, v]) => v > 15).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', ')}`);
           if (ev.type === 'landed' && e.landedT == null) e.landedT = t;
           if (ev.type === 'landed') { st.arr++; st.types[e.ac.type] = (st.types[e.ac.type] || 0) + 1; }
@@ -213,7 +217,9 @@ if (!args.nosoak) {
           console.log(`  HELD t=${t.toFixed(0)} ${e.ac.id} ${(t - e.holdAt).toFixed(0)}s at ${e.ac.pos.x.toFixed(0)},${e.ac.pos.z.toFixed(0)} cmds ${Object.keys(S.strips[link.idOf(e)]?.cmds || {}).join('+')} why ${JSON.stringify(S.why)} depQ=${S.depQueue} seqs=${JSON.stringify(S.seqs)} | ` + ai.filter((o) => o !== e).map((o) => `${o.ac.id} ${o.ap.phase} ${o.ac.pos.x.toFixed(0)},${o.ac.pos.z.toFixed(0)} rem ${S.strips[link.idOf(o)]?.rem} ${Object.keys(S.strips[link.idOf(o)]?.cmds || {}).join("+")}`).join('; '));
         }
         const ac = e.ac;
-        if (Math.hypot(ac.pos.x - e.last.x, ac.pos.z - e.last.z) > 5 || /PARK|BOARD|HOLD SHORT$|LINED UP/.test(e.ap.phase) || !ac.onGround) e.last = { t, x: ac.pos.x, z: ac.pos.z };
+        if (args.trace === ac.id && (args.every || Math.round(t * 60) % 60 === 0) && t >= +(args.from || 0) && t <= +(args.to || 1e9)) { const ae = R.runwayEnd(e.ap.cur?.e?.id || atc.activeRunway().end), q = R.toRunway(ae, ac.pos.x, ac.pos.z); console.log(`  T t=${t.toFixed(0)} ${ac.id} ${e.ap.phase}/${e.ap.sub} leg ${e.ap.i} s ${q.s.toFixed(0)} l ${q.l.toFixed(0)} agl ${ac.agl.toFixed(1)} kt ${(ac.speed / 0.5144).toFixed(0)} vs ${ac.vs.toFixed(1)} bank ${(ac.bank * 57.3).toFixed(0)} path ${JSON.stringify(e.ap.cur?.path?.map((p) => Math.round(p.a)))} ext ${JSON.stringify(e.ap.extendDW || null)} rec ${e.ap.recovering} st ${ac.stalled ? 1 : 0} a ${(ac.alpha * 57.3).toFixed(1)} p ${(ac.pitch * 57.3).toFixed(0)} thr ${ac.ctl.throttle.toFixed(2)} gnd ${ac.onGround} surf ${env.surfaceAt(ac.pos.x, ac.pos.z)} ${ae.id}`); }
+        // POLISH2: queued in ATC's departure line behind a plane held short is waiting, judged by holdMax (palace 3: 240 s behind it)
+        if (Math.hypot(ac.pos.x - e.last.x, ac.pos.z - e.last.z) > 5 || /PARK|BOARD|HOLD SHORT$|LINED UP/.test(e.ap.phase) || !ac.onGround || (!args['strict-stuck'] && atc._debug().S.depQueue?.includes(link.idOf(e)))) e.last = { t, x: ac.pos.x, z: ac.pos.z };
         else if (t - e.last.t > 240) { st.stuck++; e.last = { t, x: ac.pos.x, z: ac.pos.z }; if (!args.quiet) console.log(`  STUCK ${so.id} t=${t.toFixed(0)} ${e.name} ${e.ap.phase} ${ac.pos.x.toFixed(0)},${ac.pos.z.toFixed(0)}`); }
         if (e.ap.done && e.ap.phase === 'GONE') { st.dep++; e.gone = true; if (args.dbg) console.log(`  GONE t=${t.toFixed(0)} ${e.name} ${e.ac.id} after ${(t - e.born).toFixed(0)} s ${Object.entries(e.ph || {}).filter(([, v]) => v > 15).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', ')}`); despawn(e); }
         else if (ac.crashed) { e.deadT = (e.deadT || 0) + dt; if (e.deadT > 5) despawn(e); }
@@ -225,13 +231,14 @@ if (!args.nosoak) {
     if (args.dbg) for (const e of ai) console.log(`  LEFT ${so.id} ${e.name} ${e.ac.id} ${e.ap.phase} age ${(t - e.born).toFixed(0)} s at ${e.ac.pos.x.toFixed(0)},${e.ac.pos.z.toFixed(0)} ${Object.entries(e.ph || {}).filter(([, v]) => v > 15).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', ')}`);
     Math.random = real;
     const bad = evs.filter((e) => AI_BAD.includes(e.type) && !e.isPlayer);
+    if (args.dbg) for (const e of bad) console.log('  BAD', JSON.stringify(e).slice(0, 400));
     const tag = `${so.id} soak ${mins} min${so.extra ? ` seed ${so.seed}` : ''} (${[...new Set([...so.types, ...(so.jets || [])])].join('/')})`;
     const sum = `spawned ${JSON.stringify(st.spawnedT)} landed ${JSON.stringify(st.types)} arr ${st.arr} dep ${st.dep} GA ${atc.counts.goArounds || 0} holdMax ${st.holdMax.toFixed(0)}s stuck ${st.stuck} crash ${st.crash}`;
     check(`${tag}: no AI infractions or separation losses`, !bad.length, bad.slice(0, 4).map((e) => `${e.type}:${e.actor}@${e.t.toFixed(0)}`).join(', ') || sum);
     // POLISH1: arrivals are judged served, not counted: the air base's 2 km taxis, 9 km departure legs and slow types keep
     // its 4 AI slots busy ~10 min each, so 3 arrivals in 30 min is a fair draw of the 55 % arrive roll (seeds 3, 11), not
     // starvation. Every arrival with 15 min to go lands, inside 15 min (spawned ~10 km out), unless it went round and left
-    // (open: a light AI arrival sent round rejoins its route's departure legs); movements >= 0.3/min; departures as before.
+    // (POLISH2: a light AI sent round flies one more circuit unless the pattern is busy); movements >= 0.3/min; departures as before.
     const T = mins * 60, unserved = st.arrivals.filter((e) => (e.landedT == null && !e.gone && e.born < T - 900) || (e.landedT != null && e.landedT - e.born > 900));
     const sum2 = `${sum} moves ${st.arr + st.dep} left ${st.arrivals.filter((e) => e.gone && e.landedT == null).length} unserved ${unserved.map((e) => `${e.ac.id}/${e.ac.type}@${e.born.toFixed(0)}${e.landedT != null ? '→' + (e.landedT - e.born).toFixed(0) + 's' : ' ' + e.ap.phase}`).join(',') || 0}`;
     check(`${tag}: traffic flows (every arrival lands within 15 min, departures, nobody stuck, no crash)`, !unserved.length && st.arr + st.dep >= mins * 0.3 && st.arr >= 2 && st.dep >= mins * 0.12 && !st.stuck && !st.crash && st.holdMax < 300, sum2);

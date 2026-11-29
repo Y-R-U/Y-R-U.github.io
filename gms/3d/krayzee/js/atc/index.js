@@ -257,7 +257,10 @@ export function createATC(opts = {}) {
         s.touchT = S.t;
         removeFromSeqs(id);
         const rw = d.paved;
-        const cl = s.cmds.clearedLand || s.cmds.clearedTouchAndGo;
+        let cl = s.cmds.clearedLand || s.cmds.clearedTouchAndGo;
+        // POLISH2: a bounce is the same landing (the first touchdown dropped the clearance: a Pitts' hop read as uninvited)
+        if (!cl && s.bounceClr && S.t - s.bounceClr.t < 10 && rw && cmdRw(s.bounceClr.c) === rw.id && !FALSIFY.bounceClr) cl = s.bounceClr.c;
+        if (cl) s.bounceClr = { c: cl, t: S.t };
         d.clrAtTouch = cl || null;
         if (rw && cl && cmdRw(cl) === rw.id) s.rollRw = rw.id;
         if (cfg.authority && !s.cmds.clearedTouchAndGo && rw) {

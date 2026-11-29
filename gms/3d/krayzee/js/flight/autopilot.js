@@ -7,6 +7,7 @@ import { level as stovlLevel, vsToLever, CONVERT } from './stovl.js';
 
 // test switches (tools/atc-sim.mjs --only=farmland --falsify-ap=floor|hiFinal): put a FLIGHTFIX7 fix back the old way
 export const FALSIFY = {};
+const PATTERN_ROOM = 2;   // POLISH2: a light AI sent round re-circuits only with fewer than this many others still to land
 
 const G = 9.81, RHO = 1.225, TANG = Math.tan(GLIDE_DEG * DEG);
 // FLIGHTFIX4 short-field landing: a runway under SHORT_RW m (the 240 m Palace Lawn) is aimed SHORT_AIM m in (not
@@ -33,7 +34,7 @@ export class Autopilot {
 
   setRoute(route, { start = 0 } = {}) {
     this._endStovl();
-    this.route = route; this.i = start; this.done = false; this.override = null;
+    this.route = route; this.i = start; this.done = false; this.override = null; this._reCirc = false;
     this._begin(true);
   }
 
@@ -924,7 +925,7 @@ export class Autopilot {
     if (this.playerThrottle != null && !this.manualNow && ac.agl < 60 && t.vs > -1 && (ac.speed < this._vstall() * 1.3 || ac.vs < -2)) this.wantThrottleAuto = true;
     // FLIGHTFIX7: place() restarts ac.time at 0 (a map swap, a teleport): a floor stamped later is from the old world
     // (the farm's LAND held 149 m, the old airport's hills + 35, for a whole sortie of go-arounds)
-    if (!(this._floorT > ac.time - 0.5) || (this._floorT > ac.time && !FALSIFY.floor)) { this._floorT = ac.time; this._floor = this._terrainFloor(pr.hdg, leg.clearance ?? (this.landing ? 35 : 120)); }
+    if (!(this._floorT > ac.time - 0.5) || (this._floorT > ac.time && !FALSIFY.floor)) { this._floorT = ac.time; this._floor = this._terrainFloor(pr.hdg, leg.clearance ?? (this.landing || this._extLow(leg) ? 35 : 120)); }
     const floor = this._floor;
     if (floor != null && ac.alt < floor + 40) {
       t.vs = Math.max(t.vs, ac.alt < floor ? clamp((floor - ac.alt) * 0.1, 1.5, 5) : 0);
@@ -936,6 +937,14 @@ export class Autopilot {
     if (lowSlow) { t.thr = 1; t.vs = Math.max(t.vs, 1); t.speed = Math.min(t.speed, ac.speed + 1); }   // full power, gentle climb, no dive for speed
     this.t.target = { x: this.cur.path[pr.k + 1].x, z: this.cur.path[pr.k + 1].z, alt: pr.alt };
     void last;
+  }
+
+  // POLISH2: an AI's late downwind / base near the field sits below 120 m at a small field (the palace base, 86 m, was held
+  // at 158 m and every Cub came down final 25 m high); far out (a stretched royal base over the hills) the 120 m stays
+  _extLow(leg) {
+    if (!leg.ext || this.isPlayer || FALSIFY.extFloor) return false;
+    const [hx, hz] = homeCenter();
+    return Math.hypot(this.ac.pos.x - hx, this.ac.pos.z - hz) < 1500;
   }
 
   // Lowest safe altitude ahead (terrain and collider tops along the track and the way we are turning), or null.
@@ -1069,7 +1078,9 @@ export class Autopilot {
     t.flaps = est ? 1 : 1 / 3;
     // a heavy balloons when full flap goes out fast or flaps come and go: by speed, and never retracted on final
     if (P.jet) this._apFl = t.flaps = Math.max(this._apFl ?? 0, est && ac.speed < P.vapp * 1.12 ? 1 : 2 / 3);
-    t.speed = est ? ((this.landing && ac.taildragger) || sf ? Math.min(P.vapp, P.vs0 * (P.shortField?.vapp ?? (sf ? 1.2 : 1.25))) : P.vapp) : this._kt(75);   // LAND: a slower taildragger arrival = a short 3-point float
+    // POLISH2: tight for the type too (a Pitts at 70 kt floated 380 m down the farm's 620 m grass and ran off the end)
+    const tight = !P.jet && !this.landing && !FALSIFY.tightVapp && e.len < (typeInfo(ac.type).performance?.landingRollM ?? 200) * 2.5;
+    t.speed = est ? ((this.landing && ac.taildragger) || sf || tight ? Math.min(P.vapp, P.vs0 * (P.shortField?.vapp ?? (sf || tight ? 1.2 : 1.25))) : P.vapp) : this._kt(75);   // LAND: a slower taildragger arrival = a short 3-point float
     let vs = -ac.gs * TANG + (gpAlt - ac.alt) * 0.22;
     if (d > 2600 && ac.alt < gpAlt) vs = Math.max(vs, 0);
     // FLIGHTFIX7: a light LAND high on a straight-in (LAND NOW out of the farm's clouds, 380 m at 3.4 km) dives at up to
@@ -1102,7 +1113,7 @@ export class Autopilot {
     // POLISH1: a jet's LAND onto a real runway goes round rather than put its gear in the grass beside it
     const latLim = this.landing ? (P.jet && !e.virtual && !FALSIFY.jetLat ? Math.min(45, (e.width || 45) / 2 + 2) : 45) : 35;
     if (d < 450 && ((Math.abs(p.l) > latLim && d < (this.landing && latLim === 45 ? 150 : 450) && !(this.landing && ac.agl < 5)) || hi > (this.landing && e.len > 900 ? 80 : 45))) return this._goAround(Math.abs(p.l) > 35 ? 'not lined up' : 'too high');   // LAND on a long runway: land long rather than go round
-    if (ac.agl < 50 && herr > (this.landing ? 45 : 30) && !(this.landing && ac.agl < 5)) return this._goAround('not lined up');   // LAND a few metres up: put it down, don't climb away
+    if (ac.agl < 50 && d < 1000 && !FALSIFY.farLowGA && herr > (this.landing ? 45 : 30) && !(this.landing && ac.agl < 5)) return this._goAround('not lined up');   // LAND a few metres up: put it down, don't climb away
     if (d < -150) return this._goAround('overshot');
     if (this.landing) {
       if (d < 300 && ac.agl < 40 && this._touchdownZoneBusy(e)) return this._goAround('runway occupied');
@@ -1197,6 +1208,29 @@ export class Autopilot {
     });
   }
 
+  // airborne traffic still to land within 6 km of the field (arrivals before touchdown, circuit planes)
+  _patternLoad() {
+    const [hx, hz] = homeCenter();
+    return (this.traffic?.list || []).filter((o) => {
+      const b = o.ac, ap = o.ap;
+      if (b === this.ac || b.onGround || b.crashed || !ap?.route || Math.hypot(b.pos.x - hx, b.pos.z - hz) > 6000) return false;
+      const a = ap.route.legs.findIndex((l, j) => j >= ap.i && l.kind === 'approach');
+      return a >= 0 && !ap.route.legs.slice(ap.i, a).some((l) => l.kind === 'takeoff');
+    }).length;
+  }
+
+  // a departure or circuit plane climbing out ahead (sent round for it on the runway): our crosswind turn would cut across its
+  _depAhead(end) {
+    if (FALSIFY.depAhead) return false;
+    const e = runwayEnd(end), me = toRunway(e, this.ac.pos.x, this.ac.pos.z).s;
+    return (this.traffic?.list || []).some((o) => {
+      if (o.ac === this.ac || o.ac.crashed || !o.ap?.leg) return false;
+      const q = toRunway(e, o.ac.pos.x, o.ac.pos.z), lb = o.ap.leg.label || '';
+      const oEnd = o.ap.route?.legs?.find((l) => l.kind === 'takeoff')?.end;   // off our end, not the reciprocal (a wrong-way DEMAND TAKEOFF)
+      return !o.ac.onGround && (!oEnd || oEnd === end) && (o.ap.leg.kind === 'takeoff' || /CLIMB OUT|DEPARTING|UPWIND|CROSSWIND/.test(lb)) && q.s > me - 100 && q.s < me + 3000 && Math.abs(q.l) < 900;
+    });
+  }
+
   _goAround(reason) {
     // LAND is a royal command: the tower's go-around is noted and ignored (ATC sees the landing for what it is)
     if (this.landing && /^Tower/.test(reason) && this.cur?.e && !this._touchdownZoneBusy(this.cur.e)) { this._emit('goaroundrefused', { reason }); return; }
@@ -1268,12 +1302,33 @@ export class Autopilot {
     }
     // otherwise rejoin the best flying leg ahead of us — never one that only comes after landing and taking off again
     // (JETCORE: a jumbo going round on an arrival rejoined the appended departure: its circuit legs are 2.6 km away)
+    // POLISH2: a light arrival sent round flies the circuit again; it used to rejoin its departure legs and leave
+    const ai0 = legs.findIndex((l) => l.kind === 'approach');
+    // ...once, and when the pattern has room for one more; a busy one, or a second go-around (a Pitts on the farm's 620 m
+    // grass went round for 'long landing' circuit after circuit), sends it on its way (its departure legs)
+    if (this.sub === 'goaround' && !ac.P.jet && !FALSIFY.lightGA && ai0 >= 0 && this.i === ai0 && legs.slice(ai0 + 1).some((l) => l.kind === 'takeoff') && !this._reCirc && this._patternLoad() < PATTERN_ROOM) {
+      this._reCirc = true;
+      const end = this.override?.end ?? legs[ai0].end, e = runwayEnd(end), c = circuitLegs(end, this.route.circ || { type: ac.type });
+      const s = toRunway(e, ac.pos.x, ac.pos.z).s, dw = toRunway(e, c[2].to[0], c[2].to[2]);
+      const at = (s1, l, a) => { const [x, z] = fromRunway(e, s1, l); return [x, a, z]; };
+      // sent round on a long final: out onto the downwind line beside it and back in behind, not down the final over the others
+      // traffic climbing out ahead of us: a long upwind, then the crosswind well outside its turn, in trail of it
+      const up = toRunway(e, c[1].to[0], c[1].to[2]).s, cw = toRunway(e, c[1].to[0], c[1].to[2]).l, opp = /other way/.test(this._gaWhy || '') || this._gaHead;
+      const circ = s < -1500 && !FALSIFY.lightGALong ? [{ ...c[3], to: at(s - 1200, dw.l, c[2].to[1]) }, { ...c[4], to: at(s - 1500, dw.l * 0.35, c[4].to[1]) }]
+        : !opp && this._depAhead(end) ? [{ ...c[0], to: at(Math.max(s + 900, up + 900), 0, c[1].to[1] * 0.9) }, { ...c[1], to: at(up + 1300, cw, c[1].to[1]) }, ...c.slice(2)]
+        : c.slice(s < toRunway(e, c[0].to[0], c[0].to[2]).s - 150 && !opp ? 0 : 1);   // off to the side for traffic the other way: stays there
+      this.route = { ...this.route, legs: [...legs.slice(0, ai0), ...circ, { ...legs[ai0], end }, ...legs.slice(ai0 + 1)] };
+      this.i = ai0; this.override = null; this._begin(true); this._emit('replan', { to: 'fly', leg: ai0, circuit: true }); return;
+    }
     const tko = legs.map((l, j) => (l.kind === 'takeoff' ? j : -1)).filter((j) => j >= 0);
     const afterTakeoff = (j) => tko.some((k) => (j > this.i ? k > this.i && k < j : false));
+    // ...and once it has had its circuit, round again means leaving: only its departure legs (it flapped between the
+    // circuit legs it had just flown and the final, five go-arounds in a minute)
+    const leave = this.sub === 'goaround' && this._reCirc && !ac.P.jet && !FALSIFY.lightGA && ai0 >= 0 && this.i === ai0 && legs.slice(ai0 + 1).some((l) => l.kind === 'takeoff');
     let best = -1, bc = Infinity;
     for (let j = 0; j < legs.length; j++) {
       const l = legs[j];
-      if (l.kind !== 'fly' || (ac.P.jet && afterTakeoff(j))) continue;
+      if (l.kind !== 'fly' || (ac.P.jet && afterTakeoff(j)) || (leave && !afterTakeoff(j))) continue;
       const pl = legs[j - 1];
       const a = pl && pl.kind === 'fly' ? { x: pl.to[0], z: pl.to[2] } : { x: l.to[0] - 1, z: l.to[2] - 1 };
       const b = { x: l.to[0], z: l.to[2] };
@@ -1475,7 +1530,10 @@ export class Autopilot {
     }
     if (t.pitchMin != null) pitchT = Math.max(pitchT, t.pitchMin);
     pitchT = clamp(pitchT, -0.3, P.maxPitchAP ?? 0.32);
-    if (ac.speed < this._vstall() * 1.12 && !(this.sub === 'flare')) pitchT = Math.min(pitchT, ac.pitch - 0.03);
+    // POLISH2: below the wanted speed, not at it: the Cub's lawn final (1.12 Vs0) sat on this line, nose pushed down half the
+    // time, and porpoised in low, idle, onto the grass short of the lawn
+    const vst = this._vstall(), vProt = FALSIFY.vProt || t.speed == null ? 1.12 : clamp(spd / vst - 0.06, 1.04, 1.12);
+    if (ac.speed < vst * vProt && !(this.sub === 'flare')) pitchT = Math.min(pitchT, ac.pitch - 0.03);
     const turnRate = (G * Math.tan(bank)) / V;
     const thdot = clamp((pitchT - ac.pitch) * 1.8, -0.3, 0.3);
     const qCmd = thdot * Math.cos(bank) + turnRate * Math.sin(bank) * Math.cos(ac.pitch);
