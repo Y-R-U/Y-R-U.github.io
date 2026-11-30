@@ -186,3 +186,8 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - G8 = D22 Wild mode + abilities + countdown rings. Report → docs/notes/G8_report.md. Ports cdp 9280-9289 / http 8760-8769.
 - G9 (after G8 ships) = D23 Reef world art.
 - Each landing: manager runs the full suite once in the background, screenshots, commit explicit paths, push, rsync deploy (server only if server/ changed), then launch the next. If an agent dies on a limit with a huge context, prefer a fresh tightly scoped agent for the remainder.
+
+## STATE @ 2026-12-01 (G8 shipped, G9 running)
+- G8 landed. Manager full suite: sim, meta, render_map, threat, server/test.sh, net_test, net_test --mode=wild all PASS. Commit c777126c, pushed, server redeployed (db backup 20261130-153315), static rsynced, ability.js live.
+- Open for Aaron (G8): Ink also steals from bigger crowds while active (pure defence measured useless); 12–18 s staggered first fire; timer keeps running while respawning; Wild has no online board; Wild in quick-match / Mode of the Day / cup later?
+- G9 agent a4db52c941f572046 (Opus) LAUNCHED: Reef world skin (sim unchanged), World setting City/Reef/Mix. Report → docs/notes/G9_report.md. Cron 705a4e0f still on.
