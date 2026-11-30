@@ -106,10 +106,11 @@ if (typeof window !== 'undefined') window.addEventListener('pointermove', (e) =>
 const mq = (q) => typeof matchMedia === 'function' && matchMedia(q).matches;
 export const showMouseSetting = () => mq('(any-pointer: fine)') && (!mq('(pointer: coarse)') || mouseUsed);
 
-export function renderSettings(body, { app, close }) {
+export function renderSettings(body, { app, close, open }) {
   const s = app.save.settings;
   const tog = (key, label, sub = '') => `<label class="tg"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" data-k="${key}" ${s[key] ? 'checked' : ''}><i></i></label>`;
   body.innerHTML = `
+    <button type="button" class="btn btn-ghost st-howto">How to play</button>
     ${tog('music', 'Music')}${tog('sfx', 'Sound effects')}
     <div class="seg-row"><span>Graphics</span><div class="seg">${['auto', 'high', 'medium', 'lite'].map((q) => `<button type="button" data-q="${q}" class="${s.quality === q ? 'on' : ''}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
     <p class="st-note q-note hidden">Lite fully applies after a reload.</p>
@@ -123,6 +124,7 @@ export function renderSettings(body, { app, close }) {
       <div class="st-confirm hidden"><p>This wipes your coins, items, rating and stats on this device.</p>
         <div class="st-row"><button type="button" class="btn btn-ghost st-no">Cancel</button><button type="button" class="btn btn-danger st-yes">Reset everything</button></div></div></div>
     <p class="st-ver">THRONG · progress is saved on this device${app.accountName ? ' and in your br8t account' : ''}</p>`;
+  body.querySelector('.st-howto').addEventListener('click', () => { app.audio.ui(); open('howto'); });
   const fsTg = body.querySelector('.fs-tg');
   if (fsTg) {
     fsTg.addEventListener('change', () => { toggleFullscreen(); app.audio.ui(); });

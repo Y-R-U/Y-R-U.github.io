@@ -7,6 +7,7 @@ import { renderLocker } from './locker.js';
 import { renderLadder, renderDaily, renderProfile, renderSettings } from './panels.js';
 import { renderOnline, renderOnlineBoards, createRoomLobby } from './online.js';
 import { renderEvents } from './eventsheet.js';
+import { renderHowTo, renderModeInfo } from './howto.js';
 
 function renderLadderTabs(body, ctl) {
   const { app } = ctl;
@@ -32,6 +33,8 @@ const SHEETS = {
   events: { title: 'Events', cls: 'sh-events', render: renderEvents },
   settings: { title: 'Settings', cls: 'sh-settings', render: renderSettings },
   profile: { title: 'Profile', cls: 'sh-profile', render: renderProfile },
+  howto: { title: 'How to play', cls: 'sh-howto', render: renderHowTo },
+  modeinfo: { title: 'Game mode', cls: 'sh-howto', render: renderModeInfo },
 };
 
 export function createScreens({ root, app, onPlay, onPractice, onAgain, onMenu, onResume, onLeave }) {
@@ -41,7 +44,7 @@ export function createScreens({ root, app, onPlay, onPractice, onAgain, onMenu, 
   const open = (id) => {
     const def = SHEETS[id];
     if (!def) return;
-    sheets.open(id, { title: def.title, cls: def.cls, render: (body, ctl) => def.render(body, { app, ...ctl }) });
+    sheets.open(id, { title: def.title, cls: def.cls, render: (body, ctl) => def.render(body, { app, open, ...ctl }) });
   };
   const menu = createMenu({ root, app, onPlay, onPractice, open });
   const lobby = createLobby({ root, app });

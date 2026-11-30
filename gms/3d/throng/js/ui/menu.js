@@ -23,7 +23,7 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
     <div class="m-mid">
       <h1 class="logo"><span>THRONG</span></h1>
       <p class="tagline">Gather the biggest crowd in the city</p>
-      <div class="m-modes" role="radiogroup" aria-label="Game mode">${CONFIG.MODE_ORDER.map((m) => `<button type="button" role="radio" data-mode="${m}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span><i class="m-feat hidden">×1.5</i></button>`).join('')}</div>
+      <div class="m-modes" role="radiogroup" aria-label="Game mode">${CONFIG.MODE_ORDER.map((m) => `<button type="button" role="radio" data-mode="${m}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span><i class="m-feat hidden">×1.5</i></button>`).join('')}<button type="button" class="m-info" data-open="modeinfo" aria-label="About this mode">i</button></div>
       <div class="m-play-row"><button type="button" class="btn btn-primary play">PLAY</button>
         <button type="button" class="btn btn-online m-online hidden" data-open="online">${GLOBE}<span>ONLINE</span></button></div>
       <button type="button" class="m-practice">Practice <small>· offline, no rating</small></button>

@@ -973,3 +973,21 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; -webkit-tap-
   .dv-title { font-size: 2.2em; }
   .dv-sub { font-size: 1em; max-width: 64vw; }
 }
+
+/* how to play + mode info */
+.m-modes .m-info { width: 2.1em; height: 2.1em; padding: 0; justify-content: center; border-radius: 50%; font: italic 900 1.05em Georgia, serif; opacity: 1; background: rgba(16,22,44,.85); box-shadow: inset 0 0 0 2px var(--gold), 0 3px 8px rgba(0,0,0,.35); }
+.m-modes .m-info:active { transform: scale(.92); }
+.hm-head { display: flex; align-items: center; gap: .7em; }
+.hm-head > svg { width: 2.6em; height: 2.6em; flex: none; padding: .45em; border-radius: 50%; fill: #fff; color: #fff; background: linear-gradient(180deg, #4a63d8, #2b3c9e); box-shadow: 0 0 0 2px var(--gold); }
+.hm-head b { display: block; font-size: 1.25em; font-weight: 900; }
+.hm-head small { opacity: .75; font-weight: 700; }
+.hm-blurb { margin: 0; font-weight: 700; line-height: 1.35; }
+.hm-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: .35em; font-size: .92em; line-height: 1.35; }
+.hm-up { color: #ff6a5c; } .hm-dn { color: #5fe08a; }
+.hm-modes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55em; }
+.hm-modes li { display: flex; gap: .6em; align-items: flex-start; font-size: .9em; line-height: 1.3; }
+.hm-modes svg { width: 1.8em; height: 1.8em; flex: none; padding: .3em; border-radius: 50%; fill: #fff; color: #fff; background: rgba(255,255,255,.12); }
+.hm-modes b { display: block; }
+.hm-modes span { opacity: .8; }
+.sh-settings .st-howto { align-self: stretch; }
+.sh-howto .hm-all { align-self: center; }
