@@ -12,6 +12,7 @@ import { headingToVec, threshold } from './layout.js';
 import { disposeWorld } from './dispose.js';
 import { createFlocks } from './flock.js';
 import { createSheepHerd } from './sheep.js';
+import { createHerd, createCows } from './herd.js';
 
 const Y_PAVE = 0.04, Y_MARK = 0.06, PAD_LEN = 45;
 const WHITE = col('#f4f4ef', 0.92), YELLOW = col('#f2c21b', 0.95);
@@ -247,7 +248,6 @@ function flocks(list, rnd, heightAt) {
   sheep.box(0.72, 0.85, 0, 0.36, 0.38, 0.34, col('#262321'));
   for (const [x, z] of [[-0.4, -0.25], [-0.4, 0.25], [0.38, -0.25], [0.38, 0.25]]) sheep.box(x, 0.2, z, 0.12, 0.4, 0.12, col('#262321'));
   cow.box(0, 1.2, 0, 2.2, 1.0, 0.95, [1, 1, 1]);
-  cow.box(1.3, 1.35, 0, 0.6, 0.55, 0.5, [0.85, 0.85, 0.85]);
   cow.box(-0.55, 1.45, 0.49, 0.7, 0.5, 0.02, col('#1d1b1a'));
   cow.box(0.4, 1.1, -0.49, 0.6, 0.45, 0.02, col('#1d1b1a'));
   for (const [x, z] of [[-0.8, -0.32], [-0.8, 0.32], [0.75, -0.32], [0.75, 0.32]]) cow.box(x, 0.36, z, 0.18, 0.72, 0.18, [0.9, 0.9, 0.9]);
@@ -279,25 +279,40 @@ function flocks(list, rnd, heightAt) {
     meshes.push(m);
     live = { flock: fl, mesh: m, write };
   } else geo.sheep.dispose();
-  for (const type of ['cow']) {
-    const spots = [];
-    for (const f of list.filter((p) => p.type === type)) {
-      const F = footprint(f), L = local(F);
-      for (let i = 0; i < f.count; i++) spots.push([...L((rnd() - 0.5) * F.a * 1.9, (rnd() - 0.5) * F.b * 1.9), rnd() * Math.PI * 2]);
-    }
-    if (!spots.length) { geo[type].dispose(); continue; }
-    const m = new THREE.InstancedMesh(geo[type], matr, spots.length);
-    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(1, 1, 1);
+  // cows (herd.js): body and head are two instanced meshes so a head can turn to stare at a low plane
+  const cowFields = list.filter((p) => p.type === 'cow').map((f) => ({ ...footprint(f), count: f.count }));
+  let cows = null;
+  if (cowFields.length) {
+    const hd = new Builder();
+    hd.box(0.12, 0, 0, 0.3, 0.42, 0.42, [0.85, 0.85, 0.85]);
+    hd.box(0.45, -0.02, 0, 0.42, 0.52, 0.48, [0.85, 0.85, 0.85]);
+    hd.box(0.69, -0.12, 0, 0.08, 0.26, 0.4, col('#d9a6a0'));
+    for (const z of [-0.31, 0.31]) hd.box(0.3, 0.2, z, 0.12, 0.1, 0.18, col('#3a2a22'));
+    const hg = hd.build();
+    const herd = createHerd(cowFields, { rnd, heightAt });
+    const N = herd.cows.length, body = new THREE.InstancedMesh(geo.cow, matr, N), head = new THREE.InstancedMesh(hg, matr, N);
+    const mb = new THREE.Matrix4(), mh = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), sc = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     const tint = new THREE.Color();
-    spots.forEach(([x, z, a], i) => {
-      m.setMatrixAt(i, mm.compose(new THREE.Vector3(x, heightAt(x, z), z), q.setFromAxisAngle(up, a), s.setScalar(0.9 + rnd() * 0.25)));
-      m.setColorAt(i, type === 'cow' ? tint.set(rnd() < 0.5 ? '#f2efe8' : '#7a4a2c') : tint.setRGB(1, 1, 1));
-    });
-    m.castShadow = true; m.receiveShadow = true; m.name = `flock-${type}`;
-    m.computeBoundingSphere();
-    meshes.push(m);
-  }
-  return { meshes, live };
+    herd.cows.forEach((c, i) => { tint.set(rnd() < 0.5 ? '#f2efe8' : '#7a4a2c'); body.setColorAt(i, tint); head.setColorAt(i, tint); });
+    const write = (force) => {
+      let any = false;
+      herd.cows.forEach((c, i) => {
+        if (!c.dirty && !force) return;
+        c.dirty = false; any = true;
+        body.setMatrixAt(i, mb.compose(p.set(c.x, c.y, c.z), q.setFromEuler(e.set(0, c.ang, 0)), sc.setScalar(c.s)));
+        head.setMatrixAt(i, mh.multiplyMatrices(mb, mh.compose(p.set(1.0, 1.32, 0), q.setFromEuler(e.set(0, c.hy, c.hp)), one)));
+      });
+      if (any) { body.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true; }
+    };
+    write(true);
+    body.name = 'flock-cow'; head.name = 'flock-cow-head';
+    let R = 0, cx = 0, cz = 0;
+    for (const f of cowFields) { cx += f.cx / cowFields.length; cz += f.cz / cowFields.length; }
+    for (const f of cowFields) R = Math.max(R, Math.hypot(f.cx - cx, f.cz - cz) + Math.hypot(f.a, f.b) + 4);
+    for (const m of [body, head]) { m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, heightAt(cx, cz), cz), R); meshes.push(m); }
+    cows = createCows({ herd, write, heightAt });
+  } else geo.cow.dispose();
+  return { meshes, live, cows };
 }
 
 function hedges(list, quality) {
@@ -494,7 +509,7 @@ export async function buildSite(scene, renderer, def, opts = {}) {
   }
   const socks = windsocks(M, def.windsocks || []);
   const hedge = hedges(hedgeProps, quality);
-  const { meshes: animals, live: sheepLive } = flocks(flockProps, r, terrain.heightAt);
+  const { meshes: animals, live: sheepLive, cows } = flocks(flockProps, r, terrain.heightAt);
   const sheep = sheepLive ? createSheepHerd({ ...sheepLive, heightAt: terrain.heightAt }) : null;
   const matteMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   const metalMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.7, envMap: env, envMapIntensity: 1.0 });
@@ -569,7 +584,7 @@ export async function buildSite(scene, renderer, def, opts = {}) {
     update, setQuality, get quality() { return quality; },
     treeStats: trees.stats, groundHeightAt: terrain.heightAt, surfaceAt, runwayAt, colliders, sun, hemi, envMap: env, wind, setWind,
     setShadowFocus: (x, z, rad) => setShadowFocus(sun, x, z, rad), sunDir: SUN_DIR.clone(),
-    tower: { cab: tr.cab, crew: null }, papi: null, root, airport: def.id, sheep,
+    tower: { cab: tr.cab, crew: null }, papi: null, root, airport: def.id, sheep, cows,
     dispose: () => { trees.dispose(); disposeWorld(scene, root, { lights: [hemi, sun], uniformSets: [terrain.uniforms, lake?.uniforms], textures: [env, A.texture] }); },
     debug: { terrain, trees, lake, timings },
   };

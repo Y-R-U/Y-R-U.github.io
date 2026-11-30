@@ -233,7 +233,7 @@ under each final approach (9 east under the 25 final, 7 west under 07). One inst
   of his own `sheep_scatter` lines (10 voiced clips: Doreen, Gladys, Big Brenda). If those clips are missing he falls
   back to `scold_buzz`.
 - js/world/sheep.js joins it to the game; main.js calls `world.sheep?.update(simDt, traffic.list, camera.position, …)`
-  (`// INTROSHEEP`; SHEEP2 adds `game: wiring.game` to its ctx). The cows are still static (docs/V1.md "Later").
+  (`// INTROSHEEP`; SHEEP2 adds `game: wiring.game` to its ctx). The cows stare (below).
 - Gates: `node tools/sheep-sim.mjs` (14 checks on the real farm data; `--falsify=deaf|ceiling|fence` each go red),
   `node tools/test-sheep.mjs --port=9731` (real game, portrait + landscape: low pass scatters + bleat, 220 m pass
   does nothing; SHEEP2: the low pass pays Woolly Jumper once per flock, adds to the task counter, and Mudge (chance
@@ -241,3 +241,20 @@ under each final approach (9 east under the 25 final, 7 west under 07). One inst
   `--closeup` writes docs/shots/sheep/closeup_*.png). Score rules: `node tools/score-sim.mjs` "D38" (17 checks, 6
   falsify breaks); task counting: `node tools/tasks-sim.mjs` (4 sheep negative controls, 2 falsify breaks).
 
+
+## Cows (LATER1, 2026-11-30)
+15 cows in two fields north of the farmyard. js/world/herd.js (pure, no THREE) + two instanced meshes in site.js:
+`flock-cow` (body) and `flock-cow-head` (head on a neck pivot), so a head can turn without per-cow meshes.
+- **Stare**: a plane below 60 m AGL within 150 m (a rolling one within 80 m, ≥ 4 m/s) has an intensity
+  (closer, lower, faster = louder); each cow has its own threshold (0.05–0.5), so a close low pass turns the whole
+  herd and a distant one only the twitchy few. The head tracks the plane (±63°, then the body turns), pitched up at it,
+  holds 3–5 s after the plane was last loud enough, then eases back down to grazing (a small head-bob while the
+  listener is within 350 m).
+- **Startle**: intensity > 0.68 (roughly < 15 m AGL within ~40 m) → once per stare, 3–6 m of steps away from the
+  plane at 1.6 m/s, clamped 2.5 m inside the field (hedges; fields are far from the strip and the track).
+- **Moo**: `audio.playMoo` (synthesised, no file), at most one every 25 s, on a loud pass the listener can hear.
+- **Cost**: a herd with no plane within 260 m + field radius, no stare in progress and no listener near does no work
+  at all. No score, tasks or radio. main.js: `world.cows?.update(simDt, traffic.list, camera.position, { audio })`.
+- Gates: `node tools/cow-sim.mjs` (19 checks on the real farm data; `--falsify=deaf|fence|awake` each go red),
+  `node tools/test-cows.mjs --port=9721` (real game: 15 cows / 2 meshes, 220 m pass nothing, low pass → herd stares
+  and the head instances move, back to grazing; `--falsify=nocows` red; `--closeup` → docs/shots/cows/).

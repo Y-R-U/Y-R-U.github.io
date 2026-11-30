@@ -578,6 +578,13 @@ on a purple-and-gold **royal booster cushion** (pilot +0.24 m) and `viewEye()` l
 down a touch: the player can see over the cowl while taxiing; the hood shuts and the seat drops for the takeoff roll.
 `rig.setTaxiPose(null | 0..1)`, `rig.taxiPose()`.
 
+**Taxi S-turns (LATER1):** even on the cushion the nose blocks the view dead ahead, so the autopilot's taxi (player
+and AI, `_weave` in js/flight/autopilot.js, `WEAVE` table) weaves the Spitfire ±15° with a 10 s period (8 s on the
+farm's 10 m track) on straights. It fades to nothing 30–55 m before a bend (> 12°), a crossing, the hold or the path
+end and for 30 m after a bend, within 20 m of a runway, when stopped or holding; it eases off if the weave would take
+it past 2.5 m off the line (max ~2.9 m). Costs +1–2 % taxi time. Gate: `node tools/taxiweave-sim.mjs` (royal, air base,
+farm; every first/last stand → every hold, player + AI; `--falsify=off|bends|edge` each go red).
+
 ### Geometry (build frame as the Pitts / Herc; local = build − CG)
 | | Spitfire | Learjet |
 |---|---|---|

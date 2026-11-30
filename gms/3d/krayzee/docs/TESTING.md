@@ -299,3 +299,16 @@ The findings with repro steps and owners are in the LOOPTEST report to the manag
   upwind at the lawn under AUTO OFF: real touches on the pill (OPEN RAMP, then DROP HAMPER when the hint says ON TARGET), the chute
   opens, it lands within 60 m and Royal Picnic pays, then the ramp shuts and the slot is plain LAND. Each falsify goes red (4/8, 10/11, 4/11).
   Both are in tools/verify-all.sh.
+
+## LATER1 (2026-11-30): cows stare + Spitfire taxi S-turns
+- `node tools/cow-sim.mjs [--falsify=deaf|fence|awake]` (19 checks, < 1 s, real farm fields): a 15 m pass turns the herd's
+  heads onto the plane (median gaze error < 25°), the far herd does zero updates, the stare holds then eases back to grazing,
+  closer/louder reaches more cows, 70/300 m passes and a crawling plane none, one moo per 25 s, an 80-pass soak never leaves
+  a field / crosses a hedge / nears the strip or a taxiway. Each falsify goes red (12/19, 17/19, 17/19).
+- `node tools/taxiweave-sim.mjs [--falsify=off|bends|edge]` (16 checks, ~2 s): Spitfire player + AI, first/last stand → every hold
+  at royal, air base and farm, with and without the weave: heading swings 8–20° both ways on straights, lateral ≤ half-width − 2 m,
+  no weave within 25 m of a bend / the path end / a runway or when stopped, taxi time ≤ +10 % (measured +2 % worst); a C172 never
+  weaves. Each falsify goes red.
+- Browser: `node tools/test-cows.mjs [--port=9721] [--only=portrait,landscape] [--falsify=nocows] [--closeup]` (7 checks per view,
+  ≈ 1 min): 220 m pass nothing, low pass → ≥ 60 % of the west herd stares and the head instances move, back to grazing in 14 s.
+  `--closeup` → docs/shots/cows/closeup_0_grazing.png, closeup_stare.png. Not in verify-all.sh (the two node gates are).

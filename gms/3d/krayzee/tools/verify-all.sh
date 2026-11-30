@@ -4,7 +4,7 @@
 cd "${0:A:h}/.."
 P=${1:-9641}
 run() { echo "== $*"; node "$@" 2>&1 | tail -12; }
-for t in tools/flight-sim.mjs tools/atc-sim.mjs tools/score-sim.mjs js/assist/test/landahead.test.mjs tools/tasks-sim.mjs tools/stovl-sim.mjs tools/airport-check.mjs tools/loop/freeze-test.mjs tools/controls-sim.mjs tools/sheep-sim.mjs tools/stairs-sim.mjs; do run $t; done
+for t in tools/flight-sim.mjs tools/atc-sim.mjs tools/score-sim.mjs js/assist/test/landahead.test.mjs tools/tasks-sim.mjs tools/stovl-sim.mjs tools/airport-check.mjs tools/loop/freeze-test.mjs tools/controls-sim.mjs tools/sheep-sim.mjs tools/stairs-sim.mjs tools/cow-sim.mjs tools/taxiweave-sim.mjs; do run $t; done
 run data/barks/check_towers.mjs --audio
 echo "== go test"; (cd server && go test ./... 2>&1 | tail -3)
 for p in 9711 9712; do ~/.claude/bin/cdp start --port $p --idle 7200 --max 21600 -- --use-angle=metal >/dev/null 2>&1; done

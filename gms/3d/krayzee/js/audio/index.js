@@ -351,6 +351,22 @@ export function createAudioSystem(ctx, opts = {}) {
     osc.start(t); lfo.start(t); osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
     burst(buf.white, t, 0.12, { filter: filt('bandpass', 1200, 1.2), gain: 0.06, attack: 0.02, out });
   };
+  // LATER1: a cow's moo, synthesised like the bleat: a low sawtooth that swells, lifts and sags, "mm" opening to "oo"
+  S.playMoo = (o = {}) => {
+    const t = now() + (o.delay || 0), out = oneShotOut(o, o.gain ?? 0.7);
+    const p = o.pitch ?? 1, f = 105 * p, dur = 1.2 + Math.random() * 0.5;
+    const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(f * 0.85, t);
+    osc.frequency.linearRampToValueAtTime(f * 1.12, t + dur * 0.35);
+    osc.frequency.linearRampToValueAtTime(f * 0.8, t + dur);
+    const lp = filt('lowpass', 220, 1.2);
+    lp.frequency.setValueAtTime(220, t); lp.frequency.linearRampToValueAtTime(900, t + dur * 0.3); lp.frequency.linearRampToValueAtTime(380, t + dur);
+    const f1 = filt('bandpass', 420 * Math.sqrt(p), 3), mix = g(1), f1g = g(0.6), env = g(0);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + 0.18);
+    env.gain.setValueAtTime(1, t + dur * 0.7); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(lp); lp.connect(mix); lp.connect(f1); f1.connect(f1g); f1g.connect(mix); chain(mix, env, out);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  };
   // A6 (STAIRS): the Herc ramp's hydraulics / the Jumbo's airstair truck: a low motor whine that rises and settles,
   // lowpassed (D23: nothing piercing). o.dur seconds, o.pitch scales it (the stairs truck runs lower).
   S.playRampWhine = (o = {}) => {
@@ -616,6 +632,7 @@ export const playGearThump = call('playGearThump');
 export const playCrash = call('playCrash');
 export const playBoing = call('playBoing');
 export const playBleat = call('playBleat');
+export const playMoo = call('playMoo');
 export const playRampWhine = call('playRampWhine');
 export const playChutePop = call('playChutePop');
 export const playFanfare = call('playFanfare');

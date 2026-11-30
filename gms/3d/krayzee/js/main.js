@@ -504,6 +504,7 @@ function frame(dt) {
   world.update?.(dt, camera);
   try { updateStairs(S.paused ? 0 : dt * (S.simK || 1), P); } catch (e) { /* */ } // STAIRS
   if (world.sheep) try { world.sheep.update(S.paused ? 0 : dt * (S.simK || 1), traffic.list, camera.position, { audio, radio: wiring.radio, story: !!story?.mission, game: wiring.game }); } catch (e) { /* */ } // INTROSHEEP: C5 sheep scatter; SHEEP2: + game (D38 bonus)
+  if (world.cows) try { world.cows.update(S.paused ? 0 : dt * (S.simK || 1), traffic.list, camera.position, { audio }); } catch (e) { /* */ } // LATER1: cows stare
   const focus = P ? P.rig.root.position : camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(60));
   sunFollow(focus);
   updateAudio(dt);

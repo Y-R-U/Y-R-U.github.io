@@ -1,12 +1,15 @@
 import { clamp, lerp, DEG, KT, wrap180, bearing, moveTo } from './vmath.js';
 import { runwayEnd, allRunwayEnds, toRunway, fromRunway, taxiPath, GLIDE_DEG, AIM_DIST, FAF_DIST, onRunway, circuitLegs, circuitRoute, circuitOpts, segInter, departureRoute, runwayEntries, rerouteRunway, isHeavy, homeCenter, circuitSide } from './routes.js';
-import { RUNWAYS, HOLD_OFFSET, threshold } from '../world/layout.js';
+import { RUNWAYS, HOLD_OFFSET, threshold, AIRPORT } from '../world/layout.js';
 import { TYPES, typeInfo, stallSpeed, thrustFactor } from './aircraft.js';
 import { takeoffRun } from '../assist/landahead.js';
 import { level as stovlLevel, vsToLever, CONVERT } from './stovl.js';
 
 // test switches (tools/atc-sim.mjs --only=farmland --falsify-ap=floor|hiFinal): put a FLIGHTFIX7 fix back the old way
 export const FALSIFY = {};
+// LATER1: a Spitfire can't see over its nose on the ground, so its taxi weaves (S-turns) on long straights: ±amp° at
+// `period` s, faded out `near` m before a bend, crossing, hold or path end and on/near a runway, kept within `lat` m.
+export const WEAVE = { types: ['spitfire'], amp: 15, period: 10, lat: 2.5, near: 30, ramp: 25, on: true };
 const PATTERN_ROOM = 2;   // POLISH2: a light AI sent round re-circuits only with fewer than this many others still to land
 
 const G = 9.81, RHO = 1.225, TANG = Math.tan(GLIDE_DEG * DEG);
@@ -436,9 +439,27 @@ export class Autopilot {
   // ---------- legs ----------
   // ground pursuit lookahead: a 25 m wheelbase (jumbo) snakes on the C172's 7–22 m
   _gLook() { const g = this.ac.P.gear; return clamp(this.ac.speed * 2.4, 7, 22) + (this.ac.P.jet ? Math.abs(g.nose - g.main[1]) * 0.6 : 0); }
+  _weave(pr) {
+    const ac = this.ac, W = WEAVE;
+    if (!W.on || !W.types.includes(ac.type) || ac.speed < 1.5 || this.holdPos || onRunway(ac.pos.x, ac.pos.z, 20)) return (this.weave = 0);
+    const P = this.cur.path, bend = (k) => k > 0 && k < P.length - 1 && Math.abs(wrap180(bearing(P[k].x, P[k].z, P[k + 1].x, P[k + 1].z) - bearing(P[k - 1].x, P[k - 1].z, P[k].x, P[k].z))) > 12;
+    let ahead = pr.toEnd;
+    for (let k = pr.k + 1, acc = Math.hypot(P[k].x - ac.pos.x, P[k].z - ac.pos.z); k < P.length - 1; acc += Math.hypot(P[k + 1].x - P[k].x, P[k + 1].z - P[k].z), k++) if (bend(k)) { ahead = acc; break; }
+    const done = (this.cur.pathLen ?? 0) - pr.toEnd;
+    for (const c of this.cur.crossings || []) if (c.at > done - 30) ahead = Math.min(ahead, c.at - done - 30);
+    let since = clamp(pr.t, 0, 1) * pr.segLen;
+    for (let k = pr.k; k > 0 && !bend(k); k--) since += Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z);
+    const env = clamp((ahead - W.near) / W.ramp, 0, 1) * clamp((since - W.near) / W.ramp, 0, 1) * clamp(ac.speed - 1.5, 0, 1);
+    if (!env) return (this.weave = 0);
+    this._wvPh ??= (String(ac.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 7);
+    const tw = clamp((AIRPORT?.taxiwayWidth ?? 15) / 15, 0.8, 1);   // a narrow track (farm 10 m): quicker, so narrower, S-turns
+    let off = W.amp * env * Math.sin((2 * Math.PI * ac.time) / (W.period * tw) + this._wvPh);
+    if (off * pr.xtk < 0) off *= clamp((W.lat * tw - Math.abs(pr.xtk)) / (0.4 * W.lat * tw), 0, 1);   // heading further out: ease off at the edge
+    return (this.weave = off);
+  }
   _taxi(t, leg) {
     const ac = this.ac;
-    const pr = this._pursue(this.cur.path, this._gLook());
+    const pr0 = this._pursue(this.cur.path, this._gLook()), wv = this._weave(pr0), pr = wv ? { ...pr0, hdg: pr0.hdg + wv } : pr0;
     let vt = (leg.speed ?? 9) * (onRunway(ac.pos.x, ac.pos.z, 0) ? 1 : this._gnd.v);   // vacate a runway briskly, whatever the type
     t.flaps = 0;
     vt = this._turnCaps(pr, vt);
@@ -789,7 +810,7 @@ export class Autopilot {
   _takeoff(t, leg) {
     const ac = this.ac, e = this.cur.e, P = ac.P;
     if (this.sub === 'taxi') {
-      const pr = this._pursue(this.cur.path, this._gLook());
+      const pr0 = this._pursue(this.cur.path, this._gLook()), wv = this._weave(pr0), pr = wv ? { ...pr0, hdg: pr0.hdg + wv } : pr0;
       let vt = Math.min((this.demand ? 12 : 9) * this._gnd.v, Math.sqrt(2 * 0.7 * Math.max(0, pr.toEnd - 1.5)));
       if (this._gnd.turn < 1) vt = this._turnCaps(pr, vt);
       else if (Math.abs(wrap180(pr.hdg - ac.heading)) > 60 && ac.speed < 2) vt = Math.min(vt, 0.8);
