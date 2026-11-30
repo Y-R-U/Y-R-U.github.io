@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 // Non-indexed flat-shaded writer: position, normal, color (linear), aEmit.
 export class GeoWriter {
-  constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.w = []; this.b = []; this.win = 0; this.bld = -1; this.tops = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.w = []; this.b = []; this.win = 0; this.bld = -1; this.tops = []; this.ne = 0; }
+  // ne < 0: emission that only shows at night (reef bioluminescence), see CITY_VERT
   _top(y) { if (this.bld >= 0 && !(this.tops[this.bld] >= y)) this.tops[this.bld] = y; }
   tri(a, b, c, col, emit = 0) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -13,7 +14,7 @@ export class GeoWriter {
     nx /= l; ny /= l; nz /= l;
     for (const v of [a, b, c]) {
       this.p.push(v[0], v[1], v[2]); this.n.push(nx, ny, nz);
-      this.c.push(col.r, col.g, col.b); this.e.push(emit); this.w.push(this.win); this.b.push(this.bld);
+      this.c.push(col.r, col.g, col.b); this.e.push(emit || this.ne); this.w.push(this.win); this.b.push(this.bld);
       this._top(v[1]);
     }
   }
@@ -22,7 +23,7 @@ export class GeoWriter {
     const V = [a, b, c], N = [na, nb, nc], Cc = [ca, cb, cc];
     for (let k = 0; k < 3; k++) {
       this.p.push(V[k][0], V[k][1], V[k][2]); this.n.push(N[k][0], N[k][1], N[k][2]);
-      this.c.push(Cc[k].r, Cc[k].g, Cc[k].b); this.e.push(0); this.w.push(this.win); this.b.push(this.bld);
+      this.c.push(Cc[k].r, Cc[k].g, Cc[k].b); this.e.push(this.ne); this.w.push(this.win); this.b.push(this.bld);
       this._top(V[k][1]);
     }
   }

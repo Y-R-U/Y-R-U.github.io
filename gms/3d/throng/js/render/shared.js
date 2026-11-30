@@ -33,6 +33,7 @@ export function createShared() {
     uSafeCol: { value: new THREE.Color(1.0, 0.18, 0.12) },
     // reef world: 0/1, and a tileable caustic web (made on first use)
     uReef: { value: 0 },
+    uNight: { value: 0 },
     uCaus: { value: null },
   };
 }
@@ -68,12 +69,13 @@ export function causticTexture() {
 
 export const CAUSTICS = /* glsl */`
 uniform float uReef;
+uniform float uNight;
 uniform sampler2D uCaus;
 float caustic(vec2 p, float t) {
   vec2 q = p * 0.085;
   float a = texture2D(uCaus, q + vec2(t * 0.011, t * 0.006)).r;
   float b = texture2D(uCaus, q * 1.37 + vec2(-t * 0.009, t * 0.013) + 0.37).r;
-  return min(a, b) * 1.6 + a * b * 0.6;
+  return (min(a, b) * 1.6 + a * b * 0.6) * (1.0 - 0.88 * uNight);
 }
 `;
 
@@ -146,5 +148,6 @@ export function applyThemeLight(shared, T) {
   shared.uWinK.value = T.winK;
   shared.uSnow.value = T.snow;
   shared.uReef.value = T.reef ? 1 : 0;
+  shared.uNight.value = T.reef && T.night ? 1 : 0;
   if (T.reef && !shared.uCaus.value) shared.uCaus.value = causticTexture();
 }

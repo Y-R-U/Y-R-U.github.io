@@ -86,6 +86,15 @@ void main() {
   float g = clamp(iB.y - 2.0 * hz, 0.0, 1.0), ph = iB.x, look = fract(iB.z), hat = floor(iB.z), flash = iB.w;
   vec3 p = position;
   vec3 n = normal;
+  // locker hats: a tall dorsal sail, a bigger tail and wider pectorals carry the hat's colour (readable at phone size)
+  bool hf = hat > 0.5;
+  float tip = part > 3.5 ? smoothstep(0.26, 0.36, p.y) : part < 1.5 ? smoothstep(-0.48, -0.62, p.z) : smoothstep(0.2, 0.32, abs(p.x));
+  float stripe = hf && reg < 0.5 && normal.y > 0.8 ? 1.0 : 0.0;
+  if (hf) {
+    if (part > 3.5) { p.y = 0.17 + (p.y - 0.17) * 2.1; p.z = p.z * 1.35 - 0.02; }
+    else if (part > 0.5 && part < 1.5) { p.y *= 1.3; p.z = -0.32 + (p.z + 0.32) * 1.25; }
+    else if (part > 1.5) p.x *= 1.35;
+  }
   // swimming: a travelling wave down the body, stronger toward the tail and when moving fast
   float tw = smoothstep(0.3, -0.62, p.z);
   float beat = ph * 1.7 + look * 30.0;
@@ -105,21 +114,30 @@ void main() {
 
   vec3 team = iC.rgb;
   float sat = clamp((max(team.r, max(team.g, team.b)) - min(team.r, min(team.g, team.b))) * 2.5, 0.0, 1.0);
-  // locker hats map to a fin accent: dark (top hat), gold (crown, halo), else pale team
-  vec3 accent = hat > 1.5 && hat < 2.5 ? vec3(0.04) : (hat > 3.5 && hat < 4.5) || hat > 10.5 ? vec3(1.0, 0.75, 0.2) : mix(team, vec3(1.0), 0.65);
+  // hat → fin colour: cap white, top hat black with white tips, beanie pink, crown gold, party rainbow, cowboy tan,
+  // hard hat yellow, headband red, chef white, wizard violet, halo pale gold
+  int hi = int(clamp(hat, 1.0, 11.0)) - 1;
+  vec3 HC[11] = vec3[11](vec3(1.0), vec3(0.03), vec3(1.0, 0.3, 0.55), vec3(1.0, 0.7, 0.1), vec3(1.0), vec3(0.8, 0.48, 0.2),
+    vec3(1.0, 0.86, 0.05), vec3(1.0, 0.12, 0.08), vec3(1.0), vec3(0.62, 0.3, 1.0), vec3(1.0, 0.95, 0.62));
+  vec3 accent = HC[hi];
+  if (hi == 4) accent = 0.55 + 0.45 * cos(6.283 * (p.z * 1.6 + uTime * 0.4 + look + vec3(0.0, 0.33, 0.67)));
+  accent = mix(accent, hi == 1 ? vec3(1.0) : accent * 0.6 + 0.4, tip * (hi == 1 ? 1.0 : 0.35));
   vec3 base;
   if (reg < 0.5) base = mix(team, team * team * 1.4, 0.25) * (sat > 0.4 ? 1.0 : 0.78);
   else if (reg < 1.5) base = mix(team, vec3(0.95, 0.97, 1.0), sat > 0.4 ? 0.5 : 0.25);
-  else if (reg < 2.5) base = hat > 0.5 ? accent : team * (sat > 0.4 ? 0.72 : 0.9);
+  else if (reg < 2.5) base = hf ? accent : team * (sat > 0.4 ? 0.72 : 0.9);
   else base = vec3(0.02);
-  if (part > 3.5 && hat > 0.5) base = accent;
+  if (part > 3.5 && hf) base = accent;
+  base = mix(base, accent, stripe * 0.55);
+  float hk = hf && (reg > 1.5 && reg < 2.5 || stripe > 0.5) ? 1.0 : 0.0;
 
   vec3 info = sampleInfo(iA.xz);
   vec3 V = normalize(cameraPosition - w);
   vec3 light = lightAt(nw, vec3(mix(1.0, info.r, 0.6), info.g, info.b));
   float rim = pow(max(1.0 - max(dot(nw, V), 0.0), 0.0), 3.0);
   vec3 col = base * light * 0.7 + rim * uRimCol * 0.35;
-  if (reg < 2.5) col += team * mix(0.06, 0.32, sat) * (1.0 + 0.6 * max(nw.y, 0.0)) * (reg < 1.5 ? 1.0 : 0.6) + rim * team * 0.55 * sat;
+  if (reg < 2.5) col += (team * mix(0.06, 0.32, sat) * (1.0 + 0.6 * max(nw.y, 0.0)) * (reg < 1.5 ? 1.0 : 0.6) + rim * team * 0.55 * sat) * (1.0 - hk);
+  col += hk * (accent * 0.42 + rim * accent * 0.4);
   // silver sheen on the loose fish
   vec3 H = normalize(uSunDir + V);
   col += (1.0 - sat) * pow(max(dot(nw, H), 0.0), 18.0) * uSunCol * 0.35 * step(reg, 1.5);

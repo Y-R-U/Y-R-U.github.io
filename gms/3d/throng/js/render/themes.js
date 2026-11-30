@@ -105,7 +105,7 @@ const REEF = theme({
   g: { base: '#6a665a', outerSt: '#9a8f74', asphalt: '#b8aa86', lane: 'rgba(0,0,0,0)', edge: 'rgba(0,0,0,0)', zebra: 'rgba(0,0,0,0)',
     central: '#c8ba94', centralLine: 'rgba(120,108,84,0.25)', ringA: '#c2b48e', ringB: '#b4a680', spoke: 'rgba(150,130,100,0.15)', star: 'rgba(240,228,196,0.18)',
     kerb: 'rgba(110,110,96,0.45)', gutter: 'rgba(30,44,40,0.12)',
-    walk: '#a59c80', lawn: '#4a6a3a', path: '#bcae88', plaza: '#cbbe98', plazaLine: 'rgba(120,108,84,0.25)', pRingA: '#c4b790', pRingB: '#b8aa84', dot: '#a89c78', yard: '#5e5a50' },
+    walk: '#ada284', lawn: '#4a6a3a', path: '#bcae88', plaza: '#cbbe98', plazaLine: 'rgba(120,108,84,0.25)', pRingA: '#c4b790', pRingB: '#b8aa84', dot: '#a89c78', yard: '#8a8068' },
   neutrals: [0xd8e2e8, 0xb8c6d0, 0x9aaab6, 0xe8eef2, 0x8a98a4, 0xc6d0d6, 0xa6b4bc, 0x7e8c98],
   coral: [0xff7a8a, 0xff9a4a, 0xb46ee6, 0xffcf4a, 0x3cc8b4, 0xe84a5a, 0x9ad84a, 0xf28ad0],
   rock: [0x6a6a72, 0x76685e, 0x5a6266, 0x7e7468],
@@ -114,8 +114,11 @@ const REEF = theme({
 });
 export const REEF_THEMES = {
   reef: REEF,
-  'reef-night': { ...REEF, id: 'reef-night', sunCol: [0.35, 0.55, 1.0, 0.42], sky: [0.02, 0.05, 0.15], ground: [0.03, 0.04, 0.08],
-    rim: [0.4, 0.7, 1.0, 0.6], lamp: [0.55, 0.8, 1.0, 2.0], fog: 0x05142c, reflSky: 0x05142c, outer: 0x34404a, exposure: 1.05, halo: [0.7, 0.75, 1.0, 0.6], night: true },
+  // night: moonlit deep blue, almost no caustics; the reef lights itself (jellies, glowing coral, plankton)
+  'reef-night': { ...REEF, id: 'reef-night', sun: [0.3, 0.9, -0.25], sunCol: [0.3, 0.5, 1.0, 0.3], sky: [0.012, 0.035, 0.11], ground: [0.015, 0.025, 0.05],
+    rim: [0.35, 0.75, 1.0, 0.6], lamp: [0.4, 0.85, 1.0, 1.35], fog: 0x030c22, reflSky: 0x030c22, outer: 0x1c2630, exposure: 1.12, halo: [0.45, 0.9, 1.0, 0.75],
+    bloomT: 1.1, bloomS: 0.75, night: true,
+    g: { ...REEF.g, base: '#3a4048', outerSt: '#4a5058', asphalt: '#7a7c80', central: '#8a8c8e', ringA: '#86888a', ringB: '#7c7e82', walk: '#6a6c70', plaza: '#8c8e90', path: '#7e8084', yard: '#40444a', lawn: '#2a4a3a', pRingA: '#8a8c8e', pRingB: '#7e8084', dot: '#6c6e72' } },
 };
 export function reefFor(cityId) { return cityId === 'night-neon' ? 'reef-night' : 'reef'; }
 

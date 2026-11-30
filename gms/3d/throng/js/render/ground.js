@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { shaderCommon, fogUniforms, CAUSTICS } from './shared.js';
+import { reefPatches } from './reef.js';
 
 const EXT = 150;
 const EVE_LAWN = '#4c6a30';
@@ -12,8 +13,30 @@ function canvas(n) {
 }
 
 function rectPath(ctx, x0, z0, x1, z1) { ctx.beginPath(); ctx.rect(x0, z0, x1 - x0, z1 - z0); }
+function roundPath(ctx, x0, z0, w, d, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, z0, w, d, r); else ctx.rect(x0, z0, w, d); }
 
-function paintColour(map, n, P) {
+// reef: soft meadows / rubble fields / bleached flats over the sand (the props in reef.js follow the same list)
+function paintPatches(map, ctx) {
+  for (const p of reefPatches(map)) {
+    let s = p.seed;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const col = p.kind === 'grass' ? [58, 92, 44, 0.3] : p.kind === 'rubble' ? [78, 76, 70, 0.22] : [246, 240, 222, 0.22];
+    for (let k = 0; k < 14; k++) {
+      const a = rnd() * 6.283, rr = p.r * Math.sqrt(rnd()) * 0.75, x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr, R = p.r * (0.3 + rnd() * 0.4);
+      const g = ctx.createRadialGradient(x, z, 0, x, z, R);
+      g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${col[3]})`); g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, z, R, 0, Math.PI * 2); ctx.fill();
+    }
+    if (p.kind === 'rubble') {
+      for (let k = 0; k < 70; k++) {
+        const a = rnd() * 6.283, rr = p.r * Math.sqrt(rnd()), v = 40 + rnd() * 50;
+        ctx.fillStyle = `rgba(${v},${v},${v - 6},0.5)`; ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr, 0.08 + rnd() * 0.22, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+}
+
+function paintColour(map, n, P, reef) {
   const { c, ctx } = canvas(n);
   const H = map.size / 2, E = map.edge;
   ctx.fillStyle = P.base; ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
@@ -115,8 +138,9 @@ function paintColour(map, n, P) {
   ctx.fillStyle = P.walk;
   ctx.fillRect(-H, -H, H * 2, E); ctx.fillRect(-H, H - E, H * 2, E); ctx.fillRect(-H, -H, E, H * 2); ctx.fillRect(H - E, -H, E, H * 2);
   // kerbs: a dark gutter on the road side, then a light kerbstone edge, round every block and the perimeter
-  const kerbRects = map.blocks.filter((b) => b.kind !== 'central').map((b) => [b.x - b.w / 2, b.z - b.d / 2, b.w, b.d]);
-  kerbRects.push([c0x, c0z, c1x - c0x, c1z - c0z], [-H + E, -H + E, (H - E) * 2, (H - E) * 2]);
+  if (reef) paintPatches(map, ctx);
+  const kerbRects = reef ? [] : map.blocks.filter((b) => b.kind !== 'central').map((b) => [b.x - b.w / 2, b.z - b.d / 2, b.w, b.d]);
+  if (!reef) kerbRects.push([c0x, c0z, c1x - c0x, c1z - c0z], [-H + E, -H + E, (H - E) * 2, (H - E) * 2]);
   ctx.lineJoin = 'round';
   for (const [x, z, w, d] of kerbRects) {
     const inv = w > H;
@@ -127,6 +151,14 @@ function paintColour(map, n, P) {
   }
   // contact darkening around building bases
   for (const b of map.buildings) {
+    if (reef) {
+      for (const [g, a] of [[2.2, 0.1], [1.2, 0.12], [0.5, 0.16]]) {
+        ctx.fillStyle = `rgba(16,26,28,${a})`;
+        roundPath(ctx, b.x - b.w / 2 - g, b.z - b.d / 2 - g, b.w + g * 2, b.d + g * 2, Math.min(b.w, b.d) * 0.45 + g);
+        ctx.fill();
+      }
+      continue;
+    }
     for (const [lw, a] of [[2.4, 0.12], [1.2, 0.18], [0.5, 0.25]]) {
       ctx.strokeStyle = `rgba(20,14,18,${a})`; ctx.lineWidth = lw;
       ctx.strokeRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
@@ -161,7 +193,7 @@ function blur(px, n, ch, rad) {
   }
 }
 
-function paintInfo(map, n, sunDir, noShops) {
+function paintInfo(map, n, sunDir, noShops, reef) {
   const H = map.size / 2;
   const L = Math.hypot(sunDir.x, sunDir.z) / sunDir.y;
   const sx = -sunDir.x / Math.hypot(sunDir.x, sunDir.z), sz = -sunDir.z / Math.hypot(sunDir.x, sunDir.z);
@@ -180,6 +212,11 @@ function paintInfo(map, n, sunDir, noShops) {
     }
   };
   for (const b of map.buildings) {
+    if (reef) {
+      const ox = sx * 4.4 * L, oz = sz * 4.4 * L;
+      for (const t of [0, 0.5, 1]) { roundPath(ctx, b.x - b.w / 2 + ox * t, b.z - b.d / 2 + oz * t, b.w, b.d, Math.min(b.w, b.d) * 0.42); ctx.fill(); }
+      continue;
+    }
     const extra = b.roof === 'mansard' || b.roof === 'dome' ? 3.2 : b.roof === 'pitched' ? Math.min(b.w, b.d) * 0.3 : 0.5;
     shadowBox(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, b.h + extra * 0.7);
   }
@@ -313,7 +350,7 @@ function paintSpill(map, n, T) {
 
 export function buildGround(map, shared, quality, T) {
   const cn = quality === 'lite' ? 1024 : 2048;
-  const col = paintColour(map, cn, T.g);
+  const col = paintColour(map, cn, T.g, !!T.reef);
   const spill = new THREE.CanvasTexture(paintSpill(map, 512, T));
   spill.flipY = false;
   spill.minFilter = THREE.LinearFilter; spill.generateMipmaps = false;
@@ -330,7 +367,7 @@ export function buildGround(map, shared, quality, T) {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   const n = 1024;
-  const info = paintInfo(map, n, shared.uSunDir.value, !!T.noShops);
+  const info = paintInfo(map, n, shared.uSunDir.value, !!T.noShops, !!T.reef);
   if (!T.lampsOn) for (let i = 2; i < info.length; i += 4) info[i] = 0;
   const itex = new THREE.DataTexture(info, n, n, THREE.RGBAFormat);
   itex.magFilter = itex.minFilter = THREE.LinearFilter;
@@ -348,7 +385,7 @@ export function buildGround(map, shared, quality, T) {
       uRefl: { value: 1 },
       uHalf: { value: map.size / 2 },
       uSkyRefl: { value: new THREE.Color(T.skyRefl[0], T.skyRefl[1], T.skyRefl[2]) },
-      uOuter: { value: new THREE.Color(T.outer).convertSRGBToLinear() },
+      uOuter: { value: T.reef ? new THREE.Color(T.outer) : new THREE.Color(T.outer).convertSRGBToLinear() },
       uSpill: { value: spill },
       uSpillK: { value: T.lampsOn ? Math.max(T.lamp[0], T.lamp[1], T.lamp[2]) * T.lamp[3] : 0 },
       uTrod: { value: trod },
@@ -439,7 +476,9 @@ float tiles(vec2 p, vec2 size, float bond, float fw, out float h) {
 
 void main() {
   vec2 p = vW.xz;
-  vec2 uv = (p - uMapXf.xy) * uMapXf.zw;
+  // reef: the painted layout is domain-warped so block edges and plaza rings read as drifted sand, not kerbs
+  vec2 pm = uReef > 0.5 ? p + (vec2(vnoise(p * 0.08), vnoise(p * 0.08 + 17.0)) - 0.5) * 4.5 + (vec2(vnoise(p * 0.33 + 5.0), vnoise(p * 0.33 + 9.0)) - 0.5) * 1.1 : p;
+  vec2 uv = (pm - uMapXf.xy) * uMapXf.zw;
   bool inside = uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0;
   vec3 base = inside ? texture2D(uMap, uv).rgb : uOuter;
   vec3 info = sampleInfo(p);
@@ -456,6 +495,12 @@ void main() {
     float rp = sin(dot(p, vec2(1.55, 0.8)) + vnoise(p * 0.21) * 7.0);
     base *= 1.0 + 0.075 * rp * (1.0 - smoothstep(0.08, 0.35, fw)) * (kind < 0.17 || kind > 0.6 ? 1.0 : 0.45);
     base *= 1.0 - 0.1 * smoothstep(0.55, 0.7, vnoise(p * 0.09 + 4.0));
+    // large-scale variety that survives pulling out: darker algae flats, bleached sand, long dune bands
+    float pt = vnoise(p * 0.026 + 31.0) * 0.6 + vnoise(p * 0.067 + 7.0) * 0.4;
+    base = mix(base, base * vec3(0.7, 0.8, 0.66), smoothstep(0.56, 0.74, pt) * 0.7);
+    base = mix(base, base * 1.1 + 0.025, (1.0 - smoothstep(0.24, 0.4, pt)) * 0.7);
+    float dune = sin(dot(p, vec2(0.33, 0.19)) + vnoise(p * 0.045) * 8.0);
+    base *= 1.0 + 0.075 * dune * (0.35 + 0.65 * vnoise(p * 0.035 + 3.0)) * (1.0 - smoothstep(0.8, 3.0, fw)) * inMap;
   } else if (kind < 0.17) {
     float grain = vnoise(p * 3.1) * 0.5 + vnoise(p * 9.7) * 0.3 + vnoise(p * 0.7) * 0.2;
     h = mix(0.5, grain, 1.0 - smoothstep(0.03, 0.14, fw));
@@ -497,6 +542,13 @@ void main() {
   vec3 spill = texture2D(uSpill, uv).rgb * uSpillK * (inside ? 1.0 : 0.0);
   vec3 col = base * (lightAt(N, vec3(info.r, info.g, 0.0)) + spill * 0.72);
   if (uReef > 0.5) col += base * uSunCol * caustic(p, uTime) * (0.25 + 0.75 * info.r) * 0.42;
+  if (uNight > 0.5) {
+    // night reef: scattered bioluminescent specks that pulse on the sand
+    vec2 q = p * 0.9, c = floor(q);
+    float hh = hash(c), d = length(fract(q) - 0.5 - (vec2(hash(c + 3.7), hash(c + 9.1)) - 0.5) * 0.6);
+    float tw = step(0.92, hh) * (0.45 + 0.55 * sin(uTime * (1.2 + hh * 2.5) + hh * 40.0));
+    col += vec3(0.2, 0.95, 0.85) * tw * (1.0 - smoothstep(0.03, 0.1 + fw, d)) * (1.0 - smoothstep(0.25, 0.7, fw)) * inMap;
+  }
   float nj = (1.0 - puddle) * (1.0 - smoothstep(0.05, 0.2, fw));
   vec3 Nj = normalize(vec3((h - 0.5) * 0.16 * nj, 1.0, (vnoise(p * 2.3 + 5.0) - 0.5) * 0.16 * nj));
   vec3 R = reflect(-V, Nj);

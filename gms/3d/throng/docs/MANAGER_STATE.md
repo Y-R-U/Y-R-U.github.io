@@ -199,3 +199,7 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 
 ## STATE @ 2026-12-01 (G10 reef polish running)
 - Aaron: "Continue". G10 agent adea4f629935a4a05 (Opus): reef weak spots (organic coral outlines, sand variation, bigger wreck, night reef, cosmetics on fish, visible Ink cloud). Report → docs/notes/G10_report.md. Cron e2d5a7fc (17,47). Aaron's G8/G9 questions still open; defaults kept as built.
+
+## STATE @ 2026-12-01 (G10 shipped, idle)
+- G10 landed; manager full suite PASS (sim hashes unchanged, meta, render_map, threat, net_test). Shots checked. Cron e2d5a7fc cancelled, no agents.
+- Weak: perimeter row reads as a wall fully pulled out; wreck mid-size at mid zoom; night glow pastel; ink cloud a bit bubbly; city uOuter double sRGB (left alone).

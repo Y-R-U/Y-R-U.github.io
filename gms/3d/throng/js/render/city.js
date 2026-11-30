@@ -883,6 +883,7 @@ uniform float uCutN;
 uniform float uSnow;
 uniform float uWind;
 uniform float uReef;
+uniform float uNight;
 varying vec3 vCol;
 varying vec3 vW;
 varying vec3 vN;
@@ -920,6 +921,11 @@ void main() {
   float h = clamp(hy / 22.0, 0.0, 1.0);
   vec3 base = color;
   float em = aEmit;
+  // reef bioluminescence: negative emission glows only at night
+  if (aEmit < 0.0) {
+    vec3 gc = base / max(max(base.r, base.g), max(base.b, 0.01));
+    em = -aEmit * uNight; base = mix(base, mix(gc * gc, vec3(0.2, 1.0, 0.85), 0.3) * 0.8, uNight);
+  }
   if (aWin > 0.86) {
     float on = step(0.3, fract(uTime / (18.0 + aWin * 40.0) + aWin * 13.7));
     em *= on; base = mix(base * 0.1, base, on);

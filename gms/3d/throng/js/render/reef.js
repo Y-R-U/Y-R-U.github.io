@@ -41,21 +41,56 @@ function limb(G, a, b, r0, r1, n, col) {
   }
 }
 
-// jagged rock mass on a rectangle: rings of perimeter points pulled inward per level, flat-shaded, with a fan top
-function rockMass(G, rnd, cx, cz, hw, hd, levels, cols, topCol) {
-  const ring0 = [];
-  const sp = 2.6;
-  const side = (x0, z0, x1, z1) => {
-    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / sp));
-    for (let k = 0; k < n; k++) ring0.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
-  };
-  side(cx - hw, cz - hd, cx + hw, cz - hd); side(cx + hw, cz - hd, cx + hw, cz + hd);
-  side(cx + hw, cz + hd, cx - hw, cz + hd); side(cx - hw, cz + hd, cx - hw, cz - hd);
-  const rings = levels.map((L) => ring0.map(([x, z]) => {
-    const dx = cx - x, dz = cz - z, dl = Math.hypot(dx, dz) || 1, inset = Math.min(dl * 0.8, L.i0 + rnd() * (L.i1 - L.i0));
-    return [x + dx / dl * inset, L.y + (rnd() - 0.5) * (L.jy || 0), z + dz / dl * inset];
+// Rounded, eroded outline of a rectangular footprint: corner radii rr[k] (corners: 0 = +x+z, 1 = -x+z, 2 = -x-z, 3 = +x-z),
+// each point with its outward normal, an exterior weight (0 on a side shared with a neighbour) and a coherent bay depth.
+function outline(rnd, cx, cz, hw, hd, rr, ext, bay, sp) {
+  const pts = [], ex = (s) => (ext ? (ext[s] ? 1 : 0) : 1);
+  const C4 = [[1, 1, 0, 'e', 's'], [-1, 1, 0.5, 's', 'w'], [-1, -1, 1, 'w', 'n'], [1, -1, 1.5, 'n', 'e']];
+  for (let k = 0; k < 4; k++) {
+    const [sx, sz, a0, s0, s1] = C4[k], r = rr[k], ox = cx + sx * (hw - r), oz = cz + sz * (hd - r);
+    const na = Math.max(1, Math.round(r * Math.PI / 2 / sp));
+    const ec = Math.max(ex(s0), ex(s1));
+    for (let i = 0; i < na; i++) {
+      const a = (a0 + 0.5 * i / na) * Math.PI;
+      pts.push({ x: ox + Math.cos(a) * r, z: oz + Math.sin(a) * r, nx: Math.cos(a), nz: Math.sin(a), e: ec });
+    }
+    const n = C4[(k + 1) % 4], r1 = rr[(k + 1) % 4];
+    const x0 = ox + Math.cos((a0 + 0.5) * Math.PI) * r, z0 = oz + Math.sin((a0 + 0.5) * Math.PI) * r;
+    const x1 = cx + n[0] * (hw - r1) + Math.cos(n[2] * Math.PI) * r1, z1 = cz + n[1] * (hd - r1) + Math.sin(n[2] * Math.PI) * r1;
+    const L = Math.hypot(x1 - x0, z1 - z0), m = Math.max(1, Math.round(L / sp));
+    const nx = Math.round(Math.cos((a0 + 0.5) * Math.PI)), nz = Math.round(Math.sin((a0 + 0.5) * Math.PI));
+    for (let i = 0; i < m; i++) pts.push({ x: x0 + (x1 - x0) * i / m, z: z0 + (z1 - z0) * i / m, nx, nz, e: ex(s1) });
+  }
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) { const q = pts[(i + 1) % pts.length]; pts[i].s = s; s += Math.hypot(q.x - pts[i].x, q.z - pts[i].z); }
+  // closed-loop sines (whole cycles round the perimeter) so the bays have no seam
+  const f = (len) => Math.max(1, Math.round(s / len)) * Math.PI * 2 / s;
+  const f1 = f(13 + rnd() * 8), f2 = f(5 + rnd() * 3), f3 = f(9 + rnd() * 5), p1 = rnd() * 6.3, p2 = rnd() * 6.3, p3 = rnd() * 6.3;
+  for (const p of pts) {
+    const w = 0.5 + 0.5 * (Math.sin(p.s * f1 + p1) * 0.65 + Math.sin(p.s * f2 + p2) * 0.35);
+    p.bay = w * w * bay * p.e;
+    p.crest = Math.sin(p.s * f3 + p3) * 0.7 + Math.sin(p.s * f2 * 1.7 + p1) * 0.3;
+  }
+  return pts;
+}
+
+// signed distance to a rounded rectangle (uniform radius r)
+const rsd = (x, z, cx, cz, hw, hd, r) => {
+  const qx = Math.abs(x - cx) - (hw - r), qz = Math.abs(z - cz) - (hd - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+};
+
+// jagged rock mass on a footprint: rings of outline points pulled inward per level (with bays and bulges), flat-shaded,
+// with a fan top. levels: { y, i0, i1 (inset range), b (bay share), ii (inset on shared sides), jy, cap, cr (crest height) }
+function rockMass(G, rnd, cx, cz, hw, hd, levels, cols, topCol, sh = {}) {
+  const r0 = sh.rr ?? 0.3, rr = Array.isArray(r0) ? r0 : [r0, r0, r0, r0];
+  const O = outline(rnd, cx, cz, hw, hd, rr, sh.ext || null, sh.bay || 0, sh.sp || 2.4);
+  const lim = Math.min(hw, hd) * 0.85;
+  const rings = levels.map((L) => O.map((p) => {
+    const ins = Math.min(lim, p.e * (L.i0 + rnd() * (L.i1 - L.i0) + p.bay * (L.b ?? 1)) + (1 - p.e) * (L.ii ?? 0) * (0.7 + rnd() * 0.6));
+    return [p.x - p.nx * ins, L.y + (rnd() - 0.5) * (L.jy || 0) + p.crest * (L.cr || 0), p.z - p.nz * ins];
   }));
-  const n = ring0.length;
+  const n = O.length;
   for (let l = 0; l < rings.length - 1; l++) {
     const A = rings[l], B = rings[l + 1], col = cols[Math.min(l, cols.length - 1)];
     const ref = [cx, (levels[l].y + levels[l + 1].y) / 2, cz];
@@ -67,6 +102,7 @@ function rockMass(G, rnd, cx, cz, hw, hd, levels, cols, topCol) {
   }
   const top = rings[rings.length - 1], yc = levels[levels.length - 1].y + (levels[levels.length - 1].cap || 0);
   for (let k = 0; k < n; k++) face(G, [top[k], top[(k + 1) % n], [cx, yc, cz]], jit(topCol, rnd, 0.1), [cx, -100, cz]);
+  return { O, rings };
 }
 
 function tube(G, x, z, y0, y1, r0, r1, n, col, inner) {
@@ -147,112 +183,183 @@ function formation(G, D, b, lod) {
   const rnd = mulberry(b.seed ^ 0x51f15e);
   const cx = b.x, cz = b.z, hw = b.w / 2, hd = b.d / 2;
   const rock = C(pick(rnd, T.rock)), rock2 = mix(rock, C(0x4a5a5a), 0.3), top = mix(rock, C(0x7a6a5a), 0.25);
+  const sand = C(0xb8aa86), ext = b.ext || null;
+  // corners on the block's outside are rounded hard; corners against a neighbour stay nearly square so a block reads as one mass
+  const CS = [['e', 's'], ['s', 'w'], ['w', 'n'], ['n', 'e']], m = Math.min(hw, hd);
+  const expo = (k) => (ext ? (ext[CS[k][0]] ? 1 : 0) + (ext[CS[k][1]] ? 1 : 0) : 2);
+  const rr = [0, 1, 2, 3].map((k) => (expo(k) === 2 ? Math.min(m * (0.5 + rnd() * 0.3), 6) : expo(k) === 1 ? 0.6 + rnd() * 1.0 : 0.25));
+  const bay = 0.8 + rnd() * 1.4;
   if (lod === 2) {
     const h = 2.5 + b.h * 0.3 * rnd();
-    rockMass(G, rnd, cx, cz, hw, hd, [{ y: 0, i0: 0, i1: 0.6 }, { y: h * 0.6, i0: 1.0, i1: 2.6, jy: 1 }, { y: h, i0: 2.0, i1: 4.0, jy: 1.2, cap: 0.4 }], [rock2, rock], top);
+    const S = rockMass(G, rnd, cx, cz, hw, hd, [{ y: 0, i0: 0, i1: 0.5, b: 0.6 }, { y: h * 0.6, i0: 1.0, i1: 2.2, jy: 1, cr: 0.6 }, { y: h, i0: 2.0, i1: 3.5, jy: 1.2, cr: 1.2, cap: 0.4 }], [rock2, rock], top, { rr: rr.map((r) => Math.max(r, m * 0.4)), bay: bay * 1.5, sp: 3.2 });
     const n = 2 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) knob(G, rnd, cx + (rnd() - 0.5) * hw, h - 0.2, cz + (rnd() - 0.5) * hd, 1 + rnd() * 1.4, mix(C(pick(rnd, T.coral)), rock, 0.45), 0.55);
+    void S;
     return;
   }
-  // the shelf: 0 → 4.42 m, sides pulled in so it reads as rock, not a box
-  rockMass(G, rnd, cx, cz, hw, hd, [{ y: 0, i0: 0, i1: 0.3 }, { y: 2.0, i0: 0.2, i1: 1.0, jy: 0.7 }, { y: YT - 0.35, i0: 1.0, i1: 2.1, jy: 0.5, cap: 0.6 }], [rock2, rock], top);
-  // boulders along the foot and the rim break the straight walls (kept inside the footprint)
-  const nbo = Math.round((b.w + b.d) / 3.2);
-  for (let k = 0; k < nbo; k++) {
-    const t = rnd(), sd = k % 4, R = 0.9 + rnd() * 1.1, top = rnd() < 0.4;
-    const ins = top ? 1.4 + R * 0.3 : R * 0.75;
-    const x = sd < 2 ? cx - hw + ins + t * (b.w - ins * 2) : cx + (sd === 2 ? -1 : 1) * (hw - ins);
-    const z = sd < 2 ? cz + (sd ? 1 : -1) * (hd - ins) : cz - hd + ins + t * (b.d - ins * 2);
-    knob(G, rnd, x, top ? YT - 0.2 : R * 0.3, z, R, jit(k % 3 ? rock : rock2, rnd), top ? 0.6 : 0.9);
+  // the shelf: 0 → ~4.4 m; an undercut foot, a bulge at mid height, eroded bays and a broken crest
+  const S = rockMass(G, rnd, cx, cz, hw, hd, [
+    { y: 0, i0: 0.05, i1: 0.3, b: 0.55 },
+    { y: 1.2, i0: 0.5, i1: 0.85, b: 0.85, jy: 0.3 },
+    { y: 2.5, i0: 0.0, i1: 0.3, b: 0.95, ii: 0.1, jy: 0.4 },
+    { y: 3.6, i0: 0.6, i1: 1.0, ii: 0.5, jy: 0.3, cr: 0.35 },
+    { y: YT - 0.3, i0: 1.3, i1: 1.9, ii: 1.1, jy: 0.25, cr: 0.8, cap: 0.6 },
+  ], [rock2, mix(rock2, rock, 0.5), rock, mix(rock, top, 0.35)], top, { rr, ext, bay, sp: 2.9 });
+  const O = S.O, TR = S.rings[S.rings.length - 1], yc = YT + 0.3, nO = O.length;
+  const rm = Math.max(...rr), mIn = 1.4 + bay * 0.8;
+  const pin = (x, z, mm = mIn) => {
+    for (let i = 0; i < 14 && rsd(x, z, cx, cz, hw, hd, rm) > -mm; i++) { x = cx + (x - cx) * 0.85; z = cz + (z - cz) * 0.85; }
+    return [x, z];
+  };
+  // height of the shelf top under (x, z): from the centre out to the crest ring
+  const ty = (x, z) => {
+    const a = Math.atan2(z - cz, x - cx);
+    let bi = 0, bd = 9;
+    for (let k = 0; k < nO; k++) { let d = Math.abs(Math.atan2(TR[k][2] - cz, TR[k][0] - cx) - a); if (d > Math.PI) d = Math.PI * 2 - d; if (d < bd) { bd = d; bi = k; } }
+    const q = TR[bi], t = Math.min(1, Math.hypot(x - cx, z - cz) / (Math.hypot(q[0] - cx, q[2] - cz) || 1));
+    return yc + (q[1] - yc) * t;
+  };
+  const room = (x, z) => -rsd(x, z, cx, cz, hw, hd, rm);
+  // a low scree apron round the outside walls: the only rock past the footprint, under ankle height
+  for (let k = 0; k < nO; k++) {
+    const p = O[k], q = O[(k + 1) % nO];
+    if (p.e < 0.5 || q.e < 0.5) continue;
+    const A = S.rings[0][k], B = S.rings[0][(k + 1) % nO];
+    const wa = 0.7 + p.bay * 0.35 + (Math.sin(p.s * 1.3) * 0.5 + 0.5) * 0.6, wb = 0.7 + q.bay * 0.35 + (Math.sin(q.s * 1.3) * 0.5 + 0.5) * 0.6;
+    const c = mix(rock2, sand, 0.5);
+    face(G, [[A[0], 0.32, A[2]], [B[0], 0.32, B[2]], [q.x + q.nx * wb, 0.02, q.z + q.nz * wb], [p.x + p.nx * wa, 0.02, p.z + p.nz * wa]], jit(c, rnd, 0.1), [cx, -50, cz]);
   }
-  const tw = b.w - 2.6, td = b.d - 2.6, tx = (u) => cx + (u - 0.5) * tw, tz = (v) => cz + (v - 0.5) * td;
+  // boulders on the foot and the crest, and piles filling the rounded corners (all inside the footprint)
+  const nbo = Math.round((b.w + b.d) / 3.4);
+  for (let k = 0; k < nbo; k++) {
+    const i = Math.floor(rnd() * nO), p = O[i], R = 0.8 + rnd() * 1.1, onTop = rnd() < 0.4;
+    if (onTop) { const t = TR[i]; knob(G, rnd, t[0] - p.nx * 0.5, t[1] - 0.15, t[2] - p.nz * 0.5, R * 0.8, jit(k % 3 ? rock : top, rnd), 0.65); continue; }
+    const ins = R * 0.65 + p.bay * 0.5;
+    knob(G, rnd, p.x - p.nx * ins, R * 0.3, p.z - p.nz * ins, R, jit(k % 3 ? rock : rock2, rnd), 0.9);
+  }
+  for (let k = 0; k < 4; k++) {
+    if (rr[k] < 2) continue;
+    const sx = [1, -1, -1, 1][k], sz = [1, 1, -1, -1][k], kx = cx + sx * hw, kz = cz + sz * hd;
+    const np = 2 + Math.floor(rnd() * 2);
+    for (let j = 0; j < np; j++) {
+      const t = 0.3 + j * 0.18 + rnd() * 0.1, R = Math.min(1.5, rr[k] * 0.3) * (0.7 + rnd() * 0.5);
+      const x = kx - sx * rr[k] * t - sx * R * 0.4, z = kz - sz * rr[k] * t - sz * R * 0.4;
+      knob(G, rnd, x + (rnd() - 0.5) * 0.8, R * 0.2, z + (rnd() - 0.5) * 0.8, R, jit(j % 2 ? rock : rock2, rnd), 0.7);
+    }
+  }
+  const tx = (u) => cx + (u - 0.5) * (b.w - 2.6), tz = (v) => cz + (v - 0.5) * (b.d - 2.6);
+  const P2 = (u, v, mm) => pin(tx(u), tz(v), mm);
+  const tw = b.w - 2.6, td = b.d - 2.6;
   const col = C(pick(rnd, T.coral)), col2 = C(pick(rnd, T.coral));
   const maxH = Math.max(3, b.h * 0.72 - YT);
   const r = rnd();
   const style = r < 0.22 ? 'brain' : r < 0.4 ? 'stag' : r < 0.56 ? 'tubes' : r < 0.76 ? 'pinnacle' : r < 0.9 ? 'table' : 'garden';
+  const glow = (c) => { G.ne = D.ne = c; };
   if (style === 'brain') {
     const n = tw * td > 90 ? 2 : 1;
     for (let k = 0; k < n; k++) {
-      const R = Math.min(tw, td) * (n > 1 ? 0.3 : 0.42) * (0.85 + rnd() * 0.25);
-      const x = n > 1 ? tx(k ? 0.72 : 0.28) : tx(0.5), z = tz(0.4 + rnd() * 0.2);
-      const c = k ? col2 : col;
-      const bc = mix(c, C(0xc8b090), 0.35);
-      G.dome(n > 1 && tw < td ? cx : x, YT - R * 0.3, n > 1 && tw < td ? tz(k ? 0.72 : 0.28) : z, R, 18, 5, bc, { ribs: mul(bc, 0.86), ry: Math.min(maxH, R * (0.55 + rnd() * 0.2)) });
+      const c = k ? col2 : col, bc = mix(c, C(0xc8b090), 0.35);
+      const [x, z] = n > 1 ? (tw < td ? P2(0.5, k ? 0.72 : 0.28) : P2(k ? 0.72 : 0.28, 0.4 + rnd() * 0.2)) : P2(0.5, 0.4 + rnd() * 0.2);
+      const R = Math.min(Math.min(tw, td) * (n > 1 ? 0.3 : 0.42) * (0.85 + rnd() * 0.25), room(x, z) - 0.3);
+      if (R < 0.8) continue;
+      G.dome(x, ty(x, z) - R * 0.3, z, R, 18, 5, bc, { ribs: mul(bc, 0.86), ry: Math.min(maxH, R * (0.55 + rnd() * 0.2)) });
     }
   } else if (style === 'stag') {
     const n = Math.min(16, Math.max(5, Math.round(tw * td / 7)));
     const tip = mix(col, C(0xffffff), 0.45);
     for (let k = 0; k < n; k++) {
-      const a = [tx(0.1 + rnd() * 0.8), YT - 0.2, tz(0.1 + rnd() * 0.8)];
+      const [x, z] = P2(0.1 + rnd() * 0.8, 0.1 + rnd() * 0.8);
       const d = [(rnd() - 0.5) * 0.7, 1, (rnd() - 0.5) * 0.7], l = Math.hypot(...d);
-      branch(G, D, a, d.map((v) => v / l), Math.min(maxH * 0.42, 1.6 + rnd() * 1.6), 0.34, 2, col, tip);
+      glow(-0.9);
+      branch(G, D, [x, ty(x, z) - 0.2, z], d.map((v) => v / l), Math.min(maxH * 0.42, 1.6 + rnd() * 1.6), 0.34, 2, col, tip);
+      glow(0);
     }
   } else if (style === 'tubes') {
     const n = 3 + Math.floor(rnd() * 5);
     for (let k = 0; k < n; k++) {
       const R = 0.55 + rnd() * 0.6, H = Math.min(maxH, 2 + rnd() * 4.2);
       const c = k % 3 === 2 ? col2 : col;
-      tube(G, tx(0.15 + rnd() * 0.7), tz(0.15 + rnd() * 0.7), YT - 0.3, YT + H, R, R * 1.22, 8, c, mul(c, 0.45));
+      const [x, z] = P2(0.15 + rnd() * 0.7, 0.15 + rnd() * 0.7);
+      tube(G, x, z, ty(x, z) - 0.3, YT + H, R, R * 1.22, 8, c, mul(c, 0.45));
     }
   } else if (style === 'pinnacle') {
-    let y = YT, w2 = tw / 2, d2 = td / 2, px = cx, pz = cz;
+    let y = YT, w2 = tw / 2, d2 = td / 2, [px, pz] = pin(cx, cz);
     const tiers = 2 + (rnd() < 0.5 ? 1 : 0), H = Math.min(maxH, 4 + rnd() * 6);
     for (let k = 0; k < tiers && w2 > 1.2 && d2 > 1.2; k++) {
       const h = H / tiers;
       w2 *= 0.62 + rnd() * 0.15; d2 *= 0.62 + rnd() * 0.15;
-      px += (rnd() - 0.5) * w2 * 0.6; pz += (rnd() - 0.5) * d2 * 0.6;
-      rockMass(G, rnd, px, pz, w2, d2, [{ y: y - 0.4, i0: 0, i1: 0.2 }, { y: y + h, i0: 0.4, i1: 1.2, jy: 0.6, cap: 0.3 }], [jit(rock, rnd)], top);
+      [px, pz] = pin(px + (rnd() - 0.5) * w2 * 0.6, pz + (rnd() - 0.5) * d2 * 0.6, Math.max(w2, d2) * 0.8);
+      const mm = Math.min(w2, d2);
+      rockMass(G, rnd, px, pz, w2, d2, [{ y: y - 0.4, i0: 0, i1: 0.2 }, { y: y + h * 0.55, i0: 0.1, i1: 0.5, jy: 0.4, cr: 0.3 }, { y: y + h, i0: 0.4, i1: 1.0, jy: 0.6, cr: 0.5, cap: 0.3 }], [jit(rock, rnd), jit(mix(rock, top, 0.3), rnd)], top, { rr: mm * (0.55 + rnd() * 0.35), bay: mm * 0.35, sp: 1.6 });
       y += h;
     }
     G.dome(px, y - 0.2, pz, Math.min(w2, d2) * 0.8, 10, 3, col, { ribs: mul(col, 0.78), ry: Math.min(w2, d2) * 0.55 });
   } else if (style === 'table') {
     const n = 2 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) {
-      const x = tx(0.2 + rnd() * 0.6), z = tz(0.2 + rnd() * 0.6), yP = YT + Math.min(maxH, 0.8 + rnd() * 3.2);
-      const R = Math.min(1.4 + rnd() * 1.8, hw - Math.abs(x - cx) - 0.3, hd - Math.abs(z - cz) - 0.3);
+      const [x, z] = P2(0.2 + rnd() * 0.6, 0.2 + rnd() * 0.6), yP = YT + Math.min(maxH, 0.8 + rnd() * 3.2);
+      const R = Math.min(1.4 + rnd() * 1.8, room(x, z) - 0.3);
       if (R < 0.8) continue;
       const c = k % 2 ? col2 : col;
-      G.cyl(x, z, YT - 0.2, yP, 0.32, 0.26, 5, mul(c, 0.65));
+      G.cyl(x, z, ty(x, z) - 0.2, yP, 0.32, 0.26, 5, mul(c, 0.65));
       G.cyl(x, z, yP, yP + 0.28, R * 0.92, R, 10, mul(c, 0.8), { topCol: mix(c, C(0xffffff), 0.15) });
     }
   } else {
     const n = 4 + Math.floor(rnd() * 5);
-    for (let k = 0; k < n; k++) G.blob(tx(0.15 + rnd() * 0.7), YT + 0.4, tz(0.15 + rnd() * 0.7), 0.8 + rnd() * 0.8, jit(C(pick(rnd, T.coral)), rnd), rnd, 0.9, true);
+    for (let k = 0; k < n; k++) { const [x, z] = P2(0.15 + rnd() * 0.7, 0.15 + rnd() * 0.7); G.blob(x, ty(x, z) + 0.4, z, 0.8 + rnd() * 0.8, jit(C(pick(rnd, T.coral)), rnd), rnd, 0.9, true); }
   }
-  // detail: a carpet of polyp clumps over the shelf, a sea fan on its rim, clumps at its foot
+  // coral on the crest, so the top line breaks against the sand from far out
+  const nrim = 2 + Math.floor(rnd() * 3);
+  for (let k = 0; k < nrim; k++) {
+    const i = Math.floor(rnd() * nO), p = O[i], t = TR[i];
+    if (p.e < 0.5) continue;
+    const x = t[0] - p.nx * 0.6, z = t[2] - p.nz * 0.6, c = C(pick(rnd, T.coral)), q = rnd();
+    if (q < 0.4) {
+      glow(-0.8);
+      for (let j = 0; j < 2; j++) { const d = [(rnd() - 0.5) * 0.8 + p.nx * 0.25, 1, (rnd() - 0.5) * 0.8 + p.nz * 0.25], l = Math.hypot(...d); branch(G, D, [x + (rnd() - 0.5), t[1] - 0.2, z + (rnd() - 0.5)], d.map((v) => v / l), 1.8 + rnd() * 1.4, 0.32, 1, c, mix(c, C(0xffffff), 0.45)); }
+      glow(0);
+    } else if (q < 0.7) {
+      for (let j = 0; j < 3; j++) { const R = 0.4 + rnd() * 0.35; tube(G, x + (rnd() - 0.5) * 1.4, z + (rnd() - 0.5) * 1.4, t[1] - 0.3, t[1] + 1.2 + rnd() * 2.2, R, R * 1.2, 7, c, mul(c, 0.45)); }
+    } else fan(G, x, t[1] - 0.15, z, Math.atan2(p.nx, -p.nz), 1.4 + rnd() * 1.0, c, rnd);
+  }
+  // detail: a carpet of polyp clumps over the shelf, a sea fan on its rim, rubble spilling onto the sand
   if (lod === 0) {
     const nt = Math.round(tw * td / 4.5);
     const c3 = [col, col2, C(pick(rnd, T.coral))];
+    glow(-0.55);
     for (let k = 0; k < nt; k++) {
-      const u = rnd(), v = rnd(), ed = Math.min(u, 1 - u, v, 1 - v);
-      knob(D, rnd, tx(u), YT - 0.2 + 0.9 * Math.min(1, ed * 3), tz(v), 0.4 + rnd() * 0.5, mix(jit(c3[k % 3], rnd), C(0x9a8a7a), 0.25), 0.55);
+      const [x, z] = P2(rnd(), rnd(), 1.0 + bay * 0.6);
+      knob(D, rnd, x, ty(x, z) - 0.1, z, 0.4 + rnd() * 0.5, mix(jit(c3[k % 3], rnd), C(0x9a8a7a), 0.25), 0.55);
     }
+    glow(0);
     if (rnd() < 0.55) {
-      const alongX = rnd() < 0.5, s = rnd() < 0.5 ? -1 : 1;
-      const x = alongX ? tx(0.2 + rnd() * 0.6) : cx + s * (tw / 2), z = alongX ? cz + s * (td / 2) : tz(0.2 + rnd() * 0.6);
-      fan(D, x, YT - 0.1, z, alongX ? 0 : Math.PI / 2, 1.3 + rnd() * 1.1, C(pick(rnd, T.coral)), rnd);
+      const i = Math.floor(rnd() * nO), p = O[i], t = TR[i];
+      fan(D, t[0] - p.nx * 0.4, t[1] - 0.1, t[2] - p.nz * 0.4, Math.atan2(p.nx, -p.nz), 1.3 + rnd() * 1.1, C(pick(rnd, T.coral)), rnd);
     }
-    const nb = Math.round((b.w + b.d) / 7);
-    for (let k = 0; k < nb; k++) {
-      const t = rnd(), sd = Math.floor(rnd() * 4);
-      const x = sd < 2 ? cx - hw + t * b.w : cx + (sd === 2 ? -1 : 1) * (hw - 0.5), z = sd < 2 ? cz + (sd ? 1 : -1) * (hd - 0.5) : cz - hd + t * b.d;
-      tuft(D, rnd, x, 0.2, z, 0.4 + rnd() * 0.45);
+    for (let k = 0; k < nO; k++) {
+      const p = O[k];
+      if (p.e < 0.5 || rnd() < 0.86) continue;
+      const out = 0.1 + rnd() * 1.3, R = 0.2 + rnd() * 0.35;
+      knob(D, rnd, p.x + p.nx * out + (rnd() - 0.5), 0.04, p.z + p.nz * out + (rnd() - 0.5), R, jit(rnd() < 0.5 ? rock : rock2, rnd), 0.5);
+      if (rnd() < 0.35) tuft(D, rnd, p.x - p.nx * 0.2, 0.2, p.z - p.nz * 0.2, 0.4 + rnd() * 0.45);
     }
   }
-  // cut-away lid: a rock flat with a sand rim
+  // cut-away lid: the shelf's outline at the 3.6 m ring, a sand-coloured rim and a rock flat
   G.win = -6;
-  const X0 = cx - hw - 0.2, X1 = cx + hw + 0.2, Z0 = cz - hd - 0.2, Z1 = cz + hd + 0.2, y = 4.5, bw = 0.5;
-  const rim = mix(rock, C(0xbcae88), 0.5), lid = mix(top, C(0xa89a7c), 0.3);
-  const flat = (ax0, az0, ax1, az1, c) => G.quad([ax0, y, az0], [ax0, y, az1], [ax1, y, az1], [ax1, y, az0], c);
-  flat(X0, Z0, X1, Z0 + bw, rim); flat(X0, Z1 - bw, X1, Z1, rim);
-  flat(X0, Z0 + bw, X0 + bw, Z1 - bw, rim); flat(X1 - bw, Z0 + bw, X1, Z1 - bw, rim);
-  flat(X0 + bw, Z0 + bw, X1 - bw, Z1 - bw, lid);
+  const L3 = S.rings[3], y = 4.5, rim = mix(rock, C(0xbcae88), 0.5), lid = mix(top, C(0xa89a7c), 0.3);
+  for (let k = 0; k < nO; k++) {
+    const k1 = (k + 1) % nO, a = O[k], c = O[k1];
+    const o0 = [L3[k][0] + a.nx * 0.2, y, L3[k][2] + a.nz * 0.2], o1 = [L3[k1][0] + c.nx * 0.2, y, L3[k1][2] + c.nz * 0.2];
+    const i0 = [L3[k][0] - a.nx * 0.5, y, L3[k][2] - a.nz * 0.5], i1 = [L3[k1][0] - c.nx * 0.5, y, L3[k1][2] - c.nz * 0.5];
+    face(G, [o0, o1, i1, i0], rim, [cx, -50, cz]);
+    face(G, [i0, i1, [cx, y, cz]], jit(lid, rnd, 0.06), [cx, -50, cz]);
+  }
   G.win = 0;
 }
 
 // ---------------- props ----------------
-function jelly(G, rnd, l, halos) {
-  const y = 5.2 + rnd() * 2.4, r = 0.55 + rnd() * 0.35, c = C(pick(rnd, T.jelly));
+function jelly(G, rnd, l, halos, up = 0) {
+  const y = 5.2 + up + rnd() * 2.4, r = 0.55 + rnd() * 0.35, c = C(pick(rnd, T.jelly));
   G.win = -10;
   G.dome(l.x, y, l.z, r, 8, 2, c, { ry: r * 0.75 });
   G.cyl(l.x, l.z, y - 0.12, y, r * 1.02, r, 8, mul(c, 0.7), { top: false });
@@ -377,60 +484,135 @@ function plazaGarden(G, D, rnd, f) {
   }
 }
 
-// a small sunken sailing ship lying across the central plaza's fountain footprint (r 7), with the gold statue's treasure
+// a sunken sailing ship lying across the central plaza's fountain footprint (r 7), with the gold statue's treasure.
+// The hull stays inside the footprint; the masts give it a silhouette from far out; lanterns and portholes glow.
 function wreck(G, D, rnd, f, halos) {
-  const th = 0.72, roll = 0.22, sink = 0.5, K = 1.22;
+  const th = 0.72, roll = 0.42, sink = 0.35, K = 1.24;
   const ct = Math.cos(th), st = Math.sin(th), cr = Math.cos(roll), sr = Math.sin(roll);
   const W = ([u, y, v]) => { u *= K; y *= K; v *= K; const y1 = y * cr - v * sr, v1 = y * sr + v * cr; return [f.x + u * ct - v1 * st, y1 - sink, f.z + u * st + v1 * ct]; };
-  const S = [[-6.0, 1.9, 2.5], [-4.5, 2.25, 2.3], [-2.0, 2.4, 2.1], [0.5, 2.38, 2.05], [3.0, 2.0, 2.2], [5.0, 1.15, 2.4], [6.4, 0.06, 2.7]];
+  const S = [[-6.0, 1.9, 2.9], [-4.5, 2.25, 2.6], [-2.0, 2.4, 2.25], [0.5, 2.38, 2.2], [3.0, 2.0, 2.3], [5.0, 1.15, 2.4], [6.4, 0.06, 2.7]];
   const sect = ([u, hb, gh]) => [[u, gh, -hb], [u, gh * 0.55, -hb * 1.02], [u, 0.4, -hb * 0.72], [u, 0, 0], [u, 0.4, hb * 0.72], [u, gh * 0.55, hb * 1.02], [u, gh, hb]];
-  const wood = C(0x8a7252), woodIn = C(0x5e4c38), algae = C(0x6a8248);
+  const wood = C(0x6e5a40), woodIn = C(0x3e3226), algae = C(0x5a7a40), lamp = C(0xffc860), port = C(0x9af0ff);
   for (let i = 0; i < S.length - 1; i++) {
     const A = sect(S[i]), B = sect(S[i + 1]);
     for (let j = 0; j < 6; j++) {
-      if (i === 4 && j >= 4) continue;
+      if ((i === 4 && j >= 4) || (i === 3 && j === 5)) continue;
       const ref = W([(S[i][0] + S[i + 1][0]) / 2, 1.1, 0]);
-      const c = jit(mix(wood, algae, j === 3 || j === 2 ? 0.5 : 0.18 * (j % 2)), rnd, 0.08);
+      const mossy = j === 3 || j === 2;
+      G.ne = mossy ? -0.5 : 0;
+      const c = jit(mix(wood, algae, mossy ? 0.55 : 0.2 * (j % 2)), rnd, 0.08);
       face(G, [W(A[j]), W(A[j + 1]), W(B[j + 1]), W(B[j])], c, ref, 0, woodIn);
     }
   }
-  // ribs where the starboard bow planks are gone
-  for (const u of [3.4, 4.0, 4.6]) {
-    const t = (u - 3) / 2, hb = 2.0 + (1.15 - 2.0) * t, gh = 2.2 + 0.2 * t;
-    limb(G, W([u, 0.35, hb * 0.72]), W([u, gh * 0.55, hb * 1.02]), 0.1, 0.1, 4, woodIn);
-    limb(G, W([u, gh * 0.55, hb * 1.02]), W([u, gh, hb]), 0.1, 0.08, 4, woodIn);
+  G.ne = 0;
+  // ribs where the starboard planks are gone, and a keel beam
+  for (const u of [1.4, 2.0, 2.6, 3.2, 3.8, 4.4]) {
+    const t = Math.max(0, (u - 3) / 2), hb = u < 3 ? 2.38 - (u - 0.5) * 0.15 : 2.0 + (1.15 - 2.0) * t, gh = 2.25;
+    limb(G, W([u, 0.35, hb * 0.72]), W([u, gh * 0.55, hb * 1.02]), 0.12, 0.12, 4, woodIn);
+    limb(G, W([u, gh * 0.55, hb * 1.02]), W([u, gh + 0.35, hb * 0.95]), 0.12, 0.07, 4, woodIn);
   }
+  limb(G, W([-5.8, 0.05, 0]), W([6.2, 0.1, 0]), 0.2, 0.18, 4, woodIn);
   const tr = sect(S[0]);
   face(G, tr.map(W), mix(wood, algae, 0.2), W([-3, 1, 0]), 0, woodIn);
-  // stern deck with missing planks, a cabin, a broken mast and a fallen one on the sand
+  // stern deck with missing planks
   for (let k = 0; k < 18; k++) {
     if (k === 3 || k === 7 || k === 8 || k === 13) continue;
     const u0 = -5.9 + k * 0.42, u1 = u0 + 0.36, hb = 2.0 + Math.min(k, 9) * 0.04, y = 2.15;
-    face(G, [W([u0, y, -hb]), W([u1, y, -hb]), W([u1, y, hb]), W([u0, y, hb])], jit(mul(wood, 1.25), rnd), W([u0, -5, 0]));
+    face(G, [W([u0, y, -hb]), W([u1, y, -hb]), W([u1, y, hb]), W([u0, y, hb])], jit(mix(wood, C(0xb8a070), 0.45), rnd), W([u0, -5, 0]));
   }
-  const box = (u0, y0, v0, u1, y1, v1, col) => {
+  const box = (u0, y0, v0, u1, y1, v1, col, emit = 0) => {
     const P = [[u0, y0, v0], [u1, y0, v0], [u1, y0, v1], [u0, y0, v1], [u0, y1, v0], [u1, y1, v0], [u1, y1, v1], [u0, y1, v1]].map(W);
     const ref = W([(u0 + u1) / 2, (y0 + y1) / 2, (v0 + v1) / 2]);
-    for (const q of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) face(G, q.map((i) => P[i]), jit(col, rnd, 0.06), ref);
+    for (const q of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) face(G, q.map((i) => P[i]), jit(col, rnd, 0.06), ref, emit);
   };
-  box(-5.7, 2.2, -1.3, -4.0, 3.5, 1.3, mix(wood, C(0x6a6050), 0.4));
-  box(-5.8, 3.5, -1.4, -3.9, 3.7, 1.4, mul(wood, 0.8));
-  limb(G, W([0.6, 0.3, 0]), W([0.75, 6.2, 0.2]), 0.28, 0.2, 6, mul(wood, 1.05));
-  limb(G, W([0.72, 4.9, -2.0]), W([0.72, 5.3, 2.2]), 0.12, 0.12, 5, mul(wood, 0.95));
-  const mb = W([2.6, 1.6, -1.6]);
-  limb(G, [mb[0], 0.4, mb[2]], [f.x + Math.cos(th + 1.9) * 9.5, 0.3, f.z + Math.sin(th + 1.9) * 9.5], 0.28, 0.2, 6, mix(wood, algae, 0.35));
+  // a raised sterncastle with glowing windows and a stern lantern
+  box(-6.0, 2.2, -1.7, -3.6, 4.3, 1.7, mix(wood, C(0x6a6050), 0.35));
+  box(-6.15, 4.3, -1.85, -3.45, 4.55, 1.85, mul(wood, 0.75));
+  for (const v of [-1.1, -0.35, 0.4, 1.15]) box(-6.08, 3.0, v - 0.22, -6.0, 3.7, v + 0.22, lamp, 1.8);
+  for (const s of [-1, 1]) for (const u of [-5.4, -4.6, -3.95]) box(u - 0.2, 3.1, s * 1.7 - 0.05, u + 0.2, 3.55, s * 1.7 + 0.05, lamp, 1.6);
+  const sl = W([-6.3, 4.9, 0]);
+  limb(G, W([-6.0, 4.4, 0]), sl, 0.06, 0.06, 4, woodIn);
+  G.cyl(sl[0], sl[2], sl[1] - 0.55, sl[1] - 0.05, 0.28, 0.22, 6, lamp, { emit: 2.6 });
+  halos.push(sl[0], sl[1] - 0.3, sl[2], 3.2);
+  // portholes along both sides
+  for (const s of [-1, 1]) for (const u of [-2.6, -1.4, -0.2, 1.0]) {
+    const hb = 2.25 * 1.05, y = 1.35, r = 0.2;
+    const q = [W([u - r, y - r, s * hb]), W([u + r, y - r, s * hb]), W([u + r, y + r, s * hb]), W([u - r, y + r, s * hb])];
+    if (s > 0 && u > 0.5) continue;
+    face(G, q, port, W([u, y, 0]), 1.4);
+  }
+  // the main mast, leaning with the hull: crow's nest, a yard with a torn sail, rigging, a lantern at the top
+  const mb = [0.6, 0.3, 0], mt = [0.75, 13.6, 0.15];
+  limb(G, W(mb), W(mt), 0.34, 0.2, 6, mul(wood, 1.1));
+  const cn = W([0.72, 9.8, 0.12]);
+  G.cyl(cn[0], cn[2], cn[1] - 0.2, cn[1] + 0.55, 0.85, 1.05, 8, mul(wood, 0.95), { topCol: mul(wood, 0.7) });
+  const yd0 = W([0.74, 8.6, -3.4]), yd1 = W([0.74, 8.9, 3.6]);
+  limb(G, yd0, yd1, 0.16, 0.13, 5, mul(wood, 1.0));
+  const ya = W([0.7, 5.4, -2.6]), yb = W([0.7, 5.5, 2.4]);
+  limb(G, ya, yb, 0.14, 0.12, 5, mul(wood, 0.95));
+  const cloth = C(0xc4603e), clothB = C(0x8a4430);
+  G.win = -9;
+  const strips = [[-3.2, -1.6, 4.1], [-1.5, 0.2, 2.3], [0.3, 1.6, 3.6], [1.7, 3.3, 1.5]];
+  for (const [v0, v1, drop] of strips) {
+    const t0 = [0.9, 8.6 + (v0 + 3.4) * 0.043, v0], t1 = [0.9, 8.6 + (v1 + 3.4) * 0.043, v1];
+    const b0 = [1.2, t0[1] - drop, v0 + 0.15], b1 = [1.15, t1[1] - drop * 0.75, v1 - 0.2];
+    face(G, [W(t0), W(t1), W(b1), W(b0)], jit(cloth, rnd, 0.08), W([3, 7, (v0 + v1) / 2]), 0, clothB);
+  }
+  G.win = 0;
+  for (const [u, v] of [[-2.2, -2.3], [-2.2, 2.3], [3.0, -2.1], [2.4, 2.3]]) limb(G, W([0.74, 9.6, 0.1]), W([u, 2.3, v]), 0.05, 0.05, 3, woodIn);
+  const ml = W([0.78, 13.9, 0.16]);
+  G.cyl(ml[0], ml[2], ml[1] - 0.1, ml[1] + 0.45, 0.24, 0.2, 6, lamp, { emit: 2.8 });
+  halos.push(ml[0], ml[1] + 0.2, ml[2], 4.2);
+  // the foremast, snapped off near the bow
+  const fb = [4.2, 0.4, 0], ft = [4.35, 5.6, 0.25];
+  limb(G, W(fb), W(ft), 0.26, 0.2, 6, mul(wood, 1.05));
+  for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4, tp = W([4.35 + Math.cos(a) * 0.12, 5.6 + 0.4 + rnd() * 0.7, 0.25 + Math.sin(a) * 0.12]); limb(G, W([4.35 + Math.cos(a) * 0.15, 5.4, 0.25 + Math.sin(a) * 0.15]), tp, 0.09, 0.01, 3, mul(wood, 1.2)); }
+  // the fallen top of the foremast on the sand, with its yard
+  const fa = W([2.6, 1.6, -1.6]), fz = [f.x + Math.cos(th + 1.9) * 8.4, 0.3, f.z + Math.sin(th + 1.9) * 8.4];
+  limb(G, [fa[0], 0.4, fa[2]], fz, 0.26, 0.2, 6, mix(wood, algae, 0.35));
+  const fm = [(fa[0] + fz[0]) / 2, 0.35, (fa[2] + fz[2]) / 2], fd = [Math.cos(th + 1.9 + 1.57), Math.sin(th + 1.9 + 1.57)];
+  limb(G, [fm[0] - fd[0] * 2.2, 0.25, fm[2] - fd[1] * 2.2], [fm[0] + fd[0] * 2.2, 0.25, fm[2] + fd[1] * 2.2], 0.13, 0.12, 4, mix(wood, algae, 0.45));
   // treasure: a chest at the gold statue's spot, spilling glowing coins
   const gold = C(0xe0b040);
   box(-0.8, 0.45, -0.55, 0.4, 1.25, 0.55, C(0x6a4422));
   box(-0.85, 1.25, -0.6, 0.45, 1.55, 0.6, C(0x7a5028));
   const cc = W([-0.2, 1.4, 0]);
   D.blob(cc[0], cc[1] + 0.15, cc[2], 0.55, gold, rnd, 0.5);
-  G.cyl(cc[0], cc[2], cc[1], cc[1] + 0.35, 0.45, 0.3, 8, mix(gold, C(0xffffff), 0.3), { emit: 1.8 });
-  halos.push(cc[0], cc[1] + 0.4, cc[2], 3.6);
-  // barnacled growth
+  G.cyl(cc[0], cc[2], cc[1], cc[1] + 0.35, 0.45, 0.3, 8, mix(gold, C(0xffffff), 0.3), { emit: 2.2 });
+  halos.push(cc[0], cc[1] + 0.4, cc[2], 4.6);
+  // barnacles, tube sponges and debris round the hull (low, so the crowds pass over it)
+  G.ne = D.ne = -0.7;
   for (let k = 0; k < 6; k++) { const p = W([-4 + k * 1.7, 2.3, (rnd() - 0.5) * 3]); tuft(D, rnd, p[0], p[1], p[2], 0.35 + rnd() * 0.3); }
   for (let k = 0; k < 3; k++) { const p = W([1.5 + k * 1.2, 0.3, -1.2]); tube(D, p[0], p[2], p[1] - 0.2, p[1] + 1.2 + rnd(), 0.28, 0.34, 6, C(pick(rnd, T.coral)), C(0x302830)); }
+  G.ne = D.ne = 0;
+  // a ring of coral heads round the scour pit marks the landmark from far out
+  for (let k = 0; k < 18; k++) {
+    const a = k / 18 * Math.PI * 2 + rnd() * 0.2, rr = 9.2 + rnd() * 1.2, x = f.x + Math.cos(a) * rr, z = f.z + Math.sin(a) * rr, c = C(pick(rnd, T.coral));
+    G.ne = -1.0;
+    G.dome(x, 0, z, 0.6 + rnd() * 0.35, 8, 2, c, { ribs: mul(c, 0.8), ry: 0.45 + rnd() * 0.15 });
+    G.ne = 0;
+  }
+  for (let k = 0; k < 14; k++) {
+    const a = rnd() * Math.PI * 2, rr = 8 + rnd() * 4, x = f.x + Math.cos(a) * rr, z = f.z + Math.sin(a) * rr, q = rnd();
+    if (q < 0.35) { const b = rnd() * 3; limb(D, [x, 0.28, z], [x + Math.cos(b) * 0.9, 0.28, z + Math.sin(b) * 0.9], 0.3, 0.3, 6, jit(C(0x5a4630), rnd)); }
+    else if (q < 0.7) { const b = rnd() * 3, L = 1.2 + rnd() * 1.4, w = 0.18; face(D, [[x, 0.06, z], [x + Math.cos(b) * L, 0.06, z + Math.sin(b) * L], [x + Math.cos(b) * L - Math.sin(b) * w, 0.06, z + Math.sin(b) * L + Math.cos(b) * w], [x - Math.sin(b) * w, 0.06, z + Math.cos(b) * w]], jit(mix(wood, algae, 0.3), rnd), [x, -5, z]); }
+    else { const b = rnd() * 3; limb(D, [x, 0.22, z], [x + Math.cos(b) * 1.4, 0.18, z + Math.sin(b) * 1.4], 0.2, 0.15, 6, C(0x2a2c2e)); }
+  }
   return W([-0.2, 1.4, 0]);
+}
+
+// Large-scale sand variety shared by the ground paint and the props: seagrass meadows, rubble fields, bleached flats.
+// Deterministic from the map; only open, walkable ground.
+export function reefPatches(map) {
+  const rnd = mulberry(map.seed * 131 + 7), H = map.size / 2 - map.edge - 2, out = [];
+  const walk = (x, z) => !map.walkable || map.walkable(x, z), cf = map.fountains.find((f) => f.kind === 'grand') || { x: 0, z: 0 };
+  for (let k = 0; k < 400 && out.length < 34; k++) {
+    const x = (rnd() * 2 - 1) * H, z = (rnd() * 2 - 1) * H, r = 4 + rnd() * 7, q = rnd();
+    if (!walk(x, z) || Math.hypot(x - cf.x, z - cf.z) < 12) continue;
+    if (out.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r)) continue;
+    out.push({ x, z, r, kind: q < 0.45 ? 'grass' : q < 0.75 ? 'rubble' : 'bleach', seed: Math.floor(rnd() * 1e9) });
+  }
+  return out;
 }
 
 export function buildReef(map, quality, themeObj) {
@@ -475,6 +657,25 @@ export function buildReef(map, quality, themeObj) {
     if (q < 0.35) starfish(D, rnd, x, z);
     else if (q < 0.7) D.blob(x, 0.05, z, 0.25 + rnd() * 0.45, jit(C(pick(rnd, T.rock)), rnd), rnd, 0.45);
     else D.blob(x, 0.04, z, 0.18 + rnd() * 0.12, C(pick(rnd, [0xf2e6d6, 0xe8c8b8, 0xd8d0c0])), rnd, 0.4);
+  }
+  // meadows, rubble fields and shell flats on the open sand (the ground paint has the same patches)
+  for (const p of reefPatches(map)) {
+    const pr = mulberry(p.seed), n = Math.round(p.r * (p.kind === 'grass' ? 2.6 : 1.8));
+    for (let k = 0; k < n; k++) {
+      const a = pr() * Math.PI * 2, rr = Math.sqrt(pr()) * p.r * 0.8, x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr;
+      if (!walk(x, z)) continue;
+      if (p.kind === 'grass') seagrass(D, pr, x, z);
+      else if (p.kind === 'rubble') knob(D, pr, x, 0.03, z, 0.15 + pr() * 0.4, jit(C(pick(pr, T.rock)), pr), 0.5);
+      else if (pr() < 0.5) knob(D, pr, x, 0.02, z, 0.12 + pr() * 0.12, C(pick(pr, [0xf2e6d6, 0xe8c8b8, 0xd8d0c0, 0xf0d0c8])), 0.45);
+      else starfish(D, pr, x, z);
+    }
+  }
+  // jellyfish drifting over the open sand, well above the crowds
+  for (let k = 0, m = 0; k < 60 && m < 14; k++) {
+    const x = (rnd() * 2 - 1) * H, z = (rnd() * 2 - 1) * H;
+    if (!walk(x, z) || map.lamps.some((l) => Math.hypot(l.x - x, l.z - z) < 8)) continue;
+    jelly(G, rnd, { x, z }, halos, 2.5);
+    m++;
   }
   const baseVerts = G.verts;
   G.append(D);

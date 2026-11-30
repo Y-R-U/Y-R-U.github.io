@@ -300,14 +300,14 @@ export function createPrecip(max, shared) {
   g.instanceCount = 0;
   const U = {
     uTime: shared.uTime, uMode: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(60, 40, 60) },
-    uWindV: { value: new THREE.Vector2(0, 0) }, uSize: { value: 1 }, uNear: { value: 30 }, uLit: { value: new THREE.Color(1, 1, 1) }, uDens: { value: 1 },
+    uWindV: { value: new THREE.Vector2(0, 0) }, uSize: { value: 1 }, uNear: { value: 30 }, uLit: { value: new THREE.Color(1, 1, 1) }, uDens: { value: 1 }, uNight: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { ...fogUniforms(), ...U },
     vertexShader: /* glsl */`
       attribute vec4 iS;
-      uniform float uTime; uniform float uMode; uniform vec3 uCenter; uniform vec3 uBox; uniform vec2 uWindV; uniform float uSize; uniform float uDens; uniform float uNear;
+      uniform float uTime; uniform float uMode; uniform vec3 uCenter; uniform vec3 uBox; uniform vec2 uWindV; uniform float uSize; uniform float uDens; uniform float uNear; uniform float uNight;
       varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub;
       #include <fog_pars_vertex>
       vec3 wrap(vec3 p) {
@@ -347,6 +347,8 @@ export function createPrecip(max, shared) {
           if (uMode > 2.5 && uMode < 3.5) vTint = iS.x < 0.18 ? vec3(0.92, 0.9, 0.84) : mix(vec3(0.55, 0.3, 0.08), vec3(0.85, 0.55, 0.12), iS.y);
           if (uMode > 4.5) { vBub = step(iS.x, 0.3); vTint = vBub > 0.5 ? vec3(0.85, 1.0, 1.05) : mix(vec3(0.75, 0.95, 0.8), vec3(1.0, 0.95, 0.8), iS.y); vA = (vBub > 0.5 ? 0.75 : 0.5) * keep; }
           else if (uMode > 3.5) vTint = iS.x < 0.25 ? vec3(1.0, 0.25, 0.3) : iS.x < 0.5 ? vec3(1.0, 0.85, 0.2) : iS.x < 0.75 ? vec3(0.25, 0.7, 1.0) : vec3(0.4, 1.0, 0.5);
+          // night reef: the plankton glows and pulses (bioluminescence) instead of catching daylight
+          if (uMode > 4.5 && uNight > 0.5 && vBub < 0.5) { vTint = mix(vec3(0.25, 1.6, 1.3), vec3(0.5, 0.9, 2.0), iS.y) * (0.6 + 0.6 * sin(t * (1.0 + iS.z * 2.0) + iS.w * 40.0)); vA = keep; }
         }
         vec4 mvPosition = viewMatrix * vec4(w, 1.0);
         gl_Position = projectionMatrix * mvPosition;
@@ -414,13 +416,29 @@ void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0;
   float d = dot(q, q);
 #ifdef SHAPES
+  if (vShape.x > 8.5) {
+    // ink: a dark puff that darkens what is behind it, with a rim in the crowd's colour (premultiplied blending)
+    float a = vShape.y + uTime * 0.6;
+    vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
+    vec2 uv = clamp(r * 0.5 + 0.5, 0.0, 1.0);
+    float m = texture2D(uShapes, vec2((uv.x + 5.0) / 8.0, 1.0 - uv.y)).a;
+    if (m < 0.01) discard;
+    float core = smoothstep(0.02, 0.42, m), edge = smoothstep(0.01, 0.05, m) * (1.0 - smoothstep(0.06, 0.2, m));
+    gl_FragColor = vec4(vCol.rgb * edge * vCol.a, core * 0.7 * vCol.a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #if defined(USE_FOG) && !defined(FOG_EXP2)
+    gl_FragColor *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    return;
+  }
   if (vShape.x > 0.5) {
     float a = vShape.y + uTime * (vShape.x > 4.5 && vShape.x < 5.5 ? 5.0 : vShape.x > 1.5 && vShape.x < 2.5 ? 2.0 : 0.0);
     vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
     vec2 uv = clamp(r * 0.5 + 0.5, 0.0, 1.0);
     float m = texture2D(uShapes, vec2((uv.x + vShape.x - 1.0) / 8.0, 1.0 - uv.y)).a;
     if (m < 0.02) discard;
-    gl_FragColor = vec4(vCol.rgb * m * vCol.a, 1.0);
+    gl_FragColor = vec4(vCol.rgb * m * vCol.a, PALPHA);
     ${FOG_ALPHA}
     return;
   }
@@ -428,7 +446,7 @@ void main() {
   if (d > 1.0) discard;
   float core = exp(-d * 9.0);
   float halo = (1.0 - d) * (1.0 - d) * 0.35;
-  gl_FragColor = vec4(vCol.rgb * (core + halo) * vCol.a, 1.0);
+  gl_FragColor = vec4(vCol.rgb * (core + halo) * vCol.a, PALPHA);
   ${FOG_ALPHA}
 }`;
 
@@ -454,6 +472,7 @@ function shapeAtlas() {
 
 function pointsMaterial(shared, flip = 1) {
   return new THREE.ShaderMaterial({
+    defines: { PALPHA: '1.0' },
     vertexShader: POINT_VERT, fragmentShader: POINT_FRAG, fog: true,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { ...fogUniforms(), uScale: shared.uPointScale, uFlip: { value: flip }, uTime: shared.uTime, uHaloK: shared.uHaloK || { value: 1 } },
@@ -497,7 +516,10 @@ export function createParticles(max, shared) {
   g.setAttribute('position', pa); g.setAttribute('aSize', sa); g.setAttribute('aCol', ca); g.setAttribute('aShape', ha);
   g.setDrawRange(0, 0);
   const pmat = pointsMaterial(shared, 1);
-  pmat.defines = { SHAPES: 1 };
+  // premultiplied: alpha 0 adds like before, ink puffs (shape 9) write alpha to darken
+  pmat.defines = { SHAPES: 1, PALPHA: '0.0' };
+  pmat.blending = THREE.CustomBlending;
+  pmat.blendSrc = THREE.OneFactor; pmat.blendDst = THREE.OneMinusSrcAlphaFactor;
   pmat.uniforms.uShapes = { value: shapeAtlas() };
   const pts = new THREE.Points(g, pmat);
   pts.frustumCulled = false; pts.renderOrder = 8;

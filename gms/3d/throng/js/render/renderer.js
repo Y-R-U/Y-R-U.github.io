@@ -303,10 +303,12 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
           const tc = teamCol(e.crowd), ac = AB_COL[e.kind] || AB_COL.dash, R = Math.max(1.2, c.visR);
           abCol.copy(tc).lerp(ac, 0.5);
           if (e.kind === 'ink') {
-            for (let k = 0; k < 26; k++) {
-              const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 1.1, s = 2 + Math.random() * 3;
-              particles.emit(c.x + Math.cos(a) * r, 0.8 + Math.random() * 1.5, c.z + Math.sin(a) * r, Math.cos(a) * s, 1 + Math.random() * 2, Math.sin(a) * s,
-                abCol.r * 1.4, abCol.g * 1.4, abCol.b * 1.4, 3 + Math.random() * 3 + R * 0.25, 0.9 + Math.random() * 0.5, -1.2, 6, Math.random() * 6);
+            // ink-black puffs (shape 9 darkens) rimmed in the crowd's colour, thrown out round the disc
+            const n = QUALITY[q].lite ? 24 : 40;
+            for (let k = 0; k < n; k++) {
+              const a = Math.random() * Math.PI * 2, r = R * (0.3 + 0.85 * Math.sqrt(Math.random())), s = 2 + Math.random() * 3;
+              particles.emit(c.x + Math.cos(a) * r, 0.6 + Math.random() * 1.6, c.z + Math.sin(a) * r, Math.cos(a) * s, 0.8 + Math.random() * 1.5, Math.sin(a) * s,
+                tc.r * 1.3, tc.g * 1.3, tc.b * 1.3, 3.2 + Math.random() * 3 + R * 0.3, 1.4 + Math.random() * 0.8, -0.8, 9, Math.random() * 6);
             }
           } else if (e.kind === 'lure') {
             const rr = R + CONFIG.MODES.wild.abilities.lure.pad;
@@ -441,7 +443,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   }
 
   // While an ability runs: lure = rings closing in on the crowd + people-coloured sparks streaming in; dash = speed
-  // sparks thrown off the back; ink = puffs of cloud in the crowd's colour.
+  // sparks thrown off the back; ink = dark puffs rimmed in the crowd's colour.
   const abCol = new THREE.Color();
   function abilityFx(state, dt, n) {
     if (state.mode !== 'wild') return n;
@@ -474,11 +476,10 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
             abCol.r * 2.2, abCol.g * 2.2, abCol.b * 2.2, 0.55 + Math.random() * 0.4, 0.35, 0);
         }
       } else if (sc.ability === 'ink') {
-        abCol.copy(tc).lerp(ac, 0.55);
-        for (let m = rate(14 + R * 1.5); m > 0; m--) {
-          const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
-          particles.emit(c.x + Math.cos(a) * r, 0.6 + Math.random() * 1.2, c.z + Math.sin(a) * r, Math.cos(a) * 0.8, 0.8, Math.sin(a) * 0.8,
-            abCol.r * 0.9, abCol.g * 0.9, abCol.b * 0.9, 2.2 + Math.random() * 2 + R * 0.15, 0.8, -0.6, 6, Math.random() * 6);
+        for (let m = rate(20 + R * 2); m > 0; m--) {
+          const a = Math.random() * Math.PI * 2, r = R * (0.35 + 0.75 * Math.sqrt(Math.random()));
+          particles.emit(c.x + Math.cos(a) * r, 0.5 + Math.random() * 1.3, c.z + Math.sin(a) * r, Math.cos(a) * 0.9, 0.6, Math.sin(a) * 0.9,
+            tc.r * 1.2, tc.g * 1.2, tc.b * 1.2, 2.6 + Math.random() * 2 + R * 0.2, 1.1, -0.5, 9, Math.random() * 6);
         }
       }
     }
@@ -629,7 +630,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     const U = precip.U;
     U.uWindV.value.set(Math.cos(0.7 + time * 0.05) * wind, Math.sin(0.7 + time * 0.05) * wind);
     if (mode && !Q.lite) {
-      const n = mode === PRECIP.rain ? Q.precip : mode === PRECIP.snow ? Q.precip * 0.55 : mode === PRECIP.plankton ? Q.precip * 0.28 : mode === PRECIP.wind ? 260 : 240;
+      const n = mode === PRECIP.rain ? Q.precip : mode === PRECIP.snow ? Q.precip * 0.55 : mode === PRECIP.plankton ? Q.precip * (T.night ? 0.42 : 0.28) : mode === PRECIP.wind ? 260 : 240;
       precip.setCount(n);
       U.uMode.value = mode;
       const toward = mode === PRECIP.wind || mode === PRECIP.confetti || mode === PRECIP.plankton ? 0.15 : 0.4;
@@ -639,6 +640,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
       U.uNear.value = d * 0.5;
       U.uSize.value = Math.max(1, d / 38) * (mode === PRECIP.rain ? 1.2 : mode === PRECIP.snow ? 0.7 : mode === PRECIP.plankton ? 1.3 : 1);
       U.uDens.value = mode === PRECIP.rain ? wx.rain : mode === PRECIP.snow ? wx.snow : 1;
+      U.uNight.value = shared.uNight.value;
       const lit = shared.uSkyCol.value;
       U.uLit.value.setRGB(0.55 + lit.r, 0.55 + lit.g, 0.55 + lit.b).multiplyScalar(mode === PRECIP.snow ? 0.95 : 0.8);
     } else precip.setCount(0);
@@ -652,6 +654,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
         const vx = U.uWindV.value.x, vz = U.uWindV.value.y;
         if (mode === PRECIP.rain) particles.emit(x, 8 + Math.random() * 10, z, vx * 0.3, -24, vz * 0.3, 0.32, 0.36, 0.42, 1.1 * sk, 0.6, 0, 7, 0);
         else if (mode === PRECIP.snow) particles.emit(x, 6 + Math.random() * 12, z, vx * 0.3, -1.2, vz * 0.3, 0.6, 0.62, 0.68, 0.32 * sk, 6, 0, 6, 0);
+        else if (mode === PRECIP.plankton && T.night && Math.random() < 0.6) particles.emit(x, 0.3 + Math.random() * 4, z, vx * 0.2, 0.15, vz * 0.2, 0.4, 1.6, 1.4, 0.22 * sk, 4, -0.02, 0, 0);
         else if (mode === PRECIP.plankton) particles.emit(x, 0.3 + Math.random() * 3, z, vx * 0.2, 0.8 + Math.random() * 0.8, vz * 0.2, 0.55, 0.75, 0.8, 0.3 * sk, 5, -0.12, 8, 0);
         else if (mode === PRECIP.wind) particles.emit(x, 0.5 + Math.random() * 3, z, vx * 1.4, 0.5, vz * 1.4, 0.55, 0.32, 0.1, 0.3 * sk, 3, 0.3, 2, Math.random() * 6);
         else particles.emit(x, 6 + Math.random() * 6, z, vx * 0.5, -1.5, vz * 0.5, 1.2 * Math.random() + 0.3, 1.2 * Math.random() + 0.3, 1.2 * Math.random() + 0.3, 0.25 * sk, 4, 0.2, 5, Math.random() * 6);
@@ -766,7 +769,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     if (rays.mesh.visible) {
       rays.U.uCenter.value.set(rig.rig.tx + (camera.position.x - rig.rig.tx) * 0.25, 0, rig.rig.tz + (camera.position.z - rig.rig.tz) * 0.25);
       rays.U.uSpan.value = Math.max(22, d * 0.55); rays.U.uH.value = Math.max(30, camera.position.y * 0.8);
-      rays.U.uA.value = T.night ? 0.03 : 0.06;
+      rays.U.uA.value = T.night ? 0.012 : 0.06;
     }
     W.halos.points.visible = !lite && T.lampsOn;
     const p3 = performance.now();

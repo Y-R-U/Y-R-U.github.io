@@ -278,7 +278,12 @@ r.world() / r.worlds()
   before); roads → sand; lamps → jellyfish (grand lamps → lantern coral); trees → kelp / sea fans; small fountains →
   anemone gardens; obelisk → coral spire; bandstand → giant clam; grand fountain + gold statue → shipwreck with a chest.
 - Followers and pedestrians draw as fish from the same instance buffer (`js/render/fish.js`, one draw, replaces the
-  people draw). Hats map to a fin accent; leader variants and flags are not drawn (the leader is a bigger fish).
+  people draw). Hats map to a per-hat fin colour with a taller dorsal sail, bigger tail and a back stripe (G10); leader
+  variants and flags are not drawn (the leader is a bigger fish).
+- (G10) Formations use rounded, eroded outlines inside the footprint; only a scree apron and rubble (under 0.35 m) spill
+  past it. `reefPatches(map)` (reef.js) lists the sand meadows/rubble/bleach patches shared by the ground paint and the
+  props. `GeoWriter.ne < 0` = emission that only shows on the night reef (`uNight`). Particle shape 9 = ink puff:
+  the particle pool blends premultiplied (alpha 0 = additive as before, shape 9 darkens).
 - `?world=city|reef` wins over every call (like `?theme=`); `?theme=reef` / `?theme=reef-night` also force the reef.
 - Lane G: Settings → World (Mix / City / Reef, `save.settings.world`, default Mix). Mix alternates on `save.worldN`
   (matches started on this device), so the menu backdrop already shows the next match's world. Online, the host's
