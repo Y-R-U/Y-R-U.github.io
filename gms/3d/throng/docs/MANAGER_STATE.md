@@ -196,3 +196,6 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - G9 landed. Manager full suite PASS (sim, meta, render_map, threat, server, net_test) + hud_nearby_test all 18 cases PASS. Reef shots checked.
 - Open for Aaron (G9): Mix start on Reef? online quick match world on a clock? Night Market dark reef? reef-specific locker items? Weak: rectangular coral beds read as trays from far out, bland open sand pulled out, small wreck, hat fin colours, night caustics.
 - Cron 705a4e0f cancelled. No agents.
+
+## STATE @ 2026-12-01 (G10 reef polish running)
+- Aaron: "Continue". G10 agent adea4f629935a4a05 (Opus): reef weak spots (organic coral outlines, sand variation, bigger wreck, night reef, cosmetics on fish, visible Ink cloud). Report → docs/notes/G10_report.md. Cron e2d5a7fc (17,47). Aaron's G8/G9 questions still open; defaults kept as built.
