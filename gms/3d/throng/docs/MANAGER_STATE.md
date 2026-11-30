@@ -179,3 +179,10 @@ Read this first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 
 ## 2026-11-30 — mode info + How to play (manager, no agent)
 Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current mode, length, tips) and a How to play button in Settings (and in the mode sheet). New js/ui/howto.js; sheets get `open` in their ctl. layout_test menu,mouse PASS. Commit b17043c3, pushed, static deployed.
+
+## STATE @ 2026-12-01 (UNPAUSED — chain of two, ONE agent at a time)
+- Aaron: abilities (D22) then a fish/reef world (D23). "1 sub agent at a time please, you can continue after any 5hr reset."
+- G8 agent a011e787a92d07a2c (Opus) LAUNCHED; cron 705a4e0f (17,47) for auto-resume.
+- G8 = D22 Wild mode + abilities + countdown rings. Report → docs/notes/G8_report.md. Ports cdp 9280-9289 / http 8760-8769.
+- G9 (after G8 ships) = D23 Reef world art.
+- Each landing: manager runs the full suite once in the background, screenshots, commit explicit paths, push, rsync deploy (server only if server/ changed), then launch the next. If an agent dies on a limit with a huge context, prefer a fresh tightly scoped agent for the remainder.
