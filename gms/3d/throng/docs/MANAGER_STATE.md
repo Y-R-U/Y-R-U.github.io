@@ -176,3 +176,6 @@ Read this first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 - Still weak (R5): rain puddles read as patches, paving invisible at phone zoom, roof terrace odd/white in snow, festival pink cast + canopy, outer fog ring unchecked, no emote bubble. Nothing judged in motion or on a phone.
 - Cron d1c13959 cancelled. No agents. Waiting for Aaron: phone impressions; answers on (1) LCS leave-after-knockout place, (2) 5:00 coin rate; D20/D21 review; D16 still deferred.
 - Manager todo at next deploy: minified three.js to the box.
+
+## 2026-11-30 — mode info + How to play (manager, no agent)
+Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current mode, length, tips) and a How to play button in Settings (and in the mode sheet). New js/ui/howto.js; sheets get `open` in their ctl. layout_test menu,mouse PASS. Commit b17043c3, pushed, static deployed.
