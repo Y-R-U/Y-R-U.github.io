@@ -289,7 +289,7 @@ export function createZoneWalls(max, shared) {
 }
 
 // ---------- precipitation: rain streaks, snow flakes, wind-blown leaves, confetti; positions are all in the shader ----------
-export const PRECIP = { rain: 1, snow: 2, wind: 3, confetti: 4 };
+export const PRECIP = { rain: 1, snow: 2, wind: 3, confetti: 4, plankton: 5 };
 export function createPrecip(max, shared) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -308,21 +308,22 @@ export function createPrecip(max, shared) {
     vertexShader: /* glsl */`
       attribute vec4 iS;
       uniform float uTime; uniform float uMode; uniform vec3 uCenter; uniform vec3 uBox; uniform vec2 uWindV; uniform float uSize; uniform float uDens; uniform float uNear;
-      varying vec2 vUv; varying float vA; varying vec3 vTint;
+      varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub;
       #include <fog_pars_vertex>
       vec3 wrap(vec3 p) {
         vec3 b2 = uBox * 2.0;
         return uCenter + (fract((p - uCenter + uBox) / b2) * b2 - uBox);
       }
       void main() {
-        vUv = position.xy; vTint = vec3(1.0);
-        float fall = uMode < 1.5 ? 22.0 : uMode < 2.5 ? 1.6 : uMode < 3.5 ? 0.5 : 2.2;
+        vUv = position.xy; vTint = vec3(1.0); vBub = 0.0;
+        float fall = uMode < 1.5 ? 22.0 : uMode < 2.5 ? 1.6 : uMode < 3.5 ? 0.5 : uMode < 4.5 ? 2.2 : 0.5 + 2.5 * step(iS.x, 0.3);
         vec2 wv = uWindV * (uMode < 1.5 ? 0.25 : 1.0);
         float t = uTime;
         vec3 p = vec3(iS.x * 997.0, 0.0, iS.y * 991.0) + vec3(wv.x * t, 0.0, wv.y * t);
-        if (uMode > 1.5) { p.x += sin(t * (0.7 + iS.w) + iS.z * 40.0) * (uMode > 2.5 ? 2.5 : 0.8); p.z += cos(t * (0.6 + iS.z) + iS.w * 30.0) * (uMode > 2.5 ? 2.5 : 0.8); }
+        if (uMode > 1.5) { p.x += sin(t * (0.7 + iS.w) + iS.z * 40.0) * (uMode > 2.5 && uMode < 4.5 ? 2.5 : 0.8); p.z += cos(t * (0.6 + iS.z) + iS.w * 30.0) * (uMode > 2.5 && uMode < 4.5 ? 2.5 : 0.8); }
         p = wrap(vec3(p.x, 0.0, p.z));
-        p.y = uMode > 2.5 && uMode < 3.5 ? 0.25 + fract(iS.z * 7.0) * 4.0 + 1.6 * sin(t * (1.5 + iS.w) + iS.x * 40.0) * fract(iS.w * 3.0) : (1.0 - fract(iS.z + t * fall / (uBox.y * 2.0))) * uBox.y * 2.0;
+        if (uMode > 4.5) p.y = fract(iS.z + t * fall / (uBox.y * 2.0)) * uBox.y * 2.0;
+        else p.y = uMode > 2.5 && uMode < 3.5 ? 0.25 + fract(iS.z * 7.0) * 4.0 + 1.6 * sin(t * (1.5 + iS.w) + iS.x * 40.0) * fract(iS.w * 3.0) : (1.0 - fract(iS.z + t * fall / (uBox.y * 2.0))) * uBox.y * 2.0;
         p.y = max(p.y, 0.05);
         vec3 cam = cameraPosition;
         vec3 V = normalize(cam - p);
@@ -337,14 +338,15 @@ export function createPrecip(max, shared) {
         } else {
           vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          float S = (uMode < 2.5 ? 0.09 : uMode < 3.5 ? 0.16 : 0.12) * uSize * (0.7 + 0.6 * iS.w);
+          float S = (uMode < 2.5 ? 0.09 : uMode < 3.5 ? 0.16 : uMode < 4.5 ? 0.12 : iS.x < 0.3 ? 0.11 : 0.05) * uSize * (0.7 + 0.6 * iS.w);
           float a = t * (1.0 + iS.x * 3.0) + iS.y * 30.0;
           vec2 q = vec2(position.x, position.y * 2.0 - 1.0);
-          if (uMode > 2.5) q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q * vec2(1.0, 0.55 + 0.45 * sin(a * 1.7));
+          if (uMode > 2.5 && uMode < 4.5) q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q * vec2(1.0, 0.55 + 0.45 * sin(a * 1.7));
           w = p + rt * q.x * S + up * q.y * S;
           vA = (uMode < 2.5 ? 0.85 : 1.0) * keep;
           if (uMode > 2.5 && uMode < 3.5) vTint = iS.x < 0.18 ? vec3(0.92, 0.9, 0.84) : mix(vec3(0.55, 0.3, 0.08), vec3(0.85, 0.55, 0.12), iS.y);
-          if (uMode > 3.5) vTint = iS.x < 0.25 ? vec3(1.0, 0.25, 0.3) : iS.x < 0.5 ? vec3(1.0, 0.85, 0.2) : iS.x < 0.75 ? vec3(0.25, 0.7, 1.0) : vec3(0.4, 1.0, 0.5);
+          if (uMode > 4.5) { vBub = step(iS.x, 0.3); vTint = vBub > 0.5 ? vec3(0.85, 1.0, 1.05) : mix(vec3(0.75, 0.95, 0.8), vec3(1.0, 0.95, 0.8), iS.y); vA = (vBub > 0.5 ? 0.75 : 0.5) * keep; }
+          else if (uMode > 3.5) vTint = iS.x < 0.25 ? vec3(1.0, 0.25, 0.3) : iS.x < 0.5 ? vec3(1.0, 0.85, 0.2) : iS.x < 0.75 ? vec3(0.25, 0.7, 1.0) : vec3(0.4, 1.0, 0.5);
         }
         vec4 mvPosition = viewMatrix * vec4(w, 1.0);
         gl_Position = projectionMatrix * mvPosition;
@@ -352,13 +354,17 @@ export function createPrecip(max, shared) {
       }`,
     fragmentShader: /* glsl */`
       uniform float uMode; uniform vec3 uLit;
-      varying vec2 vUv; varying float vA; varying vec3 vTint;
+      varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub;
       #include <fog_pars_fragment>
       void main() {
         if (vA < 0.01) discard;
         float a = vA;
         if (uMode < 1.5) a *= (1.0 - abs(vUv.x)) * smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
         else if (uMode < 2.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); a *= 1.0 - smoothstep(0.3, 1.0, length(q)); }
+        else if (uMode > 4.5) {
+          vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); float d = length(q);
+          a *= vBub > 0.5 ? smoothstep(0.5, 0.78, d) * (1.0 - smoothstep(0.82, 1.0, d)) + 0.12 * (1.0 - d) + 0.8 * exp(-dot(q - vec2(-0.32, 0.32), q - vec2(-0.32, 0.32)) * 40.0) : 1.0 - smoothstep(0.15, 1.0, d);
+        }
         if (a < 0.01) discard;
         gl_FragColor = vec4(vTint * uLit, a);
         #include <tonemapping_fragment>
@@ -412,7 +418,7 @@ void main() {
     float a = vShape.y + uTime * (vShape.x > 4.5 && vShape.x < 5.5 ? 5.0 : vShape.x > 1.5 && vShape.x < 2.5 ? 2.0 : 0.0);
     vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
     vec2 uv = clamp(r * 0.5 + 0.5, 0.0, 1.0);
-    float m = texture2D(uShapes, vec2((uv.x + vShape.x - 1.0) / 7.0, 1.0 - uv.y)).a;
+    float m = texture2D(uShapes, vec2((uv.x + vShape.x - 1.0) / 8.0, 1.0 - uv.y)).a;
     if (m < 0.02) discard;
     gl_FragColor = vec4(vCol.rgb * m * vCol.a, 1.0);
     ${FOG_ALPHA}
@@ -426,10 +432,10 @@ void main() {
   ${FOG_ALPHA}
 }`;
 
-// 6 white sprites in a row: star, petal, heart, bolt, confetti, puff
+// white sprites in a row: star, petal, heart, bolt, confetti, puff, streak, bubble
 function shapeAtlas() {
   const cv = document.createElement('canvas');
-  cv.width = 448; cv.height = 64;
+  cv.width = 512; cv.height = 64;
   const x = cv.getContext('2d');
   x.fillStyle = '#fff';
   const at = (k, f) => { x.save(); x.translate(k * 64 + 32, 32); f(); x.restore(); };
@@ -439,6 +445,7 @@ function shapeAtlas() {
   at(3, () => { x.beginPath(); x.moveTo(8, -30); x.lineTo(-14, 4); x.lineTo(0, 4); x.lineTo(-8, 30); x.lineTo(16, -6); x.lineTo(2, -6); x.closePath(); x.fill(); });
   at(4, () => { x.fillRect(-14, -8, 28, 16); });
   at(5, () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 30, 0, Math.PI * 2); x.fill(); });
+  at(7, () => { x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 24, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(-9, -9, 6, 0, Math.PI * 2); x.fill(); x.globalAlpha = 0.25; x.beginPath(); x.arc(0, 0, 22, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1; });
   at(6, () => { const g = x.createLinearGradient(0, -30, 0, 30); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-1.5, -30, 3, 60); });
   const t = new THREE.CanvasTexture(cv);
   t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
@@ -976,4 +983,50 @@ export function createPigeons(map, shared, perFlock = 12) {
     aP.needsUpdate = true; aF.needsUpdate = true;
   }
   return { mesh, update, count: n };
+}
+
+// ---------- reef light shafts: a few slanted additive planes around the camera target, one draw ----------
+export function createGodRays(shared, n = 12) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const seed = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { seed[i * 4] = (i + 0.5) / n; seed[i * 4 + 1] = Math.random(); seed[i * 4 + 2] = Math.random(); seed[i * 4 + 3] = Math.random(); }
+  g.setAttribute('iS', new THREE.InstancedBufferAttribute(seed, 4));
+  g.instanceCount = n;
+  const U = { uCenter: { value: new THREE.Vector3() }, uSpan: { value: 40 }, uH: { value: 40 }, uA: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({
+    fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { ...fogUniforms(), ...U, uTime: shared.uTime, uSunDir: shared.uSunDir, uSunCol: shared.uSunCol },
+    vertexShader: /* glsl */`
+      attribute vec4 iS; uniform vec3 uCenter; uniform float uSpan; uniform float uH; uniform float uTime; uniform vec3 uSunDir;
+      varying vec2 vUv; varying float vK;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = position.xy;
+        float a = iS.x * 6.2831 + iS.y * 0.8, r = uSpan * (0.25 + 0.75 * iS.z);
+        vec3 b = uCenter + vec3(cos(a) * r + sin(uTime * 0.05 + iS.w * 9.0) * 3.0, 0.0, sin(a) * r);
+        vec3 slant = vec3(uSunDir.x, 0.0, uSunDir.z) / max(uSunDir.y, 0.3);
+        vec3 V = cameraPosition - b; V.y = 0.0; V = normalize(V);
+        vec3 rt = vec3(V.z, 0.0, -V.x);
+        float wdt = 1.5 + 3.5 * iS.w, h = uH * (0.7 + 0.5 * iS.y);
+        vec3 w = b + rt * position.x * wdt + vec3(0.0, position.y * h, 0.0) + slant * position.y * h;
+        vK = 0.6 + 0.4 * sin(uTime * (0.3 + iS.w * 0.4) + iS.y * 20.0);
+        vec4 mvPosition = viewMatrix * vec4(w, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uA; uniform vec3 uSunCol; varying vec2 vUv; varying float vK;
+      #include <fog_pars_fragment>
+      void main() {
+        float x = 1.0 - abs(vUv.x);
+        float a = x * x * smoothstep(0.0, 0.3, vUv.y) * pow(max(1.0 - vUv.y, 0.0), 0.8) * vK * uA;
+        gl_FragColor = vec4(uSunCol * vec3(0.8, 1.0, 1.0) * a, 1.0);
+        ${FOG_ALPHA}
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false; mesh.renderOrder = 11; mesh.visible = false;
+  return { mesh, U };
 }

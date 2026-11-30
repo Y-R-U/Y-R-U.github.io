@@ -5,13 +5,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createShared, applyThemeLight } from './shared.js';
 import { buildCity, cityMaterial, createCutaway } from './city.js';
+import { buildReef } from './reef.js';
+import { createFish } from './fish.js';
 import { buildGround } from './ground.js';
 import { createPeople } from './people.js';
 import { createCrowdSystem } from './crowd.js';
 import { createCameraRig } from './camera.js';
 import { createHats, createHeroes, trailEmit } from './cosmetics.js';
-import { createRings, createZoneWalls, createPrecip, PRECIP, ZONE_STYLES, KIND_IDX, createHalos, createParticles, createWater, createCrown, createPickups, createPigeons, PICKUP_COL } from './fx.js';
-import { THEMES, THEME_IDS, WEATHER_IDS, getTheme } from './themes.js';
+import { createRings, createZoneWalls, createPrecip, PRECIP, ZONE_STYLES, KIND_IDX, createHalos, createParticles, createWater, createCrown, createPickups, createPigeons, createGodRays, PICKUP_COL } from './fx.js';
+import { THEMES, THEME_IDS, WEATHER_IDS, WORLD_IDS, REEF_THEMES, reefFor, getTheme } from './themes.js';
 import { outrightLeader } from '../ui/threat.js';
 import { CONFIG } from '../config.js';
 
@@ -43,7 +45,8 @@ const ZONE_COL = { crown:0xffc23a, safe: 0x9ff2ff, danger: 0xff3a2a, capture: 0x
 export async function createRenderer({ canvas, map, quality = 'high', adaptive = true, capacity = 9000 } = {}) {
   const URLP = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
   // test override: ?theme= / ?weather= win over setTheme / setWeather calls
-  const forceTheme = THEMES[URLP.get('theme')] ? URLP.get('theme') : null;
+  const forceTheme = THEMES[URLP.get('theme')] || REEF_THEMES[URLP.get('theme')] ? URLP.get('theme') : null;
+  const forceWorld = WORLD_IDS.includes(URLP.get('world')) ? URLP.get('world') : forceTheme ? (REEF_THEMES[forceTheme] ? 'reef' : 'city') : null;
   const forceWeather = WEATHER_IDS.includes(URLP.get('weather')) ? URLP.get('weather') : null;
 
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
@@ -71,6 +74,11 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   const heroes = createHeroes(shared);
   hats.mesh.renderOrder = 1; heroes.mesh.renderOrder = 1;
   scene.add(hats.mesh, heroes.mesh);
+  const fish = createFish(people, shared, quality === 'lite' ? 0 : 1);
+  fish.mesh.renderOrder = 1;
+  scene.add(fish.mesh);
+  const rays = createGodRays(shared);
+  scene.add(rays.mesh);
   const lead = {};
   const perf = { update: 0, write: 0, other: 0, submit: 0, upload: 0 };
 
@@ -110,12 +118,20 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   let cssW = 1, cssH = 1;
 
   // ---------- world: city, ground, lamps, water; rebuilt by setTheme ----------
-  let T = getTheme(forceTheme || 'evening');
+  // world (D23): 'city' dresses the map with the requested city theme, 'reef' with the reef variant of it
+  let cityId = forceTheme && THEMES[forceTheme] ? forceTheme : 'evening', world = forceWorld || 'city';
+  const themeFor = () => (forceTheme ? (REEF_THEMES[forceTheme] || world === 'city' ? forceTheme : reefFor(forceTheme)) : world === 'reef' ? reefFor(cityId) : cityId);
+  let T = getTheme(themeFor());
   let W = null, water = null;
   function buildWorld() {
     applyThemeLight(shared, T);
     const ground = buildGround(map, shared, q === 'lite' && quality === 'lite' ? 'lite' : quality, T);
-    const city = buildCity(map, quality, T);
+    const city = T.reef ? buildReef(map, quality, T) : buildCity(map, quality, T);
+    const reef = !!T.reef;
+    crowd.setFishMode(reef);
+    people.mesh.visible = !reef; fish.mesh.visible = reef;
+    people.shadows.material.uniforms.uShadowA.value = reef ? 0.26 : 0.42;
+    pigeons.mesh.visible = !reef;
     const cutaway = createCutaway(city.blds);
     const cityMesh = new THREE.Mesh(city.geometry, cityMaterial(shared, 1, cutaway));
     cityMesh.frustumCulled = false;
@@ -124,6 +140,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     cityRefl.renderOrder = -5;
     const halos = createHalos(city.halos, shared, T.halo);
     if (!water) { water = createWater(city.water, city.jets, shared); scene.add(water.water, water.jets); }
+    water.water.visible = !reef;
     scene.add(ground.mesh, cityMesh, cityRefl, halos.points, halos.reflection);
     crowd.setProps(city.props.length ? city.props : null);
     crowd.setNeutralPalette(T.neutrals);
@@ -148,7 +165,9 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   let weatherId = forceWeather || T.weather || 'clear';
   let weatherSet = !!forceWeather;
   const wx = { rain: 0, fog: 0, wind: 0, snow: 0, acc: 0 };
+  const effWeather = () => (T.reef ? 'clear' : weatherId);
   function applyWeather() {
+    const weatherId = effWeather();
     const sunBase = T.sunCol;
     const rain = weatherId === 'rain' ? 1 : 0;
     shared.uSunCol.value.setRGB(sunBase[0], sunBase[1], sunBase[2]).multiplyScalar(sunBase[3] * (rain ? 0.6 : 1));
@@ -170,7 +189,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   }
 
   function applyQuality(keepWarm) {
-    const Q = QUALITY[q];
+    const Q = QUALITY[q], weatherId = effWeather();
     const reflect = Q.reflCity && (T.reflect || weatherId === 'rain');
     if (W) {
       W.cityRefl.visible = reflect;
@@ -449,7 +468,9 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
         abCol.copy(tc).lerp(ac, 0.6);
         for (let m = rate(55 + R * 4); m > 0; m--) {
           const side = (Math.random() - 0.5) * 2 * R;
-          particles.emit(c.x - dx * R * 0.85 - dz * side, 0.4 + Math.random() * 1.6, c.z - dz * R * 0.85 + dx * side, -dx * (8 + Math.random() * 6), 0.3, -dz * (8 + Math.random() * 6),
+          if (T.reef) particles.emit(c.x - dx * R * 0.85 - dz * side, 0.5 + Math.random() * 1.6, c.z - dz * R * 0.85 + dx * side, -dx * (3 + Math.random() * 3), 1 + Math.random(), -dz * (3 + Math.random() * 3),
+            0.6 + abCol.r * 0.6, 0.8 + abCol.g * 0.6, 0.9 + abCol.b * 0.6, 0.35 + Math.random() * 0.35, 0.8, -1.2, 8, 0);
+          else particles.emit(c.x - dx * R * 0.85 - dz * side, 0.4 + Math.random() * 1.6, c.z - dz * R * 0.85 + dx * side, -dx * (8 + Math.random() * 6), 0.3, -dz * (8 + Math.random() * 6),
             abCol.r * 2.2, abCol.g * 2.2, abCol.b * 2.2, 0.55 + Math.random() * 0.4, 0.35, 0);
         }
       } else if (sc.ability === 'ink') {
@@ -475,7 +496,8 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     for (const c of crowd.crowds) {
       if (!c || !c.alive) continue;
       const cos = c.cos;
-      if (c.hero && crowd.leaderState(c, lead)) {
+      if (T.reef) { c.headTop = 0; c.poleTop = 0; c.poleX = c.poleZ = null; }
+      else if (c.hero && crowd.leaderState(c, lead)) {
         heroes.add(lead, c, cos.flag ? flagH : 0);
         c.headTop = cos.leader ? lead.scale * 1.28 * fs * 1.95 : 0;
         if (cos.flag) {
@@ -581,7 +603,13 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     crown.shaftMat.uniforms.uA.value = crownState.a;
   }
 
-  function fountainSpray() {
+  function fountainSpray(dt) {
+    if (T.reef) {
+      // bubbles: a stream off the wreck's treasure, and the odd one from every jellyfish-lit formation is too much: just the wreck
+      const ch = W.city.chest;
+      if (ch && Math.random() < dt * (QUALITY[q].lite ? 3 : 7)) particles.emit(ch[0] + (Math.random() - 0.5) * 0.6, ch[1] + 0.4, ch[2] + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.4, 1.2 + Math.random(), (Math.random() - 0.5) * 0.4, 0.7, 0.9, 1.0, 0.35 + Math.random() * 0.3, 3.5, -0.6, 8, 0);
+      return;
+    }
     for (const j of water.jetList) {
       if (Math.random() > 0.35) continue;
       const a = Math.random() * Math.PI * 2, s = j.ring ? 2.5 : 1.2;
@@ -591,31 +619,31 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
 
   // ---------- weather particles: one GPU draw on medium/high, the shared particle pool on lite ----------
   function updateWeather(dt, d) {
-    const id = weatherId;
+    const id = effWeather();
     const tgt = { rain: id === 'rain' ? 1 : 0, fog: id === 'fog' ? 1 : 0, wind: id === 'wind' ? 1 : 0, snow: id === 'snow' ? 1 : 0 };
     for (const k of ['rain', 'fog', 'wind', 'snow']) wx[k] += (tgt[k] - wx[k]) * Math.min(1, dt * 1.5);
-    let mode = id === 'rain' ? PRECIP.rain : id === 'snow' ? PRECIP.snow : id === 'wind' ? PRECIP.wind : T.confetti ? PRECIP.confetti : 0;
+    let mode = T.reef ? PRECIP.plankton : id === 'rain' ? PRECIP.rain : id === 'snow' ? PRECIP.snow : id === 'wind' ? PRECIP.wind : T.confetti ? PRECIP.confetti : 0;
     const Q = QUALITY[q];
     const cp = camera.position, tx = rig.rig.tx + rig.rig.ex, tz = rig.rig.tz + rig.rig.ez;
     const wind = id === 'wind' ? 7 : id === 'rain' ? 3 : 1.2;
     const U = precip.U;
     U.uWindV.value.set(Math.cos(0.7 + time * 0.05) * wind, Math.sin(0.7 + time * 0.05) * wind);
     if (mode && !Q.lite) {
-      const n = mode === PRECIP.rain ? Q.precip : mode === PRECIP.snow ? Q.precip * 0.55 : mode === PRECIP.wind ? 260 : 240;
+      const n = mode === PRECIP.rain ? Q.precip : mode === PRECIP.snow ? Q.precip * 0.55 : mode === PRECIP.plankton ? Q.precip * 0.28 : mode === PRECIP.wind ? 260 : 240;
       precip.setCount(n);
       U.uMode.value = mode;
-      const toward = mode === PRECIP.wind || mode === PRECIP.confetti ? 0.15 : 0.4;
+      const toward = mode === PRECIP.wind || mode === PRECIP.confetti || mode === PRECIP.plankton ? 0.15 : 0.4;
       U.uCenter.value.set(tx + (cp.x - tx) * toward, 0, tz + (cp.z - tz) * toward);
       const hb = Math.max(18, d * 0.55);
       U.uBox.value.set(hb, mode === PRECIP.rain ? Math.max(14, cp.y * 0.45) : Math.max(10, cp.y * 0.4), hb);
       U.uNear.value = d * 0.5;
-      U.uSize.value = Math.max(1, d / 38) * (mode === PRECIP.rain ? 1.2 : mode === PRECIP.snow ? 0.7 : 1);
+      U.uSize.value = Math.max(1, d / 38) * (mode === PRECIP.rain ? 1.2 : mode === PRECIP.snow ? 0.7 : mode === PRECIP.plankton ? 1.3 : 1);
       U.uDens.value = mode === PRECIP.rain ? wx.rain : mode === PRECIP.snow ? wx.snow : 1;
       const lit = shared.uSkyCol.value;
       U.uLit.value.setRGB(0.55 + lit.r, 0.55 + lit.g, 0.55 + lit.b).multiplyScalar(mode === PRECIP.snow ? 0.95 : 0.8);
     } else precip.setCount(0);
     if (mode && Q.lite) {
-      const rate = mode === PRECIP.rain ? 260 : mode === PRECIP.snow ? 140 : mode === PRECIP.wind ? 22 : 30;
+      const rate = mode === PRECIP.rain ? 260 : mode === PRECIP.snow ? 140 : mode === PRECIP.plankton ? 26 : mode === PRECIP.wind ? 22 : 30;
       wx.acc += dt * rate;
       const hb = Math.max(16, d * 0.5), sk = Math.max(1, d / 38);
       while (wx.acc >= 1) {
@@ -624,6 +652,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
         const vx = U.uWindV.value.x, vz = U.uWindV.value.y;
         if (mode === PRECIP.rain) particles.emit(x, 8 + Math.random() * 10, z, vx * 0.3, -24, vz * 0.3, 0.32, 0.36, 0.42, 1.1 * sk, 0.6, 0, 7, 0);
         else if (mode === PRECIP.snow) particles.emit(x, 6 + Math.random() * 12, z, vx * 0.3, -1.2, vz * 0.3, 0.6, 0.62, 0.68, 0.32 * sk, 6, 0, 6, 0);
+        else if (mode === PRECIP.plankton) particles.emit(x, 0.3 + Math.random() * 3, z, vx * 0.2, 0.8 + Math.random() * 0.8, vz * 0.2, 0.55, 0.75, 0.8, 0.3 * sk, 5, -0.12, 8, 0);
         else if (mode === PRECIP.wind) particles.emit(x, 0.5 + Math.random() * 3, z, vx * 1.4, 0.5, vz * 1.4, 0.55, 0.32, 0.1, 0.3 * sk, 3, 0.3, 2, Math.random() * 6);
         else particles.emit(x, 6 + Math.random() * 6, z, vx * 0.5, -1.5, vz * 0.5, 1.2 * Math.random() + 0.3, 1.2 * Math.random() + 0.3, 1.2 * Math.random() + 0.3, 0.25 * sk, 4, 0.2, 5, Math.random() * 6);
       }
@@ -669,12 +698,12 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     f.radius = 10; f.vx = 0; f.vz = 0;
   }
   function updateShowcaseCycle(dt) {
-    if (!showcase || !show.cycle || forceTheme) { if (show.fade > 0) { show.fade = Math.max(0, show.fade - dt * 2); gl.toneMappingExposure = T.exposure * (1 - show.fade); } return; }
+    if (!showcase || !show.cycle || forceTheme || T.reef) { if (show.fade > 0) { show.fade = Math.max(0, show.fade - dt * 2); gl.toneMappingExposure = T.exposure * (1 - show.fade); } return; }
     show.t += dt;
     if (show.t > 14 && !show.pending) { const i = THEME_IDS.indexOf(T.id); show.pending = THEME_IDS[(i + 1) % THEME_IDS.length]; }
     if (show.pending) {
       show.fade = Math.min(1, show.fade + dt * 2.2);
-      if (show.fade >= 1) { const id = show.pending; show.pending = null; show.t = 0; T = getTheme(id); if (!weatherSet) weatherId = T.weather || 'clear'; disposeWorld(); buildWorld(); cutSnap = true; }
+      if (show.fade >= 1) { const id = show.pending; show.pending = null; show.t = 0; cityId = id; T = getTheme(id); if (!weatherSet) weatherId = T.weather || 'clear'; disposeWorld(); buildWorld(); cutSnap = true; }
     } else show.fade = Math.max(0, show.fade - dt * 1.6);
     gl.toneMappingExposure = T.exposure * (1 - show.fade * 0.92);
   }
@@ -692,12 +721,14 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     crowd.update(state, alpha, dt);
     for (const sc of state.crowds) { const c = crowd.crowds[sc.index]; if (c) c.remote = !!sc.remote; }
     const p1 = performance.now();
-    hats.setCount(crowd.write(dt));
+    const nh = crowd.write(dt);
+    hats.setCount(T.reef ? 0 : nh);
+    fish.setCount(crowd.stats.drawn);
     const p2 = performance.now();
     updateDecals(state, dt);
     updateCosmetics(dt);
     updateCrown(state, dt);
-    fountainSpray();
+    fountainSpray(dt);
     particles.update(dt);
     pigeons.update(dt, crowd.crowds);
     if ((stampT += dt) > 0.12) { W.ground.stamp(crowd.crowds, stampT); stampT = 0; }
@@ -730,7 +761,13 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     const lite = QUALITY[q].lite;
     crown.shaft.visible = crown.shaft.visible && !lite;
     pickups.beams.visible = !lite;
-    water.jets.visible = !lite;
+    water.jets.visible = !lite && !T.reef;
+    rays.mesh.visible = !!T.reef && !lite;
+    if (rays.mesh.visible) {
+      rays.U.uCenter.value.set(rig.rig.tx + (camera.position.x - rig.rig.tx) * 0.25, 0, rig.rig.tz + (camera.position.z - rig.rig.tz) * 0.25);
+      rays.U.uSpan.value = Math.max(22, d * 0.55); rays.U.uH.value = Math.max(30, camera.position.y * 0.8);
+      rays.U.uA.value = T.night ? 0.03 : 0.06;
+    }
     W.halos.points.visible = !lite && T.lampsOn;
     const p3 = performance.now();
     gl.info.reset();
@@ -783,12 +820,22 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     }
   }
 
+  function retheme() {
+    const id = themeFor();
+    if (id === T.id) return T.id;
+    T = getTheme(id);
+    if (!weatherSet) weatherId = T.weather || 'clear';
+    disposeWorld(); buildWorld();
+    cutSnap = true;
+    return T.id;
+  }
+
   buildWorld();
   window.addEventListener('resize', resize);
 
   return {
     three: { renderer: gl, scene, camera },
-    _dbg: { adapt, crowd, people, hats, heroes, get city() { return W.city; }, map, rings, walls, precip, zones, wx },
+    _dbg: { adapt, crowd, people, fish, hats, heroes, get city() { return W.city; }, map, rings, walls, precip, zones, wx },
     setCrowds,
     frame,
     setFocus(i) { if (i !== focus) focus = i; },
@@ -804,14 +851,19 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
       if (opts.theme) this.setTheme(opts.theme);
     },
     // optional (R4): city theme; rebuilds the city and ground (~0.2 s on desktop), keeps crowds and camera
-    setTheme(id) {
-      if (forceTheme || !THEMES[id] || id === T.id) return T.id;
-      T = getTheme(id);
-      if (!weatherSet) weatherId = T.weather || 'clear';
-      disposeWorld(); buildWorld();
-      cutSnap = true;
-      return T.id;
+    // optional second argument (D23): 'city' | 'reef', so a match's theme and world cost one rebuild, not two
+    setTheme(id, w) {
+      if (THEMES[id]) cityId = id;
+      if (WORLD_IDS.includes(w) && !forceWorld) world = w;
+      return retheme();
     },
+    setWorld(w) {
+      if (WORLD_IDS.includes(w) && !forceWorld) world = w;
+      retheme();
+      return T.reef ? 'reef' : 'city';
+    },
+    world() { return T.reef ? 'reef' : 'city'; },
+    worlds() { return WORLD_IDS.slice(); },
     setWeather(id) {
       if (forceWeather || forceTheme) return weatherId;
       weatherSet = id != null;
@@ -864,7 +916,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
         crowdFigures: crowd.stats.crowdFigs,
         neutralFigures: crowd.stats.neutralFigs,
         particles: particles.alive,
-        quality: q, theme: T.id, weather: weatherId, zones: zones.size,
+        quality: q, theme: T.id, world: T.reef ? 'reef' : 'city', weather: weatherId, zones: zones.size,
         popIn: crowd.stats.popIn, popOut: crowd.stats.popOut, recruits: crowd.stats.recruits, transfers: crowd.stats.transfers,
         cityVerts: W.city.verts, cityBaseVerts: W.city.baseVerts,
         dpr: gl.getPixelRatio(),
@@ -878,7 +930,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
         if (o.geometry) o.geometry.dispose();
         if (o.material) { for (const v of Object.values(o.material.uniforms || {})) if (v && v.value && v.value.isTexture) v.value.dispose(); o.material.dispose(); }
       });
-      people.dispose();
+      people.dispose(); fish.dispose();
       if (composer) composer.dispose();
       gl.dispose();
     },

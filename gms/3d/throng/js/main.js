@@ -143,6 +143,7 @@ async function boot() {
         if (renderer.setAdaptive) renderer.setAdaptive(s.quality === 'auto' && !opts.lite);
       } catch (e) { logErr('setQuality', e); }
       hudRoot.classList.toggle('lefty', !!s.lefty);
+      try { if (match && match.attract) setLook(eventLook(liveEvents().map((w) => w.id)), peekWorld()); } catch {}
       input.setKeepMoving(s.keepMoving);
       input.setMouseMode(s.mouse);
     },
@@ -172,7 +173,8 @@ async function boot() {
     get you() { return online && online.you; },
     connect(force) {
       if (!online) online = createOnline({ url: serverUrl(), map, name: app.playerName(), dev: devId, cid, cos: crowdCosmetics(save.equip), emit: onNet,
-        pickMode: (quick) => (quick ? quickMode() : modeOf(net.roomMode || 'classic')), pickLength: (quick) => (quick ? 0 : net.roomLen || 0) });
+        pickMode: (quick) => (quick ? quickMode() : modeOf(net.roomMode || 'classic')), pickLength: (quick) => (quick ? 0 : net.roomLen || 0),
+        pickWorld: () => { const w = peekWorld(); bumpWorld(); return w; } });
       if (force && online.status === 'unavailable') { online.close(); }
       online.connect();
     },
@@ -292,7 +294,7 @@ async function boot() {
       cosKeys: players.map((p) => JSON.stringify(p.cos || {})) };
     renderer.setCrowds(crowdsMeta(players));
     renderer.setFocus(me);
-    setLook(eventLook(nm.meta.events || []));
+    setLook(eventLook(nm.meta.events || []), nm.meta.world === 'reef' ? 'reef' : 'city');
     resetZones();
     hud.setMatch({ players, playerIndex: me, map, league: null, plate: save.equip.plate, badge: save.equip.badge, toast: save.equip.toast, mode: nm.mode });
     acc = 0; frameEvents = []; resultsAt = 0; lastBeep = -1; lastTick = -1; wasLeader = false;
@@ -414,7 +416,7 @@ async function boot() {
     if (opts.event) { ev.ids = opts.event.split(','); ev.sim = eventSim(ev.ids); ev.look = eventLook(ev.ids); ev.slayer = ev.ids.includes('slayer') ? 30 : ev.slayer; ev.len = eventLength(ev.ids, mode); }
     // Ladder Classic and LCS always run their own clock (D20); ?len= is a Practice test hook.
     const len = RATED[mode] != null && kind === 'sim-online' ? 0 : (kind === 'practice' && opts.len) || ev.len;
-    return { kind, seed, mode, ev, duration: matchDuration(mode, len), ...p };
+    return { kind, seed, mode, ev, duration: matchDuration(mode, len), world: peekWorld(), ...p };
   }
 
   function newMatch(pre) {
@@ -430,7 +432,7 @@ async function boot() {
     match = { kind: pre.kind, seed, players, sim, bots, attract, crownSecs: 0, left: false, mode, ev, slayer: 0 };
     renderer.setCrowds(crowdsMeta(players));
     renderer.setFocus(0);
-    setLook(attract ? eventLook(liveEvents().map((w) => w.id)) : ev && ev.look);
+    setLook(attract ? eventLook(liveEvents().map((w) => w.id)) : ev && ev.look, attract ? peekWorld() : pre.world || peekWorld());
     resetZones();
     hud.setMatch({
       players, playerIndex: 0, map, league: pre.kind === 'sim-online' ? save.league : null,
@@ -566,12 +568,23 @@ async function boot() {
     try { renderer.updateCrowdMeta(i, { ...(p.cos || {}), index: i, name: p.name, color: CONFIG.MODES.infection.hordeColor, palette: undefined }, src ? { from: { x: src.x, z: src.z } } : {}); } catch (e) { logErr('updateCrowdMeta', e); }
   }
 
+  // World (D23): Settings City / Reef / Mix. Mix alternates per match started on this device (save.worldN), so the
+  // menu backdrop can already show the next match's world. Online, the host's pick rides the match meta.
+  function peekWorld() {
+    const w = save.settings.world;
+    return w === 'city' || w === 'reef' ? w : save.worldN % 2 ? 'reef' : 'city';
+  }
+  function bumpWorld() { save.worldN = (save.worldN || 0) + 1; app.persist(); }
+
   // weather null = the theme's own (snow falls on the snow theme); never force 'clear' over it.
+  // An event's theme dresses the city; on the reef the renderer picks its reef variant (night market → reef at night).
   let lookTheme = 'evening';
-  function setLook(look) {
+  function setLook(look, world) {
     try {
       const theme = look && look.theme || 'evening', weather = look && look.weather || null;
-      if (renderer.setTheme) lookTheme = renderer.setTheme(theme) || theme;
+      if (renderer.setTheme) lookTheme = renderer.setTheme(theme, world) || theme;
+      const tl = document.querySelector('.menu .tagline');
+      if (tl) tl.textContent = world === 'reef' ? 'Gather the biggest school on the reef' : 'Gather the biggest crowd in the city';
       if (renderer.setWeather) renderer.setWeather(weather === 'clear' && lookTheme === 'snow' ? null : weather);
     } catch (e) { logErr('setTheme', e); }
   }
@@ -714,6 +727,7 @@ async function boot() {
     screens.hideAll();
     cam('follow');
     newMatch(pre);
+    if (pre.world && pre.kind !== 'attract') bumpWorld();
     if (opts.t > 0 && !G.ffUsed) { G.ffUsed = true; fastForward(opts.t); }
     hud.show(true);
     hud.setHudVisible(!opts.shot);

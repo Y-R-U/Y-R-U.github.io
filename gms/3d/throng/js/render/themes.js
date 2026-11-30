@@ -92,4 +92,31 @@ export const THEMES = {
   }),
 };
 
-export function getTheme(id) { return THEMES[id] || EVENING; }
+// Reef world (D23): the same map as a sea floor. Not in THEME_IDS: the city themes and the showcase cycle stay as they were.
+// 'reef-night' is the reef answer to a night-neon event; every other city theme maps to 'reef'.
+export const WORLD_IDS = ['city', 'reef'];
+const REEF = theme({
+  id: 'reef', reef: true,
+  sun: [0.22, 0.93, 0.3], sunCol: [0.62, 0.92, 1.0, 1.25], sky: [0.05, 0.2, 0.32], ground: [0.12, 0.16, 0.16],
+  rim: [0.45, 0.95, 1.0, 0.45], rimDark: 0.08, lamp: [0.55, 0.85, 1.0, 0.9], fog: 0x0f5872, reflSky: 0x0f5872, skyRefl: [0.1, 0.35, 0.42], outer: 0x6a665a,
+  exposure: 1.0, fogNear: 0.62, fogFar: 2.5,
+  halo: [0.6, 0.75, 1.0, 0.32], winK: 0, litK: 0, glass: 0x1a2236,
+  wet: 0, snow: 0, reflect: false, lampsOn: true, noShops: true, bloomT: 1.7, bloomS: 0.5,
+  g: { base: '#6a665a', outerSt: '#9a8f74', asphalt: '#b8aa86', lane: 'rgba(0,0,0,0)', edge: 'rgba(0,0,0,0)', zebra: 'rgba(0,0,0,0)',
+    central: '#c8ba94', centralLine: 'rgba(120,108,84,0.25)', ringA: '#c2b48e', ringB: '#b4a680', spoke: 'rgba(150,130,100,0.15)', star: 'rgba(240,228,196,0.18)',
+    kerb: 'rgba(110,110,96,0.45)', gutter: 'rgba(30,44,40,0.12)',
+    walk: '#a59c80', lawn: '#4a6a3a', path: '#bcae88', plaza: '#cbbe98', plazaLine: 'rgba(120,108,84,0.25)', pRingA: '#c4b790', pRingB: '#b8aa84', dot: '#a89c78', yard: '#5e5a50' },
+  neutrals: [0xd8e2e8, 0xb8c6d0, 0x9aaab6, 0xe8eef2, 0x8a98a4, 0xc6d0d6, 0xa6b4bc, 0x7e8c98],
+  coral: [0xff7a8a, 0xff9a4a, 0xb46ee6, 0xffcf4a, 0x3cc8b4, 0xe84a5a, 0x9ad84a, 0xf28ad0],
+  rock: [0x6a6a72, 0x76685e, 0x5a6266, 0x7e7468],
+  jelly: [0xff9ae0, 0x9af0ff, 0xc8a0ff, 0xffd0a0],
+  weather: 'clear',
+});
+export const REEF_THEMES = {
+  reef: REEF,
+  'reef-night': { ...REEF, id: 'reef-night', sunCol: [0.35, 0.55, 1.0, 0.42], sky: [0.02, 0.05, 0.15], ground: [0.03, 0.04, 0.08],
+    rim: [0.4, 0.7, 1.0, 0.6], lamp: [0.55, 0.8, 1.0, 2.0], fog: 0x05142c, reflSky: 0x05142c, outer: 0x34404a, exposure: 1.05, halo: [0.7, 0.75, 1.0, 0.6], night: true },
+};
+export function reefFor(cityId) { return cityId === 'night-neon' ? 'reef-night' : 'reef'; }
+
+export function getTheme(id) { return THEMES[id] || REEF_THEMES[id] || EVENING; }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { shaderCommon, fogUniforms } from './shared.js';
+import { shaderCommon, fogUniforms, CAUSTICS } from './shared.js';
 
 const EXT = 150;
 const EVE_LAWN = '#4c6a30';
@@ -161,7 +161,7 @@ function blur(px, n, ch, rad) {
   }
 }
 
-function paintInfo(map, n, sunDir) {
+function paintInfo(map, n, sunDir, noShops) {
   const H = map.size / 2;
   const L = Math.hypot(sunDir.x, sunDir.z) / sunDir.y;
   const sx = -sunDir.x / Math.hypot(sunDir.x, sunDir.z), sz = -sunDir.z / Math.hypot(sunDir.x, sunDir.z);
@@ -227,7 +227,7 @@ function paintInfo(map, n, sunDir) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.z, r, 0, Math.PI * 2); ctx.fill();
   }
   for (const b of map.buildings) {
-    if (b.outer) continue;
+    if (b.outer || noShops) continue;
     const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2;
     const strip = (ax0, az0, ax1, az1, gx0, gz0, gx1, gz1) => {
       const g = ctx.createLinearGradient(gx0, gz0, gx1, gz1);
@@ -286,7 +286,7 @@ function paintSpill(map, n, T) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.z, r, 0, Math.PI * 2); ctx.fill();
   }
   for (const b of map.buildings) {
-    if (b.outer) continue;
+    if (b.outer || T.noShops) continue;
     let sc = [1.0, 0.72, 0.42];
     if (T.signs) { const h = T.signs[b.seed % T.signs.length]; sc = [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255]; }
     const S = T.signs ? 11 : 8, a0 = T.signs ? 1.0 : 0.42;
@@ -330,7 +330,7 @@ export function buildGround(map, shared, quality, T) {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   const n = 1024;
-  const info = paintInfo(map, n, shared.uSunDir.value);
+  const info = paintInfo(map, n, shared.uSunDir.value, !!T.noShops);
   if (!T.lampsOn) for (let i = 2; i < info.length; i += 4) info[i] = 0;
   const itex = new THREE.DataTexture(info, n, n, THREE.RGBAFormat);
   itex.magFilter = itex.minFilter = THREE.LinearFilter;
@@ -416,6 +416,7 @@ uniform float uRain;
 uniform float uSnow;
 varying vec3 vW;
 ${shaderCommon.lightPars}
+${CAUSTICS}
 #include <fog_pars_fragment>
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -447,7 +448,15 @@ void main() {
   float inMap = step(max(abs(p.x), abs(p.y)), uHalf);
   float h = 0.5, g = 0.0;
   float big = vnoise(p * 0.11 + 3.0);
-  if (kind < 0.17) {
+  if (uReef > 0.5) {
+    // sand: grain, wind-ripples that fade below pixel size, rock flats a little rougher
+    float grain = vnoise(p * 3.1) * 0.5 + vnoise(p * 9.7) * 0.3 + vnoise(p * 0.7) * 0.2;
+    h = mix(0.5, grain, 1.0 - smoothstep(0.03, 0.14, fw));
+    base *= 0.9 + 0.2 * h;
+    float rp = sin(dot(p, vec2(1.55, 0.8)) + vnoise(p * 0.21) * 7.0);
+    base *= 1.0 + 0.075 * rp * (1.0 - smoothstep(0.08, 0.35, fw)) * (kind < 0.17 || kind > 0.6 ? 1.0 : 0.45);
+    base *= 1.0 - 0.1 * smoothstep(0.55, 0.7, vnoise(p * 0.09 + 4.0));
+  } else if (kind < 0.17) {
     float grain = vnoise(p * 3.1) * 0.5 + vnoise(p * 9.7) * 0.3 + vnoise(p * 0.7) * 0.2;
     h = mix(0.5, grain, 1.0 - smoothstep(0.03, 0.14, fw));
     base *= 0.9 + 0.2 * h;
@@ -487,6 +496,7 @@ void main() {
   vec3 V = normalize(cameraPosition - vW);
   vec3 spill = texture2D(uSpill, uv).rgb * uSpillK * (inside ? 1.0 : 0.0);
   vec3 col = base * (lightAt(N, vec3(info.r, info.g, 0.0)) + spill * 0.72);
+  if (uReef > 0.5) col += base * uSunCol * caustic(p, uTime) * (0.25 + 0.75 * info.r) * 0.42;
   float nj = (1.0 - puddle) * (1.0 - smoothstep(0.05, 0.2, fw));
   vec3 Nj = normalize(vec3((h - 0.5) * 0.16 * nj, 1.0, (vnoise(p * 2.3 + 5.0) - 0.5) * 0.16 * nj));
   vec3 R = reflect(-V, Nj);

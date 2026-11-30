@@ -38,7 +38,7 @@ export const newCid = () => rid(22);
 // opts: url, map, name, dev, cid, WS (constructor), now(), emit(type, data)
 // pickMode(quick): the mode the host starts (private rooms: the host's pick; quick: the rotation).
 // pickLength(quick): the match length in seconds (private rooms: the host's pick; quick: 0 = 2:00).
-export function createOnline({ url, map, name = 'Player', dev, cid, cos = null, WS = globalThis.WebSocket, now = () => performance.now(), emit = () => {}, pickMode = (quick) => (quick ? quickMode() : 'classic'), pickLength = () => 0 }) {
+export function createOnline({ url, map, name = 'Player', dev, cid, cos = null, WS = globalThis.WebSocket, now = () => performance.now(), emit = () => {}, pickMode = (quick) => (quick ? quickMode() : 'classic'), pickLength = () => 0, pickWorld = () => 'city' }) {
   const sim = simVersion(), mv = mapVersion(map);
   let ws = null, status = 'idle', you = null, room = null, match = null, wantOpen = false;
   let attempts = 0, retryT = 0, pingT = 0, rtt = 0, serverOffset = 0, lastPong = 0, giveUpAt = 0;
@@ -188,7 +188,7 @@ export function createOnline({ url, map, name = 'Player', dev, cid, cos = null, 
   function onGo() {
     if (!room || !you || room.host !== you.id || room.state !== 'lobby') return;
     const members = room.members.filter((x) => x.online).slice(0, CONFIG.MATCH.crowds);
-    const meta = buildMeta({ seed: (Math.random() * 1e9) | 0, members, mode: pickMode(!!room.quick), events: matchEventIds(Date.now() + serverOffset), len: room.quick ? 0 : pickLength(false) });
+    const meta = buildMeta({ seed: (Math.random() * 1e9) | 0, members, mode: pickMode(!!room.quick), events: matchEventIds(Date.now() + serverOffset), len: room.quick ? 0 : pickLength(false), world: pickWorld() });
     req('begin', { meta }).catch((e) => emit('error', { code: e.code, error: e.message }));
   }
 

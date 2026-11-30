@@ -76,7 +76,7 @@ export function createCrowdSystem(people, map) {
   let nCap = 0, nfig = null, nPrevX = null, nPrevZ = null, nCurX = null, nCurZ = null, nState = null;
   let lastTick = -1;
   let budget = 6000;
-  let time = 0, figScale = 1;
+  let time = 0, figScale = 1, fishMode = false;
   const stats = { drawn: 0, crowdFigs: 0, neutralFigs: 0, popIn: 0, popOut: 0, recruits: 0, transfers: 0, hats: 0, culled: 0 };
 
   function alloc(x, z, look0) {
@@ -558,7 +558,7 @@ export function createCrowdSystem(people, map) {
       const c = owner[i] >= 0 ? crowds[owner[i]] : null;
       if (c && k !== F_NEUTRAL) {
         const lead = c.leadFig === i;
-        if (lead && c.cos.leader) continue;
+        if (lead && c.cos.leader && !fishMode) continue;
         const cos = c.cos;
         if (cos.hat && (lead || (!cos.hatLeaderOnly && ((look[i] * 53.71) % 1) < cos.hatShare))) hat = cos.hat;
       }
@@ -595,6 +595,8 @@ export function createCrowdSystem(people, map) {
       for (let i = 0; i < hi; i++) if (kind[i] === F_NEUTRAL) setColor(i, NEUTRALS[Math.min(7, (look[i] * 8) | 0)], true);
     },
     setFigScale(v) { figScale = v; },
+    // reef: leaders are drawn as (bigger) fish, not by the hero mesh
+    setFishMode(on) { fishMode = !!on; },
     figPos(f) { return [px[f], pz[f]]; },
   };
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoWriter, mulberry, C, mul, mix } from './geo.js';
-import { shaderCommon, fogUniforms } from './shared.js';
+import { shaderCommon, fogUniforms, CAUSTICS } from './shared.js';
 import { FACADES, ROOFS } from '../world/map.js';
 import { getTheme } from './themes.js';
 
@@ -785,6 +785,13 @@ function market(G, map, rnd, props) {
   void rnd;
 }
 
+// the fountain water discs and jets for the map, whatever the world is dressed as
+export function fountainWater(map) {
+  const water = [], jets = [], G = new GeoWriter();
+  for (const f of map.fountains) fountainGeo(G, f, water, jets);
+  return { water, jets };
+}
+
 export function buildCity(map, quality, themeObj) {
   setPalettes(themeObj || getTheme('evening'));
   const G = new GeoWriter(), D = new GeoWriter();
@@ -875,6 +882,7 @@ uniform sampler2D uCut;
 uniform float uCutN;
 uniform float uSnow;
 uniform float uWind;
+uniform float uReef;
 varying vec3 vCol;
 varying vec3 vW;
 varying vec3 vN;
@@ -894,9 +902,13 @@ void main() {
   }
   if (aWin < -6.5) {
     float sway = aWin < -7.5 ? max(w.y - 2.2, 0.0) * 0.06 : 1.0;
-    float a = (0.03 + 0.2 * uWind) * sway;
-    w.x += sin(uTime * (1.6 + 2.5 * uWind) + w.x * 0.35 + w.z * 0.2) * a;
-    w.z += cos(uTime * (1.3 + 2.1 * uWind) + w.z * 0.31) * a * 0.6;
+    // reef: -9 kelp / fans / tentacles sway from their root, -10 jellyfish bob
+    if (aWin < -8.5) sway = aWin < -9.5 ? 1.2 : max(w.y - 0.2, 0.0) * 0.11;
+    float a = (0.03 + 0.2 * uWind + 0.25 * uReef) * sway;
+    float sp = 1.0 - 0.45 * uReef;
+    w.x += sin(uTime * (1.6 + 2.5 * uWind) * sp + w.x * 0.35 + w.z * 0.2) * a;
+    w.z += cos(uTime * (1.3 + 2.1 * uWind) * sp + w.z * 0.31) * a * 0.6;
+    if (aWin < -9.5) w.y += sin(uTime * 1.1 + position.x * 0.13 + position.z * 0.17) * 0.45;
   }
   w.y *= uFlip;
   vec3 info = w.y < 7.0 ? sampleInfo(w.xz) : vec3(1.0, 0.0, 0.0);
@@ -927,7 +939,9 @@ void main() {
 
 const CITY_FRAG = /* glsl */`
 uniform float uFlip;
+uniform float uTime;
 ${shaderCommon.safe}
+${CAUSTICS}
 varying vec3 vCol;
 varying vec3 vW;
 varying vec3 vN;
@@ -961,12 +975,16 @@ void main() {
   float a = 1.0;
   vec3 colIn = vCol;
   if (vTag < -0.5 && vTag > -4.5 && uFlip > 0.0) colIn *= surface(vTag, vW, normalize(vN));
-  else if (vTag < -5.5 && vTag > -6.5) {
+  else if (vTag < -5.5 && vTag > -6.5 && uReef < 0.5) {
     vec2 q = vW.xz / 1.6, f = abs(fract(q) - 0.5);
     float fw = max(fwidth(q.x), fwidth(q.y));
     float gl = 1.0 - smoothstep(0.0, max(fw, 0.02), 0.5 - max(f.x, f.y) - 0.03);
     float th = hsh(floor(q));
     colIn *= (0.92 + 0.16 * th * (1.0 - smoothstep(0.15, 0.4, fw))) * (1.0 - 0.3 * gl * (1.0 - smoothstep(0.2, 0.5, fw)));
+  }
+  if (uReef > 0.5) {
+    vec3 nn = normalize(vN);
+    if (nn.y > 0.35) colIn += colIn * caustic(vW.xz, uTime) * smoothstep(0.35, 0.9, nn.y) * 0.5;
   }
   colIn = safeTint(colIn, vW.xz);
   gl_FragColor = vec4(colIn, a);

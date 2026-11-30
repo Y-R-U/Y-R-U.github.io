@@ -15,7 +15,7 @@ import { createGuest } from './guest.js';
 // The host builds this when the room starts: humans first (join order), bots fill to 8.
 // mode: the room's game mode; events: the live event ids (their sim overrides travel with the match);
 // len: the private room's match length in seconds (0 = the mode's own; LCS always keeps its own).
-export function buildMeta({ seed, members, mode = 'classic', events = [], len = 0 }) {
+export function buildMeta({ seed, members, mode = 'classic', events = [], len = 0, world = 'city' }) {
   const rng = createRng('meta:' + seed);
   const teams = CONFIG.TEAMS.slice(0, CONFIG.MATCH.crowds);
   const specs = CONFIG.BOTS.slice();
@@ -30,7 +30,7 @@ export function buildMeta({ seed, members, mode = 'classic', events = [], len = 
   applyModeLooks(players, mode, seed);
   // Wild: everyone starts with a seeded pick; each human's own pick reaches the host at kick-off (match.pick).
   if (mode === 'wild') pickAbilities(players, 'online:' + seed);
-  return { v: 1, seed: String(seed), mode, events: events.slice(0, 6), duration: matchDuration(mode, len), countdown: CONFIG.MATCH.countdown, players };
+  return { v: 1, seed: String(seed), mode, events: events.slice(0, 6), duration: matchDuration(mode, len), countdown: CONFIG.MATCH.countdown, world: world === 'reef' ? 'reef' : 'city', players };
 }
 
 const simPlayers = (meta) => meta.players.map((p, i) => ({ id: p.id || 'b' + i, name: p.name, color: p.color, isBot: !p.human, remote: !!p.human, persona: p.persona, skill: p.skill, team: p.team, horde: !!p.horde, ability: p.ability }));

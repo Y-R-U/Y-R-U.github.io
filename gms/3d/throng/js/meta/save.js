@@ -12,9 +12,10 @@ export function defaults() {
     owned: { color: [], plate: [], badge: [], emote: [], toast: [], hat: [], leader: [], flag: [], trail: [], ring: [] },
     equip: { color: 'blue', plate: 'classic', badge: 'classic', emote: 'gg', toast: 'classic', hat: 'none', leader: 'none', flag: 'none', trail: 'none', ring: 'solid' },
     daily: { loginStep: 0, lastClaim: '', chKey: '', chProgress: 0, chDone: false, firstWinKey: '' },
-    settings: { music: true, sfx: true, quality: 'auto', lefty: false, keepMoving: true, haptics: true, mouse: 'follow' },
+    settings: { music: true, sfx: true, quality: 'auto', lefty: false, keepMoving: true, haptics: true, mouse: 'follow', world: 'mix' },
     mode: 'classic',
     ability: 'dash',             // Wild mode pick (D22)
+    worldN: 0,                   // matches started: Mix alternates City / Reef on it (D23)
     season: { n: 0, peakLeague: 0, matchesAtStart: 0 },
     cup: { key: '', results: [], claimed: [] },
     trophies: [],
@@ -52,6 +53,8 @@ export function migrate(raw, legacy = {}) {
   if (!(s.rating >= 0)) s.rating = 0;
   if (!(s.level >= 1)) s.level = 1;
   if (!['dash', 'ink', 'lure'].includes(s.ability)) s.ability = 'dash';
+  if (!['mix', 'city', 'reef'].includes(s.settings.world)) s.settings.world = 'mix';
+  if (!(s.worldN >= 0)) s.worldN = 0;
   return s;
 }
 

@@ -262,6 +262,28 @@ r.setCameraMode('showcase' | 'follow', { theme?, cycle? })
 - Also new: a crowd hidden behind a block shows a ghost of its ring and area through the building (medium/high);
   `state.crowds[i].remote` adds a pulsing inner ring to other humans' crowds; `stats()` reports `theme`, `weather`, `zones`.
 
+### Reef world (D23, G9)
+
+A renderer skin over the same map (the sim, obstacles and counts are untouched). Optional, feature-test it:
+
+```js
+r.setTheme(id, world?) → id in effect   // world 'city' | 'reef': theme + world in one rebuild
+r.setWorld('city' | 'reef') → world in effect
+r.world() / r.worlds()
+```
+
+- On the reef a city theme maps to a reef variant: `night-neon` → `reef-night`, every other theme → `reef`. Weather is
+  ignored there (the reef has its own plankton/bubbles). `stats().world` reports it.
+- Buildings → rock shelves topped with coral (the shelf top is the 4.45 m cut-away height, so the see-through works as
+  before); roads → sand; lamps → jellyfish (grand lamps → lantern coral); trees → kelp / sea fans; small fountains →
+  anemone gardens; obelisk → coral spire; bandstand → giant clam; grand fountain + gold statue → shipwreck with a chest.
+- Followers and pedestrians draw as fish from the same instance buffer (`js/render/fish.js`, one draw, replaces the
+  people draw). Hats map to a fin accent; leader variants and flags are not drawn (the leader is a bigger fish).
+- `?world=city|reef` wins over every call (like `?theme=`); `?theme=reef` / `?theme=reef-night` also force the reef.
+- Lane G: Settings → World (Mix / City / Reef, `save.settings.world`, default Mix). Mix alternates on `save.worldN`
+  (matches started on this device), so the menu backdrop already shows the next match's world. Online, the host's
+  pick rides the match meta as `meta.world` (`buildMeta({ world })`); the Go server relays meta untouched.
+
 ## Test hooks (lane G wires, both lanes use)
 
 - `?auto=1` player is driven by a bot · `?lite=1` cheapest quality · `?seed=N` fixed match

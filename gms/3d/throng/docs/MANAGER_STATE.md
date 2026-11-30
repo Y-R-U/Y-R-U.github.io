@@ -191,3 +191,8 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - G8 landed. Manager full suite: sim, meta, render_map, threat, server/test.sh, net_test, net_test --mode=wild all PASS. Commit c777126c, pushed, server redeployed (db backup 20261130-153315), static rsynced, ability.js live.
 - Open for Aaron (G8): Ink also steals from bigger crowds while active (pure defence measured useless); 12–18 s staggered first fire; timer keeps running while respawning; Wild has no online board; Wild in quick-match / Mode of the Day / cup later?
 - G9 agent a4db52c941f572046 (Opus) LAUNCHED: Reef world skin (sim unchanged), World setting City/Reef/Mix. Report → docs/notes/G9_report.md. Cron 705a4e0f still on.
+
+## STATE @ 2026-12-01 (G9 shipped — CHAIN COMPLETE, idle)
+- G9 landed. Manager full suite PASS (sim, meta, render_map, threat, server, net_test) + hud_nearby_test all 18 cases PASS. Reef shots checked.
+- Open for Aaron (G9): Mix start on Reef? online quick match world on a clock? Night Market dark reef? reef-specific locker items? Weak: rectangular coral beds read as trays from far out, bland open sand pulled out, small wreck, hat fin colours, night caustics.
+- Cron 705a4e0f cancelled. No agents.

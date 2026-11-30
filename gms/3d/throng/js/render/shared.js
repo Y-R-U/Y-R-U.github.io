@@ -31,8 +31,51 @@ export function createShared() {
     // safe circle: x, z, r, on (0..1); everything outside is tinted as dangerous
     uSafe: { value: new THREE.Vector4(0, 0, 1e4, 0) },
     uSafeCol: { value: new THREE.Color(1.0, 0.18, 0.12) },
+    // reef world: 0/1, and a tileable caustic web (made on first use)
+    uReef: { value: 0 },
+    uCaus: { value: null },
   };
 }
+
+// Tileable caustic web: Voronoi F2-F1 edges on a torus, R8 with mipmaps (far away it fades to its mean on its own).
+export function causticTexture() {
+  const N = 256, P = 22, pts = [];
+  let s = 7;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < P; i++) pts.push(rnd(), rnd());
+  const d = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N;
+    let f1 = 9, f2 = 9;
+    for (let i = 0; i < P; i++) {
+      let dx = Math.abs(u - pts[i * 2]), dy = Math.abs(v - pts[i * 2 + 1]);
+      if (dx > 0.5) dx = 1 - dx;
+      if (dy > 0.5) dy = 1 - dy;
+      const q = dx * dx + dy * dy;
+      if (q < f1) { f2 = f1; f1 = q; } else if (q < f2) f2 = q;
+    }
+    const e = Math.sqrt(f2) - Math.sqrt(f1);
+    const c = Math.max(0, 1 - e / 0.075);
+    d[y * N + x] = Math.round(255 * c * c);
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+export const CAUSTICS = /* glsl */`
+uniform float uReef;
+uniform sampler2D uCaus;
+float caustic(vec2 p, float t) {
+  vec2 q = p * 0.085;
+  float a = texture2D(uCaus, q + vec2(t * 0.011, t * 0.006)).r;
+  float b = texture2D(uCaus, q * 1.37 + vec2(-t * 0.009, t * 0.013) + 0.37).r;
+  return min(a, b) * 1.6 + a * b * 0.6;
+}
+`;
 
 const SAFE = /* glsl */`
 uniform vec4 uSafe;
@@ -102,4 +145,6 @@ export function applyThemeLight(shared, T) {
   shared.uReflSky.value.setHex(T.reflSky);
   shared.uWinK.value = T.winK;
   shared.uSnow.value = T.snow;
+  shared.uReef.value = T.reef ? 1 : 0;
+  if (T.reef && !shared.uCaus.value) shared.uCaus.value = causticTexture();
 }
