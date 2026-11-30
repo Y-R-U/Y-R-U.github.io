@@ -87,7 +87,7 @@ type boardRow struct {
 	Value int    `json:"value"`
 }
 
-// GET /api/boards?period=day|week|all&kind=best|wins&mode=all|classic|teams|koth|lcs|infection&me=<pid>&limit=1..100
+// GET /api/boards?period=day|week|all&kind=best|wins&mode=all|classic|teams|koth|lcs|infection|wild&me=<pid>&limit=1..100
 // No mode (old clients) or mode=all: every mode together, as before schema 2.
 func handleBoards(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -107,7 +107,7 @@ func handleBoards(w http.ResponseWriter, r *http.Request) {
 		mode = "all"
 	}
 	if mode != "all" && !validModes[mode] {
-		writeErr(w, 400, "bad_request", "mode all|classic|teams|koth|lcs|infection")
+		writeErr(w, 400, "bad_request", "mode all|classic|teams|koth|lcs|infection|wild")
 		return
 	}
 	limit, _ := strconv.Atoi(q.Get("limit"))

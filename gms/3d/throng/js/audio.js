@@ -184,6 +184,18 @@ export function createAudio({ music: musicOn = true, sfx: sfxOn = true } = {}) {
       [0, 4, 7, 12, 16].forEach((s, i) => tone(hz(base + s), { type: 'square', t: t + i * 0.045, peak: 0.035, dec: 0.12 }));
       tone(hz(base + 24), { type: 'sine', t: t + 0.22, peak: 0.06, dec: 0.4 });
     },
+    // Wild (D22): your ability firing, and a soft blip on each of its last 3 seconds.
+    ability(kind) {
+      if (!ok()) return;
+      const t = now();
+      if (kind === 'dash') { noise({ dur: 0.45, peak: 0.16, f0: 300, f1: 4200, q: 1.2 }); [0, 7, 12, 19].forEach((s, i) => tone(hz(s + 5), { type: 'square', t: t + i * 0.035, peak: 0.03, dec: 0.1 })); }
+      else if (kind === 'ink') { tone(hz(-17), { type: 'sine', peak: 0.16, dec: 0.5 }); noise({ dur: 0.5, peak: 0.14, f0: 1200, f1: 200, q: 0.8 }); tone(hz(-5), { type: 'triangle', t: t + 0.08, peak: 0.06, dec: 0.4 }); }
+      else { [19, 14, 10, 7, 2].forEach((s, i) => tone(hz(s), { type: 'sine', t: t + i * 0.06, peak: 0.07, dec: 0.25 })); }
+    },
+    abTick(n) {
+      if (!ok()) return;
+      tone(n <= 1 ? 1175 : 880, { type: 'triangle', peak: 0.035, dec: 0.08 });
+    },
     beep(go) {
       if (!ok()) return;
       if (go) { tone(hz(12), { type: 'square', peak: 0.06, dec: 0.4 }); tone(hz(19), { type: 'triangle', peak: 0.08, dec: 0.5 }); }

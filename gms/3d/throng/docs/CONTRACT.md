@@ -134,6 +134,17 @@ New events: `bleed {crowd, n}` (lcs: people lost outside the circle), `infect {c
 `-1` when a crowd bled out. Rank in a mode follows the mode's score (teams: team score first), so `state.leader` and
 the crown follow the mode's leader.
 
+**Wild (D22, G8).** `mode: 'wild'` is Classic plus one ability per crowd (`CONFIG.MODES.wild`). `players[i].ability` is
+`'dash' | 'ink' | 'lure'` (missing = seeded pick). Per crowd: `ability`, `abT` (seconds to the next fire; counts down in
+play only, staggered first fire `first ± firstJitter`), `abOn` (seconds still active, 0 = idle), `abN` (times fired).
+At `abT` 0 it fires by itself (no input): `abOn = dur`, `abT = cd`; a crowd that is out when its timer hits 0 fires the
+moment it respawns. Dash: speed × `mult`. Ink: nothing takes people from it, and it takes from any crowd it overlaps
+(rate `bite` × the normal base, by the smaller count). Lure: reach + `pad` m, pull speed × `pull`.
+`sim.setAbility(i, kind)` changes a pick until the first fire (online guests' picks arrive after kick-off).
+New event `ability {crowd, kind, x, z}`. The renderer reads `state.crowds[i].ability/abOn` for the running looks
+(particles + ring decals only, no new draws). Online: wire event 13, the Wild mode block carries every crowd's
+ability/abT/abOn/abN, and a guest's pick rides the emote frame with id `PICK_BASE + index` (js/net/proto.js).
+
 Renderer calls lane G makes when the renderer has them (all optional, checked before each call):
 `setZones([{ x, z, r, color, style: 'crown'|'next'|'safe'|'safe-next' }])`, `setTheme(id)`, `setWeather(id)`,
 `updateCrowdMeta(index, meta, { from: { x, z } })`. Without `setZones` the HUD draws the rings itself with `project()`.

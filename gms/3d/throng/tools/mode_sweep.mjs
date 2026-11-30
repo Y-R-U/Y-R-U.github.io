@@ -1,6 +1,8 @@
 // node tools/mode_sweep.mjs [--modes=classic,teams,koth,lcs,infection] [--leagues=0,2,7] [--matches=60] [--workers=8]
 //                           [--variant=base|flip|fair] [--map=1|vary] [--set=mode.key:value,...] [--econ] [--seed0=20000]
 //                           [--len=120,300] [--sizes] [--rating[=only]] [--json=FILE]
+// --abil=rot|dash|ink|lure (Wild): rot = crowd i gets ability (i + seed) % 3, so every ability meets every persona and
+// spawn; a single id gives every crowd that ability. The Wild table is per ability over all 8 crowds.
 // --len: match clock(s) in seconds (D20). --sizes: peak crowd / people on the map / street minimum. --rating: the auto
 // player's place distribution and ladder points per minute of play (D21); =only skips the per-mode tables.
 // Balance sweeps in the real sim on the real map: crowd 0 is the ?auto bot (the "you" of every table) against sim-online
@@ -49,6 +51,8 @@ export async function runOne({ mode, li, seed, variant, len = 0 }) {
   const players = mk.players, specs = mk.botSpecs.slice();
   if (variant === 'fair') { const r = roster[7]; specs[0] = { persona: r.persona, skill: r.skill, aggr: r.aggr, throttle: r.throttle, human: r.human }; }
   if (variant === 'flip' && mode === 'teams') players.forEach((p, i) => { p.team = (i + 1) % 2; });
+  const AB = ['dash', 'ink', 'lure'];
+  if (mode === 'wild') players.forEach((p, i) => { p.ability = AB.includes(ARGS.abil) ? ARGS.abil : AB[(i + seed) % 3]; });
   const sim = createSim({ seed, map, players, mode, ...(len ? { duration: len } : {}) });
   const bots = createBots({ sim, indices: mk.botIndices, specs, seed });
   const S = sim.state, nc = S.crowds.length;
@@ -103,7 +107,7 @@ export async function runOne({ mode, li, seed, variant, len = 0 }) {
     len, end: t, endReason: S.endReason || '', leadChanges: S.leadChanges, p0rank: S.crowds[0].rank, p0count: counts[0], p0best: S.crowds[0].best, p0kills: S.crowds[0].kills,
     p0recruited: S.crowds[0].recruited,
     winner: w.index, winnerScore: w.score, winnerCount: counts[w.index], top2: sorted[1] > 0 ? sorted[0] / sorted[1] : 99,
-    scores: S.crowds.map((c) => c.score), horde: S.crowds.map((c) => c.horde), outs: S.crowds.map((c) => c.out), counts,
+    scores: S.crowds.map((c) => c.score), abil: S.crowds.map((c) => c.ability), ranks: S.crowds.map((c) => c.rank), fires: S.crowds.map((c) => c.abN), kills: S.crowds.map((c) => c.kills), horde: S.crowds.map((c) => c.horde), outs: S.crowds.map((c) => c.out), counts,
     teams: S.teams ? S.teams.map((x) => x.score) : null, winSide: S.teams ? w.team : -1, p0side: S.crowds[0].team,
     meanCount: out.countSum.map((s) => s / Math.max(1, out.playTicks)),
   });
@@ -161,6 +165,17 @@ function tables(rs) {
         console.log(`${LEAGUES[li].name.padEnd(9)}${P(a.length, 4)}${P(mean(a.map((r) => r.p0rank)).toFixed(2), 12)}  ${dist}  ${P((mins * 60).toFixed(1), 12)}${P(mean(d).toFixed(2), 11)}${P((mean(d) / mins).toFixed(2), 9)}${P((mean(dr) / mins).toFixed(2), 19)}`);
       }
       if (ARGS.rating !== true) continue;
+    }
+    if (mode === 'wild') {
+      console.log('league     ability  n    mean place  win   top3  final count  peak  kills  fires');
+      for (const [li, a] of Object.entries(rows)) {
+        for (const k of ['dash', 'ink', 'lure']) {
+          const pl = [], fc = [], pk = [], kl = [], fi = [];
+          for (const r of a) r.abil.forEach((ab, i) => { if (ab === k) { pl.push(r.ranks[i]); fc.push(r.counts[i]); kl.push(r.kills[i]); fi.push(r.fires[i]); } });
+          console.log(`${LEAGUES[li].name.padEnd(9)}  ${k.padEnd(6)}${P(pl.length, 4)}${P(mean(pl).toFixed(2), 13)}${P(pct(pl.filter((x) => x === 1).length, pl.length), 6)}${P(pct(pl.filter((x) => x <= 3).length, pl.length), 6)}${P(mean(fc).toFixed(0), 13)}${P('', 6)}${P(mean(kl).toFixed(2), 7)}${P(mean(fi).toFixed(1), 7)}`);
+        }
+        console.log(`${LEAGUES[li].name.padEnd(9)}  you    ${P(a.length, 3)}${P(mean(a.map((r) => r.p0rank)).toFixed(2), 13)}${P(pct(a.filter((r) => r.p0rank === 1).length, a.length), 6)}${P(pct(a.filter((r) => r.p0rank <= 3).length, a.length), 6)}${P(mean(a.map((r) => r.p0count)).toFixed(0), 13)}   lead chg ${mean(a.map((r) => r.leadChanges)).toFixed(1)}`);
+      }
     }
     if (mode === 'classic') {
       console.log('league     n   you place  win   top3  you final  winner final  lead chg');

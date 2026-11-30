@@ -3,6 +3,7 @@ import { createMinimap } from './minimap.js';
 import { LEAGUES, badgeSvg } from '../meta/leagues.js';
 import { UI_ICON } from './kit.js';
 import { threatOf, outrightLeader } from './threat.js';
+import { ABILITY_ICON, ABILITY_COLOR, abilityName } from './ability.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -48,6 +49,28 @@ export function zonesOf(state, colors = null) {
   }
   return out;
 }
+// Wild (D22): one crowd's ability timer as { k: kind, n: seconds text, p: ring fill 0..1, st: '' | 'soon' | 'on' | 'wait' }.
+const AB_SOON = 3;
+export function abView(c) {
+  const A = CONFIG.MODES.wild.abilities[c.ability];
+  if (!A || HUD_BREAK === 'ability') return null;
+  if (c.abOn > 0) return { k: c.ability, n: '', p: Math.min(1, c.abOn / A.dur), st: 'on' };
+  if (c.abT <= 0) return { k: c.ability, n: '', p: 1, st: 'wait' };
+  const period = c.abN > 0 ? A.cd : A.first;
+  return { k: c.ability, n: String(Math.ceil(c.abT)), p: Math.max(0, Math.min(1, 1 - c.abT / period)), st: c.abT <= AB_SOON ? 'soon' : '' };
+}
+const abKey = (v) => (v ? `${v.k}|${v.n}|${v.st}|${Math.round(v.p * 25)}` : '');
+function paintAb(el, v) {
+  el.classList.toggle('hidden', !v);
+  if (!v) return;
+  if (el.dataset.ab !== v.k) { el.dataset.ab = v.k; el.style.setProperty('--ac', ABILITY_COLOR[v.k]); el.querySelector('i').innerHTML = ABILITY_ICON[v.k]; }
+  el.dataset.st = v.st;
+  el.style.setProperty('--p', v.p.toFixed(3));
+  const t = v.st === 'on' ? '!' : v.n;
+  const em = el.querySelector('em');
+  if (em.textContent !== t) em.textContent = t;
+}
+
 const fmtS = (t) => { const s = Math.max(0, Math.ceil(t)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
@@ -61,6 +84,7 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
       </div>
       <div class="kills pill">Kills: <b>0</b></div>
       <div class="mode-pill pill hidden"><span class="mp-ico"></span><span class="mp-t"></span></div>
+      <div class="ab-chip pill hidden"><span class="ac-ring"><i></i></span><span class="ac-t"><b></b><em></em></span><span class="ac-bar"><s></s></span></div>
     </div>
     <div class="team-bar hidden"><span class="tb-a"><b></b><i></i></span><span class="tb-vs">VS</span><span class="tb-b"><i></i><b></b></span></div>
     <canvas class="zone-ring"></canvas>
@@ -87,9 +111,9 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
   for (let k = 0; k < NB_MAX + 1; k++) {
     const d = document.createElement('div');
     d.className = 'edge-arrow nb hidden';
-    d.innerHTML = `<div class="ea-in"><span class="ea-crown">${ICON.crown}</span><span class="ea-th"></span><b></b></div><i><s></s></i>`;
+    d.innerHTML = `<div class="ea-in"><span class="ea-crown">${ICON.crown}</span><span class="ea-th"></span><b></b><span class="ab-mini hidden"><i></i><em></em></span></div><i><s></s></i>`;
     arrowsEl.appendChild(d);
-    arrows.push({ el: d, th: d.querySelector('.ea-th'), b: d.querySelector('b'), i: d.querySelector('i'), shown: false, idx: -1, t: '', n: '', lead: false, x: -999, y: -999, a: 99, c: '' });
+    arrows.push({ el: d, th: d.querySelector('.ea-th'), b: d.querySelector('b'), i: d.querySelector(':scope > i'), ab: d.querySelector('.ab-mini'), abK: '', shown: false, idx: -1, t: '', n: '', lead: false, x: -999, y: -999, a: 99, c: '' });
   }
   const pauseBtn = $('.pause-btn'), emotesEl = $('.emotes');
   pauseBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -100,6 +124,8 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
   const zArrow = $('.zone-arrow'), zArrowB = zArrow.querySelector('b'), zArrowI = zArrow.querySelector('i'), zArrowIco = zArrow.querySelector('.ea-crown');
   let mode = 'classic', lastMode = '', zones = [], ringDrawn = false, dead = false, outT = 0, hitBy = -1, hitAt = -99;
   const specChip = $('.spec-chip'), specName = specChip.querySelector('span');
+  const abChip = $('.ab-chip'), abChipIco = abChip.querySelector('.ac-ring i'), abChipName = abChip.querySelector('.ac-t b'), abChipT = abChip.querySelector('.ac-t em');
+  let abChipKey = '';
 
   let me = 0, rows = [], badges = [], meta = [], toastStyle = '', emotes = [];
   let lastTimer = '', lastKills = -1, lastCd = '';
@@ -121,7 +147,8 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     meta = players;
     mode = md || 'classic';
     root.dataset.mode = mode;
-    modePill.classList.toggle('hidden', mode === 'classic');
+    modePill.classList.toggle('hidden', mode === 'classic' || mode === 'wild');
+    abChip.classList.toggle('hidden', mode !== 'wild'); abChipKey = '';
     modeIco.innerHTML = mode === 'koth' ? ICON.zone : mode === 'lcs' ? ICON.circle : mode === 'infection' ? ICON.biohazard : ICON.person;
     lastMode = '';
     teamBar.classList.toggle('hidden', mode !== 'teams');
@@ -154,9 +181,9 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
       const b = document.createElement('div');
       b.className = 'badge hidden' + (i === me ? ' me bs-' + badge : '');
       b.style.setProperty('--c', hex(p.color));
-      b.innerHTML = `<span class="b-crown">${ICON.crown}</span><span class="b-n"><i class="b-th"></i><span class="b-v">0</span></span>`;
+      b.innerHTML = `<span class="b-crown">${ICON.crown}</span><span class="b-n"><i class="b-th"></i><span class="b-v">0</span><span class="ab-mini hidden"><i></i><em></em></span></span>`;
       badgesEl.appendChild(b);
-      return { el: b, n: b.querySelector('.b-v'), pill: b.querySelector('.b-n'), th: b.querySelector('.b-th'), t: '', lastN: -1, shown: false, lead: false, x: -999, y: -999 };
+      return { el: b, n: b.querySelector('.b-v'), pill: b.querySelector('.b-n'), th: b.querySelector('.b-th'), ab: b.querySelector('.ab-mini'), abK: '', t: '', lastN: -1, shown: false, lead: false, x: -999, y: -999 };
     });
     minimap.setMap(map);
     lastTimer = ''; lastKills = -1; lastCd = ''; lastLeadToast = -99; said30 = false;
@@ -276,7 +303,8 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     }
     if (!said30 && state.phase === 'play' && state.timeLeft <= 30) { said30 = true; toast('30 SECONDS LEFT!', { cls: 'warn' }); }
     if (mc.kills !== lastKills) { lastKills = mc.kills; killsB.textContent = mc.kills; }
-    if (mode !== 'classic') modeHud(state, mc);
+    if (mode === 'wild') abHud(state, mc);
+    else if (mode !== 'classic') modeHud(state, mc);
     // The knock-out was missed (catch-up after a hidden tab, a late join): name whoever was last eating you.
     if (mode === 'lcs' && mc.out && !dead) knockedOut(state, state.time - hitAt < 2 ? hitBy : -1);
     if (dead) {
@@ -368,6 +396,22 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     if (hudOn) minimap.draw(state, me, getRenderer().cameraYaw(), alpha, zones);
     if (hudOn && !(getRenderer().setZones)) drawRing(zones); else if (ringDrawn) { ringG.clearRect(0, 0, ringCv.width, ringCv.height); ringDrawn = false; }
     if (emotes.length) drawEmotes(state, alpha);
+  }
+
+  // Your own ability: icon in a ring that fills as the timer runs down, the seconds, glowing in the last 3, NOW! with
+  // a draining bar while it runs.
+  function abHud(state, mc) {
+    const v = state.phase === 'over' ? null : abView(mc);
+    const key = abKey(v) + (mc.alive ? '' : 'x');
+    if (key === abChipKey) return;
+    abChipKey = key;
+    if (!v) { abChip.classList.add('hidden'); return; }
+    abChip.classList.remove('hidden');
+    if (abChip.dataset.ab !== v.k) { abChip.dataset.ab = v.k; abChip.style.setProperty('--ac', ABILITY_COLOR[v.k]); abChipIco.innerHTML = ABILITY_ICON[v.k]; abChipName.textContent = abilityName(v.k).toUpperCase(); }
+    abChip.dataset.st = v.st;
+    abChip.style.setProperty('--p', v.p.toFixed(3));
+    const t = v.st === 'on' ? 'NOW!' : v.st === 'wait' ? (mc.alive ? '' : 'when you\'re back') : state.phase === 'countdown' ? `in ${v.n}s` : `${v.n}s`;
+    if (abChipT.textContent !== t) abChipT.textContent = t;
   }
 
   function knockedOut(state, by) {
@@ -627,7 +671,7 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
       let R = null;
       if (L.ok) {
         const f = fs * bs * (c.index === me ? 1.4 : 1.15), digits = String(c.count).length;
-        const hw = Math.max(2.6, 1.3 + 0.62 * digits) * f / 2 + (L.t ? 0.6 * f : 0) + 2, h = 1.5 * f + 2, dn = 0.45 * f + 1;
+        const hw = Math.max(2.6, 1.3 + 0.62 * digits) * f / 2 + (L.t ? 0.6 * f : 0) + (mode === 'wild' && c.index !== me ? 1.5 * f : 0) + 2, h = 1.5 * f + 2, dn = 0.45 * f + 1;
         const crownH = b.lead ? 1.45 * fs * bs : 0;
         R = placeLabel(L.x, L.y, hw, h + crownH, dn, W, H, c.index === me);
         if (R) {
@@ -660,7 +704,7 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     for (const A of cand) {
       const isLead = A.c.index === lead;
       if (!isLead && n >= NB_MAX && !A.near) { A.D.why = 'cap'; continue; }
-      const digits = String(A.c.count).length, { hw, hh } = ARW(digits);
+      const digits = String(A.c.count).length, { hw, hh } = ARW(digits + (mode === 'wild' ? 4.4 : 0));
       const P = placeEdge(A.ux, A.uy, A.behind, hw, hh, isLead ? 1.05 * fs : 0, W, H);
       if (!P) { A.D.why = 'nospace'; continue; }
       if (!isLead) n++;
@@ -680,6 +724,10 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     if (t !== b.t) { b.t = t; b.el.dataset.th = t; b.th.innerHTML = t ? TH_ICON[t] : ''; }
     const ld = lead === c.index && !!getRenderer().debug2d;
     if (ld !== b.lead) { b.el.classList.toggle('lead', ld); b.lead = ld; }
+    if (mode === 'wild' && c.index !== me) {
+      const v = abView(c), k = abKey(v);
+      if (k !== b.abK) { b.abK = k; paintAb(b.ab, v); }
+    } else if (b.abK !== '') { b.abK = ''; paintAb(b.ab, null); }
   }
 
   function setArrow(a, A, P, isLead) {
@@ -695,6 +743,8 @@ export function createHud({ root, audio, getRenderer, onPause = () => {} }) {
     if (col !== a.c) { a.c = col; a.el.style.setProperty('--cc', col); }
     const nn = String(c.count);
     if (nn !== a.n) { a.n = nn; a.b.textContent = nn; }
+    const v = mode === 'wild' ? abView(c) : null, k = abKey(v);
+    if (k !== a.abK) { a.abK = k; paintAb(a.ab, v); }
   }
 
   // King: the crown zone when it is off screen. LCS: the safe circle when you are outside it.

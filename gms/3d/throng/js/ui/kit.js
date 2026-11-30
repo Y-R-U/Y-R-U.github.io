@@ -26,6 +26,7 @@ export const MODE_ICON = {
   koth: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="18" rx="9.5" ry="3.6" fill="none" stroke="#ffd23a" stroke-width="2" stroke-dasharray="3 2.4"/><path d="M5 14l2-8 5 4 5-4 2 8z" fill="#ffd23a"/></svg>',
   lcs: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#7fe3ff" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8"/></svg>',
   infection: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="#a4ff1a"/><path fill="#a4ff1a" d="M12 2.5a5 5 0 00-2.8 9.2 5 5 0 005.6 0A5 5 0 0012 2.5zM4 15.5a5 5 0 008.1 4.6 5 5 0 00-2.8-4.9 5 5 0 00-5.3.3zM20 15.5a5 5 0 00-5.3-.3 5 5 0 00-2.8 4.9 5 5 0 008.1-4.6z"/></svg>',
+  wild: '<svg viewBox="0 0 24 24"><path d="M13.5 1.5L5 13h6l-1.5 9.5L19 10h-6z" fill="#5cc8ff"/><circle cx="19.2" cy="4.3" r="2.3" fill="#ffaf3a"/><circle cx="4.6" cy="19.8" r="2.1" fill="#b37bff"/></svg>',
 };
 export const EV_ICON = '<svg viewBox="0 0 24 24"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6l-5.4 2.9 1.2-6L3.3 8.3l6.1-.7z"/><circle cx="19" cy="4" r="2.6" fill="#ff4d6d"/></svg>';
 

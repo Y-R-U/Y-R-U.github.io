@@ -114,18 +114,25 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
     const aware = 0.65 + 0.45 * skill;
     const noise = () => 1 + (rng.next() - 0.5) * 0.8 * (1 - skill);
     const ignoreThreats = rng.chance((1 - skill) * 0.18);
+    // Wild: a little timer sense. Inked = nothing can eat you, so ignore threats; a dash about to fire means chase harder;
+    // a lure about to fire means head for the thickest street. Inked prey can't be eaten, so it is not worth chasing.
+    const W = MODE === 'wild' ? CONFIG.MODES.wild.abilities : null;
+    const inked = !!W && me.ability === 'ink' && me.abOn > 0.3;
+    const dashing = !!W && me.ability === 'dash' && (me.abOn > 0.4 || me.abT < 1.5);
+    const luring = !!W && me.ability === 'lure' && (me.abOn > 0.5 || me.abT < 2.5);
+    const slippery = (o) => !!W && o.ability === 'ink' && o.abOn > 0.3;
 
     const threats = [];
     let pressure = 0;
     for (const o of state.crowds) {
       if (o === me || !o.alive || ally(me, o)) continue;
       const ratio = o.count / me.count;
-      if (ratio < 1.1) continue;
+      if (ratio < 1.1 && !slippery(o)) continue;
       const d = Math.hypot(o.x - me.x, o.z - me.z);
       const gap = d - o.radius - me.radius;
-      const range = (10 + o.radius * 0.9) * P.fear * aware * (M && o.horde ? 1.4 : 1);
+      const range = (10 + o.radius * 0.9) * P.fear * aware * (M && o.horde ? 1.4 : 1) * (dashing ? 0.7 : 1);
       if (gap > range) continue;
-      let p = (1 - Math.max(0, gap) / range) * Math.min(1, (ratio - 1) / 0.5);
+      let p = (1 - Math.max(0, gap) / range) * (slippery(o) ? 1 : Math.min(1, (ratio - 1) / 0.5));
       if (skill > 0.45) {
         const vx = o.vx, vz = o.vz, vl = Math.hypot(vx, vz);
         if (vl > 1 && d > 0.1) {
@@ -142,6 +149,7 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
     const threatPenalty = (x, z) => {
       let f = 1;
       if (sc && (x - sc.x) ** 2 + (z - sc.z) ** 2 > (sc.r - 4) ** 2) f *= 0.05;
+      if (inked) return f;
       for (const t of threats) {
         const d = Math.hypot(x - t.o.x, z - t.o.z) - t.o.radius;
         if (d < 14) f *= 0.08; else if (d < 28) f *= 0.5;
@@ -153,9 +161,9 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
       const d = nav.dist[c];
       return d === UNREACHED ? -1 : d * NAV;
     };
-    const speed = sim.speedOf(me);
+    const speed = sim.speedOf(me) * (dashing && !(me.abOn > 0) ? W.dash.mult : 1);
 
-    if (!ignoreThreats && pressure > 0.32 * P.courage) {
+    if (!ignoreThreats && !inked && pressure > 0.32 * P.courage) {
       let best = -1, bestS = -Infinity;
       for (let c = 0; c < nav.dist.length; c += 1) {
         const d = nav.dist[c];
@@ -188,14 +196,21 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
     };
 
     const horde = M && me.horde;
-    const chase = P.chase * (late ? 1.3 : 1) * (horde ? 1.7 : 1);
+    const chase = P.chase * (late ? 1.3 : 1) * (horde ? 1.7 : 1) * (dashing ? 1.6 : 1);
     for (const o of state.crowds) {
-      if (o === me || !o.alive || o.protect > 0 || ally(me, o)) continue;
+      if (o === me || !o.alive || o.protect > 0 || ally(me, o) || slippery(o)) continue;
       const ratio = o.count / me.count;
-      if (ratio > 0.86) continue;
+      if (ratio > 0.86 && !inked) continue;
       const pd = pathDist(o.x, o.z);
       if (pd < 0) continue;
       const gap = Math.max(0, pd - o.radius - me.radius);
+      if (inked && ratio > 0.86) {
+        // Inked: a bigger crowd in reach before the ink runs out is the best meal on the map.
+        if (gap > speed * me.abOn * 0.8) continue;
+        const bite = (CONFIG.SIM.stealBase + CONFIG.SIM.stealPer * me.count) * W.ink.bite * me.abOn;
+        consider('prey', o.x, o.z, P.hunt * 1.5 * bite / (gap / speed + 1) * noise(), o.index);
+        continue;
+      }
       if (gap > chase) continue;
       const catchP = (1 - gap / chase) * Math.min(1, 1.3 * speed / Math.max(1, sim.speedOf(o)) - 0.2);
       if (catchP <= 0) continue;
@@ -221,7 +236,7 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
       const x = denX[c] / den[c], z = denZ[c] / den[c];
       const pd = pathDist(x, z);
       if (pd < 0) continue;
-      let s = P.greed * den[c] / (pd / speed + 2.5);
+      let s = P.greed * (luring ? 1.5 : 1) * den[c] / (pd / speed + 2.5);
       if (b.goal && b.goal.kind === 'people' && Math.hypot(b.goal.x - x, b.goal.z - z) < 12) s *= 1.3;
       consider('people', x, z, s * threatPenalty(x, z) * noise());
     }
@@ -320,7 +335,7 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
   }
 
   function emergency(b, me) {
-    if (b.mode === 'flee' || b.skill < 0.3 || state.tick - b.emergAt < 12) return false;
+    if (b.mode === 'flee' || b.skill < 0.3 || state.tick - b.emergAt < 12 || (me.abOn > 0.3 && me.ability === 'ink')) return false;
     b.emergAt = state.tick;
     for (const o of state.crowds) {
       if (o === me || !o.alive || o.count < me.count * 1.15) continue;

@@ -230,6 +230,8 @@ export function createOnline({ url, map, name = 'Player', dev, cid, cos = null, 
 
   function report() {
     if (!match || match.reported) return;
+    // Wild has no online board yet (the server files unknown modes under Classic): never report it.
+    if (match.mode === 'wild') { match.reported = true; return; }
     const rows = match.result();
     if (!rows) return;
     match.reported = true;

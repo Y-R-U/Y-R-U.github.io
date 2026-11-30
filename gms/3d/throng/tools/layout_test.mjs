@@ -1,5 +1,5 @@
 // node tools/layout_test.mjs --port 9282 --base http://127.0.0.1:8761/gms/3d/throng/ [--sizes 384x314,384x360,360x300,384x692,844x390]
-//   [--shots DIR] [--only menu,hud,lcs,results,leave,crown,mouse]
+//   [--shots DIR] [--only menu,hud,lcs,results,leave,crown,mouse,wild]
 // Small-screen layout and the G6 display fixes, measured in the page:
 //   menu   no sideways overflow; every visible menu control inside the viewport
 //   hud    timer/pause/kills/mode pill/leaderboard/minimap/account badge do not overlap, all inside the viewport
@@ -8,6 +8,8 @@
 //   results card fits sideways (no horizontal scroll), Play Again reachable, clear of the account badge
 //   leave  leaving a rated match early lists you last under "Counted as last place"
 //   crown  no crown (3D or leaderboard) while everyone is tied at kick-off; a crown once someone leads outright
+//   wild   Wild menu with the ability picker fits; in a match the ability chip (counting, glowing, NOW!) is inside the
+//          viewport and clear of the rest of the HUD
 //   mouse  Settings shows the Mouse row only with a fine pointer that is not a touch-first device's stylus
 import fs from 'node:fs';
 
@@ -15,7 +17,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (
 const port = +(args.port || 9282);
 const base = args.base || 'http://127.0.0.1:8761/gms/3d/throng/';
 const sizes = (args.sizes || '384x314,384x360,360x300,384x692,844x390').split(',').map((s) => s.split('x').map(Number));
-const only = new Set((args.only || 'menu,hud,lcs,results,absorb,leave,crown,mouse').split(','));
+const only = new Set((args.only || 'menu,hud,lcs,results,absorb,leave,crown,mouse,wild').split(','));
 const shots = args.shots || '';
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -43,7 +45,7 @@ const HELP = `window.__L = {
   vis: (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05,
   hit: (a, b) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5,
   fab: () => { const a = document.getElementById('br8t-account'); const f = a && a.shadowRoot && a.shadowRoot.querySelector('.fab'); return f && f.getClientRects().length ? f : null; },
-  hudRects() { const root = document.getElementById('hud'); const out = [...root.querySelectorAll('.timer, .pause-btn, .kills, .mode-pill, .lb, .mm-wrap, .team-bar')].filter(this.vis).map((e) => ({ n: e.className.split(' ')[0], ...this.R(e) }));
+  hudRects() { const root = document.getElementById('hud'); const out = [...root.querySelectorAll('.timer, .pause-btn, .kills, .mode-pill, .ab-chip, .lb, .mm-wrap, .team-bar')].filter(this.vis).map((e) => ({ n: e.className.split(' ')[0], ...this.R(e) }));
     const f = this.fab(); if (f) out.push({ n: 'account', ...this.R(f) }); return out; },
 };`;
 
@@ -71,6 +73,42 @@ for (const [w, h] of sizes) {
     if (r.sw > r.W + 1) F(`${tag} menu: page scrolls sideways (${r.sw} > ${r.W})`);
     for (const b of r.bad) F(`${tag} menu: ${b.c} outside viewport ${JSON.stringify([b.l, b.t, b.r, b.b].map(Math.round))}`);
     await shot(`menu_${tag}`);
+  }
+  if (only.has('wild')) {
+    await boot(w, h, `${base}?seed=7&mode=wild`);
+    await ev(`__game.app.setMode('wild')`);
+    await sleep(200);
+    const m = await ev(`(() => { const W = innerWidth, H = innerHeight, sc = document.scrollingElement, pk = document.querySelector('#screens .menu .ab-pick');
+      const bad = [...document.querySelectorAll('#screens .menu button, #screens .menu .play, #screens .menu .logo, #screens .menu .ab-line')].filter((e) => __L.vis(e)).map((e) => ({ c: e.className || e.tagName, ...__L.R(e) })).filter((r) => r.l < -1 || r.r > W + 1 || r.t < -1 || r.b > H + 1);
+      const els = [...document.querySelectorAll('#screens .menu .ab-row, #screens .menu .ab-line, #screens .menu .m-modes, #screens .menu .play, #screens .menu .m-practice, #screens .menu .m-daily, #screens .menu .m-nav')].filter((e) => __L.vis(e)).map((e) => ({ c: e.className.split(' ')[0], ...__L.R(e) }));
+      const over = []; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) if (__L.hit(els[i], els[j])) over.push(els[i].c + ' x ' + els[j].c);
+      return { sw: sc.scrollWidth, W, bad: bad.slice(0, 4), picker: __L.vis(pk), over }; })()`);
+    if (!m.picker) F(`${tag} wild menu: no ability picker`);
+    if (m.sw > m.W + 1) F(`${tag} wild menu: page scrolls sideways`);
+    for (const b of m.bad) F(`${tag} wild menu: ${b.c} outside viewport ${JSON.stringify([b.l, b.t, b.r, b.b].map(Math.round))}`);
+    for (const o of m.over) F(`${tag} wild menu: ${o} overlap`);
+    await shot(`wild_menu_${tag}`);
+    await startMatch();
+    const chk = async (what) => {
+      const r = await ev(`(() => { const rs = __L.hudRects(), W = innerWidth, H = innerHeight, out = [];
+        const chip = rs.find((x) => x.n === 'ab-chip'); if (!chip) out.push('no ability chip');
+        for (const a of rs) if (a.l < -0.5 || a.t < -0.5 || a.r > W + 0.5 || a.b > H + 0.5) out.push(a.n + ' outside viewport');
+        for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (__L.hit(rs[i], rs[j])) out.push(rs[i].n + ' overlaps ' + rs[j].n);
+        const el = document.querySelector('#hud .ab-chip'); return { out, st: el.dataset.st, text: el.textContent }; })()`);
+      for (const o of r.out) F(`${tag} wild ${what}: ${o}`);
+      return r;
+    };
+    await ev(`(() => { const c = __game.state.crowds[0]; __game.stepSeconds(Math.max(0, c.abT - 2.2)); })()`);
+    await sleep(400);
+    const a = await chk('soon');
+    if (a.st !== 'soon') F(`${tag} wild: chip not glowing 2 s before it fires (${a.st}: "${a.text}")`);
+    await shot(`wild_soon_${tag}`);
+    for (let k = 0; k < 40 && (await ev('__game.state.crowds[0].abOn')) <= 0; k++) await sleep(100);
+    await sleep(300);
+    const b = await chk('on');
+    if (b.st !== 'on' || !/NOW!/.test(b.text)) F(`${tag} wild: chip does not say NOW! while the ability runs (${b.st}: "${b.text}")`);
+    await shot(`wild_on_${tag}`);
+    await ev(`__game.app.setMode('classic')`);
   }
   if (only.has('hud') || only.has('lcs')) {
     await boot(w, h, `${base}?seed=7&mode=lcs`);

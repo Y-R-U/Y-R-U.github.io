@@ -14,6 +14,7 @@ export function defaults() {
     daily: { loginStep: 0, lastClaim: '', chKey: '', chProgress: 0, chDone: false, firstWinKey: '' },
     settings: { music: true, sfx: true, quality: 'auto', lefty: false, keepMoving: true, haptics: true, mouse: 'follow' },
     mode: 'classic',
+    ability: 'dash',             // Wild mode pick (D22)
     season: { n: 0, peakLeague: 0, matchesAtStart: 0 },
     cup: { key: '', results: [], claimed: [] },
     trophies: [],
@@ -50,6 +51,7 @@ export function migrate(raw, legacy = {}) {
   if (!(s.coins >= 0)) s.coins = 0;
   if (!(s.rating >= 0)) s.rating = 0;
   if (!(s.level >= 1)) s.level = 1;
+  if (!['dash', 'ink', 'lure'].includes(s.ability)) s.ability = 'dash';
   return s;
 }
 

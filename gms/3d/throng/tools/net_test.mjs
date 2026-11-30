@@ -1,4 +1,4 @@
-// node tools/net_test.mjs [--duration=120] [--mode=classic|teams|koth|lcs|infection] [--break=counts|migrate|late|bytes|rate|version|mode|emote|lobbymode|reload|lobbylen|lenmeta] [--keep]
+// node tools/net_test.mjs [--duration=120] [--mode=classic|teams|koth|lcs|infection|wild] [--break=counts|migrate|late|bytes|rate|version|mode|emote|lobbymode|reload|lobbylen|lenmeta|pick] [--keep]
 // Builds and starts the Go server locally, runs headless clients (tools/net_client.mjs, the real js/net code;
 // the host runs the real sim + bots) through a whole match and asserts the online guarantees. Exit 1 on failure.
 import { fork, spawn, execFileSync } from 'node:child_process';
@@ -118,6 +118,37 @@ const hello = (o = {}) => ({ t: 'hello', v: 1, sim: SIMV, map: MAPV, dev: dev(),
   check(seen.host.includes('1:🔥') && seen.guest.includes('1:🔥'), `a guest emote reaches the host and comes back in the stream (host ${seen.host.join(' ')}, guest ${seen.guest.join(' ')})`);
   check(seen.guest.includes('0:gg'), 'the host emote reaches the guest');
   check(G.mode === (MODE || 'koth') && G.state && G.state.mode === (MODE || 'koth') && H.sim.config.pickupCount === 14, `the guest mirrors the host's mode (${G.state && G.state.mode}) and the event config travels in the meta`);
+}
+
+// ------------------------------------------------------------ in-process: Wild picks guest → host, timers mirrored (D22)
+{
+  console.log('\n[wild] in-process host + guest: ability picks and timers');
+  const { createNetMatch, buildMeta } = await import('../js/net/netmatch.js');
+  const { PICK_BASE } = await import('../js/net/proto.js');
+  let g; try { g = (await import('../js/world/map.js')).generateMap; } catch { g = (await import('./stub_map.js')).generateMap; }
+  const map = g(1);
+  const meta = buildMeta({ seed: 12, members: [{ id: 'h', name: 'Host' }, { id: 'g', name: 'Guest' }], mode: 'wild' });
+  const want = ['dash', 'ink', 'lure'].find((k) => k !== meta.players[1].ability);
+  const toGuest = [], toHost = [];
+  const H = createNetMatch({ map, meta, me: 0, role: 'host', sendBin: (b) => toGuest.push(b) });
+  const G = createNetMatch({ map, meta, me: 1, role: 'guest', sendBin: (b) => toHost.push(b) });
+  H.pick('lure'); G.pick(want);
+  const fired = { host: [], guest: [] };
+  let now = 0, maxDt = 0;
+  for (let f = 0; f < 760; f++) {
+    now += 33;
+    for (const e of H.frame(now, 0.033, 0, 0).events) if (e.type === 'ability') fired.host.push(e.crowd + ':' + e.kind);
+    while (toGuest.length) G.onSnap(toGuest.shift(), now);
+    while (toHost.length) { const b = toHost.shift(); if (BREAK === 'pick' && b[3] === 128 && b[4] >= PICK_BASE) continue; const fw = new Uint8Array(6); fw[0] = 3; fw[1] = 1; fw.set(b.slice(1), 2); H.onInput(fw, now); }
+    const r = G.frame(now, 0.033, 0.3, 0.2);
+    if (r.events) for (const e of r.events) if (e.type === 'ability') fired.guest.push(e.crowd + ':' + e.kind);
+    // The guest draws ~120 ms behind the host: skip the instant either side crosses a fire.
+    if (G.state && f > 200) for (const c of G.state.crowds) { const h = H.sim.state.crowds[c.index]; if (c.abT > 0.5 && h.abT < 19.5) maxDt = Math.max(maxDt, Math.abs(c.abT - h.abT)); }
+  }
+  const hs = H.sim.state.crowds;
+  check(hs[0].ability === 'lure' && hs[1].ability === want, `the host's and the guest's picks are in the host sim (host ${hs[0].ability}, guest ${hs[1].ability}, want lure/${want})`);
+  check(G.state.crowds.every((c, i) => c.ability === hs[i].ability) && maxDt < 0.6, `the guest mirrors every crowd's ability and timer (max timer gap ${maxDt.toFixed(2)} s)`);
+  check(fired.host.length >= 8 && fired.guest.includes('1:' + want) && fired.guest.length >= fired.host.length - 2, `ability events reach the guest (host ${fired.host.length}, guest ${fired.guest.length})`);
 }
 
 // ------------------------------------------------------------ in-process: the room's match length rides the meta (D20)
@@ -311,7 +342,7 @@ try {
     }
   }
   check(compared >= 10 && diff === 0, `sampled ticks compared across clients: ${compared}, mismatching ${diff}${MODE ? ' (counts + mode scores/out/horde)' : ''}`);
-  if (MODE) {
+  if (MODE && MODE !== 'wild') {
     // Teams has no per-crowd score: its side totals ride in the samples as T<score>.
     const any = Object.values(S.Cara.samples).some((a) => a.length >= 16 && a.slice(8).some((x) => +String(x).replace(/^T/, '').split('|')[0] > 0));
     check(any, `guests mirrored non-zero mode scores from the snapshots${MODE === 'teams' ? ' (team totals)' : ''}`);
@@ -373,7 +404,9 @@ try {
   const rec = ended.map((e) => e.status === 'fulfilled' && e.value.recorded);
   const boards = await (await fetch(`http://127.0.0.1:${PORT}/gms/3d/throng/api/boards?period=day&kind=best`)).json();
   const names = boards.rows.map((r) => r.name);
-  if (DUR >= 90) {
+  if (MODE === 'wild') {
+    check(!rec.some(Boolean) && names.length === 0, `a Wild match is kept off the boards (recorded ${rec}, board ${names.join(', ')})`);
+  } else if (DUR >= 90) {
     check(rec.every(Boolean), 'server confirmed and recorded the result');
     check(names.includes('Bob') && names.includes('Cara') && !names.includes('Lee'), `daily board: ${names.join(', ')} (late joiner not recorded)`);
     const wins = await (await fetch(`http://127.0.0.1:${PORT}/gms/3d/throng/api/boards?period=week&kind=wins`)).json();

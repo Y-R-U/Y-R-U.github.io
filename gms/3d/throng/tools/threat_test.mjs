@@ -1,4 +1,4 @@
-// node tools/threat_test.mjs [--break=rule|lead]
+// node tools/threat_test.mjs [--break=rule|lead|ink]
 // Proves js/ui/threat.js (the HUD's nearby-crowd tint) agrees with the real sim: two crowds are parked on top
 // of each other and the sim decides who takes from whom. Also checks outrightLeader (no crown on a tie).
 import { createSim, SIM_DT } from '../js/sim/sim.js';
@@ -19,7 +19,16 @@ const CASES = [
   ['infection', 60, 15, 'hh'], ['infection', 15, 60, 'hh'], ['infection', 60, 15, 'hs'], ['infection', 15, 60, 'hs'],
   ['infection', 60, 15, 'sh'], ['infection', 60, 15, 'ss'], ['infection', 15, 60, 'ss'],
   ['classic', 60, 15, 'protect'],
+  ['wild', 60, 15], ['wild', 15, 60], ['wild', 15, 60, 'im'], ['wild', 60, 15, 'im'], ['wild', 60, 15, 'io'], ['wild', 15, 60, 'io'],
+  ['wild', 15, 60, 'ii'], ['wild', 60, 60, 'im'],
 ];
+// Wild ink (D22): 'im' = my crowd is inked, 'io' = the other one, 'ii' = both.
+const ink = (S, setup) => {
+  const [me, o] = S.crowds;
+  for (const c of [me, o]) { c.ability = 'ink'; c.abT = 99; c.abOn = 0; }
+  if (setup === 'im' || setup === 'ii') me.abOn = 2;
+  if (setup === 'io' || setup === 'ii') o.abOn = 2;
+};
 
 for (const [mode, a, b, setup] of CASES) {
   trials++;
@@ -45,12 +54,14 @@ for (const [mode, a, b, setup] of CASES) {
   me.count = a; o.count = b;
   me.radius = sim.radiusOf(a); o.radius = sim.radiusOf(b);
   if (setup === 'protect') o.protect = 1;
+  if (mode === 'wild') ink(S, BREAK === 'ink' ? '' : setup);
   const want = rule(me, o, mode);
   const want2 = setup === 'protect' ? 'even' : want;
   let first = null;
   for (let t = 0; t < Math.round(4 / SIM_DT) && !first; t++) {
     me.x = o.x = 0; me.z = o.z = 0;
     if (setup === 'protect') o.protect = 1;
+    if (mode === 'wild') ink(S, setup);
     sim.step();
     for (const e of sim.drainEvents()) {
       if (e.type !== 'steal') continue;

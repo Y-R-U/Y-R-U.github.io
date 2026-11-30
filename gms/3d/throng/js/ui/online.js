@@ -5,6 +5,7 @@ import { ICON } from './hud.js';
 import { CONFIG } from '../config.js';
 import { quickMode } from '../net/online.js';
 import { fmtLength } from '../sim/sim.js';
+import { abilityPicker } from './ability.js';
 
 export const GLOBE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -77,6 +78,7 @@ export function createRoomLobby({ root, app }) {
         <input class="ol-link" readonly tabindex="-1"></div>
       <div class="ol-mode"><span class="olm-l">Mode</span><div class="m-modes olm-strip">${CONFIG.MODE_ORDER.map((m) => `<button type="button" data-mode="${m}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span></button>`).join('')}</div><span class="olm-t"></span>
         <div class="seg oll-strip" role="radiogroup" aria-label="Match length">${CONFIG.MATCH.lengths.map((n) => `<button type="button" role="radio" data-len="${n}">${fmtLength(n)}</button>`).join('')}</div><span class="oll-t"></span></div>
+      <div class="ol-abil hidden"><span class="olm-l">Your Wild ability</span></div>
       <ol class="lby-list ol-list"></ol>
       <p class="on-err hidden"></p>
       <div class="ol-btns">
@@ -103,6 +105,8 @@ export function createRoomLobby({ root, app }) {
   let sentLen = '';
   const pushLen = (n) => { const o = app.net.client; sentLen = room.code + ':' + n; if (o) o.setLength(n); };
   el.querySelectorAll('.oll-strip [data-len]').forEach((b) => b.addEventListener('click', () => { app.audio.ui(); net().roomLen = +b.dataset.len; pushLen(+b.dataset.len); render(); }));
+  const abPick = abilityPicker({ app, get: () => app.ability, set: (k) => app.setAbility(k) });
+  $('.ol-abil').appendChild(abPick.el);
   const link = () => net().shareLink(room.code);
   $('.ol-copy').addEventListener('click', async () => {
     const b = $('.ol-copy');
@@ -153,6 +157,9 @@ export function createRoomLobby({ root, app }) {
     $('.oll-strip').classList.toggle('hidden', !canLen);
     el.querySelectorAll('.oll-strip [data-len]').forEach((b) => { const on = +b.dataset.len === rl; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
     const lcs = (pick ? rm : shown) === 'lcs';
+    // The picker shows once the room is known to be Wild (to guests only when the server can carry that mode).
+    const wild = (pick ? rm : shown) === 'wild';
+    if (wild === $('.ol-abil').classList.contains('hidden')) { $('.ol-abil').classList.toggle('hidden', !wild); if (wild) abPick.refresh(); }
     const ollT = quick ? '2:00 matches' : lcs ? 'Last Crowd Standing keeps its own clock (about 1:30)'
       : canLen ? (rl === lens[0] ? 'Match length · 2:00 matches go on the leaderboard' : `Match length · ${fmtLength(rl)} matches are not on the leaderboard`)
       : pick ? '2:00 matches' : shownLen ? `<b class="olm-pick">${fmtLength(shownLen)}</b> match${shownLen !== lens[0] ? ' · not on the leaderboard' : ''}` : '';
@@ -199,7 +206,7 @@ export function renderOnlineBoards(body, { app }) {
   body.innerHTML = `
     <div class="seg-row"><div class="seg ob-p">${[['day', 'Today'], ['week', 'This week'], ['all', 'All time']].map(([k, l]) => `<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
       <div class="seg ob-k">${[['best', 'Best crowd'], ['wins', 'Wins']].map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join('')}</div></div>
-    <div class="m-modes ob-m"><button type="button" data-bm="all"><span>All modes</span></button>${CONFIG.MODE_ORDER.map((m) => `<button type="button" data-bm="${m}" aria-label="${esc(CONFIG.MODES[m].name)}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span></button>`).join('')}</div>
+    <div class="m-modes ob-m"><button type="button" data-bm="all"><span>All modes</span></button>${CONFIG.MODE_ORDER.filter((m) => m !== 'wild').map((m) => `<button type="button" data-bm="${m}" aria-label="${esc(CONFIG.MODES[m].name)}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span></button>`).join('')}</div>
     <p class="ld-note ob-old hidden">This server has one board for every mode for now.</p>
     <ol class="ld-list ob-list"><li class="gap">Loading…</li></ol>
     <p class="ld-note">Real players only: the host's result, confirmed by another player in the match. Days and weeks start at 00:00 UTC.</p>`;

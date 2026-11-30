@@ -336,6 +336,19 @@ const T0 = Date.parse('2026-11-12T08:00:00Z');
   for (let r = 0; r < 5000; r += 97) for (let p = 1; p <= 8; p++) if (ratingDelta(r, p, LADDER, ...RATED.classic) !== ratingDelta(r, p)) check(false, `the Classic multipliers changed Classic points at ${r} place ${p}`);
 }
 
+// 15. Wild (D22): pays coins and XP and counts its own mode stats, never moves the rating; the ability pick
+// survives a save round trip and an old or broken value falls back to Dash.
+{
+  const t = Date.parse('2026-11-20T10:00:00Z');
+  const u = defaults(); u.rating = 700;
+  const R = applyMatch(u, { place: 1, best: 400, mode: BREAK === 'wildrated' ? 'classic' : 'wild', duration: 120 }, t);
+  check(!R.rated && R.delta === 0 && u.rating === 700, 'a Wild win moved the rating');
+  check(R.coins.some((c) => c.id === 'place') && R.xp > 0 && (u.modeStats.wild || {}).wins === 1, 'Wild paid no coins/XP or kept no mode stats');
+  check(migrate({ v: 1, coins: 2 }).ability === 'dash' && migrate({ v: 1, ability: 'lure' }).ability === 'lure' && migrate({ v: 1, ability: 'laser' }).ability === 'dash' && migrate({ v: 1, ability: 7 }).ability === 'dash', 'ability pick not migrated safely');
+  const st = memoryStorage(); const sv = defaults(); sv.ability = 'ink'; write(st, sv);
+  check(load(st).ability === 'ink', 'ability pick lost on a save round trip');
+}
+
 console.log(`${fails.length ? 'FAIL' : 'PASS'} meta_test${BREAK ? ` (break=${BREAK})` : ''}`);
 for (const f of fails) console.log('  - ' + f);
 process.exit(fails.length ? 1 : 0);

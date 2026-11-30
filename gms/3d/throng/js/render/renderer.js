@@ -13,6 +13,10 @@ import { createHats, createHeroes, trailEmit } from './cosmetics.js';
 import { createRings, createZoneWalls, createPrecip, PRECIP, ZONE_STYLES, KIND_IDX, createHalos, createParticles, createWater, createCrown, createPickups, createPigeons, PICKUP_COL } from './fx.js';
 import { THEMES, THEME_IDS, WEATHER_IDS, getTheme } from './themes.js';
 import { outrightLeader } from '../ui/threat.js';
+import { CONFIG } from '../config.js';
+
+// Wild (D22) ability looks: all from the shared particle pool and the ring decals (no extra draw calls).
+const AB_COL = { dash: new THREE.Color(0x5cc8ff), ink: new THREE.Color(0xb37bff), lure: new THREE.Color(0xffaf3a) };
 
 const QUALITY = {
   high: { dpr: 2, bloom: true, reflCity: true, reflPeople: true, budget: 7000, precip: 5000 },
@@ -274,6 +278,29 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
           pickAlpha.set(e.id, { a: 0, s: 1 });
           break;
         }
+        case 'ability': {
+          const c = crowd.crowds[e.crowd];
+          if (!c || !c.alive) break;
+          const tc = teamCol(e.crowd), ac = AB_COL[e.kind] || AB_COL.dash, R = Math.max(1.2, c.visR);
+          abCol.copy(tc).lerp(ac, 0.5);
+          if (e.kind === 'ink') {
+            for (let k = 0; k < 26; k++) {
+              const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 1.1, s = 2 + Math.random() * 3;
+              particles.emit(c.x + Math.cos(a) * r, 0.8 + Math.random() * 1.5, c.z + Math.sin(a) * r, Math.cos(a) * s, 1 + Math.random() * 2, Math.sin(a) * s,
+                abCol.r * 1.4, abCol.g * 1.4, abCol.b * 1.4, 3 + Math.random() * 3 + R * 0.25, 0.9 + Math.random() * 0.5, -1.2, 6, Math.random() * 6);
+            }
+          } else if (e.kind === 'lure') {
+            const rr = R + CONFIG.MODES.wild.abilities.lure.pad;
+            for (let k = 0; k < 36; k++) {
+              const a = (k / 36) * Math.PI * 2;
+              particles.emit(c.x + Math.cos(a) * rr, 0.6, c.z + Math.sin(a) * rr, -Math.cos(a) * 9, 2.5, -Math.sin(a) * 9, ac.r * 2.2, ac.g * 2.2, ac.b * 2.2, 1.1, 0.9, 3);
+            }
+          } else {
+            particles.burst(c.x, c.z, abCol, 30, 10, 1.0, 5);
+          }
+          if (e.crowd === focus) rig.punch(0.3);
+          break;
+        }
         case 'lead': {
           if (e.crowd === focus && lastLead !== focus) {
             rig.punch(0.55);
@@ -373,6 +400,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
       rings.set(n++, c.x, c.z, r, alpha, c.ringCol, inten * 1.7, c.cos.ring, 0, (c.remote && c.index !== focus ? 1 : 0) + (c.hidden ? 2 : 0));
     }
     rings.markCrowds(n);
+    n = abilityFx(state, dt, n);
     n = updateZones(dt, n);
     const list = state.pickups || [];
     let np = 0;
@@ -391,6 +419,49 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     }
     pickups.commit(np);
     rings.commit(n);
+  }
+
+  // While an ability runs: lure = rings closing in on the crowd + people-coloured sparks streaming in; dash = speed
+  // sparks thrown off the back; ink = puffs of cloud in the crowd's colour.
+  const abCol = new THREE.Color();
+  function abilityFx(state, dt, n) {
+    if (state.mode !== 'wild') return n;
+    const k = QUALITY[q].lite ? 0.5 : 1;
+    for (const sc of state.crowds) {
+      if (!(sc.abOn > 0) || !sc.alive) continue;
+      const c = crowd.crowds[sc.index];
+      if (!c || !c.alive) continue;
+      const R = Math.max(1.2, c.visR), ac = AB_COL[sc.ability] || AB_COL.dash, tc = teamCol(sc.index);
+      const fade = Math.min(1, sc.abOn * 3);
+      const rate = (m) => { let x = m * k * dt; let out = Math.floor(x); if (Math.random() < x - out) out++; return out; };
+      if (sc.ability === 'lure') {
+        const pad = CONFIG.MODES.wild.abilities.lure.pad;
+        for (let j = 0; j < 2; j++) {
+          const ph = (time * 1.3 + j * 0.5) % 1;
+          rings.set(n++, c.x, c.z, R + pad * (1 - ph), ph * (1 - ph) * 3.2 * fade, ac, 1.5, 0, 0, 0);
+        }
+        for (let m = rate(40); m > 0; m--) {
+          const a = Math.random() * Math.PI * 2, rr = R + pad * (0.8 + Math.random() * 0.3);
+          particles.emit(c.x + Math.cos(a) * rr, 0.5 + Math.random() * 0.8, c.z + Math.sin(a) * rr, -Math.cos(a) * pad * 1.4, 0.6, -Math.sin(a) * pad * 1.4, ac.r * 1.8, ac.g * 1.8, ac.b * 1.8, 0.7, 0.6, 0);
+        }
+      } else if (sc.ability === 'dash') {
+        const v = Math.hypot(c.vx, c.vz), dx = v > 0.5 ? c.vx / v : Math.sin(sc.heading || 0), dz = v > 0.5 ? c.vz / v : Math.cos(sc.heading || 0);
+        abCol.copy(tc).lerp(ac, 0.6);
+        for (let m = rate(55 + R * 4); m > 0; m--) {
+          const side = (Math.random() - 0.5) * 2 * R;
+          particles.emit(c.x - dx * R * 0.85 - dz * side, 0.4 + Math.random() * 1.6, c.z - dz * R * 0.85 + dx * side, -dx * (8 + Math.random() * 6), 0.3, -dz * (8 + Math.random() * 6),
+            abCol.r * 2.2, abCol.g * 2.2, abCol.b * 2.2, 0.55 + Math.random() * 0.4, 0.35, 0);
+        }
+      } else if (sc.ability === 'ink') {
+        abCol.copy(tc).lerp(ac, 0.55);
+        for (let m = rate(14 + R * 1.5); m > 0; m--) {
+          const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
+          particles.emit(c.x + Math.cos(a) * r, 0.6 + Math.random() * 1.2, c.z + Math.sin(a) * r, Math.cos(a) * 0.8, 0.8, Math.sin(a) * 0.8,
+            abCol.r * 0.9, abCol.g * 0.9, abCol.b * 0.9, 2.2 + Math.random() * 2 + R * 0.15, 0.8, -0.6, 6, Math.random() * 6);
+        }
+      }
+    }
+    return n;
   }
 
   // leader variants, flags, trails, flame-ring embers

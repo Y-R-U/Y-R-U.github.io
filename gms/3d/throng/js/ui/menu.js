@@ -8,6 +8,7 @@ import { CONFIG } from '../config.js';
 import { liveEvents, featuredMode, EVENTS, fmtCountdown, matchEvents } from '../meta/events.js';
 import { fmtLength } from '../sim/sim.js';
 import { seasonAt } from '../meta/season.js';
+import { abilityPicker } from './ability.js';
 
 
 export function createMenu({ root, app, onPlay, onPractice, open }) {
@@ -24,6 +25,7 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
       <h1 class="logo"><span>THRONG</span></h1>
       <p class="tagline">Gather the biggest crowd in the city</p>
       <div class="m-modes" role="radiogroup" aria-label="Game mode">${CONFIG.MODE_ORDER.map((m) => `<button type="button" role="radio" data-mode="${m}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span><i class="m-feat hidden">×1.5</i></button>`).join('')}<button type="button" class="m-info" data-open="modeinfo" aria-label="About this mode">i</button></div>
+      <div class="m-abil hidden"></div>
       <div class="m-play-row"><button type="button" class="btn btn-primary play">PLAY</button>
         <button type="button" class="btn btn-online m-online hidden" data-open="online">${GLOBE}<span>ONLINE</span></button></div>
       <button type="button" class="m-practice">Practice <small>· offline, no rating</small></button>
@@ -45,6 +47,8 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
   $('.play').addEventListener('click', () => { app.audio.ui(); onPlay(); });
   $('.m-practice').addEventListener('click', () => { app.audio.ui(); onPractice(); });
   el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { app.audio.ui(); app.setMode(b.dataset.mode); }));
+  const abPick = abilityPicker({ app, get: () => app.ability, set: (k) => app.setAbility(k) });
+  $('.m-abil').appendChild(abPick.el);
   $('.m-season').addEventListener('click', () => { if (app.seasonReport) { app.seasonReport.seen = true; } });
   let evTimer = 0;
   function tickEvent() {
@@ -88,6 +92,8 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.querySelector('.m-feat').classList.toggle('hidden', b.dataset.mode !== feat);
     });
+    $('.m-abil').classList.toggle('hidden', app.mode !== 'wild');
+    abPick.refresh();
     const evLen = matchEvents(Date.now(), app.mode).len;
     $('.play').innerHTML = esc(app.mode === 'classic' ? 'PLAY' : 'PLAY ' + CONFIG.MODES[app.mode].short.toUpperCase()) + (evLen ? `<small class="play-len">${fmtLength(evLen)}</small>` : '');
     const sa = seasonAt();

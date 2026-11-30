@@ -97,7 +97,7 @@ type Report struct {
 var hub = newHub()
 
 // Game modes the boards know. Anything else (and the empty mode of pre-M4 clients) is Classic.
-var validModes = map[string]bool{"classic": true, "teams": true, "koth": true, "lcs": true, "infection": true}
+var validModes = map[string]bool{"classic": true, "teams": true, "koth": true, "lcs": true, "infection": true, "wild": true}
 
 func boardMode(m string) string {
 	if validModes[m] {

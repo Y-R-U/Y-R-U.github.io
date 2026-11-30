@@ -1,5 +1,5 @@
-// node tools/sim_test.mjs [--matches=N] [--map=stub|real|both] [--break=determinism|nan|stuck|leak|events|distribution|jitter|league|restore|remote|classic|ally|zone|circle|infect|spread|event|length|taper|lenrestore] [--quiet] [--only=modes|length]
-import { createSim, SIM_DT, stateHash } from '../js/sim/sim.js';
+// node tools/sim_test.mjs [--matches=N] [--map=stub|real|both] [--break=determinism|nan|stuck|leak|events|distribution|jitter|league|restore|remote|classic|ally|zone|circle|infect|spread|event|length|taper|lenrestore|abfire|abrecharge|ablock] [--quiet] [--only=modes|length|wild]
+import { createSim, SIM_DT, stateHash, ABILITY_IDS } from '../js/sim/sim.js';
 import { CONFIG } from '../js/config.js';
 import { EVENTS } from '../js/meta/events.js';
 import { createBots } from '../js/sim/bots.js';
@@ -278,8 +278,11 @@ if (!ONLY) {
   if (!quiet) console.log(`\n${tag}: serialize/restore exact, partial restore conserved (jumps ${jumps}), remote crowd untouched by its bot`);
 }
 
-if (ONLY !== 'length') { await modeSuite(); await eventSuite(); }
-await lengthSuite();
+if (ONLY === 'wild') await wildSuite();
+else {
+  if (ONLY !== 'length') { await modeSuite(); await eventSuite(); await wildSuite(); }
+  await lengthSuite();
+}
 
 console.log(`\n${failures.length ? 'FAIL' : 'PASS'} in ${((Date.now() - t0) / 1000).toFixed(1)}s${BREAK ? ` (break=${BREAK})` : ''}`);
 for (const f of failures) console.log('  - ' + f);
@@ -296,7 +299,7 @@ function runMode(mode, seed, genMap, opts = {}) {
   const bots = createBots({ sim, indices: mk.botIndices, specs: mk.botSpecs, seed });
   const S = sim.state, nc = S.crowds.length;
   const r = { mode, seed, S, sim, players, leakAt: -1, nanAt: -1, allySteals: 0, stuck: new Array(nc).fill(0), held: 0, playTicks: 0,
-    infects: 0, risen: 0, hordeMoved: 0, bleeds: 0, endTick: 0, zones: 0, shrinks: 0, overAt: -1, timeouts: 0 };
+    infects: 0, risen: 0, hordeMoved: 0, bleeds: 0, endTick: 0, zones: 0, shrinks: 0, overAt: -1, timeouts: 0, fires: [], respawns: [] };
   const prev = new Int32Array(nc), last = S.crowds.map((c) => [c.x, c.z]), aliveFor = new Array(nc).fill(0);
   const hordeSince = new Array(nc).fill(-1);
   const maxTicks = Math.round((S.duration + 6) / SIM_DT);
@@ -319,6 +322,8 @@ function runMode(mode, seed, genMap, opts = {}) {
       else if (e.type === 'zone') r.zones++;
       else if (e.type === 'shrink') r.shrinks++;
       else if (e.type === 'phase' && e.phase === 'over') r.overAt = S.tick;
+      if (e.type === 'ability') r.fires.push({ c: e.crowd, t: S.duration - S.timeLeft, abOn: S.crowds[e.crowd].abOn, kind: e.kind, alive: S.crowds[e.crowd].alive });
+      if (e.type === 'respawn') r.respawns.push({ c: e.crowd, t: S.duration - S.timeLeft });
     }
     for (let i = 0; i < nc; i++) {
       const c = S.crowds[i];
@@ -354,7 +359,7 @@ async function modeSuite() {
   if (BREAK === 'spread') CONFIG.MODES.infection.surviveSize = 0;
   console.log(`\n[${mapName}] modes, ${N} matches each (all bots; crowd 0 = the ?auto bot)`);
   console.log('mode        end s   early  winner   p0 place  score(win)  elims  notes');
-  for (const mode of ['teams', 'koth', 'lcs', 'infection']) {
+  for (const mode of ['teams', 'koth', 'lcs', 'infection', 'wild']) {
     const tag = `[${mapName}] ${mode}`;
     const rs = [];
     for (let m = 0; m < N; m++) rs.push(runMode(mode, 3000 + m * 23, genMap));
@@ -438,14 +443,14 @@ async function modeSuite() {
     console.log(`${mode.padEnd(11)}${pad(endS.toFixed(0), 6)}${pad(early + '/' + N, 8)}${pad('', 2)}${pad((place0 / N).toFixed(2), 13)}${pad((winScore / N).toFixed(0), 12)}${pad((elims / N).toFixed(1), 7)}  ${notes.join(', ')}`);
   }
   // A mode match serialised mid-way continues exactly (online host hand-over in a mode).
-  for (const mode of ['koth', 'lcs', 'infection', 'teams']) {
+  for (const mode of ['koth', 'lcs', 'infection', 'teams', 'wild']) {
     const seed = 91, map = genMap(seed), mk = makePlayers({ seed, mode, allBots: true });
     const A = createSim({ seed, map, players: mk.players, mode });
     const bA = createBots({ sim: A, indices: mk.botIndices, specs: mk.botSpecs, seed });
     for (let i = 0; i < 1300; i++) { bA.update(); A.step(); A.drainEvents(); }
     const B = createSim({ seed, map, players: mk.players, mode, restore: JSON.parse(JSON.stringify(A.serialize())) });
     while (A.state.phase !== 'over') { bA.update(); for (const c of A.state.crowds) B.setInput(c.index, c.ix, c.iz); A.step(); B.step(); A.drainEvents(); B.drainEvents(); }
-    if (stateHash(A.state) !== stateHash(B.state) || A.state.crowds.some((c, i) => c.score !== B.state.crowds[i].score)) fail(`[${mapName}] ${mode}: serialize/restore did not continue exactly`);
+    if (stateHash(A.state) !== stateHash(B.state) || A.state.crowds.some((c, i) => c.score !== B.state.crowds[i].score || c.abN !== B.state.crowds[i].abN || c.abT !== B.state.crowds[i].abT)) fail(`[${mapName}] ${mode}: serialize/restore did not continue exactly`);
   }
   // League rosters in each mode: bots must not stall.
   for (const mode of ['teams', 'koth', 'lcs', 'infection']) {
@@ -483,6 +488,62 @@ async function eventSuite() {
   if (!quiet) {
     console.log(`\n[${mapName}] events (classic, 4 matches each; ratios against no event)`);
     for (const r of rows) console.log(`  ${r.id.padEnd(8)} winner ${r.win.toFixed(0).padStart(5)}  recruited ×${(r.rec / base).toFixed(2)}  pickups ×${(r.pk / basePk).toFixed(2)}`);
+  }
+}
+
+// Wild (D22): every crowd's ability fires itself `first` s into play, then every `cd` s (a crowd that is absorbed when
+// its timer hits 0 fires the moment it respawns), is active for `dur`, is the same on every run of a seed, a pick that
+// arrives late is taken until the first fire and refused after, and each ability does what it says.
+async function wildSuite() {
+  const [mapName, genMap] = mapSets[mapSets.length - 1];
+  const W = CONFIG.MODES.wild, save = JSON.parse(JSON.stringify(W));
+  if (BREAK === 'abfire') for (const k of ABILITY_IDS) W.abilities[k].first = 1e6;
+  if (BREAK === 'abrecharge') W.abilities.lure.cd = 6;
+  const AB = save.abilities, dt = SIM_DT, rows = [];
+  for (let m = 0; m < 4; m++) {
+    const r = runMode('wild', 5100 + m * 31, genMap), S = r.S, tag = `[${mapName}] wild seed ${r.seed}`;
+    for (const c of S.crowds) {
+      if (!ABILITY_IDS.includes(c.ability)) { fail(`${tag}: crowd ${c.index} has no ability (${c.ability})`); continue; }
+      const A = AB[c.ability], f = r.fires.filter((x) => x.c === c.index), back = r.respawns.filter((x) => x.c === c.index).map((x) => x.t);
+      const atRespawn = (t) => back.some((b) => Math.abs(b - t) < 2.5 * dt);
+      if (f.length !== c.abN) fail(`${tag}: crowd ${c.index} fired ${f.length} times but counts ${c.abN}`);
+      const want = Math.floor((S.duration - A.first - save.firstJitter) / A.cd) + 1;
+      if (f.length < want - 1 || f.length > want + 1) fail(`${tag}: crowd ${c.index} (${c.ability}) fired ${f.length} times in ${S.duration} s (want ${want})`);
+      f.forEach((x, k) => {
+        if (x.kind !== c.ability) fail(`${tag}: crowd ${c.index} fired ${x.kind}, has ${c.ability}`);
+        if (!x.alive || Math.abs(x.abOn - A.dur) > 1e-6) fail(`${tag}: crowd ${c.index} fired while out, or not active for ${A.dur} s (${x.abOn})`);
+        const due = k ? f[k - 1].t + A.cd : A.first, j = k ? 0 : save.firstJitter;
+        if (x.t < due - j - 1.5 * dt || (x.t > due + j + 1.5 * dt && !atRespawn(x.t))) fail(`${tag}: crowd ${c.index} fire ${k + 1} at ${x.t.toFixed(2)} s, due ${due.toFixed(2)} s`);
+      });
+    }
+    const firsts = new Set(S.crowds.map((c) => r.fires.find((x) => x.c === c.index)?.t.toFixed(2)));
+    if (firsts.size < 3 && BREAK !== 'abfire') fail(`${tag}: first fires are not staggered (${[...firsts].join(', ')})`);
+    rows.push(r);
+  }
+  const A = runMode('wild', 77, genMap), B = runMode('wild', 77, genMap);
+  if (stateHash(A.S) !== stateHash(B.S) || JSON.stringify(A.fires) !== JSON.stringify(B.fires)) fail(`[${mapName}] wild: not deterministic`);
+
+  // A late pick (online guest) is taken before the first fire, refused after; Classic has no abilities.
+  const seed = 9, map = genMap(seed), mk = makePlayers({ seed, mode: 'wild', allBots: true, playerAbility: 'lure' });
+  if (mk.players[0].ability !== 'lure' || mk.players.slice(1).some((p) => !ABILITY_IDS.includes(p.ability))) fail('makePlayers: Wild picks missing');
+  const sim = createSim({ seed, map, players: mk.players, mode: 'wild' });
+  if (sim.state.crowds[0].ability !== 'lure') fail('the sim ignored the player\'s pick');
+  if (!sim.setAbility(0, 'ink') || sim.state.crowds[0].ability !== 'ink') fail('a pick before kick-off was refused');
+  while (sim.state.crowds[0].abN === 0 && sim.state.tick < 40 / dt) sim.step();
+  if (BREAK === 'ablock') sim.state.crowds[0].abN = 0;
+  if (sim.setAbility(0, 'dash') !== false || sim.state.crowds[0].ability !== 'ink') fail('a pick after the ability fired was taken');
+  const c0 = sim.state.crowds[0], c1 = sim.state.crowds[1];
+  const base = sim.speedOf({ ...c1, abOn: 0 }), dash = sim.speedOf({ ...c1, ability: 'dash', abOn: 1 });
+  if (Math.abs(dash / base - W.abilities.dash.mult) > 1e-9) fail(`dash speed ×${(dash / base).toFixed(2)} (want ${AB.dash.mult})`);
+  const r0 = sim.reachOf({ ...c0, ability: 'lure', abOn: 0 }), r1 = sim.reachOf({ ...c0, ability: 'lure', abOn: 1 });
+  if (Math.abs(r1 - r0 - W.abilities.lure.pad) > 1e-9) fail(`lure reach +${(r1 - r0).toFixed(1)} m (want ${AB.lure.pad})`);
+  const cl = createSim({ seed, map, players: makePlayers({ seed, allBots: true }).players });
+  let clFires = 0;
+  for (let i = 0; i < 40 / dt; i++) { cl.step(); clFires += cl.drainEvents().filter((e) => e.type === 'ability').length; }
+  if (clFires || cl.state.crowds.some((c) => c.ability !== '')) fail('Classic crowds have abilities');
+  Object.assign(W, save);
+  if (!quiet) {
+    console.log(`\n[${mapName}] wild abilities (${rows.length} matches): fires per crowd ${(rows.reduce((a, r) => a + r.fires.length, 0) / rows.length / 8).toFixed(2)}, fired at a respawn ${rows.reduce((a, r) => a + r.fires.filter((x) => r.respawns.some((b) => b.c === x.c && Math.abs(b.t - x.t) < 2.5 * dt)).length, 0)}`);
   }
 }
 

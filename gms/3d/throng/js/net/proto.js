@@ -1,6 +1,6 @@
 // THRONG online wire format (docs/NET.md). Pure: runs in the browser and in node.
 import { CONFIG } from '../config.js';
-import { SIM_DT } from '../sim/sim.js';
+import { SIM_DT, ABILITY_IDS } from '../sim/sim.js';
 import { hash32 } from '../meta/hash.js';
 
 export const PROTO = 1;
@@ -11,8 +11,8 @@ export const NEUTRAL_EPS = 0.35;          // metres a pedestrian may drift from 
 export const MSG = { SNAP: 1, KEY: 2, INPUT: 3 };
 const PHASES = ['countdown', 'play', 'over'];
 const KINDS = ['speed', 'magnet', 'double'];
-const EV = { recruit: 1, steal: 2, elim: 3, respawn: 4, pickup: 5, lead: 6, phase: 7, bleed: 8, infect: 9, zone: 10, shrink: 11, emote: 12 };
-export const MODE_WIRE = ['classic', 'teams', 'koth', 'lcs', 'infection'];
+const EV = { recruit: 1, steal: 2, elim: 3, respawn: 4, pickup: 5, lead: 6, phase: 7, bleed: 8, infect: 9, zone: 10, shrink: 11, emote: 12, ability: 13 };
+export const MODE_WIRE = ['classic', 'teams', 'koth', 'lcs', 'infection', 'wild'];
 // Emotes travel as an index into this list (guest → host inside a 5-byte input frame with ax = -128).
 export const EMOTES = ['👍', '😎', '💪', '🔥', '🎉', '🤡', '🫡', '👑', 'hi', '👋', 'glhf', 'gl', 'yo', 'gg', 'ez', '😂', 'yum', 'noo', '😭', '💀', 'rip', 'wow', 'bruh', 'mine', '😤', 'gg wp', 'close one'];
 export const emoteId = (g) => { const i = EMOTES.indexOf(g); return i < 0 ? 0 : i; };
@@ -155,6 +155,7 @@ export function createSnapEncoder(cap) {
       else if (t === 9) { w.u8(e.crowd); w.u8(e.by); }
       else if (t === 11) w.u8(e.stage || 0);
       else if (t === 12) { w.u8(e.crowd); w.u8(e.id & 255); }
+      else if (t === 13) { w.u8(e.crowd); w.u8(Math.max(0, ABILITY_IDS.indexOf(e.kind))); }
     }
     for (const [k, v] of steals) { ne++; w.u8(2); w.u8(k >> 6); w.u8(k & 63); w.u16(Math.min(65535, v)); }
     w.at(evPos, ne);
@@ -223,6 +224,7 @@ export function decodeSnap(buf) {
     else if (t === 10) s.events.push({ type: 'zone' });
     else if (t === 11) s.events.push({ type: 'shrink', stage: r.u8() });
     else if (t === 12) s.events.push({ type: 'emote', crowd: r.u8(), id: r.u8() });
+    else if (t === 13) s.events.push({ type: 'ability', crowd: r.u8(), kind: ABILITY_IDS[r.u8()] || 'dash' });
     else break;
   }
   for (const e of s.events) if (e.type === 'elim' && e.by === 255) e.by = -1;
@@ -262,7 +264,7 @@ export const quantAxis = (v) => clamp(Math.round(v * 127), -127, 127) / 127;
 // Mode block, appended after the events only when the mode is not Classic (Classic snapshots are unchanged):
 // u8 mode, per crowd: u8 flags(out|horde<<1) u8 team u16 score (1/10), u16 extra (lcs outAt / infections, 1/10)
 // koth: zone + next zone (i16 x z, u16 r cm, i8 holder) + u16 zoneT ds; lcs: circle x z r, next x z r, u16 shrinkIn ds, u8 stage;
-// teams: u16 score per side.
+// teams: u16 score per side; wild: per crowd u8 ability, u16 abT ds, u8 abOn (1/20 s), u8 times fired.
 const qz = (w, z) => { w.i16(q16(z.x)); w.i16(q16(z.z)); w.u16(clamp(Math.round(z.r * 100), 0, 65535)); };
 const rz = (r) => ({ x: r.i16() / 100, z: r.i16() / 100, r: r.u16() / 100 });
 function encodeMode(w, st) {
@@ -281,6 +283,11 @@ function encodeMode(w, st) {
     w.u16(clamp(Math.round(c.shrinkIn * 10), 0, 65535)); w.u8(c.stage || 0);
   } else if (st.mode === 'teams') {
     for (const t of st.teams) w.u16(clamp(t.score, 0, 65535));
+  } else if (st.mode === 'wild') {
+    for (const c of st.crowds) {
+      w.u8(Math.max(0, ABILITY_IDS.indexOf(c.ability))); w.u16(clamp(Math.ceil(c.abT * 10), 0, 65535));
+      w.u8(u8(c.abOn, 20)); w.u8(Math.min(255, c.abN || 0));
+    }
   }
   w.u8(st.endReason === 'last' ? 1 : st.endReason === 'horde' ? 2 : 0);
 }
@@ -299,10 +306,16 @@ function decodeMode(r, s) {
     m.circle = { ...c, nx: n.x, nz: n.z, nr: n.r, tx: r.i16() / 100, tz: r.i16() / 100, shrinkIn: r.u16() / 10, stage: r.u8() };
   } else if (m.mode === 'teams') {
     m.teams = [r.u16(), r.u16()];
+  } else if (m.mode === 'wild') {
+    for (const c of m.crowds) { c.ability = ABILITY_IDS[r.u8()] || 'dash'; c.abT = r.u16() / 10; c.abOn = r.u8() / 20; c.abN = r.u8(); }
   }
   m.endReason = ['', 'last', 'horde'][r.u8()] || '';
   s.mode = m;
 }
+
+// Wild: a guest's ability pick rides the emote frame with ids from PICK_BASE up (emote ids stay below it).
+export const PICK_BASE = 200;
+export const encodePick = (seq, kind) => encodeEmote(seq, PICK_BASE + Math.max(0, ABILITY_IDS.indexOf(kind)));
 
 // Guest → host emote: an input frame whose ax byte is -128 (never produced by a real stick) and az = emote id.
 export function encodeEmote(seq, id) {

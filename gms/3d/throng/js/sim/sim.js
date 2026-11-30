@@ -7,8 +7,10 @@ export const SIM_DT = 1 / 30;
 export function leaderSpeed(c, C) {
   const f = Math.min(1, Math.log(Math.max(1, c.count)) / Math.log(C.speedRef));
   return C.speedBase * (1 - C.speedFall * f) * (c.fx.speed > 0 ? C.fx.speed.mult : 1)
-    * (c.eating > 0 ? C.eatDrag : 1) * (c.panic > 0 ? C.panicBoost : 1) * (c.horde ? CONFIG.MODES.infection.hordeSpeed : 1);
+    * (c.eating > 0 ? C.eatDrag : 1) * (c.panic > 0 ? C.panicBoost : 1) * (c.horde ? CONFIG.MODES.infection.hordeSpeed : 1)
+    * (c.abOn > 0 && c.ability === 'dash' ? CONFIG.MODES.wild.abilities.dash.mult : 1);
 }
+export const ABILITY_IDS = ['dash', 'ink', 'lure'];
 
 // One fixed step of a leader toward target velocity (tx, tz). Shared with the online guest's prediction.
 export function integrateLeader(c, tx, tz, C, col, tmp) {
@@ -28,10 +30,10 @@ export function integrateLeader(c, tx, tz, C, col, tmp) {
 
 const CROWD_KEYS = ['alive', 'x', 'z', 'px', 'pz', 'vx', 'vz', 'heading', 'count', 'radius', 'kills', 'best', 'rank',
   'protect', 'respawnIn', 'eating', 'panic', 'recruited', 'stolen', 'lost', 'deaths', 'travelled', 'ix', 'iz', 'remote', 'name', 'id', 'isBot',
-  'team', 'score', 'out', 'horde', 'boost', 'infections', 'outAt', 'rise'];
+  'team', 'score', 'out', 'horde', 'boost', 'infections', 'outAt', 'rise', 'ability', 'abT', 'abOn', 'abN'];
 const STATE_KEYS = ['tick', 'time', 'timeLeft', 'countdownLeft', 'phase', 'duration', 'leader', 'leadChanges', 'mode', 'zone', 'zoneNext', 'zoneT', 'circle', 'teams', 'endReason'];
 
-export const MODE_IDS = ['classic', 'teams', 'koth', 'lcs', 'infection'];
+export const MODE_IDS = ['classic', 'teams', 'koth', 'lcs', 'infection', 'wild'];
 export const modeOf = (m) => (MODE_IDS.includes(m) ? m : 'classic');
 export const modeDuration = (m) => (modeOf(m) === 'classic' ? CONFIG.MATCH.duration : CONFIG.MODES[modeOf(m)].duration);
 // The clock for a mode at a picked length (seconds). LCS ignores it: its circle schedule is its clock.
@@ -61,6 +63,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
   const MC = MODE === 'classic' ? null : CONFIG.MODES[MODE];
   if (duration == null) duration = MC ? MC.duration : CONFIG.MATCH.duration;
   const mrng = MC ? createRng('mode:' + seed) : null;
+  const AB = MODE === 'wild' ? MC.abilities : null;
   const rng = createRng('sim:' + seed);
   const col = createCollider(map);
   const half = map.size / 2;
@@ -81,6 +84,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     if (MC) {
       if (c.boost > 0) r *= MC.boostReach;
       if (c.horde) r += MC.hordeReach;
+      if (c.abOn > 0 && c.ability === 'lure') r += AB.lure.pad;
     }
     return r;
   };
@@ -98,7 +102,16 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     ix: 0, iz: 0, remote: !!p.remote,
     team: MODE === 'teams' ? (p.team ?? i % 2) : MODE === 'infection' ? (p.horde ? 1 : 0) : i,
     score: 0, out: false, horde: MODE === 'infection' && !!p.horde, boost: 0, infections: 0, outAt: 0, rise: false,
+    ability: '', abT: 0, abOn: 0, abN: 0,
   }));
+  if (AB) {
+    for (const c of crowds) {
+      const want = players[c.index].ability;
+      c.ability = ABILITY_IDS.includes(want) ? want : ABILITY_IDS[mrng.int(ABILITY_IDS.length)];
+      // Staggered first fire (seeded, steps of 0.5 s) so the timers next to each crowd tell you something.
+      c.abT = AB[c.ability].first + (mrng.int(2 * MC.firstJitter * 2 + 1) / 2 - MC.firstJitter);
+    }
+  }
   if (MODE === 'infection') {
     if (!crowds.some((c) => c.horde)) { crowds[nc - 1].horde = true; crowds[nc - 1].team = 1; }
     for (const c of crowds) if (c.horde) { c.count = c.best = MC.hordeStart; c.radius = radiusOf(c.count); }
@@ -336,7 +349,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
           continue;
         }
         if (d > reachOf(c) + 8) { N.state[i] = 1; N.target[i] = -1; pickWanderTarget(i); continue; }
-        const v = C.pullSpeed + Math.sqrt(c.vx * c.vx + c.vz * c.vz);
+        const v = C.pullSpeed * (AB && c.abOn > 0 && c.ability === 'lure' ? AB.lure.pull : 1) + Math.sqrt(c.vx * c.vx + c.vz * c.vz);
         const s = Math.min(d, v * dt) / d;
         N.x[i] = x + dx * s; N.z[i] = z + dz * s;
         N.heading[i] = Math.atan2(dx, dz);
@@ -388,6 +401,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     victim.respawnIn = C.respawnDelay;
     victim.deaths++;
     victim.vx = victim.vz = 0;
+    victim.abOn = 0;
     if (by) by.kills++;
     for (let k = 0; k < nc; k++) { stealAcc[k * nc + victim.index] = 0; stealAcc[victim.index * nc + k] = 0; }
     emit({ type: 'elim', victim: victim.index, by: by ? by.index : -1, x: victim.x, z: victim.z });
@@ -417,6 +431,12 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
           if (MODE === 'teams' && d < a.radius + b.radius) a.boost = b.boost = MC.boostHold;
           continue;
         }
+        if (AB) {
+          // Ink: nothing takes people from an inked crowd, and it takes from whatever it touches, bigger or not.
+          const ia = a.abOn > 0 && a.ability === 'ink', ib = b.abOn > 0 && b.ability === 'ink';
+          if (ia && ib) { stealAcc[key] = stealAcc[keyR] = 0; continue; }
+          if (ia || ib) { inkBite(ia ? a : b, ia ? b : a, d, ia ? key : keyR, ia ? keyR : key); continue; }
+        }
         const big = a.count > b.count ? a : b, small = big === a ? b : a;
         const depth = big.radius + small.radius - d;
         const k = big === a ? key : keyR;
@@ -444,6 +464,24 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
         if (small.count <= 0) eliminate(small, big);
       }
     }
+  }
+
+  function inkBite(ink, o, d, k, kR) {
+    stealAcc[kR] = 0;
+    const depth = ink.radius + o.radius - d;
+    if (depth <= 0) { stealAcc[k] = 0; return; }
+    const overlap = Math.min(1, depth / (2 * Math.min(ink.radius, o.radius)));
+    stealAcc[k] += (C.stealBase + C.stealPer * Math.min(ink.count, o.count)) * overlap * AB.ink.bite * dt;
+    ink.eating = o.panic = C.eatHold;
+    let n = Math.floor(stealAcc[k]);
+    if (n <= 0) return;
+    n = Math.min(n, o.count);
+    stealAcc[k] -= n;
+    o.count -= n; ink.count += n;
+    o.lost += n; ink.stolen += n;
+    const inv = d > 1e-6 ? 1 / d : 0;
+    emit({ type: 'steal', from: o.index, to: ink.index, n, x: o.x + (ink.x - o.x) * inv * o.radius * 0.6, z: o.z + (ink.z - o.z) * inv * o.radius * 0.6 });
+    if (o.count <= 0) eliminate(o, ink);
   }
 
   function stepPickups() {
@@ -530,6 +568,16 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
       }
     } else if (MODE === 'infection') {
       for (const c of crowds) if (c.alive && !c.horde) c.score += dt;
+    } else if (MODE === 'wild') {
+      // Timers run while a crowd is absorbed; one that reaches 0 then waits and fires the moment the crowd is back.
+      for (const c of crowds) {
+        if (c.abOn > 0) c.abOn = Math.max(0, c.abOn - dt);
+        if (c.abT > 0) c.abT = Math.max(0, c.abT - dt);
+        if (c.abT > 0 || !c.alive) continue;
+        const A = AB[c.ability];
+        c.abOn = A.dur; c.abT = A.cd; c.abN++;
+        emit({ type: 'ability', crowd: c.index, kind: c.ability, x: c.x, z: c.z });
+      }
     }
   }
 
@@ -590,6 +638,16 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     c.remote = !!on;
     c.isBot = !on;
     if (name) c.name = name;
+  }
+
+  // Wild: a player's pick that reaches the host after kick-off (online guests). Locked once the ability has fired.
+  function setAbility(i, kind) {
+    const c = crowds[i];
+    if (!AB || !c || !ABILITY_IDS.includes(kind) || c.abN > 0) return false;
+    if (c.ability === kind) return true;
+    c.abT = Math.max(0.5, c.abT + AB[kind].first - AB[c.ability].first);
+    c.ability = kind;
+    return true;
   }
 
   function serialize() {
@@ -663,7 +721,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
   }
 
   return {
-    state, step, setInput, drainEvents, setRemote, serialize,
+    state, step, setInput, drainEvents, setRemote, serialize, setAbility,
     collider: col, map, config: C, mode: MODE, modeConfig: MC, allied,
     radiusOf, speedOf, reachOf,
   };

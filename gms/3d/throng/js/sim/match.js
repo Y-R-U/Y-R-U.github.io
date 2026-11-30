@@ -9,7 +9,8 @@ const colorDist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[
 // roster (optional): [{ name, flag, persona, skill, aggr, human, league }] for sim-online opponents.
 // playerColor (optional): a locker colour; the team closest to it sits out so no bot looks like you.
 // playerCos: the renderer cosmetics (hat, leader, flag, trail, ring) of crowd 0; bots get some by league.
-export function makePlayers({ seed = 1, mode = 'classic', playerName = 'You', playerTeam = 0, playerColor = null, playerCos = null, auto = false, allBots = false, roster = null, teamDraft = 'top' } = {}) {
+// playerAbility: Wild only, crowd 0's pick ('dash' | 'ink' | 'lure'); bots pick at random (seeded).
+export function makePlayers({ seed = 1, mode = 'classic', playerName = 'You', playerTeam = 0, playerColor = null, playerCos = null, auto = false, allBots = false, roster = null, teamDraft = 'top', playerAbility = '' } = {}) {
   const rng = createRng('players:' + seed);
   const teams = CONFIG.TEAMS.slice(0, CONFIG.MATCH.crowds);
   if (playerColor != null) {
@@ -49,6 +50,7 @@ export function makePlayers({ seed = 1, mode = 'classic', playerName = 'You', pl
     });
   });
   applyModeLooks(players, mode, seed);
+  if (mode === 'wild') pickAbilities(players, seed, playerAbility);
   const botIndices = [], botSpecs = [];
   players.forEach((p, i) => {
     if (i === 0 && !(auto || allBots)) return;
@@ -56,6 +58,13 @@ export function makePlayers({ seed = 1, mode = 'classic', playerName = 'You', pl
     botSpecs.push({ persona: p.persona, skill: p.skill, aggr: p.aggr, throttle: p.throttle, human: p.humanish });
   });
   return { players, botIndices, botSpecs };
+}
+
+const ABILITIES = ['dash', 'ink', 'lure'];
+export function pickAbilities(players, seed, first = '') {
+  const rng = createRng('ability:' + seed);
+  players.forEach((p, i) => { const r = ABILITIES[rng.int(ABILITIES.length)]; p.ability = i === 0 && ABILITIES.includes(first) ? first : r; });
+  return players;
 }
 
 // Teams: even crowds are side 0 (with you), odd side 1, in shades of the side colour.

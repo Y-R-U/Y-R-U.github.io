@@ -2,14 +2,23 @@ import { CONFIG } from '../config.js';
 
 // Mirrors stepSteals in js/sim/sim.js: what would happen if these two crowds touched right now.
 // 'ally' never trade (teammates, two hordes) · 'even' nobody takes anyone (dead zone, equal, spawn protection)
-// 'danger' o can absorb me · 'prey' I can absorb o.
+// 'danger' o can absorb me · 'prey' I can absorb o. Wild: an inked crowd is untouchable and takes from anyone it touches.
 export function threatOf(me, o, mode, dz = CONFIG.SIM.stealDeadzone) {
   if (mode === 'teams' ? me.team === o.team : mode === 'infection' && me.horde && o.horde) return 'ally';
   if (!me.alive || !o.alive || me.protect > 0 || o.protect > 0 || me.count === o.count) return 'even';
+  if (mode === 'wild') {
+    // Ink (D22): untouchable, and takes from whatever it touches.
+    const im = inked(me), io = inked(o);
+    if (im && io) return 'even';
+    if (im) return 'prey';
+    if (io) return 'danger';
+  }
   const big = Math.max(me.count, o.count), small = Math.max(1e-9, Math.min(me.count, o.count));
   if (big / small < 1 + dz) return 'even';
   return o.count > me.count ? 'danger' : 'prey';
 }
+
+export const inked = (c) => c.ability === 'ink' && c.abOn > 0;
 
 // The leader only wears the crown when it leads outright: a tie (everyone on 4 at kick-off) has no king.
 export function outrightLeader(state, ld = state.leader) {

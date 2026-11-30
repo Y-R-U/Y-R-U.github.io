@@ -127,6 +127,8 @@ async function boot() {
     seasonReport,
     get mode() { return modeOf(save.mode); },
     setMode(m) { save.mode = modeOf(m); app.persist(); screens.refresh(); },
+    get ability() { return save.ability; },
+    setAbility(k) { save.ability = k; app.persist(); },
     haptic(ms) { if (save.settings.haptics && navigator.vibrate) { try { navigator.vibrate(ms); } catch {} } },
     colorHex: () => item('color', save.equip.color).color,
     emoteGlyph: () => item('emote', save.equip.emote).glyph,
@@ -250,6 +252,7 @@ async function boot() {
   function recordedText() {
     const nm = lastNet;
     if (nm && nm.offline) return 'Finished offline: not on the leaderboard';
+    if (nm && nm.mode === 'wild') return 'Wild matches are not on the leaderboard yet';
     if (nm && nm.late) return 'You joined late: this match is not on the leaderboard';
     if (nm && nm.meta && nm.meta.duration > CONFIG.MATCH.duration) return `${fmtLength(nm.meta.duration)} match: the leaderboard counts 2:00 matches only`;
     if (lastRecorded === true) return 'Saved to the Online leaderboard';
@@ -301,6 +304,7 @@ async function boot() {
     audio.ensure();
     hints.stop();
     if (late) notice('You took over a crowd mid-match', 4000);
+    if (nm.mode === 'wild') nm.pick(save.ability);
     if (document.hidden) onHidden();
   }
 
@@ -391,7 +395,7 @@ async function boot() {
   let frameEvents = [];
   let renderFails = 0;
   let resultsAt = 0;
-  let lastBeep = -1, lastTick = -1, wasLeader = false;
+  let lastBeep = -1, lastTick = -1, wasLeader = false, lastAbTick = -1;
   let paused = false, autopilot = false, hiddenAt = 0;
   const v = { x: 0, z: 0 };
   let auto = opts.auto || opts.shot;
@@ -405,7 +409,7 @@ async function boot() {
     const mode = modeOf(opts.mode || save.mode);
     if (kind === 'sim-online') { const rep = rollSeason(save); if (rep) { app.seasonReport = rep; app.persist(); } }
     const roster = kind === 'sim-online' ? buildRoster({ seed, rating: save.rating, count: CONFIG.MATCH.crowds - 1 }) : null;
-    const p = makePlayers({ seed, mode, playerName: app.playerName(), playerColor: app.colorHex(), playerCos: crowdCosmetics(save.equip), roster });
+    const p = makePlayers({ seed, mode, playerName: app.playerName(), playerColor: app.colorHex(), playerCos: crowdCosmetics(save.equip), roster, playerAbility: save.ability });
     const ev = matchEvents(Date.now(), mode);
     if (opts.event) { ev.ids = opts.event.split(','); ev.sim = eventSim(ev.ids); ev.look = eventLook(ev.ids); ev.slayer = ev.ids.includes('slayer') ? 30 : ev.slayer; ev.len = eventLength(ev.ids, mode); }
     // Ladder Classic and LCS always run their own clock (D20); ?len= is a Practice test hook.
@@ -478,6 +482,11 @@ async function boot() {
       const n = Math.ceil(state.countdownLeft);
       if (n !== lastBeep) { lastBeep = n; audio.beep(false); }
     }
+    if (state.mode === 'wild' && state.phase === 'play' && me.alive) {
+      const n = Math.ceil(me.abT);
+      if (n !== lastAbTick && n >= 1 && n <= 3) audio.abTick(n);
+      lastAbTick = n;
+    }
     if (state.phase === 'play' && state.timeLeft <= 10) {
       const n = Math.ceil(state.timeLeft);
       if (n !== lastTick && n > 0) { lastTick = n; audio.tick(n <= 3); }
@@ -506,6 +515,7 @@ async function boot() {
           humanEmote(e.victim, OUCH, 0.5, 3300);
           break;
         case 'pickup': if (e.crowd === mi) { audio.pickup(e.kind); app.haptic(25); } break;
+        case 'ability': if (e.crowd === mi) { audio.ability(e.kind); app.haptic([20, 30, 40]); } break;
         case 'lead':
           if (e.crowd === mi) { audio.lead(true); wasLeader = true; }
           else if (wasLeader) { audio.lead(false); wasLeader = false; }

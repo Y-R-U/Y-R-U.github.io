@@ -88,8 +88,19 @@ export const CONFIG = {
       name: 'Infection', short: 'Infection', duration: 120, blurb: 'One crowd is the horde. Whoever it absorbs joins it. Survivors score time alive and size at the end; the horde scores what it eats.',
       hordeColor: 0xa4ff1a, hordeStart: 50, riseDelay: 1.2, riseCount: 20, surviveBonus: 20, hordeSpeed: 1.15, hordeStealMul: 1.5, hordeReach: 4, infectScore: 8, eatScore: 0.2, surviveSize: 0.06,
     },
+    // D22. Classic rules plus one ability per crowd, picked before the match. No button: each starts counting down at
+    // kick-off, fires itself at 0 (first), then recharges (cd, counted from the moment it fires); dur = seconds active.
+    wild: {
+      name: 'Wild', short: 'Wild', duration: 120, blurb: 'Classic rules plus one ability. It fires by itself when its timer hits 0, then recharges: be in the right place when it goes.',
+      firstJitter: 3,          // each crowd's first fire is first ± this (seeded), so the timers differ
+      abilities: {
+        dash: { first: 15, cd: 20, dur: 2.75, mult: 1.6 },
+        ink: { first: 15, cd: 20, dur: 3, bite: 1.4 },   // bite: × the normal steal rate, taken from whatever it touches
+        lure: { first: 15, cd: 20, dur: 3, pad: 12, pull: 1.6 },
+      },
+    },
   },
-  MODE_ORDER: ['classic', 'teams', 'koth', 'lcs', 'infection'],
+  MODE_ORDER: ['classic', 'teams', 'koth', 'lcs', 'infection', 'wild'],
 
   TEAMS: [
     { name: 'Blue Empire', color: 0x2f7bff },

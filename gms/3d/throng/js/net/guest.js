@@ -30,6 +30,7 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
     fx: { speed: 0, magnet: 0, double: 0 }, rank: i + 1, protect: 0, respawnIn: 0, eating: 0, panic: 0,
     recruited: 0, stolen: 0, lost: 0, deaths: 0,
     team: mode === 'teams' ? (p.team ?? i % 2) : mode === 'infection' ? (p.horde ? 1 : 0) : i, score: 0, out: false, horde: mode === 'infection' && !!p.horde, outAt: 0, infections: 0,
+    ability: mode === 'wild' ? p.ability || '' : '', abT: 0, abOn: 0, abN: 0,
   }));
   const view = {
     tick: 0, time: 0, timeLeft: 0, countdownLeft: 0, phase: 'countdown', duration: CONFIG.MATCH.duration,
@@ -42,7 +43,7 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
   const stats = { snaps: 0, keys: 0, bytes: 0, since: 0, latency: [], late: 0, corrections: 0, maxErr: 0 };
 
   // Own-leader prediction: a copy of the leader integrated every local tick from your input.
-  const pred = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, count: 1, fx: { speed: 0, magnet: 0, double: 0 }, eating: 0, panic: 0, alive: false, horde: false };
+  const pred = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, count: 1, fx: { speed: 0, magnet: 0, double: 0 }, eating: 0, panic: 0, alive: false, horde: false, ability: '', abOn: 0 };
   const hx = new Float32Array(HIST), hz = new Float32Array(HIST);
   let lt = 0, acc = 0, predOk = false, offX = 0, offZ = 0, prevPX = 0, prevPZ = 0;
   let sentAx = 2, sentAz = 2, sentAt = 0;
@@ -97,6 +98,7 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
         case 'bleed': { const c = crowds[e.crowd]; e.x = c ? c.x : 0; e.z = c ? c.z : 0; break; }
         case 'zone': if (s.mode && s.mode.zone) { e.x = s.mode.zone.x; e.z = s.mode.zone.z; e.r = s.mode.zone.r; } break;
         case 'shrink': if (s.mode && s.mode.circle) e.r = s.mode.circle.nr; break;
+        case 'ability': { const c = crowds[e.crowd]; e.x = c ? c.x : 0; e.z = c ? c.z : 0; break; }
       }
       out.push(e);
     }
@@ -150,6 +152,7 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
       if (!c) return;
       c.out = mc.out; c.horde = mc.horde; c.team = mc.team; c.score = mc.score;
       if (m.mode === 'lcs') c.outAt = mc.extra / 10; else c.infections = mc.extra;
+      if (mc.ability) { c.ability = mc.ability; c.abT = mc.abT; c.abOn = mc.abOn; c.abN = mc.abN; }
     });
     if (m.zone) { view.zone = m.zone; view.zoneNext = m.zoneNext; view.zoneT = m.zoneT; }
     if (m.circle) view.circle = m.circle;
@@ -271,6 +274,8 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
     if (t0 !== undefined) { stats.latency.push(now - t0); sentTimes.delete(sc.ackSeq); if (stats.latency.length > 400) stats.latency.shift(); }
     pred.count = sc.count; pred.eating = sc.eating; pred.panic = sc.panic;
     pred.fx.speed = sc.fx.speed; pred.fx.magnet = sc.fx.magnet; pred.fx.double = sc.fx.double;
+    const sm = s.mode && s.mode.crowds[me];
+    if (sm && sm.ability) { pred.ability = sm.ability; pred.abOn = sm.abOn; }
     const oldX = pred.x, oldZ = pred.z, had = predOk && pred.alive;
     pred.alive = sc.alive;
     pred.x = sc.x; pred.z = sc.z; pred.vx = sc.vx; pred.vz = sc.vz; pred.heading = sc.heading;
@@ -311,6 +316,7 @@ export function createGuest({ map, me, players, send, config = CONFIG.SIM, delay
         recruited: c.recruited, stolen: c.stolen, lost: c.lost, deaths: c.deaths, fx: { ...c.fx }, remote: c.remote,
         ...(s.mode ? { out: crowds[c.index].out, horde: crowds[c.index].horde, team: crowds[c.index].team, score: crowds[c.index].score,
           outAt: crowds[c.index].outAt, infections: crowds[c.index].infections } : {}),
+        ...(view.mode === 'wild' ? { ability: crowds[c.index].ability, abT: crowds[c.index].abT, abOn: crowds[c.index].abOn, abN: crowds[c.index].abN } : {}),
       })),
       ...(view.zone ? { zone: view.zone, zoneNext: view.zoneNext, zoneT: view.zoneT } : {}),
       ...(view.circle ? { circle: view.circle } : {}),

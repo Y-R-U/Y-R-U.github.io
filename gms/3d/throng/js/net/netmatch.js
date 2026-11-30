@@ -2,9 +2,9 @@
 // DOM-free: the browser (js/main.js) and the node harness (tools/net_test.mjs) drive the same code.
 import { CONFIG } from '../config.js';
 import { createSim, SIM_DT, modeOf, matchDuration } from '../sim/sim.js';
-import { applyModeLooks } from '../sim/match.js';
+import { applyModeLooks, pickAbilities } from '../sim/match.js';
 import { eventSim } from '../meta/events.js';
-import { encodeEmote } from './proto.js';
+import { encodeEmote, encodePick } from './proto.js';
 import { createBots } from '../sim/bots.js';
 import { createRng } from '../sim/rng.js';
 import { playerFor } from '../meta/names.js';
@@ -28,10 +28,12 @@ export function buildMeta({ seed, members, mode = 'classic', events = [], len = 
   });
   mode = modeOf(mode);
   applyModeLooks(players, mode, seed);
+  // Wild: everyone starts with a seeded pick; each human's own pick reaches the host at kick-off (match.pick).
+  if (mode === 'wild') pickAbilities(players, 'online:' + seed);
   return { v: 1, seed: String(seed), mode, events: events.slice(0, 6), duration: matchDuration(mode, len), countdown: CONFIG.MATCH.countdown, players };
 }
 
-const simPlayers = (meta) => meta.players.map((p, i) => ({ id: p.id || 'b' + i, name: p.name, color: p.color, isBot: !p.human, remote: !!p.human, persona: p.persona, skill: p.skill, team: p.team, horde: !!p.horde }));
+const simPlayers = (meta) => meta.players.map((p, i) => ({ id: p.id || 'b' + i, name: p.name, color: p.color, isBot: !p.human, remote: !!p.human, persona: p.persona, skill: p.skill, team: p.team, horde: !!p.horde, ability: p.ability }));
 export const metaConfig = (meta) => eventSim(Array.isArray(meta.events) ? meta.events : []);
 
 export function createNetMatch({ map, meta, me, role, epoch = 0, sendBin = () => {}, restore = null, offline = false }) {
@@ -41,6 +43,7 @@ export function createNetMatch({ map, meta, me, role, epoch = 0, sendBin = () =>
   const players = meta.players.map((p) => ({ ...p }));
   const mode = modeOf(meta.mode), config = metaConfig(meta);
   const localEvents = [];
+  let wantPick = '', pickAt = -1e9;
 
   function startHost(fromState, ep) {
     sim = createSim({ seed: meta.seed, map, players: simPlayers(meta), mode, config, duration: meta.duration, countdown: meta.countdown, restore: fromState });
@@ -55,6 +58,7 @@ export function createNetMatch({ map, meta, me, role, epoch = 0, sendBin = () =>
     guest = null;
     role = 'host';
     acc = 0;
+    if (wantPick) sim.setAbility(me, wantPick);
   }
 
   function startGuest() {
@@ -92,6 +96,8 @@ export function createNetMatch({ map, meta, me, role, epoch = 0, sendBin = () =>
     }
     if (!guest.synced) return { state: lastState, events: frameEvents, alpha: 1 };
     const r = guest.update(now, dt, ax, az, autopilot);
+    const mc = r.state.crowds[me];
+    if (wantPick && mc && mc.ability && mc.ability !== wantPick && !mc.abN && now - pickAt > 1000) { pickAt = now; sendBin(encodePick(guest.localTick, wantPick)); }
     for (const e of r.events) frameEvents.push(e);
     const st = r.state;
     if (st.phase === 'play' && st.leader === me) crownSecs += dt;
@@ -153,8 +159,15 @@ export function createNetMatch({ map, meta, me, role, epoch = 0, sendBin = () =>
     else if (guest && guest.synced) sendBin(encodeEmote(guest.localTick, id));
   }
 
+  // Wild: your ability. The host sets it straight away; a guest sends it until the snapshots show it (or it has fired).
+  function pick(kind) {
+    wantPick = kind;
+    pickAt = -1e9;
+    if (role === 'host' && sim) sim.setAbility(me, kind);
+  }
+
   return {
-    frame, promote, demote, pickBotCrowd, assign, setPlayers, result, emote, mode,
+    frame, promote, demote, pick, pickBotCrowd, assign, setPlayers, result, emote, mode,
     onSnap: (b, now) => { if (guest) guest.onSnap(b, now); },
     onInput: (b, now) => { if (host) host.onInput(b, now); },
     setAway: (c, away) => { if (host) host.setAway(c, away); },

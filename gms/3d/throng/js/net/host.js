@@ -1,7 +1,7 @@
 // Host role: this browser runs the real sim and the bots, applies the guests' inputs and
 // broadcasts snapshots (deltas at 15 Hz, a keyframe every 8 s).
-import { SIM_DT } from '../sim/sim.js';
-import { createSnapEncoder, SNAP_EVERY, KEY_EVERY, decodeForwardedInput } from './proto.js';
+import { SIM_DT, ABILITY_IDS } from '../sim/sim.js';
+import { createSnapEncoder, SNAP_EVERY, KEY_EVERY, decodeForwardedInput, PICK_BASE } from './proto.js';
 
 export const STALE_MS = 2500;  // a guest silent this long gets autopilot until its input returns
 
@@ -36,6 +36,7 @@ export function createHost({ sim, bots, me, send, epoch = 0 }) {
     if (!m) return;
     const r = remote.get(m.crowd);
     if (!r) return;
+    if (m.emote >= PICK_BASE) { sim.setAbility(m.crowd, ABILITY_IDS[m.emote - PICK_BASE]); return; }
     if (m.emote !== undefined) {
       if (now - (r.emoteAt || -1e9) < 1500) return;
       r.emoteAt = now;
