@@ -8,7 +8,7 @@ import { RemoteTrack, AUTOPILOT_MS } from './interp.js';
 import { KIND } from './link.js';
 import { normalise } from './options.js';
 import { showPodium } from './podium.js';
-import { unpackState } from '../flight/netstate.js';
+import { unpackState, packExt, readExt, EXT_BYTES } from '../flight/netstate.js';
 import { Aircraft } from '../flight/aircraft.js';
 import { Autopilot } from '../flight/autopilot.js';
 import { aiImpactHandler } from '../flight/traffic.js';
@@ -71,22 +71,27 @@ export function applyAtcDiff(s, d) {
   return s;
 }
 
-function packTraffic(list) {
+// entries: [idLen u8][id][32-byte state]; then (POLISH3) a trailer older clients never read: [n u8] n × [entry u8][nozzle u8][fan u8]
+// for STOVL planes (AI F-35s, a held F-35 / throne), so their nozzles show on followers too
+export function packTraffic(list) {
   const enc = new TextEncoder();
-  const parts = list.map(({ id, bytes }) => ({ id: enc.encode(String(id).slice(0, 40)), bytes }));
-  const out = new Uint8Array(2 + parts.reduce((n, p) => n + 1 + p.id.length + 32, 0));
+  const parts = list.map(({ id, bytes, ext }) => ({ id: enc.encode(String(id).slice(0, 40)), bytes, ext }));
+  const ext = parts.map((p, i) => (p.ext ? i : -1)).filter((i) => i >= 0 && i < 256);
+  const out = new Uint8Array(2 + parts.reduce((n, p) => n + 1 + p.id.length + 32, 0) + (ext.length ? 1 + ext.length * 3 : 0));
   out[0] = KIND.TRAFFIC; out[1] = parts.length;
   let o = 2;
   for (const p of parts) { out[o++] = p.id.length; out.set(p.id, o); o += p.id.length; out.set(p.bytes, o); o += 32; }
+  if (ext.length) { out[o++] = ext.length; for (const i of ext) { out[o++] = i; out[o++] = parts[i].ext[0]; out[o++] = parts[i].ext[1]; } }
   return out;
 }
-function unpackTraffic(b) {
+export function unpackTraffic(b) {
   const dec = new TextDecoder(), out = [];
   let o = 2;
   for (let i = 0; i < b[1] && o < b.length; i++) {
     const n = b[o++], id = dec.decode(b.subarray(o, o + n)); o += n;
     out.push({ id, state: unpackState(b.subarray(o, o + 32)) }); o += 32;
   }
+  if (o < b.length) for (let k = 0, n = b[o++]; k < n && o + 3 <= b.length; k++, o += 3) if (out[b[o]]) readExt(out[b[o]].state, b, o + 1);
   return out;
 }
 
@@ -705,9 +710,10 @@ export function createSession({ net, scene, traffic, wiring, createPlane, applyE
   // AI states per follower (§3): 10 Hz within 3 km of its plane, 2 Hz beyond; data saver halves that (5 Hz, far 1 Hz).
   // Planes the host's autopilot holds for a player always go at the near rate.
   function sendTraffic(rt, n) {
-    const ai = (attract?.ai || []).filter((e) => e.ac).slice(0, 60).map((e) => ({ id: wiring.idOf(e), pos: e.ac.pos, bytes: e.ac.packState({ roomTimeMs: rt, hull: 100, overriding: false }) }));
+    const ext = (ac) => (ac.P?.stovl ? packExt(ac, new Uint8Array(EXT_BYTES), 0) : null);
+    const ai = (attract?.ai || []).filter((e) => e.ac).slice(0, 60).map((e) => ({ id: wiring.idOf(e), pos: e.ac.pos, bytes: e.ac.packState({ roomTimeMs: rt, hull: 100, overriding: false }), ext: ext(e.ac) }));
     const held = [];
-    for (const id of apHeld.keys()) { const ac = humans.get(id)?.ac; if (ac) held.push({ id: `p:${id}`, bytes: ac.packState({ roomTimeMs: rt, hull: 100, overriding: false }) }); }
+    for (const id of apHeld.keys()) { const ac = humans.get(id)?.ac; if (ac) held.push({ id: `p:${id}`, bytes: ac.packState({ roomTimeMs: rt, hull: 100, overriding: false }), ext: ext(ac) }); }
     if (!ai.length && !held.length) return;
     for (const o of others()) {
       const sv = savers.has(o.id);

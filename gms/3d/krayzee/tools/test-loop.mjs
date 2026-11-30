@@ -51,13 +51,13 @@ const B0 = {
   stickHold: 3, apBack: 14, apEarliest: 8, minAglManual: 15,   // D37: the AP takes back after the 10 s AUTO countdown (+ 2 s blend)
   latch: 3, latchHold: 6, thrAuto: 6,
   warpRatio5: 3,
-  landActive: 3, waitFinal: 400, touchdown: 300, stop: 90,
+  landActive: 3, waitFinal: 400, touchdown: 300, gaAllow: 240, stop: 90,
   demandReady: 240, banked: 5,
   takeoffBtn: 30, airborne2: 120,
   fieldTouchdown: 240, fieldStop: 90, fieldTakeoffBtn: 20, fieldAirborne: 60,
 };
 // jets: a 4-5 min circuit, a long taxi to the threshold; LAND never picks a field (the field branch lands on the runway)
-const BJ = { ...B0, liftoff: 90, waitFinal: 700, touchdown: 450, stop: 150, demandReady: 420, airborne2: 300, fieldTouchdown: 600, fieldStop: 150, fieldTakeoffBtn: 30, fieldAirborne: 300 };
+const BJ = { ...B0, liftoff: 90, waitFinal: 700, touchdown: 450, gaAllow: 400, stop: 150, demandReady: 420, airborne2: 300, fieldTouchdown: 600, fieldStop: 150, fieldTakeoffBtn: 30, fieldAirborne: 300 };
 let B = B0;
 const FALSIFY_ALL = ['countdown', 'freeze', 'stuck', 'error', 'cover', 'deadbutton', 'msgcover'];
 let FALSIFY_SET = FALSIFY === 'all' ? FALSIFY_ALL : FALSIFY ? String(FALSIFY).split(',') : [];
@@ -509,6 +509,7 @@ async function runCase([plane, diff, orient]) {
     rec.waitFinalSim = r1(w.simS);
     const g0 = rwyGeom(M.last);
     rec.at = { dist: Math.round(g0.dist), off: Math.round(g0.off), agl: Math.round(M.last.p.agl), phase: M.last.p.phase, rwy: g0.id };
+    const tapReal = await D.evSafe('+(performance.now() / 1000).toFixed(1)', 0);
     await tapUntil('.krz-land', (s) => s.land?.state === 'active', { rec, ms: 2000 });
     const a = M.last;
     rec.pick = a.land.txt; rec.landing = a.p.landing;
@@ -519,11 +520,22 @@ async function runCase([plane, diff, orient]) {
       rec.landNowRect = r && { y: Math.round(r.y), h: Math.round(r.h) };
       if (MAIN_LANDNOW) { await tapUntil('.krz-land-now', (s) => /straight/i.test(s.p?.landing || '') || s.land?.now === false, { rec, ms: 2500 }); rec.landNowTapped = true; rec.landing = M.last.p.landing; }
     }
-    const td = await until((s) => s.p && s.p.gnd, B.touchdown, { label: 'touchdown' });
+    // a tower-ordered go-around (the AP cut in, someone on the runway) is a whole extra circuit: it gets its own allowance
+    const gas = new Set();
+    const pollGA = async () => { for (const g of await D.evSafe(`__game.log().filter((l) => l.type === 'ap.goaround' && l.t >= ${tapReal}).map((l) => l.t + '|' + (l.reason || ''))`, [])) gas.add(g); };
+    let polls = 0;
+    const td = await until(async (s) => {
+      if (process.env.KRZ_FORCE_GA && !rec.forcedGA && /FINAL/.test(s.p?.phase || '')) rec.forcedGA = await D.evSafe(`(() => { const ap = __game.S.player.ap, f = ap._touchdownZoneBusy; ap._touchdownZoneBusy = () => true; ap._goAround('Tower: runway occupied (forced)'); ap._touchdownZoneBusy = f; return ap.sub === 'goaround' ? 1 : 0; })()`, 0);   // checks the allowance path
+      if (++polls % 8 === 0) await pollGA();
+      return s.p && s.p.gnd;
+    }, B.touchdown + B.gaAllow, { label: 'touchdown' });
+    await pollGA();
+    rec.towerGA = [...gas].filter((g) => /\|Tower/.test(g)).length;
     if (M.crashes) fail('crashed on the LAND approach');
+    if (td.simS > B.touchdown && !rec.towerGA) fail(`touchdown: not within ${B.touchdown} s sim (${r1(td.simS)} s, no tower go-around)`);
     rec.touchdownSim = r1(td.simS);
     rec.surface = td.s.p.surf;
-    return `final reached ${rec.waitFinalSim}s after the probe; tapped ${rec.at.dist} m from RWY ${rec.at.rwy} (${rec.at.phase}, ${rec.at.agl} m AGL): ${rec.landing}; LAND NOW ${now ? (rec.landNowTapped ? 'tapped' : 'shown, not tapped') : 'absent'}; touchdown ${rec.touchdownSim}s sim on ${rec.surface}`;
+    return `final reached ${rec.waitFinalSim}s after the probe; tapped ${rec.at.dist} m from RWY ${rec.at.rwy} (${rec.at.phase}, ${rec.at.agl} m AGL): ${rec.landing}; LAND NOW ${now ? (rec.landNowTapped ? 'tapped' : 'shown, not tapped') : 'absent'}; touchdown ${rec.touchdownSim}s sim on ${rec.surface}${rec.towerGA ? ` after ${rec.towerGA} tower go-around(s)` : ''}`;
   });
   await step('stop', B.stop, async () => {
     const st = await until((s) => s.p && s.p.gnd && (s.p.kt < 1 || s.finish?.state === 'ready'), B.stop, { label: 'stopped (or DEMAND IT lit)' });

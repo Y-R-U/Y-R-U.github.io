@@ -312,3 +312,31 @@ The findings with repro steps and owners are in the LOOPTEST report to the manag
 - Browser: `node tools/test-cows.mjs [--port=9721] [--only=portrait,landscape] [--falsify=nocows] [--closeup]` (7 checks per view,
   ≈ 1 min): 220 m pass nothing, low pass → ≥ 60 % of the west herd stares and the head instances move, back to grazing in 14 s.
   `--closeup` → docs/shots/cows/closeup_0_grazing.png, closeup_stare.png. Not in verify-all.sh (the two node gates are).
+
+## POLISH3 (2026-11-30): recurring flakes, palace seed 17, cow drift, online peer bytes
+- **f35-medium-landscape "LAND covered by .krz-autobtn"** (tools/test-stovl.mjs): real, for one frame. LAND's pill row flips
+  `data-now` from its 400 ms timer or from updateLand, both after updateAuto set `html.krz-ab-up`, so the painted frame had LAND
+  stepped up 58 px onto an AUTO that had not moved yet (landscape: AUTO 70–118 px from the bottom, LAND 72–120). The AUTO step now
+  also keys off LAND itself in CSS (`html:has(.krz-land:not([hidden])[data-now="1"]) .krz-autobtn`, css/game.css), same frame.
+  test-stovl's layout check flips the pill both ways in one JS turn with AUTO shown and fails on any overlap (with the `:has` rule
+  disabled: red on the first layout check, "now=1 land 271-317 auto 272-320").
+- **bathtub-hard-landscape LAND > 300 s** (tools/test-loop.mjs): the only recorded case (results-2026-11-26T08-51-05) was the LAND
+  AP cutting in ahead of an AI (CUT IN + SENT ROUND) and then being sent round by the tower ("runway occupied"): a second circuit
+  at 47 kt does not fit 300 s. A tower-ordered go-around during the LAND wait (read from the game log) now adds `gaAllow`
+  (240 s light, 400 s jets); with none the old 300 s verdict stands. `KRZ_FORCE_GA=1` forces one on final to exercise that path.
+- **Mission 2 Medium "cut" not in 300 s** (tools/story/test-mission.mjs): the harness's scripted turn-in fired whenever Rupert was
+  > 2.6 km from the threshold, including still out on his downwind/base (reproduced: Rupert at (4664, 433) DOWNWIND). He reached the
+  final cone after the 90 s cut-in window, the landing counted as clean, the plane relaunched, and the one-shot help never ran
+  again. It now waits for Rupert inbound near the centreline (2.6–5.5 km out, |z| < 400 m, heading within 35°) and helps again after
+  a relaunch. `--force=early` puts the old trigger back (the cut never counts: red).
+- **Palace seed 17** (`node tools/airport-check.mjs --only=palace --seed=17`): ATC cleared an AI for take-off while it was still taxiing
+  ~100 m from the hold (it was stopped-ish, `gs < 1` within 150 m), it then took 90 s to taxi and line up and rolled with an arrival at
+  36 m on final (forced go-around). An AI's clearance is now withdrawn (silently, it waits at the hold) if an arrival closes inside
+  `arrivalBlockDep` before the AI reaches the hold (`--falsify-atc=staleTakeoff` red on seed 17). Seed 2 crashed at HEAD (no free lawn
+  stand → the autopilot's fallback stand 'S1', which only exists at C-Tower 1): the fallback is now the airport's first stand.
+- **Cows** (`node tools/cow-sim.mjs [--falsify=…|nohome]`, 20 checks): a startled cow ambles back to its grazing spot once calm
+  (0.8 m/s, js/world/herd.js), so repeated startles no longer pile a herd on the hedge. New soak check: 30 s after the 80-pass soak
+  every cow is < 1.5 m from its spot and no more cows sit on the field edge than at the start (`--falsify=nohome`: 34 m, 10 vs 3).
+  The update-cost check (< 30 µs/frame) is timing-sensitive: it read 63 µs once with the machine at load 27, 10 µs otherwise.
+- **Online** (`node tools/net/test-interp.mjs [--falsify=trailer]`): see docs/ONLINE.md §19 POLISH3 (STOVL trailer on the traffic batch,
+  remote Spitfire gear).

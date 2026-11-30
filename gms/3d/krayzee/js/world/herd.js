@@ -13,6 +13,8 @@ export const COW = {
   startle: 0.68,        // intensity for a few startled steps
   steps: [3, 6],        // m of startled steps
   walk: 1.6,            // m/s
+  amble: 0.8,           // m/s back toward its grazing spot once the fuss is over (repeated startles never pile a herd on the hedge)
+  home: 1,              // m from that spot counts as back
   headMax: 1.1,         // rad: head yaw limit, past it the body turns
   headRate: 1.8, bodyRate: 0.7, relaxRate: 0.5, // rad/s
   margin: 2.5,          // m kept from the field edge (hedge)
@@ -37,7 +39,7 @@ export function createHerd(fields, { rnd = Math.random, cfg = {}, heightAt = () 
     for (let i = 0; i < f.count; i++) {
       const lx = (rnd() - 0.5) * (f.a - C.margin) * 2, lz = (rnd() - 0.5) * (f.b - C.margin) * 2;
       const x = f.cx + lx * f.u[0] + lz * f.v[0], z = f.cz + lx * f.u[1] + lz * f.v[1];
-      cows.push({ f: H, x, z, y: heightAt(x, z), ang: rnd() * Math.PI * 2, hy: 0, hp: C.graze, mode: 0, until: 0, thresh: rr(rnd, C.thresh),
+      cows.push({ f: H, x, z, hx: x, hz: z, y: heightAt(x, z), ang: rnd() * Math.PI * 2, hy: 0, hp: C.graze, mode: 0, until: 0, thresh: rr(rnd, C.thresh),
         tx: 0, tz: 0, ty: 0, sx: 0, sz: 0, step: 0, startles: 0, stares: 0, stl: false, phase: rnd() * 6, s: 0.9 + rnd() * 0.25, dirty: true });
     }
     return H;
@@ -117,8 +119,19 @@ export function createHerd(fields, { rnd = Math.random, cfg = {}, heightAt = () 
           hy = toward(hy, 0, C.relaxRate * dt); hp = toward(hp, C.graze, C.relaxRate * dt);
           if (!hy && hp === C.graze) { c.mode = 0; c.stl = false; }
         } else if (H.awake) hp = C.graze + Math.sin(now * 1.3 + c.phase) * 0.08 * Math.max(0, Math.sin(now * 0.21 + c.phase * 3));
-        if (c.mode) H.active++;
-        if (hy !== c.hy || hp !== c.hp || ang !== c.ang || c.mode === 2) { c.hy = hy; c.hp = hp; c.ang = ang; c.dirty = moved = true; }
+        let amb = false;
+        if ((c.mode === 0 || c.mode === 3) && !C.noHome) {
+          const dx = c.hx - c.x, dz = c.hz - c.z, d = Math.hypot(dx, dz);
+          if (d > (c.ambling ? 0.05 : C.home)) {
+            amb = c.ambling = true;
+            const want = Math.atan2(-dz, dx), err = wrap(want - ang);
+            ang = wrap(ang + toward(0, err, C.bodyRate * 1.5 * dt));
+            const go = Math.min(d, C.amble * dt * Math.max(0, Math.cos(err)));
+            c.x += dx / d * go; c.z += dz / d * go; c.y = heightAt(c.x, c.z);
+          } else c.ambling = false;
+        }
+        if (c.mode || amb) H.active++;
+        if (hy !== c.hy || hp !== c.hp || ang !== c.ang || c.mode === 2 || amb) { c.hy = hy; c.hp = hp; c.ang = ang; c.dirty = moved = true; }
       }
     }
     return moved;

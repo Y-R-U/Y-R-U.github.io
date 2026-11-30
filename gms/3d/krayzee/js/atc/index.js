@@ -612,12 +612,13 @@ export function createATC(opts = {}) {
     const q = (S.deps[end] ||= []);
     for (const id in D) {
       const d = D[id], s = d.s;
-      if (!d.g || d.crashed) continue;
+      if (!d.g || d.crashed) { s.atHold = false; continue; }
       const nearHold = Gm.dist2(d.p2, dp.hold) < T.holdReached;
       const linedUp = d.paved?.id === rw.id && d.alignedEnd === end && Gm.toEnd(inf, d.p2).a < 250 && d.gs < 3 && !s.rollRw;
       const taxiing = s.cmds.taxi?.dest === 'runway' && s.cmds.taxi.runwayEnd === end;
       if ((nearHold || linedUp || taxiing) && !q.includes(id) && !s.cmds.vacate) q.push(id);
       if (nearHold && d.gs < 2 && s.holdT == null) s.holdT = S.t;
+      if (nearHold) s.atHold = true;
       d.linedUp = linedUp;
     }
     for (let i = q.length - 1; i >= 0; i--) {
@@ -641,6 +642,10 @@ export function createATC(opts = {}) {
       if (!s.cmds.clearedTakeoff || d.gs > (T.committedGs[s.type] ?? 20)) continue;   // a rolling heavy is committed long before 20 m/s
       const blk = blockersFor(rw.id, id).filter((o) => !(D[o].g && Gm.toEnd(inf, D[o].p2).a < Gm.toEnd(inf, d.p2).a - 30));
       const intr = rw.ends.map((e) => coneIntruder(e, id)).find(Boolean) || (oppositeRem(end, id) < T.oppositeBlock * 0.6 ? 'opposite' : null);
+      // an AI cleared while still taxiing to the hold loses it if an arrival closes in first: it waits at the hold
+      if (!FALSIFY.staleTakeoff && !s.isPlayer && !s.atHold && !d.linedUp && d.paved?.id !== rw.id && arrivalRem(rw, id) < T.arrivalBlockDep) {
+        drop(s, 'clearedTakeoff'); releaseMutex(id); continue;
+      }
       if (blk.length || intr) {
         issue(s, { type: 'cancelTakeoff', runwayEnd: end, reason: blk.length ? 'runwayOccupied' : 'traffic' });
         releaseMutex(id);
@@ -690,6 +695,11 @@ export function createATC(opts = {}) {
   }
 
   const legitTakeoff = (id) => !!S.strips[id]?.cmds.clearedTakeoff;
+  function arrivalRem(rw, id) {
+    let m = 1e9;
+    for (const e of rw.ends) for (const o of S.seqs[e] || []) if (o !== id && S.strips[o]?.rem != null) m = Math.min(m, S.strips[o].rem);
+    return m;
+  }
 
   function ground() {
     if (!cfg.authority) return;

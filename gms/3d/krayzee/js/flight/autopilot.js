@@ -1,6 +1,6 @@
 import { clamp, lerp, DEG, KT, wrap180, bearing, moveTo } from './vmath.js';
 import { runwayEnd, allRunwayEnds, toRunway, fromRunway, taxiPath, GLIDE_DEG, AIM_DIST, FAF_DIST, onRunway, circuitLegs, circuitRoute, circuitOpts, segInter, departureRoute, runwayEntries, rerouteRunway, isHeavy, homeCenter, circuitSide } from './routes.js';
-import { RUNWAYS, HOLD_OFFSET, threshold, AIRPORT } from '../world/layout.js';
+import { RUNWAYS, HOLD_OFFSET, threshold, AIRPORT, STANDS } from '../world/layout.js';
 import { TYPES, typeInfo, stallSpeed, thrustFactor } from './aircraft.js';
 import { takeoffRun } from '../assist/landahead.js';
 import { level as stovlLevel, vsToLever, CONVERT } from './stovl.js';
@@ -139,7 +139,7 @@ export class Autopilot {
     if (leg.kind === 'despawn') { this.done = true; this.phase = 'GONE'; return; }
     if (leg.kind === 'taxi') {
       let dest = leg.dest;
-      if (dest.stand === 'auto') dest = { stand: this.traffic?.claimStand(ac) || 'S1' };
+      if (dest.stand === 'auto') dest = { stand: this.traffic?.claimStand(ac) || STANDS?.[0]?.id || 'S1' };
       // a heavy re-claims (two stands, its own pull-in spot) whatever stand it was given
       if (dest.stand && isHeavy(ac.type)) dest = { stand: this.traffic?.claimStand(ac, dest.stand) || dest.stand, heavy: true };
       cur.dest = dest;
@@ -714,7 +714,7 @@ export class Autopilot {
   taxiIn({ stand = 'auto' } = {}) {
     const ac = this.ac;
     if (!ac.onGround || ac.crashed) return false;
-    const sid = stand === 'auto' ? this.traffic?.claimStand?.(ac) || 'S1' : (this.traffic?.claimStand?.(ac, stand) || stand);
+    const sid = stand === 'auto' ? this.traffic?.claimStand?.(ac) || STANDS?.[0]?.id || 'S1' : (this.traffic?.claimStand?.(ac, stand) || stand);
     const circ = this._circOpts();
     this.landing = null; this._landPrev = null; this.demand = false; this.demandEntry = null;
     this.setRoute({ name: 'taxi in', legs: [{ kind: 'taxi', dest: { stand: sid }, label: 'TAXI IN' }, { kind: 'park', seconds: 1e9, label: 'PARKED' }], loop: null, circ });

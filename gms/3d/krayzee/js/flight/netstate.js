@@ -127,6 +127,7 @@ export function applyRemote(ac, samples, renderMs) {
   ac.rampWant = a.flags & FLAG.ramp ? 1 : 0;
   ac.w.copy(a.w);
   Object.assign(ac.ctl, a.ctl, { flaps: a.flaps });
+  if (ac.P?.retract) ac.ctl.gear = ac.gearWant;   // the Spitfire's rig takes its gear from ctl (traffic syncs rig gear for jets only)
   ac.flapsPos = a.flaps; ac.eng = a.ctl.throttle;
   ac.onGround = ac.mainsDown = a.onGround; ac.crashed = a.crashed;
   ac.prevPos.copy(ac.pos); ac.prevQ.copy(ac.q);

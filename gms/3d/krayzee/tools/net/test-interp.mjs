@@ -3,6 +3,7 @@ import { unwrap16, RemoteTrack, DELAY_MIN, DELAY_MAX } from '../../js/net/interp
 import { normalise, defaultsFor, roomPlane, planeRefusal } from '../../js/net/options.js';
 import { Aircraft } from '../../js/flight/aircraft.js';
 import { unpackState, packExt, readExt, EXT_BYTES, FLAG } from '../../js/flight/netstate.js';
+import { packTraffic, unpackTraffic } from '../../js/net/session.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -51,6 +52,23 @@ const up = unpackState(f35.packState({ roomTimeMs: rt, ramp: true }));
 ok(!(up.flags & FLAG.gear) && up.flags & FLAG.ramp, 'gear-up and ramp-open flags travel');
 fv.applyRemote([{ ...up, t: 0 }], 0);
 ok(fv.gearWant === 0 && fv.rampWant === 1, 'remote jet shows gear up, remote Herc ramp open');
+
+// POLISH3: the host's traffic batch (AI + autopilot-held peers) carries a STOVL trailer; old clients read only the entries
+{
+  const jet = new Aircraft({ type: 'f35' }), cub = new Aircraft({ type: 'c172' });
+  jet.nozzle = 0.8; jet.liftFan = 1;
+  const ext = (a) => (process.argv.includes('--falsify=trailer') || !a.P.stovl ? null : packExt(a, new Uint8Array(EXT_BYTES), 0));
+  const b = packTraffic([{ id: 'ai7', bytes: cub.packState({ roomTimeMs: 10 }), ext: ext(cub) }, { id: 'p:abc', bytes: jet.packState({ roomTimeMs: 10 }), ext: ext(jet) }]);
+  const got = unpackTraffic(b);
+  ok(got.length === 2 && got[0].state.nozzle === undefined && Math.abs(got[1].state.nozzle - 0.8) < 0.01 && got[1].state.fan === 1, `a held/AI F-35's nozzle and fan ride the traffic batch (${got[1]?.state.nozzle?.toFixed(3)})`);
+  const dec = new TextDecoder(), old = []; let o = 2;   // the pre-POLISH3 reader, verbatim
+  for (let i = 0; i < b[1] && o < b.length; i++) { const n = b[o++], id = dec.decode(b.subarray(o, o + n)); o += n; old.push({ id, state: unpackState(b.subarray(o, o + 32)) }); o += 32; }
+  ok(old.length === 2 && old[1].id === 'p:abc' && Math.abs(old[1].state.pos.y - jet.pos.y) < 0.2, 'an older client reads the same two entries and ignores the trailer');
+  const spit = new Aircraft({ type: 'spitfire' }), sv = new Aircraft({ type: 'spitfire' });
+  spit.gearWant = 0; sv.ctl.gear = 1;
+  sv.applyRemote([{ ...unpackState(spit.packState({ roomTimeMs: 0 })), t: 0 }], 0);
+  ok(sv.ctl.gear === 0, 'a remote Spitfire with its gear up: the rig control (ctl.gear) goes up too');
+}
 
 ok(roomPlane({ airport: 'farm' }, 'jumbo') === 'c172' && planeRefusal({ airport: 'farm' }, 'jumbo')?.quip.includes('Mudge'), 'a farm room refuses the Jumbo (Mudge) and falls back to the Runabout');
 ok(roomPlane({ airport: 'palace' }, 'f35') === 'f35' && roomPlane({ airport: 'palace' }, 'c172') === 'tiger', 'a Palace Lawn room takes the F-35 (vertical), not the Runabout');

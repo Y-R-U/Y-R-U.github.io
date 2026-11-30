@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // LATER1 cows-stare gate (node, js/world/herd.js on Muckle Bottom's real cow fields).
 //   node tools/cow-sim.mjs [--quiet]
-//   node tools/cow-sim.mjs --falsify=deaf|fence|awake   breaks the herd on purpose: the run must go red
+//   node tools/cow-sim.mjs --falsify=deaf|fence|awake|nohome   breaks the herd on purpose: the run must go red
 //     deaf  = planes never reach a cow     fence = the field clamp is gone     awake = far herds update every frame
+//     nohome = startled cows never amble back (POLISH3: repeated startles piled them on the hedge)
 import FARM from '../data/airports/farm.js';
 import { createHerd } from '../js/world/herd.js';
 import { headingToVec } from '../js/world/layout.js';
@@ -20,6 +21,7 @@ const cfg = {};
 if (args.falsify === 'deaf') cfg.reach = 0;
 if (args.falsify === 'fence') cfg.fence = false;
 if (args.falsify === 'awake') cfg.track = 1e6;
+if (args.falsify === 'nohome') cfg.noHome = true;
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const make = (seed = 7) => { const H = createHerd(fields, { rnd: rng(seed), cfg }); H.mooLog = []; H.onMoo = (m) => H.mooLog.push(m); return H; };
 const dt = 1 / 30, D = Math.PI / 180;
@@ -106,7 +108,7 @@ const mine = (F, k) => F.cows.filter((c) => c.f.k === k);
     const f = fields[Math.floor(rnd() * fields.length)];
     let prev = F.cows.map((c) => [c.x, c.z]);
     fly(F, { x: f.cx + (rnd() - 0.5) * 2 * f.a, z: f.cz + (rnd() - 0.5) * 2 * f.b, agl: rnd() * 12, h: rnd() * 360, kt: 60 + rnd() * 60, len: 600 }, (F) => {
-      F.cows.forEach((c, i) => { const q = [c.x, c.z]; if (q[0] !== prev[i][0] || q[1] !== prev[i][1]) for (const s of hedges) if (cross(prev[i], q, s)) crossed++; prev[i] = q; });
+      F.cows.forEach((c, i) => { const q = [c.x, c.z]; if (q[0] !== prev[i][0] || q[1] !== prev[i][1]) for (const s of hedges) if (cross(prev[i], q, s)) crossed++; prev[i] = q; moved = Math.max(moved, Math.hypot(c.x - start[i][0], c.z - start[i][1])); });
     });
     quiet(F, 10);
     for (const c of F.cows) {
@@ -115,8 +117,13 @@ const mine = (F, k) => F.cows.filter((c) => c.f.k === k);
       minTaxi = Math.min(minTaxi, ...taxi.map((s) => segD(c.x, c.z, s)));
     }
   }
-  F.cows.forEach((c, i) => { moved = Math.max(moved, Math.hypot(c.x - start[i][0], c.z - start[i][1])); });
   check('soak (80 random low passes): startled steps happened', F.state.startles >= 20 && moved > 3, `${F.state.startles} startles, furthest a cow wandered ${moved.toFixed(0)} m`);
+  // POLISH3: repeated startles must not walk a herd onto its hedge: once calm, every cow is back near where it grazed
+  const edge = (c) => !F.inField(c, F.cfg.margin + 0.75);
+  const edge0 = start.filter(([x, z], i) => edge({ f: F.cows[i].f, x, z })).length;
+  quiet(F, 30);
+  const drift = Math.max(...F.cows.map((c, i) => Math.hypot(c.x - start[i][0], c.z - start[i][1]))), edge1 = F.cows.filter(edge).length;
+  check('  … 30 s after the soak every cow is back by its grazing spot (< 1.5 m), none newly pinned on the edge', drift < 1.5 && edge1 <= edge0, `furthest ${drift.toFixed(1)} m from its spot, ${edge1} at the edge (${edge0} at the start)`);
   check('  … every cow stays in its field', !out, `${out} out-of-field samples`);
   check('  … no step ever crosses a hedge', !crossed, `${crossed} crossings`);
   check('  … never on the strip (runway + 25 m)', !onStrip, `${onStrip}`);

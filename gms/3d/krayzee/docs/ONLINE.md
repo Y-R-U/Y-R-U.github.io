@@ -607,9 +607,14 @@ as gear down. Bit 128 (`ramp`) is new: the Herc's ramp is open (`rig.rampWant()`
 samples around it), so they never run ahead of the plane; the rig eases on top (f35.js / throne.js). Before F2 the newest
 packet's value was written straight in, ~100 ms ahead of the pose. Also set from each sample: `gearWant` for jets and
 retractables (remote jets were always gear-down), `ab` from throttle ≥ `abFrom` while not jet-borne (remote afterburners never
-lit), `rampWant` (traffic.js passes it to `rig.setRamp` for remote planes). Not done: the host's relayed states for a peer its
-autopilot is holding (O4) and the AI `T` batches stay 32 bytes, so a held F-35 shows the nozzle aft; the Jumbo's boarding
-stairs (parked only, boarding.js) and the Spitfire's retracting gear (traffic.js only drives gear for jets) are not sent.
+lit), `rampWant` (traffic.js passes it to `rig.setRamp` for remote planes).
+POLISH3 (2026-11-30): the host's traffic batch (AI planes + peers its autopilot holds, O4) keeps its 32-byte entries and adds a
+trailer after them, `[n] n × [entry index, nozzle, fan]`, for STOVL planes only (`packTraffic` / `unpackTraffic` in
+js/net/session.js). An older client's loop stops after the entries and never reads it, so no protocol bump and no server
+change (the server relays the bytes). A remote / AI / held Spitfire's rig now gets its gear from the gear flag (`applyRemote`
+sets `ctl.gear`; the Spitfire rig reads ctl, not setGear). Jumbo stairs: nothing to send for the static stairs: boarding.js
+already gives every non-player Jumbo (AI and remote) its stairs after 3 s stopped on a stand; the player's boarding parade
+(crowd, door, fanfare) is still local only.
 
 **Airport rooms.** Room option `airport`: `royal` (default) | `farm` | `airbase` | `palace` (`ROOM_AIRPORTS` in
 js/net/options.js; the server keeps the same allowlist in settings.go `roomAirports`, anything else becomes `royal`). The
@@ -633,11 +638,11 @@ create/options sheet has an Airport row; the summary line leads with the airport
   on the next load, so this only matters for a tab left open over a deploy.
 
 **Tests.** `node tools/net/test-interp.mjs` (+8: nozzle at render time, old 32-byte packet, gear/ramp flags, farm/lawn
-fallbacks, allowlist); `go test ./...` (TestSettingsAndRankGates: airport allowlist + runway reset);
+fallbacks, allowlist; POLISH3 +3: STOVL trailer round trip, the old reader ignores it, remote Spitfire gear; `--falsify=trailer` drops the trailer and goes red); `go test ./...` (TestSettingsAndRankGates: airport allowlist + runway reset);
 `node tools/net/test-mp.mjs --only=f2` (two real game pages; `--f2=hover|farm`, `--nofalsify`): A's F-35 does a vertical
 take-off and B's remote nozzle/fan must stay inside what A had between `t − delay − one packet` and `t`, match in the hover
 (rig), and move without a snap; a farm room puts both pages at Muckle Bottom on farmyard stands with Mudge's tower, B's
 `?plane=jumbo` falls back to the Runabout, and tapping the Jumbo shows Mudge's quip. Falsify runs built in: B drops the
 STOVL bytes (hover checks go red), `kingdom.ensure` pinned to C-Tower 1 (airport + tower checks go red, the picker checks
-stay green). `KRZ_CDP_PORT=<port>` makes test-mp / test-mp4 use an already-running Chrome.
+stay green). `KRZ_CDP_PORT=<port>` makes test-mp / test-mp4 use an already-running Chrome — but that Chrome lacks the background-throttling flags the test's own Chrome starts with, so the two-page checks (remote planes never appear) go red there. Run them without it for a real verdict (2026-11-30: `--only=f2` all passed on its own Chrome, 5 FAILED on a shared one).
 

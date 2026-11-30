@@ -22,6 +22,7 @@ const VIEW = arg('view', 'portrait'), DIFF = arg('diff', 'easy'), MISSION = +arg
 //   castle (M1) the AP is sent past the castle while the radio waits · radio (M1) the rival is never answered
 //   demandfast (all) DEMAND IT tapped the instant it lights, still in the "stop" step · church (M3) AP sent past the church
 //   gate (M4) AP sent past gate 1 without passing it · polite (M2) LAND at once from the downwind: lands without a cut-in
+//   early (M2 Medium/Hard) the scripted turn-in while Rupert is still on downwind (the old trigger): the cut-in never counts
 const FORCE = arg('force', '');
 const COVER = process.argv.find((a) => a === '--cover' || a.startsWith('--cover=')) ? (arg('cover', '') || 'mission') : '';
 const BASE = arg('base', 'http://localhost:8790/gms/3d/krayzee/');
@@ -264,9 +265,14 @@ while (true) {
     }
   } else if (m.step === 'cut') {
     // Medium/Hard: scripted help (as M1's tower pass): put the plane on the centreline 1.6 km out, in front of Rupert
+    // POLISH3: only once Rupert is inbound near the centreline 2.6-5.5 km out (turned in far ahead of a Rupert still on
+    // downwind, he reached the final cone after the 90 s cut-in window: no cut, a clean landing, and the step timed out).
+    // A landing without the cut relaunches the plane: help again once it is airborne away from the approach.
+    if (scripted && m.p.leg !== 'approach' && !m.p.ground && m.p.agl > 150) scripted = false;
     if (DIFF !== 'easy' && !scripted && m.stepT > 8) {
-      const ok = await C.ev(`(() => { const R = window.__game.state().ai.find((a) => a.name === 'K-POMF'); const e = window.__game.state().activeEnd; const thr = e === '27' ? [700, 0] : [-700, 0], dir = e === '27' ? 1 : -1; if (!R || Math.abs(R.x - thr[0]) < 2600) return false; window.__game.teleport({ x: thr[0] + dir * 1600, z: 0, alt: 115, heading: e === '27' ? 270 : 90, speedKt: 85, throttle: 0.5 }); return true; })()`);
-      if (ok) { scripted = true; console.log('  scripted turn-in onto final ahead of Rupert'); }
+      const ok = await C.ev(`(() => { const R = window.__game.state().ai.find((a) => a.name === 'K-POMF'); const e = window.__game.state().activeEnd; const thr = e === '27' ? [700, 0] : [-700, 0], dir = e === '27' ? 1 : -1; const hIn = e === '27' ? 270 : 90, out = R && dir * (R.x - thr[0]);
+        if (${FORCE === 'early'} ? !R || out < 2600 || Math.abs(R.z) < 800 : !R || out < 2600 || out > 5500 || Math.abs(R.z) > 400 || Math.abs(((R.heading - hIn + 540) % 360) - 180) > 35) return false; window.__game.teleport({ x: thr[0] + dir * 1600, z: 0, alt: 115, heading: e === '27' ? 270 : 90, speedKt: 85, throttle: 0.5 }); return { x: R.x, z: R.z, phase: R.phase, kt: R.speedKt }; })()`);
+      if (ok) { scripted = true; console.log('  scripted turn-in onto final ahead of Rupert', JSON.stringify(ok)); }
     }
     await tapLand(m, !!m.flag?.landCue);
   } else if (m.step === 'land') {

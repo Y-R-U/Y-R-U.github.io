@@ -466,6 +466,7 @@ html.krz-cer-on .krz-r-subs { opacity: .12; transition: opacity .4s; }
 html.krz-land-on .krz-autobtn[data-side="left"] { left: calc(var(--sl, 0px) + 20px + var(--krz-land-w, 96px)); }
 html.krz-land-on .krz-autobtn[data-side="right"] { right: calc(var(--sr, 0px) + 20px + var(--krz-land-w, 96px)); }
 html.krz-land-on.krz-ab-up .krz-autobtn { translate: 0 -58px; }   /* LAND's pill row (LAND NOW / FLY ON) pushes LAND up: AUTO follows */
+html:has(.krz-land:not([hidden])[data-now="1"]) .krz-autobtn { translate: 0 -58px; }   /* same frame as LAND (the class lags a frame) */
 @media (orientation: portrait) {
   html[data-krz-view="center"] .krz-autobtn, html[data-krz-view="cockpit"] .krz-autobtn { bottom: calc(var(--sb, 0px) + var(--krz-ctl-bottom, 200px) - 60px); }
 }
