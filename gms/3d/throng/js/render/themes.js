@@ -94,7 +94,7 @@ export const THEMES = {
 
 // Reef world (D23): the same map as a sea floor. Not in THEME_IDS: the city themes and the showcase cycle stay as they were.
 // 'reef-night' is the reef answer to a night-neon event; every other city theme maps to 'reef'.
-export const WORLD_IDS = ['city', 'reef'];
+export const WORLD_IDS = ['city', 'reef', 'plains'];
 const REEF = theme({
   id: 'reef', reef: true,
   sun: [0.22, 0.93, 0.3], sunCol: [0.62, 0.92, 1.0, 1.25], sky: [0.05, 0.2, 0.32], ground: [0.12, 0.16, 0.16],
@@ -122,4 +122,26 @@ export const REEF_THEMES = {
 };
 export function reefFor(cityId) { return cityId === 'night-neon' ? 'reef-night' : 'reef'; }
 
-export function getTheme(id) { return THEMES[id] || REEF_THEMES[id] || EVENING; }
+// Dino Plains (D24): open golden grass, every building footprint a swamp. 'plains-dusk' answers a night-neon event.
+const PLAINS = theme({
+  id: 'plains', plains: true,
+  sun: [-0.5, 0.5, 0.62], sunCol: [1.0, 0.8, 0.56, 1.85], sky: [0.3, 0.34, 0.44], ground: [0.22, 0.18, 0.1],
+  rim: [1.0, 0.78, 0.48, 0.35], rimDark: 0.3, lamp: [1.0, 0.7, 0.4, 0], fog: 0xc9b48c, reflSky: 0xb8b8a8, skyRefl: [0.62, 0.64, 0.62], outer: 0x4a4a26,
+  exposure: 1.0, fogNear: 1.35, fogFar: 3.3,
+  halo: [1.0, 0.8, 0.4, 0.0], winK: 0, litK: 0, glass: 0x1a2236,
+  wet: 0, snow: 0, reflect: false, lampsOn: false, noShops: true, bloomT: 3.0, bloomS: 0.35,
+  g: { base: '#6a6c48', outerSt: '#55582c', trail: '#8a6c48', dry: '#a89a52', lush: '#4a5e26', mud: '#3e3222', moss: '#4a3e26', dust: '#9a8058', outer: '#3e4022' },
+  water: [0.13, 0.15, 0.07], waterDeep: [0.035, 0.05, 0.025],
+  weather: 'clear',
+});
+export const PLAINS_THEMES = {
+  plains: PLAINS,
+  // dusk: the sun on the horizon, violet sky, fireflies over the grass
+  'plains-dusk': { ...PLAINS, id: 'plains-dusk', dusk: true, sun: [-0.62, 0.22, 0.66], sunCol: [1.0, 0.52, 0.34, 1.7], sky: [0.3, 0.26, 0.52], ground: [0.14, 0.09, 0.13],
+    rim: [1.0, 0.5, 0.4, 0.6], fog: 0x5e4466, reflSky: 0x6a4a6a, skyRefl: [0.5, 0.36, 0.5], outer: 0x262018, exposure: 1.15, bloomT: 1.6, bloomS: 0.55,
+    halo: [1.0, 0.85, 0.4, 0.6], g: { ...PLAINS.g, base: '#5e6048', outer: '#262018' } },
+};
+export function plainsFor(cityId) { return cityId === 'night-neon' ? 'plains-dusk' : 'plains'; }
+export const worldOfTheme = (id) => (REEF_THEMES[id] ? 'reef' : PLAINS_THEMES[id] ? 'plains' : 'city');
+
+export function getTheme(id) { return THEMES[id] || REEF_THEMES[id] || PLAINS_THEMES[id] || EVENING; }

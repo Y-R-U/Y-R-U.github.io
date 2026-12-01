@@ -8,7 +8,7 @@ import { createHud } from './ui/hud.js';
 import { createHints } from './ui/hints.js';
 import { createScreens } from './ui/screens.js';
 import { createDebug2D } from './ui/debug2d.js';
-import { load, write, defaults } from './meta/save.js';
+import { load, write, defaults, WORLDS } from './meta/save.js';
 import { buildRoster } from './meta/roster.js';
 import { applyMatch } from './meta/progress.js';
 import { RATED } from './meta/ladder.js';
@@ -294,7 +294,7 @@ async function boot() {
       cosKeys: players.map((p) => JSON.stringify(p.cos || {})) };
     renderer.setCrowds(crowdsMeta(players));
     renderer.setFocus(me);
-    setLook(eventLook(nm.meta.events || []), nm.meta.world === 'reef' ? 'reef' : 'city');
+    setLook(eventLook(nm.meta.events || []), WORLDS.includes(nm.meta.world) ? nm.meta.world : 'city');
     resetZones();
     hud.setMatch({ players, playerIndex: me, map, league: null, plate: save.equip.plate, badge: save.equip.badge, toast: save.equip.toast, mode: nm.mode });
     acc = 0; frameEvents = []; resultsAt = 0; lastBeep = -1; lastTick = -1; wasLeader = false;
@@ -568,11 +568,11 @@ async function boot() {
     try { renderer.updateCrowdMeta(i, { ...(p.cos || {}), index: i, name: p.name, color: CONFIG.MODES.infection.hordeColor, palette: undefined }, src ? { from: { x: src.x, z: src.z } } : {}); } catch (e) { logErr('updateCrowdMeta', e); }
   }
 
-  // World (D23): Settings City / Reef / Mix. Mix alternates per match started on this device (save.worldN), so the
-  // menu backdrop can already show the next match's world. Online, the host's pick rides the match meta.
+  // World (D23/D24): Settings Mix / City / Reef / Plains. Mix rotates City → Reef → Plains per match started on this
+  // device (save.worldN), so the menu backdrop can already show the next match's world. Online, the host's pick rides the match meta.
   function peekWorld() {
     const w = save.settings.world;
-    return w === 'city' || w === 'reef' ? w : save.worldN % 2 ? 'reef' : 'city';
+    return WORLDS.includes(w) ? w : WORLDS[(save.worldN || 0) % WORLDS.length];
   }
   function bumpWorld() { save.worldN = (save.worldN || 0) + 1; app.persist(); }
 
@@ -584,7 +584,8 @@ async function boot() {
       const theme = look && look.theme || 'evening', weather = look && look.weather || null;
       if (renderer.setTheme) lookTheme = renderer.setTheme(theme, world) || theme;
       const tl = document.querySelector('.menu .tagline');
-      if (tl) tl.textContent = world === 'reef' ? 'Gather the biggest school on the reef' : 'Gather the biggest crowd in the city';
+      const wn = renderer.world ? renderer.world() : world;
+      if (tl) tl.textContent = wn === 'reef' ? 'Gather the biggest school on the reef' : wn === 'plains' ? 'Gather the biggest pack on the plains' : 'Gather the biggest crowd in the city';
       if (renderer.setWeather) renderer.setWeather(weather === 'clear' && lookTheme === 'snow' ? null : weather);
     } catch (e) { logErr('setTheme', e); }
   }

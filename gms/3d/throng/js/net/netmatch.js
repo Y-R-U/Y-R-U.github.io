@@ -30,7 +30,7 @@ export function buildMeta({ seed, members, mode = 'classic', events = [], len = 
   applyModeLooks(players, mode, seed);
   // Wild: everyone starts with a seeded pick; each human's own pick reaches the host at kick-off (match.pick).
   if (mode === 'wild') pickAbilities(players, 'online:' + seed);
-  return { v: 1, seed: String(seed), mode, events: events.slice(0, 6), duration: matchDuration(mode, len), countdown: CONFIG.MATCH.countdown, world: world === 'reef' ? 'reef' : 'city', players };
+  return { v: 1, seed: String(seed), mode, events: events.slice(0, 6), duration: matchDuration(mode, len), countdown: CONFIG.MATCH.countdown, world: world === 'reef' || world === 'plains' ? world : 'city', players };
 }
 
 const simPlayers = (meta) => meta.players.map((p, i) => ({ id: p.id || 'b' + i, name: p.name, color: p.color, isBot: !p.human, remote: !!p.human, persona: p.persona, skill: p.skill, team: p.team, horde: !!p.horde, ability: p.ability }));

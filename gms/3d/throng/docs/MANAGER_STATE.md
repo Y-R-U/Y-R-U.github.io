@@ -211,3 +211,4 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - P1 agent a37c3cf8502f88e82 (Opus) LAUNCHED. Cron 4a211df3 (17,47).
 - P1 shipped to repo (raptor.js + tools/model_view.html, one revision round for top-down readability: 156/101 tris). Not wired yet. P2 next.
 - P2 agent a79df0e9bd12e0f02 (Opus) LAUNCHED: plains world + wiring + World setting.
+- P2 landed: manager suite PASS incl. net_test (agent could not run it). Shipped. P3 (diplodocus) next.

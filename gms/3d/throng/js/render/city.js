@@ -888,24 +888,27 @@ varying vec3 vCol;
 varying vec3 vW;
 varying vec3 vN;
 varying float vTag;
+varying float vCut;
 ${shaderCommon.lightPars}
 #include <fog_pars_vertex>
 void main() {
   vec3 w = (modelMatrix * vec4(position, 1.0)).xyz;
   vec3 n = normal;
-  vW = w; vN = n; vTag = min(aWin, 0.0);
-  // buildings between the camera and the player's crowd sink to their ground floor under a flat lid
+  vW = w; vN = n; vTag = min(aWin, 0.0); vCut = 0.0;
+  // buildings between the camera and the player's crowd sink to their ground floor under a flat lid;
+  // on the plains, swamp trees dissolve above ~2 m instead (screen-door, see CITY_FRAG)
   bool isCap = aWin < -5.5 && aWin > -6.5;
-  if (aBld > -0.5 && (w.y > 4.45 || isCap)) {
+  if (aBld > -0.5 && (w.y > 4.45 || isCap || (uPlains > 0.5 && w.y > 1.8))) {
     float cut = texture2D(uCut, vec2((aBld + 0.5) / uCutN, 0.5)).r;
-    if (isCap) { if (cut < 0.02) w = vec3(0.0, -500.0, 0.0); }
+    if (uPlains > 0.5) vCut = cut * smoothstep(1.8, 3.6, w.y);
+    else if (isCap) { if (cut < 0.02) w = vec3(0.0, -500.0, 0.0); }
     else w.y = mix(w.y, 4.45, cut);
   }
   if (aWin < -6.5) {
     float sway = aWin < -7.5 ? max(w.y - 2.2, 0.0) * 0.06 : 1.0;
     // reef: -9 kelp / fans / tentacles sway from their root, -10 jellyfish bob
     if (aWin < -8.5) sway = aWin < -9.5 ? 1.2 : max(w.y - 0.2, 0.0) * 0.11;
-    float a = (0.03 + 0.2 * uWind + 0.25 * uReef) * sway;
+    float a = (0.03 + 0.2 * uWind + 0.25 * uReef + 0.1 * uPlains) * sway;
     float sp = 1.0 - 0.45 * uReef;
     w.x += sin(uTime * (1.6 + 2.5 * uWind) * sp + w.x * 0.35 + w.z * 0.2) * a;
     w.z += cos(uTime * (1.3 + 2.1 * uWind) * sp + w.z * 0.31) * a * 0.6;
@@ -952,6 +955,7 @@ varying vec3 vCol;
 varying vec3 vW;
 varying vec3 vN;
 varying float vTag;
+varying float vCut;
 #include <fog_pars_fragment>
 float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // procedural tiles / slate / ashlar; returns a brightness factor, faded to its mean below pixel size
@@ -978,6 +982,9 @@ float surface(float tag, vec3 p, vec3 n) {
   return mix(mean, f, fade);
 }
 void main() {
+#ifdef PLAINS_CUT
+  if (vCut > 0.0 && vCut * 0.9 > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+#endif
   float a = 1.0;
   vec3 colIn = vCol;
   if (vTag < -0.5 && vTag > -4.5 && uFlip > 0.0) colIn *= surface(vTag, vW, normalize(vN));
@@ -1060,9 +1067,10 @@ export function createCutaway(blds) {
   };
 }
 
-export function cityMaterial(shared, flip, cut) {
+// plains: compiles the screen-door cut-away (a discard), so the other worlds keep early depth
+export function cityMaterial(shared, flip, cut, plains = false) {
   return new THREE.ShaderMaterial({
-    vertexShader: CITY_VERT, fragmentShader: CITY_FRAG, fog: true,
+    vertexShader: CITY_VERT, fragmentShader: CITY_FRAG, fog: true, defines: plains ? { PLAINS_CUT: 1 } : {},
     side: flip < 0 ? THREE.BackSide : THREE.FrontSide,
     uniforms: { ...fogUniforms(), ...shared, ...cut.uniforms, uFlip: { value: flip } },
   });

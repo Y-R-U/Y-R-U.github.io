@@ -34,6 +34,9 @@ export function createShared() {
     // reef world: 0/1, and a tileable caustic web (made on first use)
     uReef: { value: 0 },
     uNight: { value: 0 },
+    // plains world (D24): 0/1; dusk 0/1
+    uPlains: { value: 0 },
+    uDusk: { value: 0 },
     uCaus: { value: null },
   };
 }
@@ -108,6 +111,7 @@ uniform vec3 uGroundCol;
 uniform vec3 uRimCol;
 uniform vec3 uLampCol;
 uniform vec3 uReflSky;
+uniform float uPlains;
 vec3 sampleInfo(vec2 xz) {
   vec2 uv = (xz - uInfoXf.xy) * uInfoXf.zw;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(1.0, 0.0, 0.0);
@@ -149,5 +153,7 @@ export function applyThemeLight(shared, T) {
   shared.uSnow.value = T.snow;
   shared.uReef.value = T.reef ? 1 : 0;
   shared.uNight.value = T.reef && T.night ? 1 : 0;
+  shared.uPlains.value = T.plains ? 1 : 0;
+  shared.uDusk.value = T.plains && T.dusk ? 1 : 0;
   if (T.reef && !shared.uCaus.value) shared.uCaus.value = causticTexture();
 }

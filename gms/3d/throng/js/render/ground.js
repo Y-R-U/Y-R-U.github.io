@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { shaderCommon, fogUniforms, CAUSTICS } from './shared.js';
 import { reefPatches } from './reef.js';
+import { plainsLayout } from './plains.js';
 
 const EXT = 150;
 const EVE_LAWN = '#4c6a30';
@@ -170,6 +171,81 @@ function paintColour(map, n, P, reef) {
   return c;
 }
 
+const polyPath = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.z) : ctx.moveTo(p.x, p.z))); ctx.closePath(); };
+const inset = (pts, d) => pts.map((p) => ({ x: p.x - p.nx * d, z: p.z - p.nz * d }));
+
+// plains (D24): golden grass, game trails along the old roads, lush rims and mud round every swamp, dust at the crag
+function paintPlains(map, n, P) {
+  const { c, ctx } = canvas(n), L = plainsLayout(map), H = map.size / 2;
+  ctx.fillStyle = P.outer; ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
+  ctx.fillStyle = P.base; ctx.fillRect(-H - 2, -H - 2, H * 2 + 4, H * 2 + 4);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const m of L.meadows) {
+    const g = ctx.createRadialGradient(m.x, m.z, 0, m.x, m.z, m.r * 1.3);
+    g.addColorStop(0, 'rgba(120,140,50,0.32)'); g.addColorStop(1, 'rgba(120,140,50,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.z, m.r * 1.3, 0, Math.PI * 2); ctx.fill();
+  }
+  // lusher, darker grass hugging every swamp and pond
+  const rims = [...L.swamps.map((s) => s.skirt), ...L.ponds.map((p) => { const o = []; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; o.push({ x: p.x + Math.cos(a) * (p.r + 0.4), z: p.z + Math.sin(a) * (p.r + 0.4) }); } return o; })];
+  for (const [w, a] of [[7, 0.07], [3, 0.12]]) {
+    ctx.strokeStyle = P.lush; ctx.globalAlpha = a; ctx.lineWidth = w;
+    for (const r of rims) { polyPath(ctx, r); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  for (const t of L.trails) {
+    for (const [w, a, col] of [[2.0, 0.24, P.trail], [0.7, 0.14, P.mud]]) {
+      ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = w;
+      ctx.beginPath(); t.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z))); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  const ld = L.land, g = ctx.createRadialGradient(ld.x, ld.z, ld.r, ld.x, ld.z, ld.r + 9);
+  g.addColorStop(0, P.dust); g.addColorStop(0.55, 'rgba(168,138,96,0.45)'); g.addColorStop(1, 'rgba(168,138,96,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ld.x, ld.z, ld.r + 9, 0, Math.PI * 2); ctx.fill();
+  // marsh: everything inside the grass edge is mud and moss; the water itself is drawn by the shader
+  for (const s of L.swamps) {
+    ctx.fillStyle = P.moss; polyPath(ctx, s.skirt); ctx.fill();
+    ctx.fillStyle = P.mud; polyPath(ctx, inset(s.water, -0.8)); ctx.fill();
+  }
+  for (const p of L.ponds) { ctx.fillStyle = P.mud; ctx.beginPath(); ctx.arc(p.x, p.z, p.r + 0.3, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = P.mud; ctx.beginPath(); ctx.arc(ld.x, ld.z, ld.r - 0.2, 0, Math.PI * 2); ctx.fill();
+  for (const s of map.statues) if (s.kind === 'bandstand' || s.kind === 'obelisk') {
+    const gg = ctx.createRadialGradient(s.x, s.z, s.r * 0.5, s.x, s.z, s.r + 3);
+    gg.addColorStop(0, P.mud); gg.addColorStop(1, 'rgba(74,60,38,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(s.x, s.z, s.r + 3, 0, Math.PI * 2); ctx.fill();
+  }
+  return c;
+}
+
+// plains mask over the ground square: R water depth (0 land … 1 deep), G wildflower density, B unused
+export function paintSwampMask(map, n) {
+  const L = plainsLayout(map);
+  const a = canvas(n), b = canvas(n);
+  let ctx = a.ctx;
+  ctx.fillStyle = '#000'; ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgb(85,85,85)';
+  for (const s of L.swamps) for (const d of [0, 1.1, 2.8]) { polyPath(ctx, inset(s.water, d)); ctx.fill(); }
+  for (const p of L.ponds) for (const d of [0, 0.8, 1.8]) { const r = (p.kind === 'tiny' ? p.r - 0.5 : p.r - 0.7) - d; if (r > 0.2) { ctx.beginPath(); ctx.arc(p.x, p.z, r, 0, Math.PI * 2); ctx.fill(); } }
+  for (const d of [0.6, 1.5, 2.6]) { ctx.beginPath(); ctx.arc(L.land.x, L.land.z, L.land.r - d, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const s of L.swamps) for (const i of s.islands) { ctx.fillStyle = 'rgb(60,60,60)'; ctx.beginPath(); ctx.arc(i.x, i.z, i.r + 0.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(i.x, i.z, i.r, 0, Math.PI * 2); ctx.fill(); }
+  ctx = b.ctx;
+  ctx.fillStyle = '#000'; ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
+  for (const m of L.meadows) {
+    const g = ctx.createRadialGradient(m.x, m.z, 0, m.x, m.z, m.r);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.z, m.r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const bl of map.blocks) if (bl.kind === 'park') { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bl.x - bl.w / 2 + 3, bl.z - bl.d / 2 + 3, bl.w - 6, bl.d - 6); }
+  const A = a.ctx.getImageData(0, 0, n, n).data, B = b.ctx.getImageData(0, 0, n, n).data;
+  const f = new Float32Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { f[i * 4] = A[i * 4]; f[i * 4 + 1] = B[i * 4]; }
+  blur(f, n, 0, Math.max(1, Math.round(n / 512)));
+  const out = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { out[i * 4] = Math.round(f[i * 4]); out[i * 4 + 1] = Math.round(f[i * 4 + 1]); out[i * 4 + 3] = 255; }
+  return out;
+}
+
 function blur(px, n, ch, rad) {
   const tmp = new Float32Array(n * n);
   for (let pass = 0; pass < 2; pass++) {
@@ -193,7 +269,7 @@ function blur(px, n, ch, rad) {
   }
 }
 
-function paintInfo(map, n, sunDir, noShops, reef) {
+function paintInfo(map, n, sunDir, noShops, reef, plains) {
   const H = map.size / 2;
   const L = Math.hypot(sunDir.x, sunDir.z) / sunDir.y;
   const sx = -sunDir.x / Math.hypot(sunDir.x, sunDir.z), sz = -sunDir.z / Math.hypot(sunDir.x, sunDir.z);
@@ -211,7 +287,22 @@ function paintInfo(map, n, sunDir, noShops, reef) {
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(b[0] + ox, b[1] + oz); ctx.lineTo(a[0] + ox, a[1] + oz); ctx.closePath(); ctx.fill();
     }
   };
+  if (plains) {
+    const Lp = plainsLayout(map);
+    for (const t of Lp.trees) {
+      if (t.h < 1.2) continue;
+      const hc = t.kind === 'conifer' ? t.h * 0.5 : t.h * 0.92;
+      ctx.globalAlpha = t.kind === 'snag' ? 0.2 : 0.42;
+      ctx.beginPath(); ctx.ellipse(t.x + sx * hc * L, t.z + sz * hc * L, t.cr, t.cr, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 0.85;
+    const ld = Lp.land;
+    for (let k = 0; k <= 6; k++) { const h = k / 6 * 13, r = ld.rr * (1 - k / 6 * 0.62); ctx.beginPath(); ctx.arc(ld.rx + sx * h * L, ld.rz + sz * h * L, r, 0, Math.PI * 2); ctx.fill(); }
+    for (const s of map.statues) if (s.kind === 'obelisk') { ctx.lineWidth = 1.6; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(s.x, s.z); ctx.lineTo(s.x + sx * 7 * L, s.z + sz * 7 * L); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
   for (const b of map.buildings) {
+    if (plains) break;
     if (reef) {
       const ox = sx * 4.4 * L, oz = sz * 4.4 * L;
       for (const t of [0, 0.5, 1]) { roundPath(ctx, b.x - b.w / 2 + ox * t, b.z - b.d / 2 + oz * t, b.w, b.d, Math.min(b.w, b.d) * 0.42); ctx.fill(); }
@@ -220,16 +311,16 @@ function paintInfo(map, n, sunDir, noShops, reef) {
     const extra = b.roof === 'mansard' || b.roof === 'dome' ? 3.2 : b.roof === 'pitched' ? Math.min(b.w, b.d) * 0.3 : 0.5;
     shadowBox(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, b.h + extra * 0.7);
   }
-  for (const t of map.trees) {
+  for (const t of plains ? [] : map.trees) {
     ctx.globalAlpha = 0.38;
     ctx.beginPath(); ctx.ellipse(t.x + sx * 3.4 * t.s * L, t.z + sz * 3.4 * t.s * L, 1.9 * t.s, 1.9 * t.s, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 0.45;
-  for (const s of map.statues) {
+  for (const s of plains ? [] : map.statues) {
     const hh = s.kind === 'obelisk' ? 13 : 6;
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(s.x, s.z); ctx.lineTo(s.x + sx * hh * L, s.z + sz * hh * L); ctx.stroke();
   }
-  for (const f of map.fountains) if (f.kind === 'grand') { ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(f.x, f.z); ctx.lineTo(f.x + sx * 8 * L, f.z + sz * 8 * L); ctx.stroke(); }
+  for (const f of map.fountains) if (f.kind === 'grand' && !plains) { ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(f.x, f.z); ctx.lineTo(f.x + sx * 8 * L, f.z + sz * 8 * L); ctx.stroke(); }
   ctx.globalAlpha = 1;
   // G: surface kind
   const kd = canvas(n);
@@ -350,7 +441,7 @@ function paintSpill(map, n, T) {
 
 export function buildGround(map, shared, quality, T) {
   const cn = quality === 'lite' ? 1024 : 2048;
-  const col = paintColour(map, cn, T.g, !!T.reef);
+  const col = T.plains ? paintPlains(map, cn, T.g) : paintColour(map, cn, T.g, !!T.reef);
   const spill = new THREE.CanvasTexture(paintSpill(map, 512, T));
   spill.flipY = false;
   spill.minFilter = THREE.LinearFilter; spill.generateMipmaps = false;
@@ -367,7 +458,12 @@ export function buildGround(map, shared, quality, T) {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   const n = 1024;
-  const info = paintInfo(map, n, shared.uSunDir.value, !!T.noShops, !!T.reef);
+  const info = paintInfo(map, n, shared.uSunDir.value, !!T.noShops, !!T.reef, !!T.plains);
+  const sm = T.plains ? 1024 : 1;
+  const swamp = new THREE.DataTexture(T.plains ? paintSwampMask(map, sm) : new Uint8Array(4), sm, sm, THREE.RGBAFormat);
+  swamp.magFilter = THREE.LinearFilter; swamp.minFilter = T.plains ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  swamp.generateMipmaps = !!T.plains; swamp.flipY = false; swamp.needsUpdate = true;
+  const lin = (a) => new THREE.Color(a[0], a[1], a[2]);
   if (!T.lampsOn) for (let i = 2; i < info.length; i += 4) info[i] = 0;
   const itex = new THREE.DataTexture(info, n, n, THREE.RGBAFormat);
   itex.magFilter = itex.minFilter = THREE.LinearFilter;
@@ -385,7 +481,10 @@ export function buildGround(map, shared, quality, T) {
       uRefl: { value: 1 },
       uHalf: { value: map.size / 2 },
       uSkyRefl: { value: new THREE.Color(T.skyRefl[0], T.skyRefl[1], T.skyRefl[2]) },
-      uOuter: { value: T.reef ? new THREE.Color(T.outer) : new THREE.Color(T.outer).convertSRGBToLinear() },
+      uOuter: { value: T.reef || T.plains ? new THREE.Color(T.outer) : new THREE.Color(T.outer).convertSRGBToLinear() },
+      uSwamp: { value: swamp },
+      uWaterA: { value: lin(T.water || [0, 0, 0]) },
+      uWaterB: { value: lin(T.waterDeep || [0, 0, 0]) },
       uSpill: { value: spill },
       uSpillK: { value: T.lampsOn ? Math.max(T.lamp[0], T.lamp[1], T.lamp[2]) * T.lamp[3] : 0 },
       uTrod: { value: trod },
@@ -398,7 +497,7 @@ export function buildGround(map, shared, quality, T) {
   mesh.renderOrder = -1;
   mesh.frustumCulled = false;
   return {
-    mesh, colorTex: tex, infoTex: itex,
+    mesh, colorTex: tex, infoTex: itex, swampTex: swamp,
     setReflect(on) { mat.uniforms.uRefl.value = on ? 1 : 0; mat.transparent = !!on; mat.needsUpdate = true; },
     // stamp crowd discs into the trodden-snow mask
     stamp(crowds, dt) {
@@ -420,7 +519,7 @@ export function buildGround(map, shared, quality, T) {
       }
       if (dirty) trod.needsUpdate = true;
     },
-    dispose() { geo.dispose(); mat.dispose(); tex.dispose(); itex.dispose(); spill.dispose(); trod.dispose(); },
+    dispose() { geo.dispose(); mat.dispose(); tex.dispose(); itex.dispose(); spill.dispose(); trod.dispose(); swamp.dispose(); },
   };
 }
 
@@ -451,6 +550,10 @@ uniform float uTrodK;
 uniform float uWet;
 uniform float uRain;
 uniform float uSnow;
+uniform sampler2D uSwamp;
+uniform vec3 uWaterA;
+uniform vec3 uWaterB;
+uniform float uDusk;
 varying vec3 vW;
 ${shaderCommon.lightPars}
 ${CAUSTICS}
@@ -486,6 +589,7 @@ void main() {
   float fw = length(fwidth(p));
   float inMap = step(max(abs(p.x), abs(p.y)), uHalf);
   float h = 0.5, g = 0.0;
+  vec2 sw = vec2(0.0);
   float big = vnoise(p * 0.11 + 3.0);
   if (uReef > 0.5) {
     // sand: grain, wind-ripples that fade below pixel size, rock flats a little rougher
@@ -501,6 +605,32 @@ void main() {
     base = mix(base, base * 1.1 + 0.025, (1.0 - smoothstep(0.24, 0.4, pt)) * 0.7);
     float dune = sin(dot(p, vec2(0.33, 0.19)) + vnoise(p * 0.045) * 8.0);
     base *= 1.0 + 0.075 * dune * (0.35 + 0.65 * vnoise(p * 0.035 + 3.0)) * (1.0 - smoothstep(0.8, 3.0, fw)) * inMap;
+  } else if (uPlains > 0.5) {
+    sw = inside ? texture2D(uSwamp, uv).rg : vec2(0.0);
+    // grass: blade streaks and clumps, faded to their mean below pixel size
+    float fine = 1.0 - smoothstep(0.035, 0.15, fw);
+    float bl = vnoise(vec2(p.x * 6.5 + p.y * 1.7, p.y * 2.2 - p.x * 0.9)) * 0.55 + vnoise(p * 2.7) * 0.45;
+    h = mix(0.5, bl, fine);
+    base *= 0.84 + 0.32 * h;
+    // clumps at 1-5 m: darker green tussocks and pale straw, kept when the blades have faded
+    float cl = vnoise(p * 0.55 + 13.0) * 0.6 + vnoise(p * 1.3 + 2.0) * 0.4;
+    base = mix(base, base * vec3(0.78, 0.9, 0.74), smoothstep(0.55, 0.8, cl) * 0.8);
+    base = mix(base, base * vec3(1.14, 1.08, 0.9), (1.0 - smoothstep(0.2, 0.42, cl)) * 0.7);
+    // large-scale: sun-dried golden flats and lusher hollows that hold when pulled out
+    float pt = vnoise(p * 0.021 + 31.0) * 0.6 + vnoise(p * 0.057 + 7.0) * 0.4;
+    float dry = smoothstep(0.54, 0.74, pt) * inMap * (1.0 - sw.y);
+    base = mix(base, base * vec3(1.3, 1.14, 0.82), dry * 0.85);
+    base = mix(base, base * vec3(0.8, 0.98, 0.76), (1.0 - smoothstep(0.26, 0.44, pt)) * 0.7 * inMap);
+    base *= 1.0 + 0.06 * sin(dot(p, vec2(0.21, 0.13)) + vnoise(p * 0.05) * 7.0) * (1.0 - smoothstep(0.8, 3.0, fw)) * inMap;
+    // wildflowers: sparse coloured specks, a meadow tint when too small to see
+    vec2 fq = p * 1.7, fc = floor(fq);
+    float fh = hash(fc), dens = (0.03 + 0.24 * sw.y) * inMap * (1.0 - step(0.08, sw.x));
+    if (fh < dens) {
+      float d = length(fract(fq) - 0.5 - (vec2(hash(fc + 3.1), hash(fc + 7.3)) - 0.5) * 0.5), q = hash(fc + 11.0);
+      vec3 fcol = q < 0.3 ? vec3(0.85, 0.12, 0.08) : q < 0.55 ? vec3(0.95, 0.75, 0.12) : q < 0.8 ? vec3(0.92, 0.9, 0.85) : vec3(0.55, 0.25, 0.75);
+      base = mix(base, fcol * 0.8, (1.0 - smoothstep(0.08, 0.12 + fw * 1.6, d)) * fine);
+    }
+    base = mix(base, base * vec3(1.12, 1.0, 0.95) + vec3(0.025, 0.012, 0.02), sw.y * (1.0 - fine) * 0.6);
   } else if (kind < 0.17) {
     float grain = vnoise(p * 3.1) * 0.5 + vnoise(p * 9.7) * 0.3 + vnoise(p * 0.7) * 0.2;
     h = mix(0.5, grain, 1.0 - smoothstep(0.03, 0.14, fw));
@@ -542,6 +672,28 @@ void main() {
   vec3 spill = texture2D(uSpill, uv).rgb * uSpillK * (inside ? 1.0 : 0.0);
   vec3 col = base * (lightAt(N, vec3(info.r, info.g, 0.0)) + spill * 0.72);
   if (uReef > 0.5) col += base * uSunCol * caustic(p, uTime) * (0.25 + 0.75 * info.r) * 0.42;
+  if (uPlains > 0.5) {
+    // swamp water: murky green-brown, darker in the middle, a wet dark rim at the shore, ripples and glints
+    float wm = smoothstep(0.27, 0.36, sw.x), rim = smoothstep(0.06, 0.27, sw.x) * (1.0 - wm);
+    col *= 1.0 - 0.38 * rim;
+    if (wm > 0.0) {
+      float dep = smoothstep(0.36, 0.95, sw.x), t = uTime, fade = 1.0 - smoothstep(0.06, 0.45, fw);
+      float ph = vnoise(p * 0.35 + t * 0.04) * 6.0;
+      vec2 d1 = vec2(0.8, 0.6), d2 = vec2(-0.5, 0.866), d3 = vec2(0.174, -0.985);
+      vec2 gr = d1 * cos(dot(p, d1) * 2.2 + t * 1.2 + ph) * 0.5 + d2 * cos(dot(p, d2) * 3.3 - t * 1.6 + ph * 0.7) * 0.35 + d3 * cos(dot(p, d3) * 5.1 + t * 2.3) * 0.22;
+      vec3 Nw = normalize(vec3(-gr.x * 0.13 * fade, 1.0, -gr.y * 0.13 * fade));
+      float scum = smoothstep(0.6, 0.74, vnoise(p * 0.32 + vec2(t * 0.015, 3.0))) * (1.0 - dep * 0.75);
+      vec3 wc = mix(uWaterA, uWaterB, dep);
+      wc = mix(wc, vec3(0.16, 0.2, 0.05), scum * 0.75);
+      vec3 lw = wc * (uSkyCol * 1.4 + uGroundCol * 0.4 + uSunCol * uSunDir.y * 0.35 * (0.3 + 0.7 * info.r));
+      float fr = 0.035 + 0.6 * pow(1.0 - max(dot(V, Nw), 0.0), 4.0);
+      lw += uSkyRefl * fr * (1.0 - scum) * 0.3;
+      vec3 Lg = normalize(vec3(-V.x, V.y * 0.45, -V.z));
+      float sp = pow(max(dot(reflect(-V, Nw), Lg), 0.0), 500.0) * (0.25 + 0.75 * info.r) * (1.0 - scum) * fade * smoothstep(0.2, 0.5, V.y);
+      lw += uSunCol * sp * 0.12;
+      col = mix(col, lw, wm);
+    }
+  }
   if (uNight > 0.5) {
     // night reef: scattered bioluminescent specks that pulse on the sand
     vec2 q = p * 0.9, c = floor(q);

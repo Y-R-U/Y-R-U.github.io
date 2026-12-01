@@ -1,6 +1,7 @@
 // One versioned key. `savedAt` is the stamp a cloud layer compares; never compare saves by JSON text.
 export const SAVE_KEY = 'throng.save';
 export const SAVE_VERSION = 1;
+export const WORLDS = ['city', 'reef', 'plains'];
 
 export function defaults() {
   return {
@@ -15,7 +16,7 @@ export function defaults() {
     settings: { music: true, sfx: true, quality: 'auto', lefty: false, keepMoving: true, haptics: true, mouse: 'follow', world: 'mix' },
     mode: 'classic',
     ability: 'dash',             // Wild mode pick (D22)
-    worldN: 0,                   // matches started: Mix alternates City / Reef on it (D23)
+    worldN: 0,                   // matches started: Mix rotates City / Reef / Plains on it (D23, D24)
     season: { n: 0, peakLeague: 0, matchesAtStart: 0 },
     cup: { key: '', results: [], claimed: [] },
     trophies: [],
@@ -53,7 +54,7 @@ export function migrate(raw, legacy = {}) {
   if (!(s.rating >= 0)) s.rating = 0;
   if (!(s.level >= 1)) s.level = 1;
   if (!['dash', 'ink', 'lure'].includes(s.ability)) s.ability = 'dash';
-  if (!['mix', 'city', 'reef'].includes(s.settings.world)) s.settings.world = 'mix';
+  if (!['mix', ...WORLDS].includes(s.settings.world)) s.settings.world = 'mix';
   if (!(s.worldN >= 0)) s.worldN = 0;
   return s;
 }

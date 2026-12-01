@@ -289,6 +289,31 @@ r.world() / r.worlds()
   (matches started on this device), so the menu backdrop already shows the next match's world. Online, the host's
   pick rides the match meta as `meta.world` (`buildMeta({ world })`); the Go server relays meta untouched.
 
+### Dino Plains world (D24, P2)
+
+Third renderer skin over the same map (sim, obstacles and counts untouched). `setTheme(id, 'plains')` / `setWorld('plains')`;
+`world()` / `stats().world` report `'plains'`. `night-neon` → `plains-dusk` (fireflies), every other theme → `plains`; weather is
+ignored there. `?world=plains`, `?theme=plains`, `?theme=plains-dusk` force it.
+
+- Every building footprint is a swamp (`js/render/plains.js`): the water is drawn by the ground shader from a mask
+  (`paintSwampMask`, R = depth, G = wildflower density), the mud bank, reeds, lily pads, ferns, cycads, tree ferns, araucarias,
+  conifers, snags, rocks and logs are city-mesh geometry. Trees and bushes only stand in or round water (swamps, ponds, the
+  perimeter channel); open ground has nothing above 0.5 m. `plainsLayout(map)` (cached per map) is the one source for the
+  ground paint, the tree shadows and the geometry.
+- Cut-away on the plains: swamp vegetation is tagged with its building (`aBld`) and, instead of the 4.45 m squash, dissolves
+  above ~2 m with a screen-door dither (the `PLAINS_CUT` define in the city material, plains only). No lids.
+- Roads/sidewalks/plazas → grass with game trails along the old road lines; small fountains → ponds, planters → tiny ponds
+  with a tree fern, obelisk → basalt columns, bandstand → raptor nest, grand fountain + gold statue → a crag with a waterfall
+  into its pool (`W.city.fall` = `{ top, foot }` for the spray), outer city → forest and three volcano cones.
+- Figures: `createRaptors` (P1) replaces the people draw, `crowd.setFishMode(true)`, `RAPTOR_NEUTRALS`; hats, heroes,
+  pigeons and reflections off as on the reef. Dash = a dust kick (puff sprites); other abilities unchanged.
+- `PRECIP.pollen` (6): pollen and seed fluff by day, blinking fireflies on `plains-dusk` (lite: the particle pool).
+- Hooks for P3/P4 (not built): `renderer._dbg.life = { group, update(dt, crowds, info) }` (a `THREE.Group` in the scene,
+  visible on the plains only; `update` runs every plains frame) and `W.city.life = { wading: [{ x, z, sw }], swamps, open(x, z) }`
+  (`wading` = open deep water with no tree within 5 m; `open` = walkable ground for critters).
+- Lane G: Settings → World is Mix / City / Reef / Plains (`WORLDS` in `meta/save.js`); Mix rotates City → Reef → Plains on
+  `save.worldN`. `meta.world` may be `'plains'`; a client that does not know it shows the City.
+
 ## Test hooks (lane G wires, both lanes use)
 
 - `?auto=1` player is driven by a bot · `?lite=1` cheapest quality · `?seed=N` fixed match

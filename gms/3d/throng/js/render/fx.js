@@ -289,7 +289,7 @@ export function createZoneWalls(max, shared) {
 }
 
 // ---------- precipitation: rain streaks, snow flakes, wind-blown leaves, confetti; positions are all in the shader ----------
-export const PRECIP = { rain: 1, snow: 2, wind: 3, confetti: 4, plankton: 5 };
+export const PRECIP = { rain: 1, snow: 2, wind: 3, confetti: 4, plankton: 5, pollen: 6 };
 export function createPrecip(max, shared) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -316,13 +316,14 @@ export function createPrecip(max, shared) {
       }
       void main() {
         vUv = position.xy; vTint = vec3(1.0); vBub = 0.0;
-        float fall = uMode < 1.5 ? 22.0 : uMode < 2.5 ? 1.6 : uMode < 3.5 ? 0.5 : uMode < 4.5 ? 2.2 : 0.5 + 2.5 * step(iS.x, 0.3);
+        float fall = uMode < 1.5 ? 22.0 : uMode < 2.5 ? 1.6 : uMode < 3.5 ? 0.5 : uMode < 4.5 ? 2.2 : uMode < 5.5 ? 0.5 + 2.5 * step(iS.x, 0.3) : 0.0;
         vec2 wv = uWindV * (uMode < 1.5 ? 0.25 : 1.0);
         float t = uTime;
         vec3 p = vec3(iS.x * 997.0, 0.0, iS.y * 991.0) + vec3(wv.x * t, 0.0, wv.y * t);
         if (uMode > 1.5) { p.x += sin(t * (0.7 + iS.w) + iS.z * 40.0) * (uMode > 2.5 && uMode < 4.5 ? 2.5 : 0.8); p.z += cos(t * (0.6 + iS.z) + iS.w * 30.0) * (uMode > 2.5 && uMode < 4.5 ? 2.5 : 0.8); }
         p = wrap(vec3(p.x, 0.0, p.z));
-        if (uMode > 4.5) p.y = fract(iS.z + t * fall / (uBox.y * 2.0)) * uBox.y * 2.0;
+        if (uMode > 5.5) p.y = 0.3 + fract(iS.z * 7.0) * 3.2 + 0.5 * sin(t * (0.5 + iS.w) + iS.x * 40.0);
+        else if (uMode > 4.5) p.y = fract(iS.z + t * fall / (uBox.y * 2.0)) * uBox.y * 2.0;
         else p.y = uMode > 2.5 && uMode < 3.5 ? 0.25 + fract(iS.z * 7.0) * 4.0 + 1.6 * sin(t * (1.5 + iS.w) + iS.x * 40.0) * fract(iS.w * 3.0) : (1.0 - fract(iS.z + t * fall / (uBox.y * 2.0))) * uBox.y * 2.0;
         p.y = max(p.y, 0.05);
         vec3 cam = cameraPosition;
@@ -338,17 +339,22 @@ export function createPrecip(max, shared) {
         } else {
           vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          float S = (uMode < 2.5 ? 0.09 : uMode < 3.5 ? 0.16 : uMode < 4.5 ? 0.12 : iS.x < 0.3 ? 0.11 : 0.05) * uSize * (0.7 + 0.6 * iS.w);
+          float S = (uMode < 2.5 ? 0.09 : uMode < 3.5 ? 0.16 : uMode < 4.5 ? 0.12 : uMode > 5.5 ? 0.07 + 0.05 * uNight : iS.x < 0.3 ? 0.11 : 0.05) * uSize * (0.7 + 0.6 * iS.w);
           float a = t * (1.0 + iS.x * 3.0) + iS.y * 30.0;
           vec2 q = vec2(position.x, position.y * 2.0 - 1.0);
           if (uMode > 2.5 && uMode < 4.5) q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q * vec2(1.0, 0.55 + 0.45 * sin(a * 1.7));
           w = p + rt * q.x * S + up * q.y * S;
           vA = (uMode < 2.5 ? 0.85 : 1.0) * keep;
           if (uMode > 2.5 && uMode < 3.5) vTint = iS.x < 0.18 ? vec3(0.92, 0.9, 0.84) : mix(vec3(0.55, 0.3, 0.08), vec3(0.85, 0.55, 0.12), iS.y);
-          if (uMode > 4.5) { vBub = step(iS.x, 0.3); vTint = vBub > 0.5 ? vec3(0.85, 1.0, 1.05) : mix(vec3(0.75, 0.95, 0.8), vec3(1.0, 0.95, 0.8), iS.y); vA = (vBub > 0.5 ? 0.75 : 0.5) * keep; }
+          if (uMode > 5.5) {
+            // plains: drifting pollen and seed fluff by day, blinking fireflies at dusk
+            vTint = mix(vec3(1.0, 0.95, 0.78), vec3(0.95, 0.85, 0.62), iS.y); vA = 0.5 * keep;
+            if (uNight > 0.5) { vTint = vec3(1.7, 1.55, 0.45) * (0.15 + 1.3 * max(0.0, sin(t * (1.1 + iS.z * 2.0) + iS.w * 40.0))); vA = keep; }
+          }
+          else if (uMode > 4.5) { vBub = step(iS.x, 0.3); vTint = vBub > 0.5 ? vec3(0.85, 1.0, 1.05) : mix(vec3(0.75, 0.95, 0.8), vec3(1.0, 0.95, 0.8), iS.y); vA = (vBub > 0.5 ? 0.75 : 0.5) * keep; }
           else if (uMode > 3.5) vTint = iS.x < 0.25 ? vec3(1.0, 0.25, 0.3) : iS.x < 0.5 ? vec3(1.0, 0.85, 0.2) : iS.x < 0.75 ? vec3(0.25, 0.7, 1.0) : vec3(0.4, 1.0, 0.5);
           // night reef: the plankton glows and pulses (bioluminescence) instead of catching daylight
-          if (uMode > 4.5 && uNight > 0.5 && vBub < 0.5) { vTint = mix(vec3(0.25, 1.6, 1.3), vec3(0.5, 0.9, 2.0), iS.y) * (0.6 + 0.6 * sin(t * (1.0 + iS.z * 2.0) + iS.w * 40.0)); vA = keep; }
+          if (uMode > 4.5 && uMode < 5.5 && uNight > 0.5 && vBub < 0.5) { vTint = mix(vec3(0.25, 1.6, 1.3), vec3(0.5, 0.9, 2.0), iS.y) * (0.6 + 0.6 * sin(t * (1.0 + iS.z * 2.0) + iS.w * 40.0)); vA = keep; }
         }
         vec4 mvPosition = viewMatrix * vec4(w, 1.0);
         gl_Position = projectionMatrix * mvPosition;
@@ -363,6 +369,7 @@ export function createPrecip(max, shared) {
         float a = vA;
         if (uMode < 1.5) a *= (1.0 - abs(vUv.x)) * smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
         else if (uMode < 2.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); a *= 1.0 - smoothstep(0.3, 1.0, length(q)); }
+        else if (uMode > 5.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); a *= 1.0 - smoothstep(0.1, 1.0, length(q)); }
         else if (uMode > 4.5) {
           vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); float d = length(q);
           a *= vBub > 0.5 ? smoothstep(0.5, 0.78, d) * (1.0 - smoothstep(0.82, 1.0, d)) + 0.12 * (1.0 - d) + 0.8 * exp(-dot(q - vec2(-0.32, 0.32), q - vec2(-0.32, 0.32)) * 40.0) : 1.0 - smoothstep(0.15, 1.0, d);

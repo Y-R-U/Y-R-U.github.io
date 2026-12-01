@@ -12,7 +12,7 @@ const pick = (rnd, a) => a[Math.floor(rnd() * a.length) % a.length];
 const jit = (c, rnd, k = 0.14) => mul(c, 1 - k + rnd() * k * 2);
 
 // emits a polygon facing away from `ref` (a point); both = also the back face in col2
-function face(G, pts, col, ref, emit = 0, col2 = null) {
+export function face(G, pts, col, ref, emit = 0, col2 = null) {
   const a = pts[0], b = pts[1], c = pts[2];
   const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
   const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
@@ -26,7 +26,7 @@ function face(G, pts, col, ref, emit = 0, col2 = null) {
   if (col2) G.poly([...fwd].reverse(), col2, emit);
 }
 
-function limb(G, a, b, r0, r1, n, col) {
+export function limb(G, a, b, r0, r1, n, col) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const L = Math.hypot(d[0], d[1], d[2]) || 1;
   const ax = d.map((v) => v / L);
@@ -43,7 +43,7 @@ function limb(G, a, b, r0, r1, n, col) {
 
 // Rounded, eroded outline of a rectangular footprint: corner radii rr[k] (corners: 0 = +x+z, 1 = -x+z, 2 = -x-z, 3 = +x-z),
 // each point with its outward normal, an exterior weight (0 on a side shared with a neighbour) and a coherent bay depth.
-function outline(rnd, cx, cz, hw, hd, rr, ext, bay, sp) {
+export function outline(rnd, cx, cz, hw, hd, rr, ext, bay, sp) {
   const pts = [], ex = (s) => (ext ? (ext[s] ? 1 : 0) : 1);
   const C4 = [[1, 1, 0, 'e', 's'], [-1, 1, 0.5, 's', 'w'], [-1, -1, 1, 'w', 'n'], [1, -1, 1.5, 'n', 'e']];
   for (let k = 0; k < 4; k++) {
@@ -75,14 +75,14 @@ function outline(rnd, cx, cz, hw, hd, rr, ext, bay, sp) {
 }
 
 // signed distance to a rounded rectangle (uniform radius r)
-const rsd = (x, z, cx, cz, hw, hd, r) => {
+export const rsd = (x, z, cx, cz, hw, hd, r) => {
   const qx = Math.abs(x - cx) - (hw - r), qz = Math.abs(z - cz) - (hd - r);
   return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
 };
 
 // jagged rock mass on a footprint: rings of outline points pulled inward per level (with bays and bulges), flat-shaded,
 // with a fan top. levels: { y, i0, i1 (inset range), b (bay share), ii (inset on shared sides), jy, cap, cr (crest height) }
-function rockMass(G, rnd, cx, cz, hw, hd, levels, cols, topCol, sh = {}) {
+export function rockMass(G, rnd, cx, cz, hw, hd, levels, cols, topCol, sh = {}) {
   const r0 = sh.rr ?? 0.3, rr = Array.isArray(r0) ? r0 : [r0, r0, r0, r0];
   const O = outline(rnd, cx, cz, hw, hd, rr, sh.ext || null, sh.bay || 0, sh.sp || 2.4);
   const lim = Math.min(hw, hd) * 0.85;
@@ -151,7 +151,7 @@ const ICO = (() => {
   g.dispose();
   return out;
 })();
-function knob(G, rnd, x, y, z, r, col, sq = 0.7) {
+export function knob(G, rnd, x, y, z, r, col, sq = 0.7) {
   const j = new Map();
   const P = (v) => { const k = v.map((q) => q.toFixed(2)).join(); if (!j.has(k)) j.set(k, 0.82 + rnd() * 0.36); const m = j.get(k); return [x + v[0] * r * m, y + v[1] * r * m * sq, z + v[2] * r * m]; };
   const sh = (v) => mul(col, 0.62 + 0.5 * (v[1] * 0.5 + 0.5));
