@@ -15,6 +15,12 @@ const CAM = [Math.sin(0.55), Math.cos(0.55)];
 
 // ---------------- layout: shared by the ground paint (water mask, shadows, trails) and the geometry ----------------
 const LAY = new WeakMap();
+// inside a swamp's rounded water rect with margin m (ignores bays: callers keep a margin), not on an island
+export function swampWater(sw, x, z, m) {
+  const qx = Math.abs(x - sw.wx) - (sw.whw - sw.rmax), qz = Math.abs(z - sw.wz) - (sw.whd - sw.rmax);
+  const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - sw.rmax;
+  return d < -m - sw.bay * 0.9 && !sw.islands.some((i) => Math.hypot(x - i.x, z - i.z) < i.r + 1);
+}
 export function plainsLayout(map) {
   let L = LAY.get(map);
   if (L) return L;
@@ -22,12 +28,7 @@ export function plainsLayout(map) {
   const H = map.size / 2, E = map.edge, S = map.sidewalk;
   const cf = map.fountains.find((f) => f.kind === 'grand') || { x: 0, z: 0, r: 7 };
   const swamps = [], ponds = [], trees = [], trails = [];
-  const inWater = (sw, x, z, m) => {
-    // inside the rounded water rect with margin m (ignores bays: callers keep a margin)
-    const qx = Math.abs(x - sw.wx) - (sw.whw - sw.rmax), qz = Math.abs(z - sw.wz) - (sw.whd - sw.rmax);
-    const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - sw.rmax;
-    return d < -m - sw.bay * 0.9 && !sw.islands.some((i) => Math.hypot(x - i.x, z - i.z) < i.r + 1);
-  };
+  const inWater = swampWater;
   const addSwamp = (x, z, w, d, side) => {
     const hw = w / 2, hd = d / 2, sw = { x, z, hw, hd, side, islands: [] };
     if (!side) {
@@ -562,7 +563,7 @@ export function buildPlains(map, quality, T) {
   const range = (n) => { const g = new THREE.BufferGeometry(); for (const k of Object.keys(geometry.attributes)) g.setAttribute(k, geometry.getAttribute(k)); g.setDrawRange(0, n); return g; };
   const reflGeometry = range(baseVerts), liteGeometry = range(baseVerts), reflCheap = range(innerVerts);
   const { water, jets } = fountainWater(map);
-  // life: hooks for P3 (a wading diplodocus) and P4 (critters scattering from packs); nothing is built here yet
-  const life = { wading: L.wading, swamps: L.swamps, open: walk };
+  // life: P3 (wading diplodocuses, renderer.js + diplo.js) and P4 (critters scattering from packs)
+  const life = { wading: L.wading, swamps: L.swamps, trees: L.trees, blds, inWater: swampWater, open: walk };
   return { geometry, reflGeometry, liteGeometry, reflCheap, halos: new Float32Array(0), water, jets, verts: G.verts, baseVerts, blds, props: [], bulbs: [], fall, life };
 }

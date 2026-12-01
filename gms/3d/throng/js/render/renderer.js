@@ -9,6 +9,7 @@ import { buildReef } from './reef.js';
 import { createFish } from './fish.js';
 import { buildPlains } from './plains.js';
 import { createRaptors, RAPTOR_NEUTRALS } from './raptor.js';
+import { createDiplos, placeDiplos } from './diplo.js';
 import { buildGround } from './ground.js';
 import { createPeople } from './people.js';
 import { createCrowdSystem } from './crowd.js';
@@ -84,7 +85,8 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   scene.add(raptors.mesh);
   // living-world hooks (D24): P3 (a diplodocus wading in a swamp) and P4 (critters scattering from packs) add their
   // meshes to life.group and do their per-frame work in life.update; W.city.life has the wading spots and open ground
-  const life = { group: new THREE.Group(), update(dt, crowds, info) { void dt; void crowds; void info; } };
+  // parts: per-world { update(dt, crowds, info), dispose() }, rebuilt with the world
+  const life = { group: new THREE.Group(), parts: [], update(dt, crowds, info) { for (const p of this.parts) p.update(dt, crowds, info); } };
   scene.add(life.group);
   const rays = createGodRays(shared);
   scene.add(rays.mesh);
@@ -160,6 +162,11 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     gl.toneMappingExposure = T.exposure;
     if (bloom) { bloom.threshold = T.bloomT || 1.5; bloom.strength = T.bloomS || 0.6; }
     W = { ground, city, cutaway, cityMesh, cityRefl, halos };
+    if (plains) {
+      const dips = createDiplos(placeDiplos(city.life, map.seed, quality === 'lite'), shared, quality === 'lite' ? 0 : 1);
+      life.group.add(dips.mesh, dips.water);
+      life.parts.push({ dips, update: (dt) => dips.update(dt, city.blds), dispose() { life.group.remove(dips.mesh, dips.water); dips.dispose(); } });
+    }
     applyWeather();
   }
   function disposeWorld() {
@@ -170,6 +177,8 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     W.cityMesh.material.dispose(); W.cityRefl.material.dispose();
     W.cutaway.uniforms.uCut.value.dispose();
     for (const p of [W.halos.points, W.halos.reflection]) { p.geometry.dispose(); p.material.dispose(); }
+    for (const p of life.parts) p.dispose();
+    life.parts.length = 0;
     W = null;
   }
 
