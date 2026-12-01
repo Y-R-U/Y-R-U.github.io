@@ -61,3 +61,8 @@ differs in the hash does NOT reload modules — add a `&t=` query.
 - `isMate` builds a FEN from the board placement without castling / en-passant rights: an en-passant
   capture as the only escape would be (harmlessly) treated as mate → no card.
 - Free view: the badge re-places on pointer-up / wheel, not every frame while orbiting.
+
+## 2026-12-01 — big card dropped
+Aaron: the centre CHECK card covered the board. Now only the small badge shows, straight away (90 ms after
+landing, one pulse), just above the king in check (below it when that would leave the top edge), and it
+follows the king every frame while the camera moves. Review / same check again = no pulse.

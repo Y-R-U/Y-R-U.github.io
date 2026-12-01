@@ -6,18 +6,15 @@
 // animation / battle has landed, and null when the check is gone. This module (attached once to
 // the shared board in boardhost.js, so bot games, online games, puzzles and lessons all get it)
 // turns that into:
-//   1. a big gold-bordered "CHECK" card over the centre of the board (quick pop-in),
-//   2. after HOLD_MS it flies to a compact badge on the board's top or bottom edge nearest the
-//      king in check — in the gap outside the 8×8 area when the view leaves room (3D / Tilt),
-//      else hugging the outer edge (over the frame), in the half of the board away from the king — and stays there
-//      until the check is resolved, then fades.
+//   a small "CHECK" badge just above the king in check (below it at the top edge), following the
+//   king as the camera moves, until the check is resolved (Aaron 2026-12-01: the big centre card
+//   covered the board — dropped).
 //   Checkmate: no card or badge (the result sheet / puzzle celebration takes over); board visuals stay.
-// Setting `checkAlerts` (default on) turns the card + badge off; the board visuals always show.
+// Setting `checkAlerts` (default on) turns the badge off; the board visuals always show.
 // prefers-reduced-motion: app.css already zeroes transitions; here the pop-in skips its scale too.
 import { getSettings, onSettings } from './store.js';
 import { deps } from './deps.js';
 
-export const HOLD_MS = 2000;      // big card time before it docks
 const POP_DELAY = 90;             // let the landed piece settle for a frame or two first
 
 const CSS = `
@@ -48,8 +45,8 @@ const NAME = { w: 'White', b: 'Black' };
 export function attachCheckAlert(board, host) {
   if (!board || !host || host.__checkAlert) return host?.__checkAlert;
   if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
-  const pop = document.createElement('div'); pop.className = 'gb-chk'; pop.setAttribute('role', 'status'); pop.setAttribute('aria-live', 'assertive');
-  const badge = document.createElement('div'); badge.className = 'gb-chk-badge'; badge.setAttribute('aria-hidden', 'true');
+  const pop = document.createElement('div'); pop.className = 'gb-chk';
+  const badge = document.createElement('div'); badge.className = 'gb-chk-badge'; badge.setAttribute('role', 'status'); badge.setAttribute('aria-live', 'polite');
   host.append(pop, badge);
 
   let cur = null;               // current check state from the board
@@ -72,26 +69,18 @@ export function attachCheckAlert(board, host) {
     } catch { return false; }
   }
 
-  /** Where the docked badge goes: {x, y} centre in host px. */
+  /** Badge centre {x, y} in host px: just above the king in check (below it if that runs off the top). */
   function dockTarget() {
-    const r = board.boardRect(), w = W(), h = H(), pad = 4;
-    const k = cur ? board.squareToScreen(cur.king) : { x: w / 2, y: h / 2 };
-    const midY = (Math.max(0, r.top) + Math.min(h, r.bottom)) / 2;
-    const bottom = k.y > midY;
-    const gap = bottom ? h - r.bottom : r.top;
-    const roomy = gap >= 26 + pad * 2;               // full badge outside the 8×8 area, else the compact one on the edge
-    badge.classList.toggle('flush', !roomy);
-    const bw = badge.offsetWidth || 110, bh = badge.offsetHeight || 24;
-    let x, y;
-    if (roomy) {                       // room outside the 8×8 area: centred over the king's file
-      y = bottom ? (r.bottom + h) / 2 : r.top / 2;
-      x = k.x;
-    } else {                                         // flush view (Top): hug the outer edge (over the frame where there
-      y = bottom ? h - bh / 2 - 1 : bh / 2 + 1;      // is one), so it only clips the edge squares' rim, away from the king
-      const L = Math.max(0, r.left), R = Math.min(w, r.right);
-      x = k.x > (L + R) / 2 ? L + bw / 2 + pad + 4 : R - bw / 2 - pad - 4;
-    }
-    x = Math.min(w - bw / 2 - pad, Math.max(bw / 2 + pad, x));
+    const w = W(), h = H(), pad = 4;
+    badge.classList.add('flush');
+    const bw = badge.offsetWidth || 90, bh = badge.offsetHeight || 20;
+    const k = cur.king, base = board.squareToScreen(k);
+    const nb = board.squareToScreen((k[0] === 'h' ? 'g' : String.fromCharCode(k.charCodeAt(0) + 1)) + k[1]);
+    const half = Math.hypot(nb.x - base.x, nb.y - base.y) / 2;
+    const tip = board.squareToScreen(k, 1.15);            // above the king piece's crown in 3D views
+    let y = Math.min(base.y - half, tip.y) - bh / 2 - 2;
+    if (y - bh / 2 < 1) y = base.y + half + bh / 2 + 2;
+    const x = Math.min(w - bw / 2 - pad, Math.max(bw / 2 + pad, base.x));
     y = Math.min(h - bh / 2 - 1, Math.max(bh / 2 + 1, y));
     return { x, y, bw, bh };
   }
@@ -108,7 +97,8 @@ export function attachCheckAlert(board, host) {
 
   function showBadge(pulse = true) {
     phase = 'dock';
-    placeBadge();
+    reflow();
+    if (!raf) raf = requestAnimationFrame(track);
     badge.classList.toggle('pulse', pulse && !reduced());
     badge.classList.add('on');
   }
@@ -122,40 +112,22 @@ export function attachCheckAlert(board, host) {
     if (isMate(st)) { hideAll(); phase = 'mate'; return; }
     badge.innerHTML = `<i>♚</i>${st.double ? 'Double check' : 'Check'}`;
     badge.title = `${NAME[st.color]} king in check`;
-    if (!st.popup) { clear(); pop.style.opacity = '0'; showBadge(false); return; }   // review: badge only
-    if (st.key === lastPopKey) { clear(); pop.style.opacity = '0'; showBadge(false); return; }   // same check again (back from review)
-    lastPopKey = st.key;
-    clear();
+    const fresh = st.popup && st.key !== lastPopKey;    // review / same check again: no pulse
+    if (st.popup) lastPopKey = st.key;
+    clear(); pop.style.opacity = '0';
     badge.classList.remove('on', 'pulse');
-    pop.innerHTML = `<b>${st.double ? 'Double<br>check' : 'Check'}</b><small>${NAME[st.color]} king under attack</small>`;
-    if (st.double) pop.querySelector('b').style.lineHeight = '1.05';
-    later(() => {
-      if (cur !== st) return;
-      phase = 'pop';
-      pop.classList.remove('dock');
-      const cx = W() / 2, cy = H() / 2;
-      pop.style.transition = 'none'; pop.style.opacity = '0';
-      place(pop, cx, cy, reduced() ? 1 : 0.55);
-      void pop.offsetWidth;
-      pop.style.transition = '';
-      pop.style.opacity = '1'; place(pop, cx, cy, 1);
-      later(() => dock(st), HOLD_MS);
-    }, POP_DELAY);
+    later(() => { if (cur === st && enabled()) showBadge(fresh); }, POP_DELAY);
   }
 
-  function dock(st) {
-    if (cur !== st || !enabled()) return;
-    const t = placeBadge(); if (!t) return;
-    const pw = pop.offsetWidth || 200;
-    if (reduced()) { pop.style.opacity = '0'; showBadge(false); return; }
-    pop.classList.add('dock');
-    place(pop, t.x, t.y, Math.max(0.2, t.bw / pw)); pop.style.opacity = '0';
-    later(() => { if (cur === st) showBadge(true); }, 260);
-    later(() => pop.classList.remove('dock'), 520);
-  }
-
-  // keep the badge on the edge as the view / size changes
-  const reflow = () => { if (phase === 'dock') placeBadge(); };
+  // follow the king while the camera moves / the host resizes
+  let raf = 0, lastXY = '';
+  const reflow = () => { if (phase === 'dock') { const t = placeBadge(); lastXY = t ? `${t.x.toFixed(1)},${t.y.toFixed(1)}` : ''; } };
+  const track = () => {
+    raf = 0; if (phase !== 'dock') return;
+    const t = dockTarget(), xy = `${t.x.toFixed(1)},${t.y.toFixed(1)}`;
+    if (xy !== lastXY) { lastXY = xy; place(badge, t.x, t.y); }
+    raf = requestAnimationFrame(track);
+  };
   const offs = [board.on('check', onCheck), board.on('view', () => setTimeout(reflow, 450)), board.on('theme', reflow)];
   const ro = new ResizeObserver(reflow); ro.observe(host);
   const onUp = () => setTimeout(reflow, 60);
@@ -170,7 +142,7 @@ export function attachCheckAlert(board, host) {
     get phase() { return phase; },
     get state() { return cur; },
     els: { pop, badge },
-    dispose() { hideAll(); offs.forEach(f => { try { f?.(); } catch { /* ignore */ } }); ro.disconnect(); host.removeEventListener('pointerup', onUp); host.removeEventListener('wheel', onUp); pop.remove(); badge.remove(); delete host.__checkAlert; },
+    dispose() { hideAll(); cancelAnimationFrame(raf); offs.forEach(f => { try { f?.(); } catch { /* ignore */ } }); ro.disconnect(); host.removeEventListener('pointerup', onUp); host.removeEventListener('wheel', onUp); pop.remove(); badge.remove(); delete host.__checkAlert; },
   };
   host.__checkAlert = api;
   return api;
