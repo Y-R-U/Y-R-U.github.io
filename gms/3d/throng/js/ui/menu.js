@@ -10,6 +10,13 @@ import { fmtLength } from '../sim/sim.js';
 import { seasonAt } from '../meta/season.js';
 import { abilityPicker } from './ability.js';
 
+const sv = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+export const WORLD_PICK = [
+  ['mix', 'Mix', sv('<path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1 1.6 2.3 2.6 4.3 2.6H19M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M13.3 8.4c.8-.9 1.8-1.4 3.2-1.4H19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 3.5 21.5 7 18 10.5zM18 13.5l3.5 3.5-3.5 3.5z"/>')],
+  ['city', 'City', sv('<path d="M3 21V9l5-3v15zm6 0V3h7v18zm8 0v-9h4v9zM11 6h1.5v1.5H11zm2.5 0H15v1.5h-1.5zM11 10h1.5v1.5H11zm2.5 0H15v1.5h-1.5zM11 14h1.5v1.5H11zm2.5 0H15v1.5h-1.5z" fill-rule="evenodd"/>')],
+  ['reef', 'Reef', sv('<path d="M2 12c3-4.5 8-6 12.5-4 1.6.7 3 1.9 4 3.2L22 8v8l-3.5-3.2c-1 1.3-2.4 2.5-4 3.2C10 18 5 16.5 2 12zm6.5-1.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" fill-rule="evenodd"/>')],
+  ['plains', 'Dino', sv('<path d="M20.5 4c-1.6 0-2.6.9-3.1 2.2L16 10c-1.5-.6-3.5-.8-5.5-.5C7 10 4.5 12 2 15.5c2.5-1 4.5-1.4 6.3-1.2L7 20h2l1.6-5.2c.8.1 1.6.2 2.4.1L14 20h2l-.6-5.8c1.6-.8 2.6-2.2 3.1-3.9l.8-3.2H22l.5-1.6c-.4-.9-1.1-1.5-2-1.5z"/>')],
+];
 
 export function createMenu({ root, app, onPlay, onPractice, open }) {
   const el = h(`<section class="screen menu hidden">
@@ -24,6 +31,7 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
     <div class="m-mid">
       <h1 class="logo"><span>THRONG</span></h1>
       <p class="tagline">Gather the biggest crowd in the city</p>
+      <div class="m-world" role="radiogroup" aria-label="World">${WORLD_PICK.map(([k, l, ico]) => `<button type="button" role="radio" data-world="${k}">${ico}<span>${l}</span></button>`).join('')}</div>
       <div class="m-modes" role="radiogroup" aria-label="Game mode">${CONFIG.MODE_ORDER.map((m) => `<button type="button" role="radio" data-mode="${m}">${MODE_ICON[m]}<span>${esc(CONFIG.MODES[m].short)}</span><i class="m-feat hidden">×1.5</i></button>`).join('')}<button type="button" class="m-info" data-open="modeinfo" aria-label="About this mode">i</button></div>
       <div class="m-abil hidden"></div>
       <div class="m-play-row"><button type="button" class="btn btn-primary play">PLAY</button>
@@ -47,6 +55,17 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
   $('.play').addEventListener('click', () => { app.audio.ui(); onPlay(); });
   $('.m-practice').addEventListener('click', () => { app.audio.ui(); onPractice(); });
   el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { app.audio.ui(); app.setMode(b.dataset.mode); }));
+  el.querySelectorAll('.m-world [data-world]').forEach((b) => b.addEventListener('click', () => { app.audio.ui(); app.setWorld(b.dataset.world); }));
+  // The account layer's sign-in pill hangs off the avatar, over the coins: step aside while it shows.
+  let pestObs = null;
+  function watchPester() {
+    const sr = document.getElementById('br8t-account')?.shadowRoot;
+    if (!sr || pestObs) return;
+    const upd = () => el.classList.toggle('pestered', !!sr.querySelector('.pester:not(.out)'));
+    pestObs = new MutationObserver(upd);
+    pestObs.observe(sr, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    upd();
+  }
   const abPick = abilityPicker({ app, get: () => app.ability, set: (k) => app.setAbility(k) });
   $('.m-abil').appendChild(abPick.el);
   $('.m-season').addEventListener('click', () => { if (app.seasonReport) { app.seasonReport.seen = true; } });
@@ -92,6 +111,10 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.querySelector('.m-feat').classList.toggle('hidden', b.dataset.mode !== feat);
     });
+    el.querySelectorAll('.m-world [data-world]').forEach((b) => {
+      const on = b.dataset.world === app.world;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
     $('.m-abil').classList.toggle('hidden', app.mode !== 'wild');
     abPick.refresh();
     const evLen = matchEvents(Date.now(), app.mode).len;
@@ -103,6 +126,7 @@ export function createMenu({ root, app, onPlay, onPractice, open }) {
     sb.classList.toggle('hidden', !rep || !!rep.seen);
     if (rep && !rep.seen) sb.innerHTML = `${UI_ICON.star}<span><b>Season ${rep.to} has started.</b> ${rep.played ? `Season ${rep.from}: peak ${esc(LEAGUES[rep.peak].name)}, +${num(rep.coins)} coins and a trophy.` : ''} Rating eased ${num(rep.before)} → ${num(rep.after)}.</span>`;
     tickEvent();
+    watchPester();
   }
 
   return {

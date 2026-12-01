@@ -129,6 +129,8 @@ async function boot() {
     setMode(m) { save.mode = modeOf(m); app.persist(); screens.refresh(); },
     get ability() { return save.ability; },
     setAbility(k) { save.ability = k; app.persist(); },
+    get world() { return save.settings.world || 'mix'; },
+    setWorld(w) { save.settings.world = w; app.persist(); app.applySettings(); screens.refresh(); },
     haptic(ms) { if (save.settings.haptics && navigator.vibrate) { try { navigator.vibrate(ms); } catch {} } },
     colorHex: () => item('color', save.equip.color).color,
     emoteGlyph: () => item('emote', save.equip.emote).glyph,

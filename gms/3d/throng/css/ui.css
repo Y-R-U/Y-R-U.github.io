@@ -790,7 +790,19 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; -webkit-tap-
 /* The account avatar sits top-right: the menu coins and the in-match leaderboard step aside. */
 .m-top { padding-right: var(--br8t-account-space, 0px); }
 /* narrow portrait: the sign-in callout spans the row beside the avatar, so the menu header sits under it */
-@media (orientation: portrait) and (max-width: 560px) { .m-top { padding-right: 0; margin-top: calc(var(--br8t-account-space, 0px) * .95); } }
+/* The sign-in pill hangs left of the avatar for a few seconds: the coins fade under it, a long name ellipses. */
+.m-top .m-coins { transition: opacity .25s; }
+.menu.pestered .m-coins { opacity: 0; pointer-events: none; }
+.menu.pestered .m-profile { max-width: calc(100% - 12.5em); }
+.m-world { display: flex; gap: .2em; padding: .2em; border-radius: 999px; background: rgba(16,22,44,.62); box-shadow: inset 0 1px 0 var(--panel-hi), 0 3px 8px rgba(0,0,0,.3); margin: -.35em 0 .2em; }
+.m-world button { border: 0; color: #fff; background: none; display: flex; align-items: center; gap: .3em; padding: .28em .75em .28em .55em; border-radius: 999px; font-weight: 900; font-size: .8em; opacity: .72; }
+.m-world button svg { width: 1.25em; height: 1.25em; display: block; fill: currentColor; }
+.m-world button.on { opacity: 1; background: linear-gradient(180deg, #2fb59a, #1a7a66); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 1.5px rgba(255,255,255,.55); }
+.m-world button:active { transform: scale(.94); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .menu .tagline { display: none; }
+  .m-world { margin: 0; }
+}
 .hud-tr { top: calc(var(--sat) + var(--gap) + var(--br8t-account-space, 0px) * .9); }
 #hud.lefty .hud-tr { top: calc(var(--sat) + var(--gap)); }
 @media (orientation: landscape) { .hud-tr { top: calc(var(--sat) + var(--gap)); right: calc(var(--sar) + var(--gap) + var(--br8t-account-space, 0px)); } }
@@ -1038,9 +1050,19 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; -webkit-tap-
   .ab-row button { min-height: 30px; padding: .2em .6em .2em .3em; font-size: .78em; }
   .m-abil .ab-line { display: none; }
 }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .menu .m-event { top: calc(var(--sat) + 4.6em); bottom: auto; left: calc(var(--sal) + .9em); }
+}
 @media (orientation: landscape) and (max-height: 340px) {
   .ab-row button { min-height: 24px; padding: .1em .55em .1em .25em; }
   .ab-row button i { width: 1.3em; height: 1.3em; }
 }
 #hud[data-mode="wild"] .edge-arrow.nb .ea-crown { left: 36%; }
 .edge-arrow .ab-mini i { position: relative; left: auto; top: auto; width: 1.45em; height: 1.45em; transform: none; }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .menu .m-event { top: calc(var(--sat) + 4.6em); bottom: auto; left: calc(var(--sal) + .9em); }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .logo span { font-size: 2.7em; }
+  .m-world button { padding-top: .2em; padding-bottom: .2em; }
+}
