@@ -300,14 +300,15 @@ export function createPrecip(max, shared) {
   g.instanceCount = 0;
   const U = {
     uTime: shared.uTime, uMode: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(60, 40, 60) },
-    uWindV: { value: new THREE.Vector2(0, 0) }, uSize: { value: 1 }, uNear: { value: 30 }, uLit: { value: new THREE.Color(1, 1, 1) }, uDens: { value: 1 }, uNight: { value: 0 },
+    uWindV: { value: new THREE.Vector2(0, 0) }, uSize: { value: 1 }, uNear: { value: 30 }, uLit: { value: new THREE.Color(1, 1, 1) }, uDens: { value: 1 }, uNight: { value: 0 }, uGlow: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { ...fogUniforms(), ...U },
     vertexShader: /* glsl */`
       attribute vec4 iS;
-      uniform float uTime; uniform float uMode; uniform vec3 uCenter; uniform vec3 uBox; uniform vec2 uWindV; uniform float uSize; uniform float uDens; uniform float uNear; uniform float uNight;
+      uniform float uTime; uniform float uMode; uniform vec3 uCenter; uniform vec3 uBox; uniform vec2 uWindV; uniform float uSize; uniform float uDens; uniform float uNear; uniform float uNight; uniform float uGlow;
+      varying float vGlow;
       varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub;
       #include <fog_pars_vertex>
       vec3 wrap(vec3 p) {
@@ -343,13 +344,16 @@ export function createPrecip(max, shared) {
           float a = t * (1.0 + iS.x * 3.0) + iS.y * 30.0;
           vec2 q = vec2(position.x, position.y * 2.0 - 1.0);
           if (uMode > 2.5 && uMode < 4.5) q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q * vec2(1.0, 0.55 + 0.45 * sin(a * 1.7));
+          // without bloom, fireflies get a bigger quad with a drawn halo instead
+          vGlow = 0.0;
+          if (uMode > 5.5 && uNight > 0.5) S *= 1.0 + 1.6 * uGlow;
           w = p + rt * q.x * S + up * q.y * S;
           vA = (uMode < 2.5 ? 0.85 : 1.0) * keep;
           if (uMode > 2.5 && uMode < 3.5) vTint = iS.x < 0.18 ? vec3(0.92, 0.9, 0.84) : mix(vec3(0.55, 0.3, 0.08), vec3(0.85, 0.55, 0.12), iS.y);
           if (uMode > 5.5) {
             // plains: drifting pollen and seed fluff by day, blinking fireflies at dusk
             vTint = mix(vec3(1.0, 0.95, 0.78), vec3(0.95, 0.85, 0.62), iS.y); vA = 0.5 * keep;
-            if (uNight > 0.5) { vTint = vec3(1.7, 1.55, 0.45) * (0.15 + 1.3 * max(0.0, sin(t * (1.1 + iS.z * 2.0) + iS.w * 40.0))); vA = keep; }
+            if (uNight > 0.5) { vTint = vec3(1.7, 1.55, 0.45) * (0.15 + 1.3 * max(0.0, sin(t * (1.1 + iS.z * 2.0) + iS.w * 40.0))); vA = keep; vGlow = uGlow; }
           }
           else if (uMode > 4.5) { vBub = step(iS.x, 0.3); vTint = vBub > 0.5 ? vec3(0.85, 1.0, 1.05) : mix(vec3(0.75, 0.95, 0.8), vec3(1.0, 0.95, 0.8), iS.y); vA = (vBub > 0.5 ? 0.75 : 0.5) * keep; }
           else if (uMode > 3.5) vTint = iS.x < 0.25 ? vec3(1.0, 0.25, 0.3) : iS.x < 0.5 ? vec3(1.0, 0.85, 0.2) : iS.x < 0.75 ? vec3(0.25, 0.7, 1.0) : vec3(0.4, 1.0, 0.5);
@@ -362,14 +366,14 @@ export function createPrecip(max, shared) {
       }`,
     fragmentShader: /* glsl */`
       uniform float uMode; uniform vec3 uLit;
-      varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub;
+      varying vec2 vUv; varying float vA; varying vec3 vTint; varying float vBub; varying float vGlow;
       #include <fog_pars_fragment>
       void main() {
         if (vA < 0.01) discard;
         float a = vA;
         if (uMode < 1.5) a *= (1.0 - abs(vUv.x)) * smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
         else if (uMode < 2.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); a *= 1.0 - smoothstep(0.3, 1.0, length(q)); }
-        else if (uMode > 5.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); a *= 1.0 - smoothstep(0.1, 1.0, length(q)); }
+        else if (uMode > 5.5) { vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); float d = length(q); a *= mix(1.0 - smoothstep(0.1, 1.0, d), (1.0 - smoothstep(0.1, 0.34, d)) + 0.35 * (1.0 - smoothstep(0.2, 1.0, d)), vGlow); }
         else if (uMode > 4.5) {
           vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0); float d = length(q);
           a *= vBub > 0.5 ? smoothstep(0.5, 0.78, d) * (1.0 - smoothstep(0.82, 1.0, d)) + 0.12 * (1.0 - d) + 0.8 * exp(-dot(q - vec2(-0.32, 0.32), q - vec2(-0.32, 0.32)) * 40.0) : 1.0 - smoothstep(0.15, 1.0, d);

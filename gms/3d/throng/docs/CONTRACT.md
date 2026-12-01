@@ -311,6 +311,12 @@ ignored there. `?world=plains`, `?theme=plains`, `?theme=plains-dusk` force it.
 - Hooks for P3/P4 (not built): `renderer._dbg.life = { group, update(dt, crowds, info) }` (a `THREE.Group` in the scene,
   visible on the plains only; `update` runs every plains frame) and `W.city.life = { wading: [{ x, z, sw }], swamps, open(x, z) }`
   (`wading` = open deep water with no tree within 5 m; `open` = walkable ground for critters).
+- P3/P4 built on those hooks: `life.parts` holds the wading diplodocuses (`diplo.js`, 2 draws) and the critters
+  (`critters.js`, 1 draw: compys and small mammals that bolt from any crowd within ~1.2 × its radius + 7 m, then wander
+  home; dragonflies over the swamps; lite has fewer and no dragonflies). Cosmetic and local only, never synced.
+- Raptor far LOD (P4): `raptors.setLod(far)` swaps a 55-triangle body when the camera is past d 100 (80 with 2,500+ figures).
+- `shared.uCloud` (x/z drift, strength): drifting cloud shadows on the plains, applied in `sampleInfo` so the ground and every
+  lit figure share them; 0 everywhere else.
 - Lane G: Settings → World is Mix / City / Reef / Plains (`WORLDS` in `meta/save.js`); Mix rotates City → Reef → Plains on
   `save.worldN`. `meta.world` may be `'plains'`; a client that does not know it shows the City.
 

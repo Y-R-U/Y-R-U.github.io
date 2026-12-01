@@ -216,3 +216,6 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - P3 agent died on the 5-hour limit (resets 1:10pm Brisbane) while running its final tests ("Reads clearly at d90. Running the tests now."). Next tick after reset: SendMessage to resume it (nearly done; small remainder).
 - P3 landed (resumed once after limit). Manager suite PASS. Shipped. P4 next.
 - P4 agent a3e3c3769e3a0774c (Opus) LAUNCHED: critters + plains polish.
+
+## STATE @ 2026-12-01 (PAUSED by Aaron mid-P4)
+- Aaron: "Pause until I let you know". P4 agent a3e3c3769e3a0774c stopped mid-work (its uncommitted edits are left in the working tree, unverified); cron 4a211df3 cancelled. On restart: resume P4 with SendMessage (or review the diff and start a fresh small agent).

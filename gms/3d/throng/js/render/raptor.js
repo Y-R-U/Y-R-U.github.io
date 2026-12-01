@@ -66,7 +66,8 @@ function raptorGeometry(detail) {
     return rings;
   };
 
-  const D = detail ? 1 : 0;
+  // detail -1 (far LOD): the lite body with fewer stations, no face details, flat shins and feet
+  const D = detail > 0 ? 1 : 0, F = detail < 0;
   const S = D ? 5 : 4, OFF = D ? Math.PI / 2 - Math.PI / 5 : Math.PI / 4;
   // tail tip → snout. From above: thin tail, wide hips and shoulders, a narrow neck, then a big head
   const spine = D ? [
@@ -81,6 +82,14 @@ function raptorGeometry(detail) {
     { c: [0, 0.8, 0.56], wx: 0.12, wy: 0.085 },
     { c: [0, 0.77, 0.69], wx: 0.07, wy: 0.055 },
     { c: [0, 0.76, 0.75], wx: 0, wy: 0 },
+  ] : F ? [
+    { c: [0, 0.6, -0.78], wx: 0, wy: 0 },
+    { c: [0, 0.53, -0.4], wx: 0.07, wy: 0.06 },
+    { c: [0, 0.49, 0.0], wx: 0.21, wy: 0.15 },
+    { c: [0, 0.55, 0.22], wx: 0.17, wy: 0.13 },
+    { c: [0, 0.7, 0.33], wx: 0.085, wy: 0.085 },
+    { c: [0, 0.8, 0.46], wx: 0.14, wy: 0.11 },
+    { c: [0, 0.76, 0.75], wx: 0, wy: 0 },
   ] : [
     { c: [0, 0.6, -0.78], wx: 0, wy: 0 },
     { c: [0, 0.53, -0.4], wx: 0.07, wy: 0.06 },
@@ -92,6 +101,7 @@ function raptorGeometry(detail) {
     { c: [0, 0.76, 0.75], wx: 0, wy: 0 },
   ];
   loft(spine, S, OFF, 0, (i, u, m) => {
+    if (F && u < 0.2) return m[2] > 0.5 ? 9 : 0;
     if (u > 0.2) return m[2] > 0.57 ? 9 : 0;
     if (u < -0.35) return m[2] > 0.5 ? 6 : m[2] < -0.4 ? 8 : 1;
     return m[2] > 0.57 ? 9 : m[2] < -0.3 || m[2] > 0.36 ? 0 : 1;
@@ -109,7 +119,7 @@ function raptorGeometry(detail) {
     }
     return [0.5, 0.05];
   };
-  for (const z of D ? [-0.5, -0.3, -0.1] : [-0.42, -0.14]) {
+  for (const z of D ? [-0.5, -0.3, -0.1] : F ? [-0.3] : [-0.42, -0.14]) {
     const [y0, hw] = backY(z), [y1] = backY(z - 0.07);
     const w = hw * 1.5;
     tri([-w, y0, z], [w, y0, z], [0, y1, z - 0.08], 0, 7, [0, 1, 0]);
@@ -117,16 +127,17 @@ function raptorGeometry(detail) {
 
   // a short tuft at the tail tip and a swept-back crest
   leaf1([0, 0.59, -0.66], [0, 0.62, -0.9], [0.05, 0.01, 0], 0, 2, [0, 1, 0]);
-  leaf([0, 0.9, 0.48], [0, 0.99, 0.3], [0.045, 0, 0], 0, 2);
+  if (F) leaf1([0, 0.9, 0.48], [0, 0.99, 0.3], [0.045, 0, 0], 0, 2, [0, 1, 0]);
+  else leaf([0, 0.9, 0.48], [0, 0.99, 0.3], [0.045, 0, 0], 0, 2);
 
   // eyes set high on the head (bright, with a pupil and a dark brow) so they show from above
-  for (const s of [1, -1]) {
+  if (!F) for (const s of [1, -1]) {
     const x = s * 0.1, y = 0.875, z = 0.5, o = [s * 0.55, 0.85, 0];
     tri([x, y, z - 0.04], [x + s * 0.035, y - 0.03, z], [x, y + 0.004, z + 0.045], 0, 10, o);
     tri([x + s * 0.012, y - 0.006, z - 0.012], [x + s * 0.03, y - 0.024, z + 0.006], [x + s * 0.01, y - 0.002, z + 0.02], 0, 3, o);
     if (D) tri([x - s * 0.03, y + 0.02, z - 0.06], [x + s * 0.02, y + 0.005, z - 0.03], [x - s * 0.01, y + 0.01, z + 0.05], 0, 9, [s * 0.2, 1, 0]);
   }
-  {
+  if (!F) {
     const j0 = [0, 0.74, 0.45], jl = [0.075, 0.72, 0.5], jr = [-0.075, 0.72, 0.5], jt = [0, 0.72, 0.71];
     tri(j0, jl, jt, 0, 1, [0.5, -1, 0]); tri(j0, jr, jt, 0, 1, [-0.5, -1, 0]);
     tri(jl, jr, jt, 0, 6, [0, 1, 0]);
@@ -141,8 +152,13 @@ function raptorGeometry(detail) {
     const pb = s > 0 ? 3 : 6, x = s * 0.17;
     const hip = [x, 0.5, -0.03], knee = [x * 1.15, 0.29, 0.09], ankle = [x * 1.18, 0.13, -0.06], ball = [x * 1.22, 0.03, 0.02];
     loft([{ c: hip, wx: 0.11, wy: 0.12 }, { c: knee, wx: 0.05, wy: 0.05 }], D ? 4 : 3, Math.PI / 4, pb, () => 0);
-    loft([{ c: knee, wx: 0.045, wy: 0.045 }, { c: ankle, wx: 0.03, wy: 0.03 }], 3, Math.PI / 2, pb + 1, () => 8);
-    loft([{ c: ankle, wx: 0.03, wy: 0.03 }, { c: ball, wx: 0.022, wy: 0.022 }], 3, Math.PI / 2, pb + 2, () => 8);
+    if (F) {
+      quad(add(knee, [0, 0, 0.04]), add(knee, [0, 0, -0.04]), add(ankle, [0, 0, -0.03]), add(ankle, [0, 0, 0.03]), pb + 1, 8, [s, 0.4, 0]);
+      tri(add(ankle, [0, 0, -0.03]), add(ankle, [0, 0, 0.03]), ball, pb + 2, 8, [s, 0.4, 0]);
+    } else {
+      loft([{ c: knee, wx: 0.045, wy: 0.045 }, { c: ankle, wx: 0.03, wy: 0.03 }], 3, Math.PI / 2, pb + 1, () => 8);
+      loft([{ c: ankle, wx: 0.03, wy: 0.03 }, { c: ball, wx: 0.022, wy: 0.022 }], 3, Math.PI / 2, pb + 2, () => 8);
+    }
     tri([ball[0] - 0.04, 0.005, ball[2]], [ball[0] + 0.04, 0.005, ball[2]], [ball[0] + s * 0.02, 0.0, ball[2] + 0.13], pb + 2, 4, [0, 1, 0]);
     if (D) tri([ball[0], 0.03, ball[2] + 0.01], [ball[0], 0.1, ball[2] + 0.06], [ball[0], 0.05, ball[2] + 0.08], pb + 2, 4, [s, 0, 0]);
   }
@@ -161,6 +177,7 @@ attribute vec4 iB;
 attribute vec4 iC;
 uniform float uTime;
 uniform float uFigScale;
+uniform float uDim;
 varying vec3 vCol;
 ${shaderCommon.lightPars}
 #include <fog_pars_vertex>
@@ -295,6 +312,7 @@ void main() {
   // the strong sun pushes reds toward orange through the tone curve: lift saturation on team areas only
   float sb = 0.4 * tg * (1.0 - wild) * (1.0 - hk) * sat;
   col = max(mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.0 + sb), 0.0);
+  col *= uDim;
   col = mix(col, safeTint(col, iA.xz), 0.18);
   col += flash * vec3(1.0, 0.95, 0.85) * 1.6;
   vCol = col;
@@ -315,20 +333,29 @@ void main() {
 }
 `;
 
+// setLod(true) swaps to the far geometry (same shader and instance data), for a pulled-out camera
 export function createRaptors(people, shared, detail = 1) {
-  const geo = raptorGeometry(detail);
-  const g = new THREE.InstancedBufferGeometry();
-  for (const k of ['position', 'normal', 'aPR']) g.setAttribute(k, geo.getAttribute(k));
-  g.setAttribute('iA', people.attrs.ia); g.setAttribute('iB', people.attrs.ib); g.setAttribute('iC', people.attrs.ic);
-  g.instanceCount = 0;
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, fog: true, uniforms: { ...fogUniforms(), ...shared } });
-  const mesh = new THREE.Mesh(g, mat);
+  const geos = [raptorGeometry(detail), raptorGeometry(-1)];
+  const gs = geos.map((geo) => {
+    const g = new THREE.InstancedBufferGeometry();
+    for (const k of ['position', 'normal', 'aPR']) g.setAttribute(k, geo.getAttribute(k));
+    g.setAttribute('iA', people.attrs.ia); g.setAttribute('iB', people.attrs.ib); g.setAttribute('iC', people.attrs.ic);
+    g.instanceCount = 0;
+    return g;
+  });
+  // the far body's broad facets catch more sun: a touch dimmer keeps team reds from drifting orange at the swap
+  const mats = [1, 0.88].map((k) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, fog: true, uniforms: { ...fogUniforms(), ...shared, uDim: { value: k } } }));
+  const mesh = new THREE.Mesh(gs[0], mats[0]);
   mesh.frustumCulled = false;
   mesh.visible = false;
+  let lod = 0;
   return {
     mesh,
-    tris: geo.getAttribute('position').count / 3,
-    setCount(n) { g.instanceCount = n; },
-    dispose() { geo.dispose(); g.dispose(); mat.dispose(); },
+    tris: geos[0].getAttribute('position').count / 3,
+    farTris: geos[1].getAttribute('position').count / 3,
+    get far() { return lod === 1; },
+    setLod(far) { lod = far ? 1 : 0; mesh.geometry = gs[lod]; mesh.material = mats[lod]; },
+    setCount(n) { gs[0].instanceCount = gs[1].instanceCount = n; },
+    dispose() { for (const g of [...geos, ...gs]) g.dispose(); for (const m of mats) m.dispose(); },
   };
 }

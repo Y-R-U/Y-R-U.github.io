@@ -37,6 +37,8 @@ export function createShared() {
     // plains world (D24): 0/1; dusk 0/1
     uPlains: { value: 0 },
     uDusk: { value: 0 },
+    // plains cloud shadows drifting over everything: x/z offset, strength (0 = off)
+    uCloud: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCaus: { value: null },
   };
 }
@@ -112,10 +114,19 @@ uniform vec3 uRimCol;
 uniform vec3 uLampCol;
 uniform vec3 uReflSky;
 uniform float uPlains;
+uniform vec4 uCloud;
+float cloudAt(vec2 xz) {
+  if (uCloud.z <= 0.0) return 1.0;
+  vec2 q = (xz + uCloud.xy) * 0.021;
+  float c = sin(q.x + 1.7 * sin(q.y * 0.63 + 0.4)) * sin(q.y * 1.13 + 1.5 * sin(q.x * 0.71 + 1.3)) + 0.35 * sin(q.x * 2.3 - q.y * 1.9);
+  return 1.0 - uCloud.z * smoothstep(0.25, 0.75, c);
+}
 vec3 sampleInfo(vec2 xz) {
   vec2 uv = (xz - uInfoXf.xy) * uInfoXf.zw;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(1.0, 0.0, 0.0);
-  return texture2D(uInfo, uv).rgb;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(cloudAt(xz), 0.0, 0.0);
+  vec3 i = texture2D(uInfo, uv).rgb;
+  i.r *= cloudAt(xz);
+  return i;
 }
 vec3 lightAt(vec3 n, vec3 info) {
   float sun = max(dot(n, uSunDir), 0.0) * (0.25 + 0.75 * info.r);

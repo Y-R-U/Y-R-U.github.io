@@ -7,9 +7,10 @@ import { createShared, applyThemeLight } from './shared.js';
 import { buildCity, cityMaterial, createCutaway } from './city.js';
 import { buildReef } from './reef.js';
 import { createFish } from './fish.js';
-import { buildPlains } from './plains.js';
+import { buildPlains, hideProps } from './plains.js';
 import { createRaptors, RAPTOR_NEUTRALS } from './raptor.js';
 import { createDiplos, placeDiplos } from './diplo.js';
+import { createCritters } from './critters.js';
 import { buildGround } from './ground.js';
 import { createPeople } from './people.js';
 import { createCrowdSystem } from './crowd.js';
@@ -164,8 +165,13 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     W = { ground, city, cutaway, cityMesh, cityRefl, halos };
     if (plains) {
       const dips = createDiplos(placeDiplos(city.life, map.seed, quality === 'lite'), shared, quality === 'lite' ? 0 : 1);
+      hideProps(city);
       life.group.add(dips.mesh, dips.water);
       life.parts.push({ dips, update: (dt) => dips.update(dt, city.blds), dispose() { life.group.remove(dips.mesh, dips.water); dips.dispose(); } });
+      const puff = (x, z) => particles.emit(x, 0.15, z, (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 1.2, 0.36, 0.3, 0.2, 0.45 + Math.random() * 0.3, 0.6, -0.4, 6, Math.random() * 6);
+      const crit = createCritters(city.life, map.seed, shared, { lite: quality === 'lite', puff });
+      life.group.add(crit.mesh);
+      life.parts.push({ crit, update: (dt, crowds) => crit.update(dt, crowds), dispose() { life.group.remove(crit.mesh); crit.dispose(); } });
     }
     applyWeather();
   }
@@ -671,6 +677,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
       U.uSize.value = Math.max(1, d / 38) * (mode === PRECIP.rain ? 1.2 : mode === PRECIP.snow ? 0.7 : mode === PRECIP.plankton ? 1.3 : mode === PRECIP.pollen ? 1.2 : 1);
       U.uDens.value = mode === PRECIP.rain ? wx.rain : mode === PRECIP.snow ? wx.snow : 1;
       U.uNight.value = shared.uNight.value + shared.uDusk.value;
+      U.uGlow.value = Q.bloom ? 0 : 1;
       const lit = shared.uSkyCol.value;
       U.uLit.value.setRGB(0.55 + lit.r, 0.55 + lit.g, 0.55 + lit.b).multiplyScalar(mode === PRECIP.snow ? 0.95 : 0.8);
     } else precip.setCount(0);
@@ -714,7 +721,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
   }
 
   // ---------- showcase: slow orbit over the central plaza, framing the biggest crowds; optional theme cycle ----------
-  const show = { cycle: false, t: 0, fade: 0, pending: null };
+  const show = { cycle: false, t: 0, pt: 0, ox: 0, oz: 0, fade: 0, pending: null };
   function showcaseFocus(state, f) {
     const pz = map.plazas && map.plazas[0];
     if (!pz) return;
@@ -731,6 +738,19 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     show.z = show.z == null ? az : show.z + (az - show.z) * 0.01;
     f.x = pz.x + (show.x - pz.x) * 0.6; f.z = pz.z + (show.z - pz.z) * 0.6;
     f.radius = 10; f.vx = 0; f.vz = 0;
+    // plains (P4): open on a wading diplodocus, glide to the plaza, and come back to it now and then
+    const dp = T.plains && life.parts.find((p) => p.dips)?.dips.list[0];
+    if (dp) {
+      const tt = show.pt % 50, w = tt < 9 ? 1 : tt < 15 ? 1 - (tt - 9) / 6 : tt < 40 ? 0 : tt < 46 ? (tt - 40) / 6 : 1, k = w * w * (3 - 2 * w);
+      // steer it to a spot the menu UI leaves clear (below the buttons in portrait, the left third in landscape):
+      // nudge the aim by how far the ground under that spot is from the animal
+      ndc.set(cssW < cssH ? 0 : -0.72, cssW < cssH ? -0.56 : -0.3);
+      ray.setFromCamera(ndc, camera);
+      if (k > 0.5 && ray.ray.intersectPlane(plane, tmpV)) { show.ox += (dp.x - tmpV.x) * 0.03; show.oz += (dp.z - tmpV.z) * 0.03; }
+      const lim = 60, ol = Math.hypot(show.ox, show.oz);
+      if (ol > lim) { show.ox *= lim / ol; show.oz *= lim / ol; }
+      f.x += (dp.x + show.ox - f.x) * k; f.z += (dp.z + show.oz - f.z) * k;
+    }
   }
   function updateShowcaseCycle(dt) {
     if (!showcase || !show.cycle || forceTheme || T.reef || T.plains) { if (show.fade > 0) { show.fade = Math.max(0, show.fade - dt * 2); gl.toneMappingExposure = T.exposure * (1 - show.fade); } return; }
@@ -743,7 +763,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     gl.toneMappingExposure = T.exposure * (1 - show.fade * 0.92);
   }
 
-  let stampT = 0;
+  let stampT = 0, camD = 20;
   function frame(state, events, dt = 1 / 60, alpha = 1) {
     if (!state) return;
     dt = Math.min(Math.max(dt, 0), 0.1);
@@ -768,16 +788,20 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     particles.update(dt);
     pigeons.update(dt, crowd.crowds);
     if (T.plains) life.update(dt, crowd.crowds, W.city.life);
+    shared.uCloud.value.set(time * 1.3, time * 0.7, T.plains && !T.dusk ? 0.42 : 0, 0);
     if ((stampT += dt) > 0.12) { W.ground.stamp(crowd.crowds, stampT); stampT = 0; }
     updateShowcaseCycle(dt);
 
     const fi = showcase && state.leader != null && state.leader >= 0 ? state.leader : focus;
     const fc = crowd.crowds[fi];
     const f = fc ? { x: fc.x, z: fc.z, vx: fc.vx, vz: fc.vz, radius: fc.alive ? fc.visR : 3 } : { x: 0, z: 0, radius: 5 };
-    if (showcase) showcaseFocus(state, f);
+    if (showcase) { show.pt += dt; showcaseFocus(state, f); }
     rig.rig.showcase = showcase;
     if (showcase) rig.rig.orbit = (rig.rig.orbit || 0) + dt * 0.055;
     const d = rig.update(dt, f, cssW / cssH);
+    camD = d;
+    // far raptor LOD (D24 P4): figures are small out here and a big match draws thousands; the swap rides a zoom
+    if (T.plains) { const lodD = crowd.stats.drawn > 2500 ? 80 : 100; raptors.setLod(raptors.far ? d > lodD - 10 : d > lodD); }
     shared.uYaw.value = rig.rig.yaw + (rig.rig.orbit || 0);
     pickups.setView(d);
     shared.uFigScale.value = 1 + 0.3 * Math.min(1, Math.max(0, (d - 35) / 110));
@@ -872,7 +896,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
 
   return {
     three: { renderer: gl, scene, camera },
-    _dbg: { adapt, crowd, people, fish, raptors, life, hats, heroes, get city() { return W.city; }, map, rings, walls, precip, zones, wx },
+    _dbg: { get camD() { return camD; }, adapt, crowd, people, fish, raptors, life, hats, heroes, get city() { return W.city; }, map, rings, walls, precip, zones, wx },
     setCrowds,
     frame,
     setFocus(i) { if (i !== focus) focus = i; },
@@ -884,7 +908,7 @@ export async function createRenderer({ canvas, map, quality = 'high', adaptive =
     setCameraMode(mode, opts = {}) {
       showcase = mode === 'showcase';
       show.cycle = showcase && !!opts.cycle;
-      show.t = 0; show.x = show.z = null;
+      show.t = 0; show.pt = 0; show.ox = show.oz = 0; show.x = show.z = null;
       if (opts.theme) this.setTheme(opts.theme);
     },
     // optional (R4): city theme; rebuilds the city and ground (~0.2 s on desktop), keeps crowds and camera

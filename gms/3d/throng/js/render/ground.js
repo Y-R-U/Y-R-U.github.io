@@ -217,7 +217,7 @@ function paintPlains(map, n, P) {
   return c;
 }
 
-// plains mask over the ground square: R water depth (0 land … 1 deep), G wildflower density, B unused
+// plains mask over the ground square: R water depth (0 land … 1 deep), G wildflower density, B open-water distance
 export function paintSwampMask(map, n) {
   const L = plainsLayout(map);
   const a = canvas(n), b = canvas(n);
@@ -229,6 +229,13 @@ export function paintSwampMask(map, n) {
   for (const d of [0.6, 1.5, 2.6]) { ctx.beginPath(); ctx.arc(L.land.x, L.land.z, L.land.r - d, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalCompositeOperation = 'source-over';
   for (const s of L.swamps) for (const i of s.islands) { ctx.fillStyle = 'rgb(60,60,60)'; ctx.beginPath(); ctx.arc(i.x, i.z, i.r + 0.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(i.x, i.z, i.r, 0, Math.PI * 2); ctx.fill(); }
+  // B: how far into open water (3 … 11 m from the shore), so the shader can shape a wandering deep core
+  const dc = canvas(n);
+  dc.ctx.fillStyle = '#000'; dc.ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
+  dc.ctx.globalCompositeOperation = 'lighter'; dc.ctx.fillStyle = 'rgb(63,63,63)';
+  for (const s of L.swamps) for (const d of [3, 5.5, 8, 11]) { polyPath(dc.ctx, inset(s.water, d)); dc.ctx.fill(); }
+  dc.ctx.globalCompositeOperation = 'source-over';
+  for (const s of L.swamps) for (const i of s.islands) { const g = dc.ctx.createRadialGradient(i.x, i.z, i.r, i.x, i.z, i.r + 6); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); dc.ctx.fillStyle = g; dc.ctx.beginPath(); dc.ctx.arc(i.x, i.z, i.r + 6, 0, Math.PI * 2); dc.ctx.fill(); }
   ctx = b.ctx;
   ctx.fillStyle = '#000'; ctx.fillRect(-EXT, -EXT, EXT * 2, EXT * 2);
   for (const m of L.meadows) {
@@ -237,12 +244,13 @@ export function paintSwampMask(map, n) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.z, m.r, 0, Math.PI * 2); ctx.fill();
   }
   for (const bl of map.blocks) if (bl.kind === 'park') { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bl.x - bl.w / 2 + 3, bl.z - bl.d / 2 + 3, bl.w - 6, bl.d - 6); }
-  const A = a.ctx.getImageData(0, 0, n, n).data, B = b.ctx.getImageData(0, 0, n, n).data;
+  const A = a.ctx.getImageData(0, 0, n, n).data, B = b.ctx.getImageData(0, 0, n, n).data, Dp = dc.ctx.getImageData(0, 0, n, n).data;
   const f = new Float32Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) { f[i * 4] = A[i * 4]; f[i * 4 + 1] = B[i * 4]; }
+  for (let i = 0; i < n * n; i++) { f[i * 4] = A[i * 4]; f[i * 4 + 1] = B[i * 4]; f[i * 4 + 2] = Dp[i * 4]; }
   blur(f, n, 0, Math.max(1, Math.round(n / 512)));
+  blur(f, n, 2, Math.max(2, Math.round(n / 200)));
   const out = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) { out[i * 4] = Math.round(f[i * 4]); out[i * 4 + 1] = Math.round(f[i * 4 + 1]); out[i * 4 + 3] = 255; }
+  for (let i = 0; i < n * n; i++) { out[i * 4] = Math.round(f[i * 4]); out[i * 4 + 1] = Math.round(f[i * 4 + 1]); out[i * 4 + 2] = Math.round(f[i * 4 + 2]); out[i * 4 + 3] = 255; }
   return out;
 }
 
@@ -297,7 +305,7 @@ function paintInfo(map, n, sunDir, noShops, reef, plains) {
     }
     ctx.globalAlpha = 0.85;
     const ld = Lp.land;
-    for (let k = 0; k <= 6; k++) { const h = k / 6 * 13, r = ld.rr * (1 - k / 6 * 0.62); ctx.beginPath(); ctx.arc(ld.rx + sx * h * L, ld.rz + sz * h * L, r, 0, Math.PI * 2); ctx.fill(); }
+    for (let k = 0; k <= 6; k++) { const h = k / 6 * 15.5, r = ld.rr * (1 - k / 6 * 0.62); ctx.beginPath(); ctx.arc(ld.rx + sx * h * L, ld.rz + sz * h * L, r, 0, Math.PI * 2); ctx.fill(); }
     for (const s of map.statues) if (s.kind === 'obelisk') { ctx.lineWidth = 1.6; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.moveTo(s.x, s.z); ctx.lineTo(s.x + sx * 7 * L, s.z + sz * 7 * L); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
@@ -589,7 +597,7 @@ void main() {
   float fw = length(fwidth(p));
   float inMap = step(max(abs(p.x), abs(p.y)), uHalf);
   float h = 0.5, g = 0.0;
-  vec2 sw = vec2(0.0);
+  vec3 sw = vec3(0.0);
   float big = vnoise(p * 0.11 + 3.0);
   if (uReef > 0.5) {
     // sand: grain, wind-ripples that fade below pixel size, rock flats a little rougher
@@ -606,7 +614,7 @@ void main() {
     float dune = sin(dot(p, vec2(0.33, 0.19)) + vnoise(p * 0.045) * 8.0);
     base *= 1.0 + 0.075 * dune * (0.35 + 0.65 * vnoise(p * 0.035 + 3.0)) * (1.0 - smoothstep(0.8, 3.0, fw)) * inMap;
   } else if (uPlains > 0.5) {
-    sw = inside ? texture2D(uSwamp, uv).rg : vec2(0.0);
+    sw = inside ? texture2D(uSwamp, uv).rgb : vec3(0.0);
     // grass: blade streaks and clumps, faded to their mean below pixel size
     float fine = 1.0 - smoothstep(0.035, 0.15, fw);
     float bl = vnoise(vec2(p.x * 6.5 + p.y * 1.7, p.y * 2.2 - p.x * 0.9)) * 0.55 + vnoise(p * 2.7) * 0.45;
@@ -619,8 +627,11 @@ void main() {
     // large-scale: sun-dried golden flats and lusher hollows that hold when pulled out
     float pt = vnoise(p * 0.021 + 31.0) * 0.6 + vnoise(p * 0.057 + 7.0) * 0.4;
     float dry = smoothstep(0.54, 0.74, pt) * inMap * (1.0 - sw.y);
-    base = mix(base, base * vec3(1.3, 1.14, 0.82), dry * 0.85);
-    base = mix(base, base * vec3(0.8, 0.98, 0.76), (1.0 - smoothstep(0.26, 0.44, pt)) * 0.7 * inMap);
+    base = mix(base, base * vec3(1.34, 1.16, 0.8), dry * 0.9);
+    base = mix(base, base * vec3(0.74, 0.98, 0.7), (1.0 - smoothstep(0.26, 0.46, pt)) * 0.75 * inMap);
+    // darker clover patches at 8-20 m, away from the dry flats
+    float cv = smoothstep(0.6, 0.74, vnoise(p * 0.085 + 40.0) * 0.75 + vnoise(p * 0.3 + 9.0) * 0.25) * (1.0 - dry) * inMap;
+    base = mix(base, base * vec3(0.7, 0.86, 0.66), cv * 0.75);
     base *= 1.0 + 0.06 * sin(dot(p, vec2(0.21, 0.13)) + vnoise(p * 0.05) * 7.0) * (1.0 - smoothstep(0.8, 3.0, fw)) * inMap;
     // wildflowers: sparse coloured specks, a meadow tint when too small to see
     vec2 fq = p * 1.7, fc = floor(fq);
@@ -630,7 +641,7 @@ void main() {
       vec3 fcol = q < 0.3 ? vec3(0.85, 0.12, 0.08) : q < 0.55 ? vec3(0.95, 0.75, 0.12) : q < 0.8 ? vec3(0.92, 0.9, 0.85) : vec3(0.55, 0.25, 0.75);
       base = mix(base, fcol * 0.8, (1.0 - smoothstep(0.08, 0.12 + fw * 1.6, d)) * fine);
     }
-    base = mix(base, base * vec3(1.12, 1.0, 0.95) + vec3(0.025, 0.012, 0.02), sw.y * (1.0 - fine) * 0.6);
+    base = mix(base, base * vec3(1.14, 1.02, 0.98) + vec3(0.035, 0.02, 0.03), sw.y * (1.0 - fine) * 0.8);
   } else if (kind < 0.17) {
     float grain = vnoise(p * 3.1) * 0.5 + vnoise(p * 9.7) * 0.3 + vnoise(p * 0.7) * 0.2;
     h = mix(0.5, grain, 1.0 - smoothstep(0.03, 0.14, fw));
@@ -675,19 +686,35 @@ void main() {
   if (uPlains > 0.5) {
     // swamp water: murky green-brown, darker in the middle, a wet dark rim at the shore, ripples and glints
     float wm = smoothstep(0.27, 0.36, sw.x), rim = smoothstep(0.06, 0.27, sw.x) * (1.0 - wm);
-    col *= 1.0 - 0.38 * rim;
+    float far = smoothstep(0.08, 0.6, fw);
+    col *= 1.0 - mix(0.38, 0.22, far) * rim;
     if (wm > 0.0) {
-      float dep = smoothstep(0.36, 0.95, sw.x), t = uTime, fade = 1.0 - smoothstep(0.06, 0.45, fw);
+      // the deep core wanders (noise on the depth) so a swamp reads as a pond from far, not a dark rounded square
+      float wob = (vnoise(p * 0.07 + 11.0) - 0.5) * 0.6 + (vnoise(p * 0.21 + 5.0) - 0.5) * 0.22;
+      float dep = smoothstep(0.42, 1.0, sw.x) * 0.55 + 0.45 * smoothstep(0.12, 0.75, sw.z + wob * smoothstep(0.0, 0.25, sw.z) * 1.2), t = uTime, fade = 1.0 - smoothstep(0.06, 0.45, fw);
       float ph = vnoise(p * 0.35 + t * 0.04) * 6.0;
       vec2 d1 = vec2(0.8, 0.6), d2 = vec2(-0.5, 0.866), d3 = vec2(0.174, -0.985);
       vec2 gr = d1 * cos(dot(p, d1) * 2.2 + t * 1.2 + ph) * 0.5 + d2 * cos(dot(p, d2) * 3.3 - t * 1.6 + ph * 0.7) * 0.35 + d3 * cos(dot(p, d3) * 5.1 + t * 2.3) * 0.22;
       vec3 Nw = normalize(vec3(-gr.x * 0.13 * fade, 1.0, -gr.y * 0.13 * fade));
       float scum = smoothstep(0.6, 0.74, vnoise(p * 0.32 + vec2(t * 0.015, 3.0))) * (1.0 - dep * 0.75);
       vec3 wc = mix(uWaterA, uWaterB, dep);
+      // lighter, greener shallows toward the shore
+      wc = mix(wc, vec3(0.16, 0.21, 0.07), (1.0 - smoothstep(0.32, 0.7, sw.x + wob * 0.3)) * 0.6);
       wc = mix(wc, vec3(0.16, 0.2, 0.05), scum * 0.75);
+      // lily clusters: green mats that hold from far, notched pads in them up close
+      float lm = smoothstep(0.6, 0.74, vnoise(p * 0.15 + 21.0) * 0.7 + vnoise(p * 0.47 + 3.0) * 0.3) * (1.0 - smoothstep(0.7, 0.95, dep));
+      if (lm > 0.0) {
+        vec2 lq = p * 1.05, lc = floor(lq), lf = fract(lq) - 0.5 - (vec2(hash(lc + 1.3), hash(lc + 8.1)) - 0.5) * 0.3;
+        float lr = (0.26 + 0.18 * hash(lc + 4.4)) * step(hash(lc + 6.6), 0.45 + 0.5 * lm), la = atan(lf.y, lf.x) - hash(lc) * 6.283;
+        float pad = (1.0 - smoothstep(lr - 0.03 - fw * 0.8, lr + fw * 0.8, length(lf))) * (1.0 - (1.0 - smoothstep(0.0, 0.25, abs(sin(la * 0.5)))) * step(length(lf), lr) * fade);
+        float cov = mix(pad, 0.4, smoothstep(0.15, 0.5, fw)) * lm;
+        wc = mix(wc, mix(vec3(0.13, 0.24, 0.05), vec3(0.1, 0.19, 0.045), hash(lc + 2.0)), cov);
+        scum = max(scum, cov);
+      }
       vec3 lw = wc * (uSkyCol * 1.4 + uGroundCol * 0.4 + uSunCol * uSunDir.y * 0.35 * (0.3 + 0.7 * info.r));
       float fr = 0.035 + 0.6 * pow(1.0 - max(dot(V, Nw), 0.0), 4.0);
-      lw += uSkyRefl * fr * (1.0 - scum) * 0.3;
+      // sky tint: the fresnel term alone goes black looking straight down from far out
+      lw += uSkyRefl * (fr * 0.3 + 0.012 + 0.03 * far) * (1.0 - scum);
       vec3 Lg = normalize(vec3(-V.x, V.y * 0.45, -V.z));
       float sp = pow(max(dot(reflect(-V, Nw), Lg), 0.0), 500.0) * (0.25 + 0.75 * info.r) * (1.0 - scum) * fade * smoothstep(0.2, 0.5, V.y);
       lw += uSunCol * sp * 0.12;

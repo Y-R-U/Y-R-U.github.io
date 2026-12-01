@@ -328,6 +328,8 @@ function bank(G, rnd, W, out) {
 function swampGeo(G, D, rnd, sw, lod, bldAt) {
   const W = sw.water, n = W.length;
   G.bld = D.bld = -1;
+  // pads, rocks and logs in the water, for the diplodocus' foot clearance (P4)
+  sw.props = [];
   bank(G, rnd, W, (p) => (sw.side && !p.e ? 1.2 : 0.75 + p.bay * 0.9));
   // reeds and cattails along the water edge, thick enough to read as a hedge of "not here"
   for (let k = 0; k < n; k++) {
@@ -340,7 +342,7 @@ function swampGeo(G, D, rnd, sw, lod, bldAt) {
       G.bld = D.bld = bldAt(X, Z);
       const w = (j + k) % 2 ? G : D;
       if (rnd() < 0.8) reeds(w, rnd, X, Z, 1.0 + rnd() * 0.8, rnd() < 0.25);
-      if (rnd() < 0.08) rock(D, rnd, X - p.nx * 0.8, Z - p.nz * 0.8, 0.3 + rnd() * 0.35);
+      if (rnd() < 0.08) { const r = 0.3 + rnd() * 0.35, v0 = D.verts; rock(D, rnd, X - p.nx * 0.8, Z - p.nz * 0.8, r); sw.props.push({ x: X - p.nx * 0.8, z: Z - p.nz * 0.8, r, d: 1, v0, v1: D.verts }); }
     }
   }
   // islands: a mud hump with moss
@@ -361,20 +363,25 @@ function swampGeo(G, D, rnd, sw, lod, bldAt) {
     const cx = sw.wx + (rnd() - 0.5) * 2 * sw.whw, cz = sw.wz + (rnd() - 0.5) * 2 * sw.whd;
     if (!inside(cx, cz, 0.8)) continue;
     const m = 2 + Math.floor(rnd() * 4);
-    for (let j = 0; j < m; j++) { const x = cx + (rnd() - 0.5) * 2.2, z = cz + (rnd() - 0.5) * 2.2; if (inside(x, z, 0.5)) lily(j % 2 ? D : G, rnd, x, z, 0.35 + rnd() * 0.3); }
+    for (let j = 0; j < m; j++) { const x = cx + (rnd() - 0.5) * 2.2, z = cz + (rnd() - 0.5) * 2.2; if (inside(x, z, 0.5)) { const r = 0.35 + rnd() * 0.3, w = j % 2 ? D : G, v0 = w.verts; lily(w, rnd, x, z, r); sw.props.push({ x, z, r, d: w === D ? 1 : 0, v0, v1: w.verts }); } }
   }
   for (let k = 0; k < Math.round(area / 140) + 1; k++) {
     const x = sw.wx + (rnd() - 0.5) * 2 * sw.whw, z = sw.wz + (rnd() - 0.5) * 2 * sw.whd;
     if (!inside(x, z, 1.2)) continue;
     G.bld = bldAt(x, z);
-    rock(G, rnd, x, z, 0.6 + rnd() * 0.8, -0.2);
+    const r = 0.6 + rnd() * 0.8, v0 = G.verts;
+    rock(G, rnd, x, z, r, -0.2);
+    sw.props.push({ x, z, r, d: 0, v0, v1: G.verts });
   }
   if (lod === 0 && rnd() < 0.75) {
     for (let t = 0; t < 10; t++) {
       const x = sw.wx + (rnd() - 0.5) * 2 * sw.whw, z = sw.wz + (rnd() - 0.5) * 2 * sw.whd;
       if (!inside(x, z, 2.5)) continue;
       G.bld = bldAt(x, z);
-      log(G, rnd, x, z, rnd() * 3.14, 3.5 + rnd() * 2.5, 0.32 + rnd() * 0.12);
+      const a = rnd() * 3.14, L = 3.5 + rnd() * 2.5, v0 = G.verts;
+      log(G, rnd, x, z, a, L, 0.32 + rnd() * 0.12);
+      const lg = { d: 0, v0, v1: G.verts };
+      for (let k = -2; k <= 2; k++) sw.props.push({ x: x + Math.cos(a) * L * k / 4, z: z + Math.sin(a) * L * k / 4, r: 0.6, g: lg });
       break;
     }
   }
@@ -423,17 +430,18 @@ function nest(G, D, rnd, s) {
 // the central crag: a stepped basalt mass offset north of the plaza, a waterfall down its camera face into the pool
 function landmark(G, D, rnd, L) {
   const { rx, rz, rr } = L;
-  const r1 = C(0x6a5e56), r2 = C(0x564c48), r3 = C(0x7a6e62), moss = C(0x5a6a2c);
+  // warm, banded rock (lighter toward the top) so the crag still reads as the landmark when pulled out
+  const r1 = C(0x84766a), r2 = C(0x62564e), r3 = C(0x9c8c7a), r4 = C(0xb0a08a), moss = C(0x62762e);
   rockMass(G, rnd, rx, rz, rr, rr, [
-    { y: -0.2, i0: 0, i1: 0.3 }, { y: 2.6, i0: 0.5, i1: 1.0, jy: 0.5, cr: 0.4 }, { y: 5.4, i0: 1.6, i1: 2.2, jy: 0.6, cr: 0.6 },
-    { y: 8.0, i0: 2.6, i1: 3.1, jy: 0.6, cr: 0.7 }, { y: 9.6, i0: 3.3, i1: 3.6, jy: 0.4, cr: 0.5, cap: -0.5 },
-  ], [r2, r1, r3, r1], moss, { rr: rr * 0.98, bay: 1.1, sp: 1.3 });
+    { y: -0.2, i0: 0, i1: 0.3 }, { y: 3.0, i0: 0.5, i1: 1.0, jy: 0.5, cr: 0.4 }, { y: 6.2, i0: 1.6, i1: 2.2, jy: 0.6, cr: 0.6 },
+    { y: 9.2, i0: 2.6, i1: 3.1, jy: 0.6, cr: 0.7 }, { y: 11.0, i0: 3.3, i1: 3.6, jy: 0.4, cr: 0.5, cap: -0.5 },
+  ], [r2, r1, r3, r4], moss, { rr: rr * 0.98, bay: 1.1, sp: 1.3 });
   // a second, taller spire on the far side for the silhouette
   const sx = rx - CAM[0] * 1.5 + CAM[1] * 1.3, sz = rz - CAM[1] * 1.5 - CAM[0] * 1.3;
-  rockMass(G, rnd, sx, sz, 1.8, 1.8, [{ y: 7, i0: 0, i1: 0.3 }, { y: 11, i0: 0.35, i1: 0.6, jy: 0.5 }, { y: 13.5, i0: 0.8, i1: 1.1, cap: 0.4 }], [r1, r3], moss, { rr: 1.7, bay: 0.4, sp: 0.9 });
+  rockMass(G, rnd, sx, sz, 1.8, 1.8, [{ y: 8, i0: 0, i1: 0.3 }, { y: 13, i0: 0.35, i1: 0.6, jy: 0.5 }, { y: 16.5, i0: 0.8, i1: 1.1, cap: 0.4 }], [r3, r4], moss, { rr: 1.7, bay: 0.4, sp: 0.9 });
   // vegetation on the ledges
   for (let k = 0; k < 6; k++) {
-    const a = rnd() * 6.28, lv = Math.floor(rnd() * 2), y = lv ? 5.4 : 2.6, ins = lv ? 2.3 : 1.1;
+    const a = rnd() * 6.28, lv = Math.floor(rnd() * 2), y = lv ? 6.2 : 3.0, ins = lv ? 2.3 : 1.1;
     const x = rx + Math.cos(a) * (rr - ins - 0.5), z = rz + Math.sin(a) * (rr - ins - 0.5);
     if (Math.cos(a) * CAM[0] + Math.sin(a) * CAM[1] > 0.8) continue;
     D.win = -9;
@@ -442,7 +450,7 @@ function landmark(G, D, rnd, L) {
   }
   cycad(G, rnd, rx - CAM[0] * 0.6, rz - CAM[1] * 0.6, 1.4, 0.9);
   // the waterfall: ribbons from a cleft at ~7.6 m down to the pool, bulging outward, turning white as they fall
-  const top = [rx + CAM[0] * (rr - 3.0), 7.6, rz + CAM[1] * (rr - 3.0)], foot = [rx + CAM[0] * (rr + 0.45), 0.05, rz + CAM[1] * (rr + 0.45)];
+  const top = [rx + CAM[0] * (rr - 3.0), 8.8, rz + CAM[1] * (rr - 3.0)], foot = [rx + CAM[0] * (rr + 0.45), 0.05, rz + CAM[1] * (rr + 0.45)];
   const sxn = [-CAM[1], CAM[0]], segs = 7;
   for (const [off, wd, push, k0] of [[0, 0.75, 0, 0], [-0.45, 0.28, 0.08, 1], [0.38, 0.22, 0.08, 1]]) {
     const fall = [];
@@ -517,6 +525,19 @@ function volcano(G, rnd, x, z, R, H) {
   }
 }
 
+// drops the swamp props a wading diplodocus' legs would pass through (placeDiplos marks them): their triangles collapse
+export function hideProps(city) {
+  const pos = city.geometry.getAttribute('position'), a = pos.array;
+  let n = 0;
+  for (const sw of city.life.swamps) for (const p of sw.props || []) {
+    if (!p.hide) continue;
+    for (let i = p.a0 + 1; i < p.a1; i++) { a[i * 3] = a[p.a0 * 3]; a[i * 3 + 1] = a[p.a0 * 3 + 1]; a[i * 3 + 2] = a[p.a0 * 3 + 2]; }
+    p.hide = false; n++;
+  }
+  if (n) pos.needsUpdate = true;
+  return n;
+}
+
 export function buildPlains(map, quality, T) {
   void quality; void T;
   const L = plainsLayout(map);
@@ -558,12 +579,13 @@ export function buildPlains(map, quality, T) {
   for (const [x, z, r, h] of [[-R * 0.9, -R * 2.3, 70, 62], [-R * 2.2, -R * 0.7, 56, 48], [R * 0.6, -R * 2.5, 48, 40]]) volcano(G, rnd, x, z, r, h);
   const baseVerts = G.verts;
   G.append(D);
+  for (const sw of L.swamps) for (const p of sw.props || []) { const q = p.g || p; p.a0 = q.v0 + (q.d ? baseVerts : 0); p.a1 = q.v1 + (q.d ? baseVerts : 0); }
   for (let i = 0; i < blds.length; i++) if (G.tops[i] > 0) blds[i].top = G.tops[i];
   const geometry = G.build();
   const range = (n) => { const g = new THREE.BufferGeometry(); for (const k of Object.keys(geometry.attributes)) g.setAttribute(k, geometry.getAttribute(k)); g.setDrawRange(0, n); return g; };
   const reflGeometry = range(baseVerts), liteGeometry = range(baseVerts), reflCheap = range(innerVerts);
   const { water, jets } = fountainWater(map);
   // life: P3 (wading diplodocuses, renderer.js + diplo.js) and P4 (critters scattering from packs)
-  const life = { wading: L.wading, swamps: L.swamps, trees: L.trees, blds, inWater: swampWater, open: walk };
+  const life = { wading: L.wading, swamps: L.swamps, trees: L.trees, blds, inWater: swampWater, open: walk, land: L.land, half: H };
   return { geometry, reflGeometry, liteGeometry, reflCheap, halos: new Float32Array(0), water, jets, verts: G.verts, baseVerts, blds, props: [], bulbs: [], fall, life };
 }

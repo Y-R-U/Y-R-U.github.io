@@ -353,7 +353,7 @@ const DIP_DRINK = (() => { let lo = 0, hi = 1.6; for (let k = 0; k < 30; k++) { 
 const E0 = Math.atan2(HEADJ[1] - NECKB[1], HEADJ[2] - NECKB[2]);
 
 // ---------------- placement: 2-4 per map, seeded from the map seed, fully inside the larger swamps ----------------
-const BODY = [], TAIL = [], NECK = [];
+const BODY = [], TAIL = [], NECK = [], FEET = LEGS.map((L) => [L.foot[0], L.foot[2]]);
 for (let z = -2.6; z <= 2.5; z += 0.85) for (const x of [-1.25, 0, 1.25]) BODY.push([x, z]);
 for (const L of LEGS) BODY.push([L.foot[0] * 1.5, L.foot[2]]);
 for (let z = -3.2; z >= -8.0; z -= 0.8) { const s = Math.min(1, (-1.6 - z) / 6.4), sw = s * s * 1.4; TAIL.push([sw, z], [-sw, z]); }
@@ -410,6 +410,12 @@ export function placeDiplos(life, seed, lite) {
     const sw = life.swamps[d.sw];
     d.blds = (life.blds || []).map((b, i) => (b.x1 > sw.x - sw.hw && b.x0 < sw.x + sw.hw && b.z1 > sw.z - sw.hd && b.z0 < sw.z + sw.hd ? i : -1)).filter((i) => i >= 0);
     for (const i of d.blds) life.blds[i].top = Math.max(life.blds[i].top, DIPLO_TOP * d.s);
+    // no leg through a lily pad, rock or log anywhere along the wade: those props are dropped (plains hideProps)
+    const cy = Math.cos(d.yaw), sy = Math.sin(d.yaw);
+    for (let f = 0; f <= 1; f += 0.125) for (const [x, z] of FEET) {
+      const px = d.x + (x * cy + (z + d.wade * f / d.s) * sy) * d.s, pz = d.z + (-x * sy + (z + d.wade * f / d.s) * cy) * d.s;
+      for (const q of sw.props || []) if (Math.hypot(q.x - px, q.z - pz) < q.r + 0.55) q.hide = true;
+    }
   }
   return out;
 }

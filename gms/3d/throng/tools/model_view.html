@@ -25,7 +25,7 @@
 </script>
 <script type="module">
 // Standalone figure preview (P1). ?view=turn|pack|far|cycle|cmp|diplo (P3: diplodocus turntable + raptors for scale)
-// ?diplo=1 adds a wading diplodocus to pack/start  ?act=look|drink|browse|wade  ?dyaw= fixed diplo yaw  ?cd ?cp camera  ?fig=raptor|fish|people  ?detail=0|1  ?n=  ?hat=1..11
+// ?diplo=1 adds a wading diplodocus to pack/start  ?act=look|drink|browse|wade  ?dyaw= fixed diplo yaw  ?cd ?cp camera  ?fig=raptor|fish|people  ?detail=0|1  ?lod=1 (far raptor)  ?n=  ?hat=1..11
 // ?t=seconds to pre-run (fixed 60 Hz steps)  ?still=1 freezes after pre-run  ?hud=0 hides the text
 import * as THREE from 'three';
 import { createShared, applyThemeLight } from '../js/render/shared.js';
@@ -69,6 +69,7 @@ scene.add(ground);
 const people = createPeople(9000, shared, { detail });
 const fish = createFish(people, shared, detail);
 const raptors = createRaptors(people, shared, detail);
+if (P.get('lod') === '1') raptors.setLod(true);
 const fig = figKind === 'fish' ? fish : figKind === 'people' ? { mesh: people.mesh, tris: people.mesh.geometry.index.count / 3, setCount() {} } : raptors;
 fig.mesh.visible = true;
 scene.add(fig.mesh, people.shadows);
