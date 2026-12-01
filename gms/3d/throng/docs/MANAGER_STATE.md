@@ -203,3 +203,9 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 ## STATE @ 2026-12-01 (G10 shipped, idle)
 - G10 landed; manager full suite PASS (sim hashes unchanged, meta, render_map, threat, net_test). Shots checked. Cron e2d5a7fc cancelled, no agents.
 - Weak: perimeter row reads as a wall fully pulled out; wreck mid-size at mid zoom; night glow pastel; ink cloud a bit bubbly; city uOuter double sRGB (left alone).
+
+## STATE @ 2026-12-01 (Dino Plains chain, ONE agent at a time)
+- Aaron: "get started on dinosaurs, go with Velociraptors… Split this up into small agents especially for modelling so the dinosaurs look good. Run 1 agent at a time." (D24)
+- Chain: P1 raptor model + preview page (js/render/raptor.js, same interface as fish.js) → P2 plains world (js/render/plains.js; swamps on building footprints; trees/bushes only in swamps; World setting City/Reef/Plains/Mix; wire raptor.js) → P3 diplodocus model + placement wading in swamps → P4 scattering critters + polish pass.
+- Each landing: manager checks shots, runs the suite (P2+ only; P1 is a standalone module), commits, pushes, deploys, launches next.
+- P1 agent a37c3cf8502f88e82 (Opus) LAUNCHED. Cron 4a211df3 (17,47).
