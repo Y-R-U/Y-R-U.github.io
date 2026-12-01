@@ -215,3 +215,4 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - P3 agent aec8fb665c2448b80 (Opus) LAUNCHED: diplodocus. P4 brief must include: critters scattering; swamps read as dark squares pulled out; grass murky/plain at mid zoom; raptor LOD (lite model when far out, ~1 ms in busy 5:00); dusk murky on medium; landmark weak pulled out.
 - P3 agent died on the 5-hour limit (resets 1:10pm Brisbane) while running its final tests ("Reads clearly at d90. Running the tests now."). Next tick after reset: SendMessage to resume it (nearly done; small remainder).
 - P3 landed (resumed once after limit). Manager suite PASS. Shipped. P4 next.
+- P4 agent a3e3c3769e3a0774c (Opus) LAUNCHED: critters + plains polish.
