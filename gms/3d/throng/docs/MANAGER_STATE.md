@@ -212,3 +212,4 @@ Aaron: "plays well on phone". Added ⓘ after the mode buttons (sheet: current m
 - P1 shipped to repo (raptor.js + tools/model_view.html, one revision round for top-down readability: 156/101 tris). Not wired yet. P2 next.
 - P2 agent a79df0e9bd12e0f02 (Opus) LAUNCHED: plains world + wiring + World setting.
 - P2 landed: manager suite PASS incl. net_test (agent could not run it). Shipped. P3 (diplodocus) next.
+- P3 agent aec8fb665c2448b80 (Opus) LAUNCHED: diplodocus. P4 brief must include: critters scattering; swamps read as dark squares pulled out; grass murky/plain at mid zoom; raptor LOD (lite model when far out, ~1 ms in busy 5:00); dusk murky on medium; landmark weak pulled out.
