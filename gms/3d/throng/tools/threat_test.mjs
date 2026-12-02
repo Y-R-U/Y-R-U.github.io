@@ -5,6 +5,7 @@ import { createSim, SIM_DT } from '../js/sim/sim.js';
 import { makePlayers } from '../js/sim/match.js';
 import { generateMap } from './stub_map.js';
 import { threatOf, outrightLeader } from '../js/ui/threat.js';
+import { CONFIG } from '../js/config.js';
 
 const BREAK = (process.argv.find((a) => a.startsWith('--break=')) || '').slice(8);
 const rule = BREAK === 'rule' ? (me, o, mode) => threatOf(me, o, mode, 0) : threatOf;
@@ -21,13 +22,16 @@ const CASES = [
   ['classic', 60, 15, 'protect'],
   ['wild', 60, 15], ['wild', 15, 60], ['wild', 15, 60, 'im'], ['wild', 60, 15, 'im'], ['wild', 60, 15, 'io'], ['wild', 15, 60, 'io'],
   ['wild', 15, 60, 'ii'], ['wild', 60, 60, 'im'],
+  ['wild', 15, 60, 'gm'], ['wild', 60, 15, 'go'], ['wild', 60, 15, 'gm'], ['wild', 15, 60, 'go'],
 ];
-// Wild ink (D22): 'im' = my crowd is inked, 'io' = the other one, 'ii' = both.
+// Wild ink (D22): 'im' = my crowd is inked, 'io' = the other one, 'ii' = both; 'gm' / 'go' = just after Ink ended (grace).
 const ink = (S, setup) => {
   const [me, o] = S.crowds;
   for (const c of [me, o]) { c.ability = 'ink'; c.abT = 99; c.abOn = 0; }
   if (setup === 'im' || setup === 'ii') me.abOn = 2;
   if (setup === 'io' || setup === 'ii') o.abOn = 2;
+  const I = CONFIG.MODES.wild.abilities.ink;
+  for (const [c, k] of [[me, 'gm'], [o, 'go']]) if (setup === k) { c.abN = 1; c.abT = I.cd - I.dur - 0.1; }
 };
 
 for (const [mode, a, b, setup] of CASES) {

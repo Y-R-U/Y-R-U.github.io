@@ -537,6 +537,28 @@ async function wildSuite() {
   if (Math.abs(dash / base - W.abilities.dash.mult) > 1e-9) fail(`dash speed ×${(dash / base).toFixed(2)} (want ${AB.dash.mult})`);
   const r0 = sim.reachOf({ ...c0, ability: 'lure', abOn: 0 }), r1 = sim.reachOf({ ...c0, ability: 'lure', abOn: 1 });
   if (Math.abs(r1 - r0 - W.abilities.lure.pad) > 1e-9) fail(`lure reach +${(r1 - r0).toFixed(1)} m (want ${AB.lure.pad})`);
+  // G11: an active ability eats smaller crowds at × absorb; Ink bites an equal crowd; Lure trickles from a bigger crowd
+  // in reach without touching it. Two crowds parked on the stub map, nothing else.
+  const pair = (an, ak, bn, gap, on, secs = 1) => {
+    const s = createSim({ seed: 3, map: stubMap(3), players: makePlayers({ seed: 3, mode: 'wild', allBots: true }).players, mode: 'wild', countdown: 0,
+      config: { neutralStart: 0, neutralRespawn: 0, pickupCount: 0 } });
+    const [a, b] = s.state.crowds;
+    s.state.crowds.forEach((c, i) => { c.protect = 0; c.abT = 99; c.abOn = 0; if (i > 1) { c.alive = false; c.out = true; c.count = 0; } });
+    a.ability = ak; a.count = an; b.count = bn; b.ability = 'dash';
+    a.radius = s.radiusOf(an); b.radius = s.radiusOf(bn);
+    let got = 0;
+    for (let t = 0; t < secs / dt; t++) {
+      a.x = 0; a.z = 0; b.x = a.radius + b.radius + gap; b.z = 0; a.abOn = on && BREAK !== 'g11' ? 2 : 0;
+      s.step();
+      for (const e of s.drainEvents()) if (e.type === 'steal' && e.to === 0) got += e.n;
+    }
+    return got;
+  };
+  const slow = pair(200, 'dash', 100, -2, false, 0.4), fast = pair(200, 'dash', 100, -2, true, 0.4);
+  if (!(fast > slow * (W.abilities.dash.absorb - 0.25))) fail(`dash absorb: ${fast} taken while active vs ${slow} without (want ×${W.abilities.dash.absorb})`);
+  if (!(pair(40, 'ink', 40, -3, true) > 0)) fail('ink took nothing from an equal crowd');
+  const tr = pair(40, 'lure', 200, 3, true);
+  if (!(tr > 0 && tr < 40) || pair(40, 'lure', 200, 3, false) !== 0) fail(`lure trickle from a bigger crowd 3 m away: ${tr} in 1 s (want a few)`);
   const cl = createSim({ seed, map, players: makePlayers({ seed, allBots: true }).players });
   let clFires = 0;
   for (let i = 0; i < 40 / dt; i++) { cl.step(); clFires += cl.drainEvents().filter((e) => e.type === 'ability').length; }

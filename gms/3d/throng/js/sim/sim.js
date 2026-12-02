@@ -11,6 +11,13 @@ export function leaderSpeed(c, C) {
     * (c.abOn > 0 && c.ability === 'dash' ? CONFIG.MODES.wild.abilities.dash.mult : 1);
 }
 export const ABILITY_IDS = ['dash', 'ink', 'lure'];
+// Wild: the short window after Ink ends in which nothing can take this crowd's people (derived from the timers, so
+// online guests see it without new snapshot fields).
+export function inkGrace(c) {
+  if (c.ability !== 'ink' || c.abOn > 0 || !(c.abN > 0)) return false;
+  const I = CONFIG.MODES.wild.abilities.ink, since = I.cd - c.abT;
+  return since >= 0 && since < I.dur + (I.grace || 0);
+}
 
 // One fixed step of a leader toward target velocity (tx, tz). Shared with the online guest's prediction.
 export function integrateLeader(c, tx, tz, C, col, tmp) {
@@ -272,6 +279,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
   }
 
   const stealAcc = new Float64Array(nc * nc);
+  const lureAcc = AB ? new Float64Array(nc * nc) : null;
   let neutralRespawnAcc = 0;
 
   function setInput(i, ax, az) {
@@ -404,6 +412,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     victim.abOn = 0;
     if (by) by.kills++;
     for (let k = 0; k < nc; k++) { stealAcc[k * nc + victim.index] = 0; stealAcc[victim.index * nc + k] = 0; }
+    if (lureAcc) for (let k = 0; k < nc; k++) { lureAcc[k * nc + victim.index] = 0; lureAcc[victim.index * nc + k] = 0; }
     emit({ type: 'elim', victim: victim.index, by: by ? by.index : -1, x: victim.x, z: victim.z });
     if (!MC) return;
     if (MODE === 'lcs') {
@@ -424,7 +433,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
       for (let j = i + 1; j < nc; j++) {
         const b = crowds[j];
         const key = i * nc + j, keyR = j * nc + i;
-        if (!a.alive || !b.alive || a.protect > 0 || b.protect > 0 || a.count === b.count) { stealAcc[key] = stealAcc[keyR] = 0; continue; }
+        if (!a.alive || !b.alive || a.protect > 0 || b.protect > 0 || (a.count === b.count && !(AB && (a.abOn > 0 && a.ability === 'ink' || b.abOn > 0 && b.ability === 'ink')))) { stealAcc[key] = stealAcc[keyR] = 0; continue; }
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.sqrt(dx * dx + dz * dz);
         if (MC && allied(a, b)) {
           stealAcc[key] = stealAcc[keyR] = 0;
@@ -441,6 +450,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
         const depth = big.radius + small.radius - d;
         const k = big === a ? key : keyR;
         if (depth <= 0) { stealAcc[key] = stealAcc[keyR] = 0; continue; }
+        if (AB && inkGrace(small)) { stealAcc[k] = 0; continue; }
         const ratio = big.count / small.count;
         if (ratio < 1 + C.stealDeadzone) { stealAcc[k] = 0; continue; }
         const overlap = Math.min(1, depth / (2 * small.radius));
@@ -448,6 +458,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
         const boost = 1 + Math.min(ratio - 1, C.stealBoostCap) * C.stealBoost;
         let rate = (C.stealBase + C.stealPer * small.count) * Math.pow(overlap, C.stealOverlapPow) * rf * boost;
         if (MC && big.horde) rate *= MC.hordeStealMul;
+        if (AB && big.abOn > 0) rate *= AB[big.ability].absorb;
         stealAcc[k] += rate * dt;
         big.eating = small.panic = C.eatHold;
         let n = Math.floor(stealAcc[k]);
@@ -471,7 +482,16 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     const depth = ink.radius + o.radius - d;
     if (depth <= 0) { stealAcc[k] = 0; return; }
     const overlap = Math.min(1, depth / (2 * Math.min(ink.radius, o.radius)));
-    stealAcc[k] += (C.stealBase + C.stealPer * Math.min(ink.count, o.count)) * overlap * AB.ink.bite * dt;
+    let rate = (C.stealBase + C.stealPer * Math.min(ink.count, o.count)) * (AB.ink.edge + (1 - AB.ink.edge) * overlap) * AB.ink.bite;
+    const ratio = ink.count / Math.max(1, o.count);
+    if (ratio >= 1 + C.stealDeadzone) {
+      // Eating a smaller crowd: never slower than a normal steal at the ability's absorb rate.
+      const ov = Math.min(1, depth / (2 * o.radius));
+      const normal = (C.stealBase + C.stealPer * o.count) * Math.pow(ov, C.stealOverlapPow)
+        * Math.min(1, (ratio - 1 - C.stealDeadzone) / C.stealRatioFull) * (1 + Math.min(ratio - 1, C.stealBoostCap) * C.stealBoost);
+      rate = Math.max(rate, normal * AB.ink.absorb);
+    }
+    stealAcc[k] += rate * dt;
     ink.eating = o.panic = C.eatHold;
     let n = Math.floor(stealAcc[k]);
     if (n <= 0) return;
@@ -482,6 +502,34 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     const inv = d > 1e-6 ? 1 / d : 0;
     emit({ type: 'steal', from: o.index, to: ink.index, n, x: o.x + (ink.x - o.x) * inv * o.radius * 0.6, z: o.z + (ink.z - o.z) * inv * o.radius * 0.6 });
     if (o.count <= 0) eliminate(o, ink);
+  }
+
+  // Wild Lure: a trickle from every other crowd in reach, whatever its size. A smaller crowd you are touching is
+  // eaten by the normal steal (at the absorb rate) instead.
+  function stepLure() {
+    for (const L of crowds) {
+      const on = L.alive && L.abOn > 0 && L.ability === 'lure' && L.protect <= 0;
+      for (const o of crowds) {
+        if (o === L) continue;
+        const k = L.index * nc + o.index;
+        if (!on || !o.alive || o.protect > 0 || (o.abOn > 0 && o.ability === 'ink') || inkGrace(o)) { lureAcc[k] = 0; continue; }
+        const dx = o.x - L.x, dz = o.z - L.z, d = Math.sqrt(dx * dx + dz * dz);
+        const gap = d - L.radius - o.radius;
+        if (gap <= 0 && L.count >= o.count * (1 + C.stealDeadzone)) { lureAcc[k] = 0; continue; }
+        const f = 1 - Math.max(0, gap) / Math.max(1, reachOf(L) - L.radius);
+        if (f <= 0) { lureAcc[k] = 0; continue; }
+        lureAcc[k] += (C.stealBase + C.stealPer * Math.min(L.count, o.count)) * AB.lure.trickle * f * dt;
+        let n = Math.floor(lureAcc[k]);
+        if (n <= 0) continue;
+        n = Math.min(n, o.count);
+        lureAcc[k] -= n;
+        o.count -= n; L.count += n;
+        o.lost += n; L.stolen += n;
+        const inv = d > 1e-6 ? 1 / d : 0;
+        emit({ type: 'steal', from: o.index, to: L.index, n, x: o.x - dx * inv * o.radius * 0.6, z: o.z - dz * inv * o.radius * 0.6 });
+        if (o.count <= 0) eliminate(o, L);
+      }
+    }
   }
 
   function stepPickups() {
@@ -613,7 +661,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     const playing = state.phase === 'play';
     stepCrowds(playing);
     stepNeutrals(playing);
-    if (playing) { stepSteals(); stepPickups(); }
+    if (playing) { stepSteals(); if (AB) stepLure(); stepPickups(); }
     if (MC && playing) {
       stepMode();
       const why = modeOver();
@@ -661,6 +709,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
         tx: A(nTx), tz: A(nTz), timer: A(nTimer), speed: A(nSpeed) },
       pickups: pickups.map((p) => ({ ...p })),
       stealAcc: A(stealAcc),
+      ...(lureAcc ? { lureAcc: A(lureAcc) } : {}),
     };
   }
 
@@ -705,6 +754,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     pickupId = R.pickupId ?? pickups.reduce((m, p) => Math.max(m, p.id + 1), 0);
     neutralRespawnAcc = R.neutralRespawnAcc ?? 0;
     if (R.stealAcc) stealAcc.set(R.stealAcc); else stealAcc.fill(0);
+    if (lureAcc) { if (R.lureAcc) lureAcc.set(R.lureAcc); else lureAcc.fill(0); }
     let top = 1;
     for (const c of crowds) top = Math.max(top, c.count);
     topCount = R.topCount ?? top;

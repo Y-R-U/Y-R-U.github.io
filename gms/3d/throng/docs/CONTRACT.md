@@ -138,8 +138,13 @@ the crown follow the mode's leader.
 `'dash' | 'ink' | 'lure'` (missing = seeded pick). Per crowd: `ability`, `abT` (seconds to the next fire; counts down in
 play only, staggered first fire `first ± firstJitter`), `abOn` (seconds still active, 0 = idle), `abN` (times fired).
 At `abT` 0 it fires by itself (no input): `abOn = dur`, `abT = cd`; a crowd that is out when its timer hits 0 fires the
-moment it respawns. Dash: speed × `mult`. Ink: nothing takes people from it, and it takes from any crowd it overlaps
-(rate `bite` × the normal base, by the smaller count). Lure: reach + `pad` m, pull speed × `pull`.
+moment it respawns. All three last `dur` = 3.5 s (G11), and while one runs its crowd eats smaller crowds at × `absorb`.
+Dash: speed × `mult`. Ink: nothing takes people from it, and it takes from any crowd it overlaps, equal or bigger
+(rate `bite` × the normal base by the smaller count, × `edge + (1 − edge) × overlap`); for `grace` s after it ends
+nothing can take from it (`inkGrace(c)` in sim.js, derived from `abT`/`abN`, so guests see it too). Lure: reach + `pad`
+m, pull speed × `pull`, and a trickle from every other crowd in reach whatever its size (`trickle` × the base rate by
+the smaller count, full when touching, 0 at the reach edge; a smaller crowd it touches is eaten normally instead).
+Trickles are ordinary `steal` events.
 `sim.setAbility(i, kind)` changes a pick until the first fire (online guests' picks arrive after kick-off).
 New event `ability {crowd, kind, x, z}`. The renderer reads `state.crowds[i].ability/abOn` for the running looks
 (particles + ring decals only, no new draws). Online: wire event 13, the Wild mode block carries every crowd's

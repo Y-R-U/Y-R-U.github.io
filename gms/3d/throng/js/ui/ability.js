@@ -10,9 +10,9 @@ export const ABILITY_ICON = {
 export const ABILITY_COLOR = { dash: '#5cc8ff', ink: '#b37bff', lure: '#ffaf3a' };
 const A = () => CONFIG.MODES.wild.abilities;
 export const ABILITY_TEXT = {
-  dash: { name: 'Dash', line: () => `Speed burst for ${A().dash.dur} s. Catch a crowd, or get away.` },
-  ink: { name: 'Ink', line: () => `For ${A().ink.dur} s nobody can take your people, and any crowd you touch loses people to you, even a bigger one.` },
-  lure: { name: 'Lure', line: () => `For ${A().lure.dur} s loose people are pulled in from much further away.` },
+  dash: { name: 'Dash', line: () => `Speed burst for ${A().dash.dur} s, and you absorb smaller crowds faster. Catch a crowd, or get away.` },
+  ink: { name: 'Ink', line: () => `For ${A().ink.dur} s nobody can take your people, and any crowd you touch loses people to you, even a bigger one. Safe for ${A().ink.grace} s after.` },
+  lure: { name: 'Lure', line: () => `For ${A().lure.dur} s loose people come from much further away, and every crowd near you, any size, loses a few to you.` },
 };
 export const ABILITIES = ['dash', 'ink', 'lure'];
 export const abilityName = (k) => (ABILITY_TEXT[k] ? ABILITY_TEXT[k].name : '');

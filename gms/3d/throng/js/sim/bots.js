@@ -121,6 +121,10 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
     const dashing = !!W && me.ability === 'dash' && (me.abOn > 0.4 || me.abT < 1.5);
     const luring = !!W && me.ability === 'lure' && (me.abOn > 0.5 || me.abT < 2.5);
     const slippery = (o) => !!W && o.ability === 'ink' && o.abOn > 0.3;
+    // Ink about to fire: a slightly bigger crowd we can reach just as it fires is the target, not a threat.
+    const inkSoon = !!W && me.ability === 'ink' && !(me.abOn > 0) && me.abT < 2.5;
+    const inkMark = (o, gap) => inkSoon && o.count / me.count < 1.6 && gap < sim.speedOf(me) * (me.abT + 0.6);
+    const tooEarly = (gap) => gap < sim.speedOf(me) * (me.abT - 0.8);
 
     const threats = [];
     let pressure = 0;
@@ -131,7 +135,7 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
       const d = Math.hypot(o.x - me.x, o.z - me.z);
       const gap = d - o.radius - me.radius;
       const range = (10 + o.radius * 0.9) * P.fear * aware * (M && o.horde ? 1.4 : 1) * (dashing ? 0.7 : 1);
-      if (gap > range) continue;
+      if (gap > range || (inkMark(o, gap) && !tooEarly(gap))) continue;
       let p = (1 - Math.max(0, gap) / range) * (slippery(o) ? 1 : Math.min(1, (ratio - 1) / 0.5));
       if (skill > 0.45) {
         const vx = o.vx, vz = o.vz, vl = Math.hypot(vx, vz);
@@ -204,6 +208,12 @@ export function createBots({ sim, indices, specs, seed = 1, focus = null }) {
       const pd = pathDist(o.x, o.z);
       if (pd < 0) continue;
       const gap = Math.max(0, pd - o.radius - me.radius);
+      if (inkSoon && ratio > 0.86 && inkMark(o, gap)) {
+        if (tooEarly(gap)) continue;
+        const at = gap / speed;
+        consider('prey', o.x, o.z, P.hunt * 1.2 * (CONFIG.SIM.stealBase + CONFIG.SIM.stealPer * me.count) * W.ink.bite * W.ink.dur / (Math.abs(at - me.abT) + 1) * noise(), o.index);
+        continue;
+      }
       if (inked && ratio > 0.86) {
         // Inked: a bigger crowd in reach before the ink runs out is the best meal on the map.
         if (gap > speed * me.abOn * 0.8) continue;
