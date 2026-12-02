@@ -89,18 +89,18 @@ export const CONFIG = {
       hordeColor: 0xa4ff1a, hordeStart: 50, riseDelay: 1.2, riseCount: 20, surviveBonus: 20, hordeSpeed: 1.15, hordeStealMul: 1.5, hordeReach: 4, infectScore: 8, eatScore: 0.2, surviveSize: 0.06,
     },
     // D22. Classic rules plus one ability per crowd, picked before the match. No button: each starts counting down at
-    // kick-off, fires itself at 0 (first), then recharges (cd, counted from the moment it fires); dur = seconds active.
+    // kick-off, fires itself at 0 (firstSpread), then recharges (cd, counted from the moment it fires); dur = seconds active.
     wild: {
       name: 'Wild', short: 'Wild', duration: 120, blurb: 'Classic rules plus one ability. It fires by itself when its timer hits 0, then recharges: be in the right place when it goes.',
-      firstJitter: 3,          // each crowd's first fire is first ± this (seeded), so the timers differ
+      firstSpread: [1, 20],    // first fires spread evenly across this window (seeded order, ±1 s): never all at once
       abilities: {
         // absorb: × the normal rate while it runs and you are eating a smaller crowd
-        dash: { first: 15, cd: 20, dur: 3.5, mult: 1.8, absorb: 1.6 },
+        dash: { cd: 20, dur: 3.5, mult: 1.8, absorb: 1.6 },
         // bite: × the base steal rate, taken from whatever it touches (edge: share of it at
         // the lightest touch); grace: s after it ends that nothing can eat you
-        ink: { first: 15, cd: 20, dur: 3.5, bite: 1.4, edge: 0.1, absorb: 1.6, grace: 0.5 },
+        ink: { cd: 20, dur: 3.5, bite: 1.4, edge: 0.1, absorb: 1.6, grace: 0.5 },
         // trickle: × the base steal rate, pulled from every other crowd in reach (full when touching, 0 at the edge)
-        lure: { first: 15, cd: 20, dur: 3.5, pad: 12, pull: 1.6, absorb: 1.6, trickle: 0.08 },
+        lure: { cd: 20, dur: 3.5, pad: 12, pull: 1.6, absorb: 1.6, trickle: 0.08 },
       },
     },
   },

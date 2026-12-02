@@ -56,7 +56,7 @@ export function abView(c) {
   if (!A || HUD_BREAK === 'ability') return null;
   if (c.abOn > 0) return { k: c.ability, n: '', p: Math.min(1, c.abOn / A.dur), st: 'on' };
   if (c.abT <= 0) return { k: c.ability, n: '', p: 1, st: 'wait' };
-  const period = c.abN > 0 ? A.cd : A.first;
+  const period = c.abN > 0 ? A.cd : CONFIG.MODES.wild.firstSpread[1];
   return { k: c.ability, n: String(Math.ceil(c.abT)), p: Math.max(0, Math.min(1, 1 - c.abT / period)), st: c.abT <= AB_SOON ? 'soon' : '' };
 }
 const abKey = (v) => (v ? `${v.k}|${v.n}|${v.st}|${Math.round(v.p * 25)}` : '');

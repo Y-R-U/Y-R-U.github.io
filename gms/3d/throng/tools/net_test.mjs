@@ -364,14 +364,14 @@ try {
   check(ncmp >= 8 && nStateBad === 0 && nMaxErr <= 0.45, `pedestrians rebuilt from deltas: ${ncmp} samples, ${nStateBad} slot states wrong, max position error ${nMaxErr.toFixed(2)} m (budget 0.45)`);
   // Continuity across the host change (Cara's view, 250 ms samples).
   const ser = S.Cara.series;
-  let maxJump = 0;
+  let maxJump = 0, jumpAt = '';
   for (let i = 1; i < ser.length; i++) {
     const a = ser[i - 1], b = ser[i];
     const dt = b.tick - a.tick;
     if (dt <= 0) continue;
     // per 250 ms of SIM time: after a host change the guest catches up several ticks in one sample
     const per = Math.min(1, 7.5 / dt);
-    for (let k = 0; k < a.counts.length; k++) if (a.alive[k] && b.alive[k]) maxJump = Math.max(maxJump, Math.abs(b.counts[k] - a.counts[k]) * per);
+    for (let k = 0; k < a.counts.length; k++) if (a.alive[k] && b.alive[k]) { const d = Math.abs(b.counts[k] - a.counts[k]) * per; if (d > maxJump) { maxJump = d; jumpAt = `tick ${a.tick}->${b.tick} crowd ${k} ${a.counts[k]}->${b.counts[k]}`; } }
   }
   let stall = 0;
   for (let i = 0; i < ser.length; i++) {
@@ -379,7 +379,9 @@ try {
     while (j + 1 < ser.length && ser[j + 1].tick === ser[i].tick) j++;
     stall = Math.max(stall, ser[j].t - ser[i].t);
   }
-  check(maxJump <= 110, `largest per-crowd count change per 250 ms of sim time (alive) is ${maxJump.toFixed(0)}`);
+  // Wild's active abilities eat up to ×1.6 faster (D25), so a legitimate 250 ms swing can be that much bigger.
+  const jumpCap = MODE === 'wild' ? 180 : 110;
+  check(maxJump <= jumpCap, `largest per-crowd count change per 250 ms of sim time (alive) is ${maxJump.toFixed(0)} (${jumpAt})`);
   notes.push(`host change stall seen by a guest: ${stall} ms`);
   check(stall < 6000, `longest freeze seen by a guest (host killed) ${stall} ms`);
   const preKill = counts0.reduce((a, b) => a + b, 0);

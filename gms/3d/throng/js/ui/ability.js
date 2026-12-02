@@ -17,8 +17,8 @@ export const ABILITY_TEXT = {
 export const ABILITIES = ['dash', 'ink', 'lure'];
 export const abilityName = (k) => (ABILITY_TEXT[k] ? ABILITY_TEXT[k].name : '');
 export const abilityTiming = () => {
-  const a = A().dash, j = CONFIG.MODES.wild.firstJitter;
-  return `Fires by itself ${a.first - j}–${a.first + j} s after kick-off, then every ${a.cd} s.`;
+  const a = A().dash, [lo, hi] = CONFIG.MODES.wild.firstSpread;
+  return `Fires by itself ${lo}–${hi} s after kick-off (every crowd's is different), then every ${a.cd} s.`;
 };
 
 // get(): the current pick; set(k): store it. Returns { el, refresh }.

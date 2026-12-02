@@ -115,9 +115,14 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     for (const c of crowds) {
       const want = players[c.index].ability;
       c.ability = ABILITY_IDS.includes(want) ? want : ABILITY_IDS[mrng.int(ABILITY_IDS.length)];
-      // Staggered first fire (seeded, steps of 0.5 s) so the timers next to each crowd tell you something.
-      c.abT = AB[c.ability].first + (mrng.int(2 * MC.firstJitter * 2 + 1) / 2 - MC.firstJitter);
     }
+    // First fires spread evenly over firstSpread in a seeded order, ±1 s, so they never all go off together.
+    const [lo, hi] = MC.firstSpread, order = crowds.map((c) => c);
+    for (let k = order.length - 1; k > 0; k--) { const j = mrng.int(k + 1); [order[k], order[j]] = [order[j], order[k]]; }
+    order.forEach((c, k) => {
+      const at = lo + (hi - lo) * k / Math.max(1, order.length - 1) + (mrng.int(5) - 2) / 2;
+      c.abT = Math.min(hi, Math.max(lo, Math.round(at * 2) / 2));
+    });
   }
   if (MODE === 'infection') {
     if (!crowds.some((c) => c.horde)) { crowds[nc - 1].horde = true; crowds[nc - 1].team = 1; }
@@ -693,7 +698,7 @@ export function createSim({ seed = 1, map, players, mode = 'classic', duration, 
     const c = crowds[i];
     if (!AB || !c || !ABILITY_IDS.includes(kind) || c.abN > 0) return false;
     if (c.ability === kind) return true;
-    c.abT = Math.max(0.5, c.abT + AB[kind].first - AB[c.ability].first);
+    c.abT = Math.max(0.5, c.abT);
     c.ability = kind;
     return true;
   }

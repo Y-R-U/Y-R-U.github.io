@@ -497,7 +497,7 @@ async function eventSuite() {
 async function wildSuite() {
   const [mapName, genMap] = mapSets[mapSets.length - 1];
   const W = CONFIG.MODES.wild, save = JSON.parse(JSON.stringify(W));
-  if (BREAK === 'abfire') for (const k of ABILITY_IDS) W.abilities[k].first = 1e6;
+  if (BREAK === 'abfire') W.firstSpread = [1e6, 1e6];
   if (BREAK === 'abrecharge') W.abilities.lure.cd = 6;
   const AB = save.abilities, dt = SIM_DT, rows = [];
   for (let m = 0; m < 4; m++) {
@@ -507,17 +507,19 @@ async function wildSuite() {
       const A = AB[c.ability], f = r.fires.filter((x) => x.c === c.index), back = r.respawns.filter((x) => x.c === c.index).map((x) => x.t);
       const atRespawn = (t) => back.some((b) => Math.abs(b - t) < 2.5 * dt);
       if (f.length !== c.abN) fail(`${tag}: crowd ${c.index} fired ${f.length} times but counts ${c.abN}`);
-      const want = Math.floor((S.duration - A.first - save.firstJitter) / A.cd) + 1;
+      const [lo, hi] = save.firstSpread, want = Math.floor((S.duration - (lo + hi) / 2) / A.cd) + 1;
       if (f.length < want - 1 || f.length > want + 1) fail(`${tag}: crowd ${c.index} (${c.ability}) fired ${f.length} times in ${S.duration} s (want ${want})`);
       f.forEach((x, k) => {
         if (x.kind !== c.ability) fail(`${tag}: crowd ${c.index} fired ${x.kind}, has ${c.ability}`);
         if (!x.alive || Math.abs(x.abOn - A.dur) > 1e-6) fail(`${tag}: crowd ${c.index} fired while out, or not active for ${A.dur} s (${x.abOn})`);
-        const due = k ? f[k - 1].t + A.cd : A.first, j = k ? 0 : save.firstJitter;
+        const due = k ? f[k - 1].t + A.cd : (lo + hi) / 2, j = k ? 0 : (hi - lo) / 2;
         if (x.t < due - j - 1.5 * dt || (x.t > due + j + 1.5 * dt && !atRespawn(x.t))) fail(`${tag}: crowd ${c.index} fire ${k + 1} at ${x.t.toFixed(2)} s, due ${due.toFixed(2)} s`);
       });
     }
     const firsts = new Set(S.crowds.map((c) => r.fires.find((x) => x.c === c.index)?.t.toFixed(2)));
     if (firsts.size < 3 && BREAK !== 'abfire') fail(`${tag}: first fires are not staggered (${[...firsts].join(', ')})`);
+    const fs = S.crowds.map((c) => r.fires.find((x) => x.c === c.index)?.t).filter((t) => t != null).sort((a, b) => a - b);
+    if (BREAK !== 'abfire' && fs.length > 3 && (fs[0] > save.firstSpread[0] + 4 || fs[fs.length - 1] < save.firstSpread[1] - 4)) fail(`${tag}: first fires bunch up (${fs.map((t) => t.toFixed(1)).join(', ')})`);
     rows.push(r);
   }
   const A = runMode('wild', 77, genMap), B = runMode('wild', 77, genMap);
