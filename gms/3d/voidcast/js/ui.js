@@ -2,7 +2,7 @@
 // talks to the rest of the game through the callbacks in `hooks`.
 
 import { S, save, wipe } from './save.js';
-import { PERM, permLevel, permCost, buy, BOONS } from './upgrades.js';
+import { PERM, permLevel, permCost, permAvailable, buy, BOONS, ACT_NAMES } from './upgrades.js';
 import { LEVELS, ACTS, level, objectiveText, typeLabel, cutsceneBefore } from './story.js';
 import { SKINS, skin } from './palettes.js';
 import { rankForScore, rankTitle, rankPercent, neighbours, fmtRank, nextMilestone, START_RANK } from './ranking.js';
@@ -193,20 +193,21 @@ export class UI {
     for (const def of PERM) {
       const l = permLevel(def.id);
       const maxed = l >= def.max;
+      const locked = !permAvailable(def);
       const cost = maxed ? 0 : permCost(def, l);
       const poor = !maxed && s.subs < cost;
       const row = document.createElement('div');
-      row.className = 'up';
+      row.className = 'up' + (locked ? ' locked' : '');
       row.innerHTML = `
         <div class="ic">${def.icon}</div>
         <div class="mid">
           <h4>${def.name}</h4>
           <p>${def.desc}</p>
-          <div class="eff">${def.detail(l)}${maxed ? '' : ' → ' + def.detail(l + 1)}</div>
+          <div class="eff">${locked ? 'Unlocks when you reach ' + ACT_NAMES[def.act] : def.detail(l) + (maxed ? '' : ' → ' + def.detail(l + 1))}</div>
           <div class="pips">${Array.from({ length: def.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div>
         </div>
-        <button class="buy no-drag ${maxed ? 'max' : poor ? 'poor' : ''}">${maxed ? 'MAX' : '◈ ' + fmt(cost)}</button>`;
-      if (!maxed) {
+        <button class="buy no-drag ${maxed ? 'max' : locked || poor ? 'poor' : ''}">${maxed ? 'MAX' : locked ? '🔒' : '◈ ' + fmt(cost)}</button>`;
+      if (!maxed && !locked) {
         row.querySelector('.buy').addEventListener('click', () => {
           if (buy(def)) { save(); A.sfxBoon(); this.renderUpgrades(); this.toast(def.name + ' upgraded', 'good'); }
           else { A.sfxUi(false); this.toast('Not enough SUBS', 'bad'); }
@@ -356,14 +357,16 @@ export class UI {
 
   // ── in-run modals ─────────────────────────────────────────────────────────
 
-  showBoon(choices, pick) {
+  showBoon(choices, pick, left) {
+    const n = left || 1;
+    $('#boon-title').textContent = n > 1 ? `Pick one · ${n} deals waiting` : 'Pick one';
     const box = $('#boon-cards');
     box.innerHTML = '';
     for (const b of choices) {
       const el = document.createElement('button');
       el.className = 'boon-card no-drag r' + b.rarity;
       el.innerHTML = `<div class="ic">${b.icon}</div><div><h4>${b.name}</h4><p>${b.desc}</p>
-        <span class="rar">${['COMMON', 'UNCOMMON', 'RARE'][b.rarity]}</span></div>`;
+        <span class="rar">${['COMMON', 'BIG DEAL', 'RARE DEAL'][b.rarity]}</span></div>`;
       el.addEventListener('click', () => { A.sfxBoon(); this.closeModal('boon'); pick(b); });
       box.appendChild(el);
     }
@@ -407,6 +410,15 @@ export class UI {
         : `GLOBAL RANK <b>${fmtRank(ctx.rankAfter)}</b><br><span class="muted">Score ${fmtFull(Math.round(res.score))} — beat your best to climb</span>`;
       extra.appendChild(d);
     }
+    if (res.winReason || res.swallowedRivals) {
+      const d = document.createElement('div');
+      d.className = 'card';
+      const lines = [];
+      if (res.swallowedRivals) lines.push(`Rivals swallowed: <b>${res.swallowedRivals}/${res.rivalCount}</b>${res.rivalScore ? ' · +' + fmtFull(res.rivalScore) + ' score' : ''}`);
+      if (res.earlyBonus) lines.push(`Finished with ${fmtTime(res.timeLeft)} left · <b>+${fmtFull(res.earlyBonus)}</b> early-finish bonus`);
+      d.innerHTML = `<h3>${res.winReason === 'rivals' ? 'Every rival swallowed' : res.winReason ? 'Planet eaten' : 'Apex feed'}</h3>` + lines.map((l) => `<p class="muted">${l}</p>`).join('');
+      extra.appendChild(d);
+    }
     if (ctx.awards && ctx.awards.length) {
       const d = document.createElement('div');
       d.className = 'card';
@@ -415,7 +427,7 @@ export class UI {
     }
     if (res.rivals && res.rivals.length) {
       const total = ctx.totalMass || 1;
-      const rows = res.rivals.map((r) => ({ name: r.name, m: r.mass })).concat([{ name: 'YOU', m: res.mine, you: true }]);
+      const rows = res.rivals.map((r) => ({ name: r.gone ? r.name + ' (swallowed)' : r.name, m: r.mass })).concat([{ name: 'YOU', m: res.mine, you: true }]);
       rows.sort((a, b) => b.m - a.m);
       const d = document.createElement('div');
       d.className = 'card res-list';

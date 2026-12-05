@@ -180,6 +180,7 @@ function beginRun(spec, opts) {
   }, opts || {}));
   applySkin(run);
   hud.reset(run);
+  hud.offers(0);
   hud.hint();
   if (S().settings.music) A.startMusic(spec.theme, 92 + (spec.act || 0) * 4);
   const s = S();
@@ -193,7 +194,12 @@ function onRunEvent(type, data) {
     case 'tierup': hud.banner('APERTURE — ' + data.name, 'good'); break;
     case 'hit': hud.banner('SIGNAL DISRUPTED', 'bad'); break;
     case 'toast': ui.toast(data.text, data.cls); break;
-    case 'boon': ui.showBoon(data.choices, (b) => run.takeBoon(b)); break;
+    case 'boon': ui.showBoon(data.choices, (b) => run.takeBoon(b), data.left); break;
+    case 'offers': hud.offers(data.n, data.fresh); break;
+    case 'rivaleaten':
+      hud.banner('RIVAL SWALLOWED', 'good');
+      ui.toast(`Swallowed ${data.name} · +${fmt(data.bonus)} score${data.left ? '' : ' · every rival gone'}`, 'good');
+      break;
     case 'end': endRun(data); break;
     default: break;
   }
@@ -260,6 +266,16 @@ function quitRun() {
   if (!run) return;
   run.abandon();
 }
+
+function openOffers() {
+  if (!run || run.over || run.paused || mode !== 'play') return;
+  run.openOffers();
+}
+document.getElementById('hud-offers').addEventListener('click', (e) => { e.stopPropagation(); openOffers(); });
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyE' || (e.key || '').toLowerCase() === 'e') openOffers();
+});
 
 function goHome() {
   stopRun();
@@ -347,7 +363,7 @@ function endOneOff(res, spec) {
   if (after <= 1_000_000 && unlockSkin('void')) awards.push('True Void skin unlocked');
   save();
   ui.showResults(res, {
-    kicker: 'OPEN CONTRACT',
+    kicker: res.winReason === 'rivals' ? 'OPEN CONTRACT · EVERY RIVAL SWALLOWED' : res.winReason ? 'OPEN CONTRACT · PLANET EATEN' : 'OPEN CONTRACT',
     title: rankTitle(after),
     rankBefore: before, rankAfter: after,
     totalMass: res.totalArea || 1,
@@ -497,6 +513,8 @@ Object.defineProperty(window, '__state', {
         time: +(r.timeLimit ? r.timeLeft : r.elapsed).toFixed(1),
         boons: r.boons.map((b) => b.id),
         over: r.over, paused: r.paused, pendingBoon: !!r.pendingBoon,
+        offers: r.offers ? r.offers.length : 0, rivalsSwallowed: r.rivalsSwallowed || 0, bitten: r.bitten || 0,
+        rivalsAlive: r.rivals.filter((x) => x.hole.alive).length,
       } : null,
       cutscene: cutscene.playing ? { id: cutscene.id, shot: cutscene.shotI } : null,
     };

@@ -2,12 +2,12 @@
 // viewership economy that decides how big you are allowed to get.
 
 import * as THREE from 'three';
-import { HOLE, VIEW, CAM, ECON, TIER_R, TIER_NAMES, TIER_VALUE, BOON_STEPS, HAZARD, RIVAL } from './config.js';
+import { HOLE, VIEW, CAM, ECON, TIER_R, TIER_NAMES, TIER_VALUE, BOON_STEPS, HAZARD, RIVAL, ENDGAME } from './config.js';
 import { Sector, domeY } from './world.js';
 import { Hole, runCapture, updateSinking, radiusForMass, tierForRadius } from './hole.js';
 import { spawnRivals } from './rivals.js';
 import { Hazards } from './hazards.js';
-import { permMods, defaultMods, drawBoons, BOON_BY_ID } from './upgrades.js';
+import { permMods, defaultMods, drawBoons, isBigOffer, SPONSORS } from './upgrades.js';
 import { S } from './save.js';
 import { skin } from './palettes.js';
 import { clamp, damp, lerp, makeRng, fmt, TAU } from './utils.js';
@@ -72,7 +72,13 @@ export class Run {
     this.revives = this.pm.revives;
     this.boonIndex = 0;
     this.pendingBoon = null;
+    this.offers = [];
+    this._signed = [];
+    this._toastT = 0;
     this.hazardHits = 0;
+    this.rivalsSwallowed = 0;
+    this.rivalScore = 0;
+    this.bitten = 0;
 
     this.timeLimit = spec.time ? spec.time + (spec.kind === 'story' ? this.pm.extraTime : 0) : 0;
     this.timeLeft = this.timeLimit;
@@ -269,27 +275,68 @@ export class Run {
 
   // ── boons ─────────────────────────────────────────────────────────────────
 
+  // Milestones roll one sponsor. Small stat deals are signed on the spot with a
+  // toast; big deals stack behind the HUD button until the player opens them.
   _checkBoon() {
-    if (this.demo) return;   // the home-screen demo never interrupts itself
+    if (this.demo) return;
     while (this.boonIndex < BOON_STEPS.length && this.viewers >= BOON_STEPS[this.boonIndex]) {
       this.boonIndex++;
-      const choices = drawBoons(this.rng, this.taken, this.pm.boonChoices, this.pm.rareMul);
-      if (!choices.length) continue;
-      // The autopilot picks for itself, so a soak test measures a run with the
-      // boons a real player would have rather than a bare one.
-      if (this.auto) { this.takeBoon(this.rng.pick(choices)); continue; }
-      this.pendingBoon = choices;
-      this.paused = true;
-      A.sfxBoon();
-      this.emit('boon', { choices });
-      return;
+      const roll = drawBoons(this.rng, this.taken, 1, this.pm.rareMul)[0];
+      if (!roll) continue;
+      if (!isBigOffer(roll)) { this._autoBoon(roll); continue; }
+      this.offers.push(this.boonIndex);
+      if (this.offers.length > this.pm.stackCap) {
+        this.offers.shift();
+        const b = drawBoons(this.rng, this.taken, 1, this.pm.rareMul, 1)[0];
+        if (b) this._autoBoon(b);
+      } else {
+        A.sfxBoon();
+        this.emit('offers', { n: this.offers.length, fresh: true });
+      }
     }
+    if (this.auto && this.offers.length && !this.pendingBoon) this.openOffers();
+  }
+
+  _autoBoon(b) {
+    this.takeBoon(b);
+    if (!this.auto) this._signed.push({ b, brand: SPONSORS[this.rng.int(0, SPONSORS.length - 1)] });
+  }
+
+  // at most one sponsor toast every 1.5s; deals signed in between share it
+  _flushSigned(dt) {
+    this._toastT -= dt;
+    const sg = this._signed;
+    if (!sg.length || this._toastT > 0) return;
+    this._toastT = 1.5;
+    const head = sg.length === 1 ? `Sponsor: ${sg[0].brand} · ` : 'Sponsors: ';
+    const list = sg.slice(0, 2).map((x) => `${x.b.icon} ${x.b.short || x.b.name}`).join(' · ');
+    this.emit('toast', { text: head + list + (sg.length > 2 ? ` · +${sg.length - 2} more` : ''), cls: 'good' });
+    sg.length = 0;
+  }
+
+  /** Open the stacked big deals: one pick-of-N per stacked offer, paused. */
+  openOffers() {
+    if (this.over || !this.offers.length || this.pendingBoon) return false;
+    const choices = drawBoons(this.rng, this.taken, this.pm.boonChoices, this.pm.rareMul, 1);
+    if (!choices.length) { this.offers.length = 0; this.emit('offers', { n: 0 }); return false; }
+    if (this.auto) {
+      this.offers.shift();
+      this.takeBoon(this.rng.pick(choices));
+      this.emit('offers', { n: this.offers.length });
+      return this.offers.length ? this.openOffers() : true;
+    }
+    this.pendingBoon = choices;
+    this.paused = true;
+    A.sfxBoon();
+    this.emit('boon', { choices, left: this.offers.length });
+    return true;
   }
 
   takeBoon(b) {
+    const fromStack = !!this.pendingBoon;
     this.pendingBoon = null;
-    this.paused = false;
-    if (!b) return;
+    if (!b) { this.paused = false; return; }
+    if (fromStack) this.offers.shift();
     this.taken[b.id] = (this.taken[b.id] || 0) + 1;
     this.boons.push(b);
     if (b.mods) b.mods(this.mods);
@@ -297,6 +344,11 @@ export class Run {
     this.player.speedMul = this.mods.speedMul;
     this._recalc();
     this.emit('chat', { kind: 'boon', name: b.name });
+    if (fromStack) {
+      this.emit('offers', { n: this.offers.length });
+      if (this.offers.length) { this.openOffers(); return; }
+    }
+    this.paused = false;
   }
 
   // ── the loop ──────────────────────────────────────────────────────────────
@@ -323,6 +375,11 @@ export class Run {
     const sp = p.speed * (1 + this.frenzy);
     p.x += ix * sp * dt;
     p.z += iz * sp * dt;
+    if (this._kb && this._kb.left > 0) {
+      const step = Math.min(this._kb.left, Math.max(18, this._kb.left * 6) * dt);
+      p.x += this._kb.x * step; p.z += this._kb.z * step;
+      this._kb.left -= step;
+    }
     const R = this.sector.R - HOLE.EDGE_PAD;
     const dd = Math.hypot(p.x, p.z);
     if (dd > R) { p.x = (p.x / dd) * R; p.z = (p.z / dd) * R; }
@@ -399,6 +456,8 @@ export class Run {
     });
 
     this._rivalContact(dt);
+    this._updateDying(dt);
+    this._flushSigned(dt);
 
     // visuals
     p.updateVisual(dt);
@@ -411,6 +470,10 @@ export class Run {
       else if (!this._warned && this.timeLeft < 10) { this._warned = true; this.emit('chat', { kind: 'clock' }); }
     }
     if (!this.over && this._objectiveMet() && this._canFinishEarly()) this._finish(RESULT.WIN);
+    if (!this.over) {
+      const why = this._endgameWin();
+      if (why) { this.winReason = why; this._finish(RESULT.WIN); }
+    }
     if (!this.over && this._impossible()) this._finish(RESULT.LOSE);
   }
 
@@ -420,10 +483,12 @@ export class Run {
       const h = r.hole;
       if (!h.alive) continue;
       const d = Math.hypot(h.x - p.x, h.z - p.z);
+      if (p.radius >= h.radius * RIVAL.SWALLOW_RATIO && d < p.radius) { this._swallowRival(r); continue; }
       if (d > (h.radius + p.radius) * 0.62) continue;
       if (h.radius > p.radius * RIVAL.EAT_PLAYER_RATIO) {
         if (this._eatenCd > 0) continue;
         this._eatenCd = 3.5;
+        this._knockBack(h, RIVAL.KNOCKBACK);
         if (this.revives > 0) {
           this.revives--;
           this.emit('toast', { text: 'BACKUP FEED ENGAGED', cls: 'good' });
@@ -434,8 +499,9 @@ export class Run {
         this.mass -= lost;
         h.addMass(lost * 0.8);
         r.eatenMass += lost * 0.8;
-        this.hype = Math.max(0, this.hype - 0.7);
+        this.hype = Math.max(this.mods.hypeFloor, this.hype - RIVAL.BITE_HYPE);
         this.combo = 0;
+        this.bitten++;
         p.stun = 1.2;
         this._recalc();
         A.sfxHit();
@@ -459,6 +525,76 @@ export class Run {
     }
     this._eatenCd = Math.max(0, (this._eatenCd || 0) - dt);
     this._biteCd = Math.max(0, (this._biteCd || 0) - dt);
+  }
+
+  /** Shove the player directly away from `h` (a rival hole) over a short glide. */
+  _knockBack(h, dist) {
+    const p = this.player;
+    let dx = p.x - h.x, dz = p.z - h.z;
+    const d = Math.hypot(dx, dz) || 1;
+    if (d < 0.01) { dx = 1; dz = 0; }
+    this._kb = { x: dx / d, z: dz / d, left: dist + h.radius * 0.8 };
+  }
+
+  _swallowRival(r) {
+    const p = this.player, h = r.hole;
+    h.alive = false;
+    r.swallowed = true;
+    this.rivalsSwallowed++;
+    const gain = (h.mass + 40) * this.mods.massMul;
+    this.mass += gain;
+    this.addHype(RIVAL.SWALLOW_HYPE);
+    this.combo = Math.min(VIEW.COMBO_MAX, this.combo + 5);
+    this.comboT = VIEW.COMBO_WINDOW * this.mods.comboWindow;
+    this.idleT = 0;
+    const oldTier = p.tier;
+    this._recalc();
+    if (p.tier > oldTier) this._tierUp(p.tier);
+    const bonus = Math.round(this.viewers * ECON.SCORE_VIEWERS * RIVAL.SWALLOW_SCORE + 25000);
+    this.rivalScore += bonus;
+    r.dying = { t: 0, x0: h.x, z0: h.z, r0: h.radius };
+    const fx = this.ctx.fx;
+    if (fx) {
+      const y = domeY(h.x, h.z);
+      fx.ring(h.x, y, h.z, h.colA.getHex(), h.radius, p.radius * 3.4, 0.9);
+      fx.ring(p.x, domeY(p.x, p.z), p.z, 0xffffff, p.radius, p.radius * 2.4, 0.6);
+      fx.burst(h.x, y + 1, h.z, h.colA.getHex(), 40, 14);
+      fx.burst(h.x, y + 1, h.z, h.colB.getHex(), 24, 10);
+      fx.shake(0.9);
+      fx.pop('SWALLOWED ' + r.name, h.x, y + 6 + p.radius * 0.3, h.z, 'big');
+    }
+    A.sfxBigSwallow(8);
+    const left = this.rivals.filter((x) => x.hole.alive).length;
+    this.emit('rivaleaten', { name: r.name, bonus, left });
+    this.emit('chat', { kind: 'rivaleaten', who: r.name });
+  }
+
+  _updateDying(dt) {
+    const p = this.player;
+    for (const r of this.rivals) {
+      const k = r.dying;
+      if (!k || k.done) continue;
+      k.t += dt / 0.7;
+      const e = Math.min(1, k.t);
+      const h = r.hole;
+      h.x = k.x0 + (p.x - k.x0) * e * e;
+      h.z = k.z0 + (p.z - k.z0) * e * e;
+      h.radius = Math.max(0.05, k.r0 * (1 - e));
+      h.updateVisual(dt);
+      r.label.material.opacity = 1 - e;
+      r.label.position.set(h.x, domeY(h.x, h.z) + 3 + h.radius * 0.35, h.z);
+      if (e >= 1) { k.done = true; h.group.visible = false; r.label.visible = false; }
+    }
+  }
+
+  /** Open Contract only: eating the planet, or every rival once you hold half of it, wins early. */
+  _endgameWin() {
+    const s = this.spec;
+    if (s.kind !== 'oneoff' || this.demo || this.elapsed < 5) return null;
+    if (this.clearPct() >= ENDGAME.PLANET_PCT) return 'planet';
+    if (radiusForMass(this.mass) * this.mods.radiusMul >= ENDGAME.PLANET_R) return 'size';
+    if (this.rivals.length && this.rivals.every((r) => !r.hole.alive) && this.clearPct() >= ENDGAME.ALL_RIVALS_PCT) return 'rivals';
+    return null;
   }
 
   // ── objectives ────────────────────────────────────────────────────────────
@@ -510,16 +646,29 @@ export class Run {
     this.over = true;
     this.timeLeft = Math.max(0, this.timeLeft);
     const pct = this.clearPct();
+    const viewerScore = this.peakViewers * ECON.SCORE_VIEWERS;
+    // an early Open Contract win pays the rest of the slot as a share of the audience score
+    const earlyBonus = this.winReason && this.timeLimit
+      ? Math.round(viewerScore * ECON.EARLY_WIN_SCORE * (this.timeLeft / this.timeLimit)) : 0;
     const score = Math.round(
-      this.peakViewers * ECON.SCORE_VIEWERS +
+      viewerScore +
       (pct / 100) * ECON.SCORE_CLEAR +
       this.bestCombo * ECON.SCORE_COMBO +
-      (this.timeLimit ? this.timeLeft * ECON.SCORE_TIME : 0)
+      (this.timeLimit ? this.timeLeft * ECON.SCORE_TIME : 0) +
+      this.rivalScore + earlyBonus
     );
-    const subsBase = this.peakViewers * ECON.SUBS_PER_VIEWER + (pct / 100) * ECON.CLEAR_BONUS;
+    // Audience pays on a compressed curve: peak viewers span 1e7–1e10 across the
+    // campaign, so a linear rate made one act-II run worth the whole tree.
+    const fee = this.spec.subs != null ? this.spec.subs : ECON.FEE_BASE + (this.spec.act || 0) * ECON.FEE_ACT;
+    const subsBase = fee +
+      ECON.SUBS_VIEW_K * Math.pow(Math.max(0, this.peakViewers) / 1e6, ECON.SUBS_VIEW_EXP) +
+      (pct / 100) * ECON.CLEAR_BONUS +
+      this.rivalsSwallowed * ECON.SUBS_RIVAL;
     const subs = Math.round(subsBase * this.pm.subsMul * (this.eventSubsMul || 1) * (result === RESULT.WIN ? 1 : 0.45));
     this.result = {
-      result, score, subs, pct,
+      result, score, subs, pct, earlyBonus, rivalScore: this.rivalScore,
+      winReason: this.winReason || null, swallowedRivals: this.rivalsSwallowed, bitten: this.bitten,
+      rivalCount: this.rivals.length,
       viewers: this.peakViewers,
       combo: this.bestCombo,
       eaten: this.eatenCount,
@@ -529,7 +678,7 @@ export class Run {
       landmarks: this.landmarksTaken,
       hits: this.hazardHits,
       boons: this.boons.slice(),
-      rivals: this.rivals.map((r) => ({ name: r.name, mass: r.eatenArea })),
+      rivals: this.rivals.map((r) => ({ name: r.name, mass: r.eatenArea, gone: !r.hole.alive })),
       mine: this._myArea(),
       totalArea: this.sector.totalArea,
     };
@@ -562,13 +711,24 @@ export class Run {
       }
       this._pTarget = best;
     }
-    // dodge anything bigger
+    // dodge anything bigger, chase any rival we can swallow
+    let prey = null, preyD = Math.max(60, p.radius * 8);
     for (const r of this.rivals) {
       const h = r.hole;
+      if (!h.alive) continue;
+      if (p.radius >= h.radius * RIVAL.SWALLOW_RATIO) {
+        const d = Math.hypot(h.x - p.x, h.z - p.z);
+        if (d < preyD) { prey = h; preyD = d; }
+        continue;
+      }
       if (h.radius < p.radius * 1.15) continue;
       const dx = p.x - h.x, dz = p.z - h.z;
       const d = Math.hypot(dx, dz) || 1;
       if (d < h.radius * 5) return { x: dx / d, z: dz / d };
+    }
+    if (prey) {
+      const d = Math.hypot(prey.x - p.x, prey.z - p.z) || 1;
+      return { x: (prey.x - p.x) / d, z: (prey.z - p.z) / d };
     }
     const t = this._pTarget;
     if (!t) {

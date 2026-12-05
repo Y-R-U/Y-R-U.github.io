@@ -157,9 +157,68 @@ position is honest (same score → same rank); the competitors are fiction.
 ## Roguelite layers
 
 - **SUBS** buy the permanent tree in `upgrades.js` (`PERM`), kept forever.
-- **Boons** are drafted mid-run when viewers cross a `BOON_STEPS` milestone and
+- **Boons** come from sponsors when viewers cross a `BOON_STEPS` milestone and
   die with the broadcast. Some are pure `mods` multipliers; some set a `hook`
   flag that `Run.update` reads (`chain`, `adbreak`, `nova`, `frenzy`).
+
+### Sponsor deals never pause the run on their own (v2, 2026-12)
+
+Each milestone rolls ONE boon. Common (rarity 0) stat boons are signed on the
+spot with a toast (several in one frame merge into one toast). Rarity ≥ 1 is a
+**big deal**: it goes on `run.offers`, shown as the bottom-right `#hud-offers`
+button with a count (`E` on desktop). Opening it pauses and walks the stack,
+one pick-of-N per offer (N = 3, or 4 with Trending Tab 3). The stack holds
+`3 + Sponsor Lounge` deals; past that the oldest signs itself with a toast.
+Unopened deals die with the run. `?auto` opens the stack immediately.
+
+### SUBS economy and the tree (v2, 2026-12)
+
+v1 paid `peakViewers / 300000`. Peak viewers span 1e7 (contract 1) to 1e10
+(bosses), so one act-II run paid 10–30k and the whole 44k tree was bought by
+contract 10. v2 pays
+
+```
+SUBS = fee + 22·(peak/1e6)^0.3 + clear%·200 + 40·rivals swallowed
+       × Sponsor Cut × (win ? 1 : 0.45)
+fee  = story: the contract's own `subs` (60 + 45·act + 8·slot, +320 boss)
+       Open Contract / events: 70 + 45·act
+```
+
+The viewer term is deliberately compressed: it barely moves after act II, so
+progress is carried by the act-scaled fee.
+
+The tree is 15 lines, 87 pips, 75.8k SUBS total. `vals[l]` is the effect at
+level l; levels 1–5 keep their v1 values (old saves feel unchanged), later
+levels add less. Cost = `base·(l+1)²`. Five lines are act-gated (`act` field:
+Sponsor Lounge + Showrunner in act II, Mass Compression III, Signal Boost IV,
+Event Horizon V); a line you already own stays available. Save v1→v2 needs no
+conversion: every line's max only went up.
+
+Autopilot campaign, greedy cheapest-first buying (pips bought): act I 32%,
+act III 63%, act V 85% (61% of cost); the rest takes ~24 Open Contract runs.
+Power ceiling: a maxed v2 tree clears acts IV–V in 10–12 s of sim time vs 11–17 s
+for the maxed v1 tree, and 36–51 s with no tree. Effective radius from the new
+lines is ×1.06 (Event Horizon) × 1.15^0.26 (Compression) ≈ ×1.10, about a
+quarter of a `TIER_R` step. Numbers and harness: docs/BALANCE_V2_REPORT.md.
+
+### Rivals and the Open Contract endgame (v2, 2026-12)
+
+- You swallow a rival whole once `radius ≥ 1.25 × theirs` and its centre is
+  inside your rim (`RIVAL.SWALLOW_*`), in every mode. Big hype, its mass, a
+  score bonus of 12% of the current viewer score (+25k). It never respawns, and
+  its clearance stays its own, so story quotas and `rival` objectives are
+  unchanged.
+- A rival 1.22× bigger still takes a **bite** (22% mass, −0.7 hype, stun),
+  now with a knock-back (9 m + 0.8× its radius). It is a penalty, never a game
+  over. `tools/controls_test.mjs` stubs `_rivalContact` so a bite cannot shove
+  the hole mid-measurement. In Open Contract
+  rivals almost never out-grow you, so bites are rare there.
+- **Open Contract ends early as a WIN** (`ENDGAME`) when your own clearance
+  ≥ 85%, your mass-only radius ≥ 30 (hype does not count), or every rival is
+  swallowed and you hold ≥ 55%. An early win adds
+  `viewer score × 1.0 × fraction of clock left`. Before v2 a strong run had
+  eaten ~95% of the sector by ~45 s and the rest of the 150 s was dead air. A
+  timed-out run still ends as before (`lose`, 45% SUBS).
 
 ---
 

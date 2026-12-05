@@ -21,6 +21,7 @@ const CHAT = {
   hit: ['LMAO', 'he got shot', 'get well soon', 'the planet fought back', 'skill issue', 'defences 1 unit 0'],
   hazard: ['turret DOWN', 'no more shooting', 'good riddance', 'that thing was annoying'],
   eaten: ['{who} ATE YOU', 'humiliating', '{who} is better than you sorry', 'get bigger idiot', 'oh no'],
+  rivaleaten: ['{who} IS GONE', 'ATE A WHOLE STREAMER', 'rip {who}', 'that was a person??', 'apex predator', 'GG {who}', 'unsubscribing from {who} forever'],
   drain: ['{who} is FOOD', 'we are the villain now', 'drained', 'cannibalism arc'],
   boon: ['{name}!!', 'sponsor came through', 'buff', 'we love {name}'],
   clock: ['TEN SECONDS', 'GO GO GO', 'clock clock clock', 'not enough time', 'HURRY'],
@@ -48,6 +49,8 @@ export class HUD {
       map: root.querySelector('#hud-map'),
       board: root.querySelector('#hud-board'),
       live: root.querySelector('#hud-live'),
+      offers: root.querySelector('#hud-offers'),
+      offersN: root.querySelector('#hud-offers-n'),
     };
     this.mapCtx = this.el.map ? this.el.map.getContext('2d') : null;
     this.shown = 0;
@@ -66,6 +69,14 @@ export class HUD {
     h.classList.add('show');
   }
 
+  offers(n, fresh) {
+    const b = this.el.offers;
+    if (!b) return;
+    b.classList.toggle('show', n > 0);
+    if (this.el.offersN) this.el.offersN.textContent = n;
+    if (fresh) { b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); }
+  }
+
   reset(run) {
     this.run = run;
     this.shown = 0;
@@ -76,7 +87,7 @@ export class HUD {
     if (this.el.obj) {
       this.el.obj.textContent = s.kind === 'story'
         ? `${typeLabel(s.type)} · ${s.name}`
-        : s.kind === 'event' ? `EVENT · ${s.name}` : 'OPEN CONTRACT · score as high as you can';
+        : s.kind === 'event' ? `EVENT · ${s.name}` : 'OPEN CONTRACT · eat the planet, or every rival';
     }
     if (this.el.target) {
       this.el.target.style.display = s.target ? 'block' : 'none';
@@ -215,12 +226,12 @@ export class HUD {
     if (!el) return;
     if (!run.rivals.length) { el.style.display = 'none'; return; }
     el.style.display = 'block';
-    const rows = run.rivals.map((r) => ({ name: r.name, m: r.eatenArea, you: false }));
+    const rows = run.rivals.map((r) => ({ name: r.name, m: r.eatenArea, you: false, gone: !r.hole.alive }));
     rows.push({ name: 'YOU', m: run._myArea(), you: true });
     rows.sort((a, b) => b.m - a.m);
     const total = run.sector.totalArea || 1;
     el.innerHTML = rows.slice(0, 5).map((r, i) =>
-      `<div class="bd-row${r.you ? ' you' : ''}"><s>${i + 1}</s><b>${escapeHtml(r.name)}</b><i>${((r.m / total) * 100).toFixed(1)}%</i></div>`
+      `<div class="bd-row${r.you ? ' you' : ''}${r.gone ? ' gone' : ''}"><s>${i + 1}</s><b>${escapeHtml(r.name)}</b><i>${((r.m / total) * 100).toFixed(1)}%</i></div>`
     ).join('');
   }
 }

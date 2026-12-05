@@ -117,11 +117,11 @@
     </div>
     <div class="card">
       <h3>Sponsor offers</h3>
-      <p>Cross a viewer milestone mid-run and sponsors pitch you three upgrades. They last for that broadcast only. SUBS you earn are permanent — spend them on the rig itself.</p>
+      <p>Cross a viewer milestone mid-run and a sponsor signs on. Small deals apply straight away. Big deals wait behind the <b>SPONSORS</b> button<span class="only-desktop"> (or press <kbd>E</kbd>)</span> until you want to pick one. They last for that broadcast only. SUBS you earn are permanent — spend them on the rig itself.</p>
     </div>
     <div class="card">
       <h3>Rivals and defences</h3>
-      <p>Other clearance workers stream the same planet. Anything they eat does not count toward your quota, and if one gets 20% bigger than you it will take a bite out of you. Planetary turrets knock your audience loose — swallow them once you are big enough.</p>
+      <p>Other clearance workers stream the same planet. Anything they eat does not count toward your quota, and if one gets 20% bigger than you it will take a bite out of you and knock you back. Get a quarter bigger than a rival and you can swallow it whole. In an Open Contract, eating the planet, or every rival once you hold half of it, ends the run early with a bonus. Planetary turrets knock your audience loose — swallow them once you are big enough.</p>
     </div>
   </div>
 </div>
@@ -169,13 +169,14 @@
   <div class="hud-chat" id="hud-chat"></div>
   <canvas class="hud-map" id="hud-map" width="132" height="132"></canvas>
   <div class="hud-board" id="hud-board"></div>
-  <div class="hud-hint" id="hud-hint"><span class="only-desktop">Point to steer · or <kbd>←↑↓→</kbd> / <kbd>WASD</kbd></span><span class="only-touch">Drag anywhere to steer</span></div>
+  <button class="hud-offers no-drag" id="hud-offers" aria-label="open sponsor deals"><span class="ho-ic">💼</span><span class="ho-tx">SPONSORS</span><b id="hud-offers-n">0</b><kbd class="only-desktop">E</kbd></button>
+  <div class="hud-hint" id="hud-hint"><span class="only-desktop">Point to steer · or <kbd>←↑↓→</kbd> / <kbd>WASD</kbd> · <kbd>E</kbd> sponsor deals</span><span class="only-touch">Drag anywhere to steer</span></div>
 </div>
 
 <!-- ══════════ boon draft ══════════ -->
 <div id="boon" class="modal hidden">
   <div class="modal-in wide">
-    <div class="mhead"><span class="kicker">SPONSOR OFFERS</span><h2 id="boon-title">Pick one</h2><p class="muted">These last until the broadcast ends.</p></div>
+    <div class="mhead"><span class="kicker">SPONSOR OFFERS</span><h2 id="boon-title">Pick one</h2><p class="muted">Big deals you saved up. They last until the broadcast ends.</p></div>
     <div id="boon-cards" class="boon-cards"></div>
   </div>
 </div>

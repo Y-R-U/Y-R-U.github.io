@@ -3,7 +3,7 @@
 import { SAVE_KEY } from './config.js';
 
 const DEFAULT = () => ({
-  v: 1,
+  v: 2,
   subs: 0,
   perm: {},
   story: { unlocked: 1, stars: {}, seen: {}, done: false },
@@ -35,6 +35,10 @@ export function loadSave() {
       data.perm = p.perm || {};
       data.events = p.events || {};
       data.skins = p.skins && p.skins.length ? p.skins : ['default'];
+      // v1 → v2: the tree only grew (more levels, act-gated lines), so owned
+      // levels carry over untouched and nothing is refunded or taken away.
+      for (const k in data.perm) data.perm[k] = Math.max(0, data.perm[k] | 0);
+      data.v = 2;
     } else data = DEFAULT();
   } catch (e) {
     data = DEFAULT();

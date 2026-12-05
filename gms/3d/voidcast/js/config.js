@@ -70,21 +70,41 @@ export const CAM = {
 
 // ── run economy ─────────────────────────────────────────────────────────────
 export const ECON = {
-  SUBS_PER_VIEWER: 1 / 300000, // subs (meta currency) earned from peak viewers
-  CLEAR_BONUS: 260,            // subs at 100% clear
+  // SUBS = fee + K·(peak/1e6)^EXP + clear% · CLEAR_BONUS. Story fee is the
+  // contract's own `subs` (story.js); Open Contract/events use FEE_BASE + act·FEE_ACT.
+  SUBS_VIEW_K: 22,
+  SUBS_VIEW_EXP: 0.3,
+  FEE_BASE: 70,
+  FEE_ACT: 45,
+  SUBS_RIVAL: 40,              // per rival swallowed
+  CLEAR_BONUS: 200,            // subs at 100% clear
   STAR_BONUS: 90,              // per star
   SCORE_VIEWERS: 0.02,
   SCORE_CLEAR: 30000,          // score for a full clear
   SCORE_COMBO: 400,            // per point of best combo
   SCORE_TIME: 120,             // per second left on the clock
+  EARLY_WIN_SCORE: 1.0,        // early Open Contract win: + viewer score × this × fraction of clock left
+};
+
+// Open Contract endgame. By ~45s a strong run has eaten ~95% of the sector and
+// the rest of the 150s clock used to be dead air.
+export const ENDGAME = {
+  PLANET_PCT: 85,          // your own clearance that counts as eating the planet
+  PLANET_R: 30,            // or this mass-only radius (hype does not count)
+  ALL_RIVALS_PCT: 55,      // every rival swallowed wins once your own clearance reaches this %
 };
 
 // ── rivals ──────────────────────────────────────────────────────────────────
 export const RIVAL = {
   THINK: 0.45,             // seconds between target re-evaluations
   SPEED_MUL: 0.94,
-  EAT_PLAYER_RATIO: 1.22,  // how much bigger a rival must be to eat you
-  STEAL_FRACTION: 0.22,    // fraction of your mass a rival takes when it eats you
+  EAT_PLAYER_RATIO: 1.22,  // how much bigger a rival must be to bite you
+  STEAL_FRACTION: 0.22,    // fraction of your mass a rival takes when it bites you
+  BITE_HYPE: 0.7,
+  KNOCKBACK: 9,            // metres you are thrown clear after a bite (plus the rival's radius)
+  SWALLOW_RATIO: 1.25,     // you swallow a rival this much smaller once its centre is inside your rim
+  SWALLOW_HYPE: 1.1,
+  SWALLOW_SCORE: 0.12,     // score bonus = current viewer score × this (+25k)
   RESPAWN: 4.0,
 };
 

@@ -90,8 +90,8 @@ async function load(cdp, mobile) {
   await evaluate(cdp, PROJECT);
   await evaluate(cdp, `__home()`);
   await sleep(1800);
-  // keep the run quiet: no rivals biting, no stun, no boon drafts pausing it
-  await evaluate(cdp, `(function(){ const r = __game.run; r.player.stun = 0; r.boonIndex = 1e9; r._checkBoon = () => {}; r.timeLimit = 1e6; return 1; })()`);
+  // keep the run quiet: no rival bites (they now knock you back), no stun, no boon drafts pausing it
+  await evaluate(cdp, `(function(){ const r = __game.run; r.player.stun = 0; r.boonIndex = 1e9; r._checkBoon = () => {}; r.timeLimit = 1e6; r._rivalContact = () => {}; return 1; })()`);
   if (BREAK) {
     const ok = await evaluate(cdp, `(function(){ const c = __game.controls; if (!c || !c.toWorld) return false;
       const o = c.toWorld.bind(c); c.toWorld = (sx, sy) => o(-sx, sy); return true; })()`);
