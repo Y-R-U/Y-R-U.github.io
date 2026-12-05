@@ -300,7 +300,7 @@ try {
 
     // ------------------------------------------------ solo still works
     await B.click('#play-btn');
-    ok('solo PLAY still works', await B.until(`game.state === 'playing' && !game.inRoom && game.snakes.length === 1 + 15`, 3000));
+    ok('solo PLAY still works', await B.until(`game.state === 'playing' && !game.inRoom && game.snakes.length === 1 + CONFIG.BOT_COUNT`, 3000));
 } catch (e) {
     fail++;
     console.log('FAIL  harness: ' + e.message);

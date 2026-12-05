@@ -18,6 +18,7 @@ class AI {
     constructor(collision) {
         this.bots = new Map();      // snakeId -> bot state
         this.collision = collision; // for ray clearance / food clustering
+        this._cand = new Array(6);
         this.pressure = 0;          // 0 = brand new player, 1 = veteran
         this.ringerUsed = false;
     }
@@ -225,25 +226,33 @@ class AI {
         // Find food. Everyone can see the nearest pellet; the better tiers weigh
         // it against how much food is sitting around it.
         const foodDetect = CONFIG.BOT_FOOD_DETECTION + Math.min(Math.sqrt(snake.mass) * 12, 400);
+        // Only pellets in nearby grid cells are looked at (the grid is last
+        // frame's, so an index can be stale or gone — distance is rechecked).
+        // A few in-range candidates are kept by reservoir sampling for the
+        // cluster check, instead of random picks from the whole arena.
         let bestFood = null, bestFoodScore = Infinity;
-        for (let i = 0; i < food.length; i++) {
-            const f = food[i];
-            const d = Utils.dist(x, y, f.x, f.y);
-            if (d > foodDetect) continue;
-            let score = d / (f.value || 1);
+        const cand = this._cand, fd2 = foodDetect * foodDetect;
+        let seen = 0;
+        this.collision.foodHash.forEachNear(x, y, foodDetect, idx => {
+            const f = food[idx];
+            if (f === undefined) return false;
+            const dx = f.x - x, dy = f.y - y, d2 = dx * dx + dy * dy;
+            if (d2 > fd2) return false;
+            const score = Math.sqrt(d2) / (f.value || 1);
             if (score < bestFoodScore) { bestFoodScore = score; bestFood = f; }
-        }
+            if (seen < 6) cand[seen] = f;
+            else { const j = Math.floor(Math.random() * (seen + 1)); if (j < 6) cand[j] = f; }
+            seen++;
+            return false;
+        });
         if (p.clusterFood && bestFood) {
-            // Sample a few candidates and prefer a dense patch over a lone pellet.
             let bestClusterScore = -Infinity, pick = bestFood;
-            for (let n = 0; n < 6; n++) {
-                const f = food[Utils.randInt(0, food.length - 1)];
-                if (!f) continue;
+            for (let n = 0; n < Math.min(seen, 6); n++) {
+                const f = cand[n];
                 const d = Utils.dist(x, y, f.x, f.y);
-                if (d > foodDetect) continue;
                 const cluster = this.collision.foodValueNear(f.x, f.y, 220, food);
-                const s = cluster - d * 0.05;
-                if (s > bestClusterScore) { bestClusterScore = s; pick = f; }
+                const sc = cluster - d * 0.05;
+                if (sc > bestClusterScore) { bestClusterScore = sc; pick = f; }
             }
             const nearCluster = this.collision.foodValueNear(bestFood.x, bestFood.y, 220, food)
                 - Utils.dist(x, y, bestFood.x, bestFood.y) * 0.05;

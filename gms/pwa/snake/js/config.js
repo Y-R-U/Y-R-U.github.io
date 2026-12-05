@@ -70,8 +70,23 @@ const CONFIG = {
     OWN_PELLET_ARM_MS: 700,
 
     // Food
-    FOOD_COUNT: 600,                 // ambient pellets kept in the world
-    FOOD_MAX: 2400,                  // hard cap including death/boost pellets
+    // Ambient food is spread by FOOD_PROFILE, a "U" across the radius: densest
+    // in the centre, thin through the middle, a second band by the wall. The
+    // numbers are relative densities; t = 0 is the centre, 1 is spawnRadius.
+    FOOD_COUNT: 3600,                // ambient pellets kept in the world (was 600)
+    FOOD_MAX: 6000,                  // hard cap including death/boost pellets
+    FOOD_PROFILE: {
+        centre: 4.0,                 // at t = 0
+        mid: 0.6,                    // floor, reached by t = midAt
+        midAt: 0.55,
+        edge: 2.0,                   // rises from edgeFrom to t = 1
+        edgeFrom: 0.72,
+        spawnRadius: 0.96,           // of WORLD_RADIUS
+        rings: 24                    // refill granularity
+    },
+    FOOD_RESPAWN_PER_FRAME: 48,
+    FOOD_HUES: 36,                   // ambient colours, quantised
+    FOOD_LOD_PX: 2,                  // on-screen radius at or below which a pellet is drawn as a cheap cross
     FOOD_RADIUS: 4,
     FOOD_VALUE: 1,
     FOOD_GLOW_RADIUS: 8,
@@ -84,7 +99,10 @@ const CONFIG = {
     POWERUP_RADIUS: 14,
 
     // AI
-    BOT_COUNT: 15,
+    BOT_COUNT: 28,                   // was 15
+    // Rooms send every snake 20 times a second to every follower, so they
+    // keep fewer bots: ~8 KB/s of snapshots per follower instead of ~11.
+    ROOM_BOT_COUNT: 20,
     BOT_RESPAWN_DELAY: 3000,
 
     // A new snake keeps this far (px, edge to edge) from every head. Ahead of

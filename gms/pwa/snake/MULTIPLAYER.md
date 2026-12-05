@@ -35,7 +35,7 @@ game runs in a player's browser and traffic goes browser to browser (WebRTC).
 
 | | |
 |---|---|
-| Snapshots host → followers | 20/s (`NG.SNAP_MS`), ~220 B each ≈ 4–5 KB/s per follower |
+| Snapshots host → followers | 20/s (`NG.SNAP_MS`), ~13 B a snake; at `ROOM_BOT_COUNT` 20 ≈ 7.5 KB/s per follower, plus ~2 KB/s of food events |
 | Inputs follower → host | 20/s, 12 B |
 | Interpolation delay | 80 ms, deeper on jittery links (max 400) |
 | Host hidden / tab closed | immediate handoff (`visibilitychange`, `pagehide`) |

@@ -180,7 +180,7 @@ class NetGame {
     // ================================================================ host
 
     botTarget() {
-        return Math.max(NG.MIN_BOTS, CONFIG.BOT_COUNT - (this.net.members.length - 1));
+        return Math.max(NG.MIN_BOTS, CONFIG.ROOM_BOT_COUNT - (this.net.members.length - 1));
     }
 
     _botCount() {
@@ -943,6 +943,7 @@ class NetGame {
         let maxFid = g.world.nextFid;
         for (const f of g.world.food) maxFid = Math.max(maxFid, f.fid + 1);
         g.world.nextFid = maxFid;
+        g.world.recountRings();
         let maxPid = g.world.nextPid;
         for (const p of g.world.powerups) maxPid = Math.max(maxPid, p.pid + 1);
         g.world.nextPid = maxPid;

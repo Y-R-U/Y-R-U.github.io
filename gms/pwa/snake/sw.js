@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snakeio-v11';
+const CACHE_NAME = 'snakeio-v12';
 const NET_TIMEOUT_MS = 3000;
 const ASSETS = [
     './',

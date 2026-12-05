@@ -83,10 +83,69 @@ class SpatialHash {
     }
 }
 
+/**
+ * Food grid: a fixed dense grid over the arena, rebuilt each frame by counting
+ * sort into flat Int32Arrays. Thousands of pellets cost a few microseconds and
+ * no garbage; a Map-backed hash paid a lookup and a push per pellet.
+ * Pellets past the edge land in the border cells, so callers must still check
+ * distance (they all do).
+ */
+class FoodGrid {
+    constructor(cellSize, extent) {
+        this.cs = cellSize;
+        this.extent = extent;
+        this.n = Math.ceil(extent * 2 / cellSize);
+        const cells = this.n * this.n;
+        this.start = new Int32Array(cells + 1);
+        this.cursor = new Int32Array(cells);
+        this.items = new Int32Array(4096);
+        this.cellOf = new Int32Array(4096);
+    }
+
+    _cellX(x) {
+        const c = Math.floor((x + this.extent) / this.cs);
+        return c < 0 ? 0 : c >= this.n ? this.n - 1 : c;
+    }
+
+    build(food) {
+        const len = food.length;
+        if (len > this.items.length) {
+            const cap = Math.max(len, this.items.length * 2);
+            this.items = new Int32Array(cap);
+            this.cellOf = new Int32Array(cap);
+        }
+        const start = this.start, cellOf = this.cellOf, n = this.n;
+        start.fill(0);
+        for (let i = 0; i < len; i++) {
+            const f = food[i];
+            const c = this._cellX(f.y) * n + this._cellX(f.x);
+            cellOf[i] = c;
+            start[c + 1]++;
+        }
+        for (let c = 0; c < n * n; c++) start[c + 1] += start[c];
+        const cursor = this.cursor;
+        cursor.set(start.subarray(0, n * n));
+        const items = this.items;
+        for (let i = 0; i < len; i++) items[cursor[cellOf[i]]++] = i;
+    }
+
+    /** Visit every food index in cells touching the square around (x, y); return true to stop. */
+    forEachNear(x, y, radius, fn) {
+        const n = this.n, start = this.start, items = this.items;
+        const x0 = this._cellX(x - radius), x1 = this._cellX(x + radius);
+        const y0 = this._cellX(y - radius), y1 = this._cellX(y + radius);
+        for (let cy = y0; cy <= y1; cy++) {
+            // A row of cells is contiguous in `items`.
+            const a = start[cy * n + x0], b = start[cy * n + x1 + 1];
+            for (let i = a; i < b; i++) if (fn(items[i]) === true) return;
+        }
+    }
+}
+
 class CollisionSystem {
     constructor() {
         this.bodies = new SpatialHash(80);
-        this.foodHash = new SpatialHash(120);
+        this.foodHash = new FoodGrid(120, CONFIG.WORLD_RADIUS + 400);
         this.snakes = [];          // frame-local index -> snake
         this._collisions = [];     // reused result buffer
         this._eaten = [];
@@ -128,10 +187,7 @@ class CollisionSystem {
 
     /** Build the food hash. Payload is the food array index. */
     buildFoodHash(food) {
-        this.foodHash.clear();
-        for (let i = 0; i < food.length; i++) {
-            this.foodHash.insert(food[i].x, food[i].y, i);
-        }
+        this.foodHash.build(food);
     }
 
     // ======================== SNAKE VS SNAKE ========================

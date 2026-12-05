@@ -163,11 +163,27 @@ class Renderer {
         ctx.stroke();
     }
 
+    /** Small integer id per pellet colour, so a frame's pellets can be grouped by it. */
+    _colourId(color) {
+        let id = this._colourIds.get(color);
+        if (id === undefined) {
+            id = this._colours.length;
+            this._colourIds.set(color, id);
+            this._colours.push(color);
+            this._glows.push(Utils.hexToRgba(color, 0.15));
+        }
+        return id;
+    }
+
     /**
-     * Draw all food pellets.
-     * The world-to-screen transform is inlined here and in drawSnake: the object
-     * that camera.worldToScreen returns is harmless once, but this runs thousands
-     * of times a frame and the garbage was showing up in profiles.
+     * Draw all food pellets, culled to the view (with a margin for the glow).
+     *
+     * Visible pellets are counting-sorted by colour first and drawn a colour at
+     * a time, so fillStyle is set twice per colour rather than per pellet
+     * (it parses the string every time). Pellets at or under
+     * FOOD_LOD_PX on screen are two fillRects in a cross instead of an arc,
+     * which reads as the same dot. Pre-rendered sprites were tried: drawImage
+     * measured 25µs+ a pellet in GPU Chrome against ~2µs for an arc.
      */
     drawFood(food, camera) {
         const ctx = this.ctx;
@@ -175,31 +191,71 @@ class Renderer {
         const zoom = camera.zoom;
         const ox = this.width / 2 - camera.x * zoom + camera.shakeX;
         const oy = this.height / 2 - camera.y * zoom + camera.shakeY;
+        const m = 40;
+        const L = bounds.left - m, Rt = bounds.right + m, T = bounds.top - m, B = bounds.bottom + m;
+        const lod = CONFIG.FOOD_LOD_PX;
 
+        if (!this._colourIds) {
+            this._colourIds = new Map();
+            this._colours = [];
+            this._glows = [];
+            this._fvis = new Int32Array(4096);
+            this._forder = new Int32Array(4096);
+            this._fcount = new Int32Array(257);
+        }
+        if (this._colours.length > 900) { this._colourIds.clear(); this._colours.length = 0; this._glows.length = 0; }
+        if (this._fvis.length < food.length) {
+            this._fvis = new Int32Array(food.length * 2);
+            this._forder = new Int32Array(food.length * 2);
+        }
+        const vis = this._fvis, order = this._forder;
+        let nv = 0;
         for (let i = 0; i < food.length; i++) {
             const f = food[i];
-            if (f.x < bounds.left || f.x > bounds.right ||
-                f.y < bounds.top || f.y > bounds.bottom) continue;
+            const fx = f.x, fy = f.y;
+            if (fx < L || fx > Rt || fy < T || fy > B) continue;
+            if (f._ci === undefined || this._colours[f._ci] !== f.color) f._ci = this._colourId(f.color);
+            vis[nv++] = i;
+        }
+        const nc = this._colours.length;
+        if (this._fcount.length < nc + 1) this._fcount = new Int32Array(nc * 2 + 1);
+        const count = this._fcount;
+        count.fill(0, 0, nc + 1);
+        for (let k = 0; k < nv; k++) count[food[vis[k]]._ci + 1]++;
+        for (let c = 0; c < nc; c++) count[c + 1] += count[c];
+        for (let k = 0; k < nv; k++) { const i = vis[k]; order[count[food[i]._ci]++] = i; }
 
-            const sx = f.x * zoom + ox;
-            const sy = f.y * zoom + oy;
-            const r = f.radius * zoom;
-
-            // Glow (skip tiny food glow for performance)
-            if (r > 2) {
+        // count[c] is now the END of colour c's run in `order`.
+        let start = 0;
+        for (let c = 0; c < nc; c++) {
+            const end = count[c];
+            if (end === start) continue;
+            ctx.fillStyle = this._glows[c];
+            for (let k = start; k < end; k++) {
+                const f = food[order[k]];
+                const r = f.radius * zoom;
+                if (r <= 2 || r <= lod) continue;
                 ctx.beginPath();
-                ctx.arc(sx, sy, r * 2, 0, Math.PI * 2);
-                // Cached on the pellet: parsing the hex into a fresh rgba()
-                // string for 2,000 pellets a frame was pure garbage.
-                ctx.fillStyle = f._glow || (f._glow = Utils.hexToRgba(f.color, 0.15));
+                ctx.arc(f.x * zoom + ox, f.y * zoom + oy, r * 2, 0, Math.PI * 2);
                 ctx.fill();
             }
-
-            // Core
-            ctx.beginPath();
-            ctx.arc(sx, sy, Math.max(r, 1.5), 0, Math.PI * 2);
-            ctx.fillStyle = f.color;
-            ctx.fill();
+            ctx.fillStyle = this._colours[c];
+            for (let k = start; k < end; k++) {
+                const f = food[order[k]];
+                const sx = f.x * zoom + ox, sy = f.y * zoom + oy;
+                const r = f.radius * zoom;
+                const rc = r > 1.5 ? r : 1.5;
+                if (r <= lod) {
+                    const w = rc * 1.2;
+                    ctx.fillRect(sx - rc, sy - w / 2, rc * 2, w);
+                    ctx.fillRect(sx - w / 2, sy - rc, w, rc * 2);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, rc, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            start = end;
         }
     }
 
