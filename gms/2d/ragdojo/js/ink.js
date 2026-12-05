@@ -1,5 +1,7 @@
 // Hand-drawn ink/pencil primitives. Everything visible in the game is drawn through here.
 
+import { Q } from './quality.js';
+
 export function rnd(seed) {
   let t = (seed | 0) + 0x6d2b79f5;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -33,8 +35,17 @@ export const GRAPHITE = '#3a3f47';
  * straight line from its first point to its last — which is why every arc and circle glyph
  * rendered as a dash.
  */
+// One scratch buffer shared by every stroke: strokes are drawn one at a time, and a fresh
+// array of [x, y] pairs per pass was most of the renderer's garbage.
+let JX = new Float64Array(512), JY = new Float64Array(512);
+function grow() {
+  const x = new Float64Array(JX.length * 2), y = new Float64Array(JY.length * 2);
+  x.set(JX); y.set(JY); JX = x; JY = y;
+}
+
+/** Fills JX/JY and returns the sample count. */
 function jitterPath(pts, seed, amp, step) {
-  const out = [];
+  let n = 0;
   let acc = 0, next = 0, u = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
@@ -45,25 +56,27 @@ function jitterPath(pts, seed, amp, step) {
     while (next < acc + len) {
       const t = (next - acc) / len;
       const o = wob(seed, u + (next - acc) * 0.06) * amp;
-      out.push([ax + dx * t + nx * o, ay + dy * t + ny * o]);
+      if (n + 1 >= JX.length) grow();
+      JX[n] = ax + dx * t + nx * o; JY[n] = ay + dy * t + ny * o; n++;
       next += step;
     }
     acc += len;
     u += len * 0.06;
   }
   const last = pts[pts.length - 1];
-  out.push([last[0], last[1]]);
-  return out;
+  if (n + 1 >= JX.length) grow();
+  JX[n] = last[0]; JY[n] = last[1];
+  return n + 1;
 }
 
-function traceSmooth(ctx, p) {
-  if (p.length < 2) return;
-  ctx.moveTo(p[0][0], p[0][1]);
-  if (p.length === 2) { ctx.lineTo(p[1][0], p[1][1]); return; }
-  for (let i = 1; i < p.length - 1; i++) {
-    ctx.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
+function traceSmooth(ctx, n) {
+  if (n < 2) return;
+  ctx.moveTo(JX[0], JY[0]);
+  if (n === 2) { ctx.lineTo(JX[1], JY[1]); return; }
+  for (let i = 1; i < n - 1; i++) {
+    ctx.quadraticCurveTo(JX[i], JY[i], (JX[i] + JX[i + 1]) / 2, (JY[i] + JY[i + 1]) / 2);
   }
-  ctx.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
+  ctx.lineTo(JX[n - 1], JY[n - 1]);
 }
 
 /**
@@ -78,12 +91,14 @@ export function stroke(ctx, pts, o = {}) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = col;
-  for (let k = 0; k < passes; k++) {
-    const p = jitterPath(pts, seed + k * 7717, amp * (1 + k * 0.35), step);
-    ctx.globalAlpha = alpha * (k === 0 ? 0.92 : 0.42);
-    ctx.lineWidth = w * (k === 0 ? 1 : 0.78);
+  const np = Math.min(passes, Q.passes);
+  for (let k = 0; k < np; k++) {
+    const n = jitterPath(pts, seed + k * 7717, amp * (1 + k * 0.35), step);
+    // Low draws one pass; a touch heavier, so the line keeps the weight the second pass gave it.
+    ctx.globalAlpha = alpha * (k === 0 ? (np < passes ? 1 : 0.92) : 0.42);
+    ctx.lineWidth = w * (k === 0 ? (np < passes ? 1.12 : 1) : 0.78);
     ctx.beginPath();
-    traceSmooth(ctx, p);
+    traceSmooth(ctx, n);
     ctx.stroke();
   }
   ctx.restore();

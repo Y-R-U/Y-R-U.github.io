@@ -1,6 +1,7 @@
 // Particles, screen shake, hitstop, floating text, and the ink that stays on the page.
 
 import { stroke, splat, speedLines, rnd, INK } from './ink.js';
+import { fxCount } from './quality.js';
 
 export class FX {
   constructor(w, h) {
@@ -16,23 +17,27 @@ export class FX {
     this.marks.width = w; this.marks.height = h;
     this.mctx = this.marks.getContext('2d');
     this.markCount = 0;
+    this.marksRev = 0;     // bumped on every change, so main.js can re-bake the page under them
   }
 
   clearMarks() {
     this.mctx.clearRect(0, 0, this.marks.width, this.marks.height);
     this.markCount = 0;
+    this.marksRev++;
   }
 
   /** Permanent ink on the page. Capped so a long fight cannot bury the arena. */
   mark(x, y, r, seed, col = INK, alpha = 0.5) {
     if (this.markCount > 220) return;
     this.markCount++;
+    this.marksRev++;
     splat(this.mctx, x, y, r, seed, col, alpha);
   }
 
   scuff(x, y, len, seed) {
     if (this.markCount > 220) return;
     this.markCount++;
+    this.marksRev++;
     stroke(this.mctx, [[x - len / 2, y], [x + len / 2, y + rnd(seed) * 4 - 2]],
       { w: 3, passes: 1, wob: 1.5, seed, col: '#4a4436', a: 0.28, step: 6 });
   }
@@ -42,6 +47,7 @@ export class FX {
 
   /** kind: scrap | ink | dust | crumb | star */
   spawn(x, y, vx, vy, kind, n = 1, opts = {}) {
+    n = fxCount(n);
     for (let i = 0; i < n; i++) {
       this.parts.push({
         x, y,

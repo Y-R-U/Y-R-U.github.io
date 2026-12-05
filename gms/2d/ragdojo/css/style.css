@@ -229,6 +229,12 @@ html, body {
   transition: opacity .5s; }
 #rotate.show { display: flex; }
 #rotate.fade { opacity: 0; }
+/* Auto graphics changes: a whisper, never in the way. */
+#qtoast { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 50;
+  background: rgba(30,26,20,.62); color: #f2ead6; font-size: 14px; padding: 3px 11px;
+  border-radius: 10px 7px 11px 6px; pointer-events: none; opacity: 0; transition: opacity .6s; }
+#qtoast.show { opacity: 1; }
+.toggle .qnow { opacity: .6; font-size: .8em; }
 
 /*
  * In portrait we rotate the whole app rather than blocking with a "turn your device" screen.

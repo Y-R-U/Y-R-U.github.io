@@ -23,6 +23,7 @@ import { createFamilyAccess } from './family-access.js?v=20261008-names';
 import { track, visitor, source, analyticsChoice, analyticsEnabled } from './analytics.js';
 import { mountArena } from './net/panel.js?v=20261015-qff';
 import { mountEvents, mergeEventsInto, drawEventBackdrop } from './events/ui.js?v=20261015-evf';
+import { Q, setTier, Governor, TIERS, TIER_NAME } from './quality.js';
 const qs = new URLSearchParams(location.search);
 let purchases = null, account = null, pendingCloud = null;
 /** A definitive "not entitled" arrived while a paid world was in play: park it at the next hub visit, never mid-fight. */
@@ -62,14 +63,58 @@ let pendingResult = null;
 
 audio.registerTracks(MUSIC);
 
+// ── graphics quality ─────────────────────────────────────────────────────
+// Per DEVICE, not in the save: cloud sync would hand a laptop's LOW to a phone that is fine.
+// `mode` is the player's choice (auto/high/low); `tier` is where Auto last settled.
+const QKEY = 'ragdojo.quality.v1';
+let qPref = { mode: 'auto', tier: 'high' };
+try { qPref = { ...qPref, ...JSON.parse(localStorage.getItem(QKEY) || '{}') }; } catch {}
+if (!['auto', 'high', 'low'].includes(qPref.mode)) qPref.mode = 'auto';
+if (!TIERS.includes(qPref.tier)) qPref.tier = 'high';
+if (DEV && TIERS.includes(qs.get('quality'))) qPref = { mode: qs.get('quality'), tier: qs.get('quality') };
+const saveQ = () => { try { localStorage.setItem(QKEY, JSON.stringify(qPref)); } catch {} };
+const governor = new Governor({ level: TIERS.indexOf(qPref.tier) });
+setTier(qPref.mode === 'auto' ? qPref.tier : qPref.mode);
+
+function applyTier(t, why = '') {
+  if (Q.tier === t) return;
+  setTier(t);
+  if (qPref.mode === 'auto') { qPref.tier = t; saveQ(); }
+  resize();
+  if (mode !== 'boot') render();
+  if (why) qToast(`Graphics: ${TIER_NAME[t]} (${why})`);
+}
+let qToastT = null;
+function qToast(text) {
+  const el = $('qtoast');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(qToastT);
+  qToastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/** Auto only moves at a quiet moment: never mid hit-stop, flash or lightning. */
+let pendingTier = null, pendingSince = 0;
+function govern(gap, work, now) {
+  if (qPref.mode !== 'auto' || (mode !== 'fight' && mode !== 'hub')) return;
+  const lv = governor.sample(gap, work, now);
+  if (lv !== null && TIERS[lv] !== Q.tier) { pendingTier = TIERS[lv]; pendingSince = now; }
+  if (!pendingTier) return;
+  const m = match;
+  const busy = m && (m.fx.hitstop > 0 || m.fx.shake > 6 || (m.flair && (m.flair.flash > 0.05 || m.flair.bolts.length)));
+  if (busy && now - pendingSince < 3000) return;
+  const t = pendingTier; pendingTier = null;
+  applyTier(t, TIERS.indexOf(t) > TIERS.indexOf(Q.tier) ? 'easing off' : 'back up');
+}
+
 // ── canvas ───────────────────────────────────────────────────────────────
-const MAX_PIXELS = 3.5e6;
 function resize() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
+  dpr = Math.min(Q.dpr, window.devicePixelRatio || 1);
   if (qs.get('dpr')) dpr = +qs.get('dpr');
   vw = cvs.clientWidth; vh = cvs.clientHeight;
   // Big tablets at dpr 2 are 5-6 MP of canvas for a pencil drawing; cap the backing store.
-  dpr = Math.min(dpr, Math.sqrt(MAX_PIXELS / Math.max(1, vw * vh)));
+  dpr = Math.min(dpr, Math.sqrt(Q.px / Math.max(1, vw * vh)));
   cvs.width = Math.round(vw * dpr);
   cvs.height = Math.round(vh * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -492,6 +537,31 @@ function bakeDesk() {
   g.fillRect((SHADOW_PAD + 6) * k, (SHADOW_PAD + 6) * k, (SHEET_W - 12) * k, (SHEET_H - 12) * k);
   deskCache = { desk, shadow };
 }
+/**
+ * The sheet with the fight's ink already multiplied in, re-baked only when a mark lands. Drawing
+ * the marks layer over the page every frame was a second full-screen multiply pass.
+ */
+let pageCache = null;
+function pageImage(m) {
+  const fx = m.fx;
+  if (!sheet || fx.marksRev === undefined) return null;      // a stale fx.js: draw the two layers
+  let c = pageCache;
+  if (!c) {
+    const cv = document.createElement('canvas');
+    cv.width = SHEET_W; cv.height = SHEET_H;
+    c = pageCache = { cv, g: cv.getContext('2d', { alpha: false }) };
+  }
+  if (c.sheet !== sheet || c.fx !== fx || c.rev !== fx.marksRev) {
+    const g = c.g;
+    g.globalCompositeOperation = 'source-over';
+    g.drawImage(sheet, 0, 0);
+    g.globalCompositeOperation = 'multiply';
+    g.drawImage(fx.marks, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    c.sheet = sheet; c.fx = fx; c.rev = fx.marksRev;
+  }
+  return c.cv;
+}
 function render() {
   ctx.save();
   if (!deskCache) bakeDesk();
@@ -513,12 +583,17 @@ function render() {
   ctx.translate(-(cx - camW / 2), -cy);
 
   ctx.drawImage(deskCache.shadow, -SHADOW_PAD, -SHADOW_PAD, SHEET_W + SHADOW_PAD * 2, SHEET_H + SHADOW_PAD * 2);
-  if (sheet) ctx.drawImage(sheet, 0, 0);
+  const page = pageImage(m);
+  if (page) ctx.drawImage(page, 0, 0);
+  else {
+    if (sheet) ctx.drawImage(sheet, 0, 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(m.fx.marks, 0, 0);
+    ctx.restore();
+  }
+  // Multiply, like the marks, so drawing it over them changes nothing.
   drawEventBackdrop(ctx, m);
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.drawImage(m.fx.marks, 0, 0);
-  ctx.restore();
 
   for (const h of m.hazards) h.drawBack && h.drawBack(ctx);
   for (const f of m.all) drawShadow(ctx, f, GROUND_Y);
@@ -541,12 +616,29 @@ function render() {
 
 // ── loop ─────────────────────────────────────────────────────────────────
 let acc = 0, heldStop = 0;
+let lastDrawn = 0, drewLast = false;
+/** DEV: `__ragdojo.perf.load(ms)` burns that much CPU every frame, a slow machine on demand. */
+let perfLoad = DEV ? +(qs.get('perfload') || 0) : 0;
+const perf = DEV ? { upd: [], rnd: [], reset() { this.upd = []; this.rnd = []; } } : null;
 function frame(t) {
   requestAnimationFrame(frame);
+  const w0 = performance.now();
   const now = t / 1000;
   let dt = Math.min(0.05, now - lastT || 0.016);
   lastT = now;
   if (mode === 'boot') { render(); return; }
+  const drew = step(dt);
+  if (perfLoad > 0) { const until = performance.now() + perfLoad; while (performance.now() < until) { /* busy */ } }
+  // Only back-to-back drawn frames are evidence: a held or skipped frame says nothing about speed.
+  if (drew) {
+    if (drewLast) govern(w0 - lastDrawn, performance.now() - w0, w0);
+    lastDrawn = w0;
+  }
+  drewLast = drew;
+}
+
+function step(dt) {
+  const u0 = DEV ? performance.now() : 0;
 
   input.update(dt);
   const paused = match && document.querySelector('.panel-screen.show') && !match.demo;
@@ -569,12 +661,20 @@ function frame(t) {
   const hs = match && match.net ? match.fx.hitstop : 0;
   // The hub's demo fight behind a blurred panel is not worth repainting every frame.
   const still = mode === 'hub' && match?.demo && document.querySelector('.panel-screen.show');
-  if (!still && !(hs > 0 && heldStop > 0 && hs <= heldStop)) render();
+  const drew = !still && !(hs > 0 && heldStop > 0 && hs <= heldStop);
+  const r0 = DEV ? performance.now() : 0;
+  if (drew) render();
   heldStop = hs;
-  if (DEV) window.__state = match ? {
-    mode, hp: match.player.hp, enemies: match.aliveEnemies.length,
-    over: match.over, result: match.result, time: match.time, score: match.score,
-  } : { mode };
+  if (DEV) {
+    const r1 = performance.now();
+    perf.upd.push(r0 - u0); if (drew) perf.rnd.push(r1 - r0);
+    if (perf.upd.length > 2000) perf.reset();
+    window.__state = match ? {
+      mode, hp: match.player.hp, enemies: match.aliveEnemies.length,
+      over: match.over, result: match.result, time: match.time, score: match.score, quality: Q.tier,
+    } : { mode, quality: Q.tier };
+  }
+  return drew;
 }
 
 // ── wiring ───────────────────────────────────────────────────────────────
@@ -807,6 +907,7 @@ function openSettings() {
     T('Music', S.settings.music, 'music') +
     T('Sound effects', S.settings.sfx, 'sfx') +
     T('Screen shake', S.settings.shake, 'shake') +
+    `<div class="toggle"><span>Graphics${qPref.mode === 'auto' ? ` <small class="qnow">now ${TIER_NAME[Q.tier]}</small>` : ''}</span><button class="buy" id="btnQuality">${qPref.mode.toUpperCase()}</button></div>` +
     // A dead toggle is worse than no toggle: desktop and iOS Safari cannot vibrate at all.
     (haptic.supported ? T('Vibration', S.settings.haptics, 'haptics') : '') +
     // Only once GOD is open, where winning tears the losers apart. No spoilers before then.
@@ -820,6 +921,17 @@ function openSettings() {
   $('analyticsToggle').closest('.toggle').classList.toggle('hidden', DEMO || !ACCOUNTS);
   $('btnCloudRetry').classList.toggle('hidden', !SIGNIN);
   $('analyticsToggle').onclick = () => { analyticsChoice(!analyticsEnabled()); openSettings(); };
+  // AUTO -> HIGH -> LOW. Auto picks up from where it last settled on this device.
+  $('btnQuality').onclick = () => {
+    click();
+    qPref.mode = { auto: 'high', high: 'low', low: 'auto' }[qPref.mode];
+    saveQ();
+    pendingTier = null;
+    const t = qPref.mode === 'auto' ? qPref.tier : qPref.mode;
+    governor.level = TIERS.indexOf(t); governor.reset(performance.now());
+    applyTier(t);
+    openSettings();
+  };
   if ($('btnRedeem')) $('btnRedeem').onclick = redeemCode;
   // The shared br8t feedback panel; signed-out players see SIGN IN instead.
   if ($('fbRow')) import('/lib/feedback/feedback.js').then((m) => {
@@ -1019,7 +1131,28 @@ const eventsUI = mountEvents({
   currentMatch: () => match,
 });
 
-if (DEV) window.__ragdojo = { arena, eventsUI, openUpgrade, get save() { return S; }, get match() { return match; }, startFight, fightTrack, fightPool, setTheme, get LEVELS() { return LEVELS(); }, S };
+if (DEV) window.__ragdojo = { arena, eventsUI, openUpgrade, get save() { return S; }, get match() { return match; }, startFight, fightTrack, fightPool, setTheme, get LEVELS() { return LEVELS(); }, S,
+  // Render cost INCLUDING the GPU: n renders, then one tiny-canvas readback that has to wait for them.
+  bench(n = 60) {
+    const probe = document.createElement('canvas'); probe.width = probe.height = 1;
+    const pg = probe.getContext('2d', { willReadFrequently: true });
+    const sync = () => { pg.drawImage(cvs, 0, 0, 1, 1); pg.getImageData(0, 0, 1, 1); };
+    sync();
+    const a = performance.now();
+    for (let i = 0; i < n; i++) render();
+    sync();
+    return (performance.now() - a) / n;
+  },
+  perf: DEV ? Object.defineProperties(perf, Object.getOwnPropertyDescriptors({
+    load(ms) { perfLoad = +ms || 0; },
+    get tier() { return Q.tier; }, get pref() { return { ...qPref }; },
+    get governor() { return governor; }, get pending() { return pendingTier; },
+  })) : null,
+  benchUpdate(n = 120) {
+    const a = performance.now();
+    for (let i = 0; i < n; i++) match.update(1 / 120, null);
+    return (performance.now() - a) / n * 2;
+  } };
 if (DEV) window.__input = input;
 
 // Paid access never deletes earned progress. Park a CYBER/DEITIES run intact once the answer

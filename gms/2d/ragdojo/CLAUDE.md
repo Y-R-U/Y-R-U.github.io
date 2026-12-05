@@ -693,6 +693,47 @@ mutants too). Ports 9600-9649 (`ARENA_TEST_PORT`).
   'interrupted'). iOS: `navigator.audioSession.type='playback'`, music routed through `musGain` where element
   volume is read-only. Canvas backing store capped at 3.5 MP.
 
+## Performance and quality tiers (2026-12-06)
+
+Measured first (`node tools/perfprobe.mjs [--bench] [--throttle=6] [--profile] [--quality=low]`,
+GPU Chrome): on the M5 a whole frame is ~1-2 ms and the sim ~0.1 ms, even in DEITIES with 8
+fighters. `--bench` renders in a synchronous batch and ends with a 1-pixel readback through a
+SECOND canvas, so GPU raster is inside the number; a `getImageData` straight off `#game` every
+frame demotes it to software and reads as "getImageData is 90% of the frame". rAF counts and
+`--disable-frame-rate-limit` say nothing useful here.
+
+- **The page under the fight is one image** (`pageImage` in main.js): the sheet with the fight's ink
+  already multiplied in, re-baked only when `fx.marksRev` changes. The marks layer used to be a
+  second full-screen `multiply` blit every frame. Event backdrops are multiply too, so drawing them
+  after is identical. A stale cached fx.js (no `marksRev`) falls back to the two layers.
+- `ink.stroke` samples into a shared Float64Array instead of an array of pairs per pass.
+- Measured (`--bench`, ms per frame incl. GPU, before -> after at HIGH): light fight 0.95 -> 0.42, DEITIES
+  fight at phone DPR 0.9-1.6 -> 0.3-0.4, 8-fighter DEITIES LMS 1.5 -> 0.57, DEITIES special storm 2.05 -> 0.54;
+  at 6x CPU throttle 1.6-4.4 -> 1.0-3.6, and LOW takes the storm from 3.6 to 2.1. The M5 GPU never
+  binds, so LOW's DPR cut is invisible in these numbers; it is there for weak GPUs at high DPR.
+- **Tiers** (`js/quality.js`, `Q` read live): HIGH = as before; MEDIUM = DPR 1.5 / 2.2 MP; LOW = DPR 1 /
+  1.3 MP, one pencil pass per stroke (12% wider, full alpha, so the line keeps its weight), half the
+  particles (`fxCount`), half the flair sparks/branches and no wide glow halo on lightning. The
+  simulation never reads `Q`; at HIGH `fxCount` consumes no random numbers.
+- **Setting**: cog -> Graphics AUTO / HIGH / LOW, stored PER DEVICE in `ragdojo.quality.v1`, not in
+  the save (cloud sync would hand a laptop's LOW to a phone). Auto remembers where it settled.
+- **Auto** (`Governor`): one sample per back-to-back drawn frame (frame gap + JS work). One-second
+  windows, gap = mean of the middle 80%. Slow = gap > 36 ms, or > 22 ms with JS > 8 ms or uneven
+  pacing (p80 > 1.4 x p20). 3 of the last 4 windows slow -> one tier down. 8 s of windows at < 18.5 ms
+  with JS < 6 ms -> one tier up; an up undone within a minute triples the wait (8, 24, 72 s ... 15 min).
+  A steady 30 fps with idle JS (iOS Low Power Mode) is left alone; gaps > 250 ms reset. A change
+  waits (max 3 s) for no hit-stop, big shake, flash or lightning, then shows a small `#qtoast`.
+- **quality.js must be imported as `./quality.js` with no `?v=` everywhere** (ink, fx, flair, main):
+  a second URL is a second module instance and `Q` would split in two.
+- Test hooks (DEV): `?quality=high|medium|low`, `?perfload=ms` / `__ragdojo.perf.load(ms)` burns CPU
+  every frame, `__ragdojo.perf` (upd/rnd ms, tier, governor), `__ragdojo.bench(n)`.
+
+```
+node tools/qualitygate.mjs            # governor on a virtual clock (load, recovery, knife edge, 30 Hz cap,
+                                      # hitches, jank, pause) + real GPU Chrome: down to LOW, back to HIGH, cog
+node tools/qualitygate.mjs --falsify  # 8 governor mutants + main.js never governing: all red
+```
+
 ## Music
 
 Fourteen Suno v5.5 instrumental tracks in `assets/audio/`, wired through `js/music.js`.

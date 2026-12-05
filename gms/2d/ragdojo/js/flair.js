@@ -5,6 +5,7 @@
 // under `multiply` comes out as light, which is what makes the arcs glow.
 
 import { SHEET_W, GROUND_Y } from './config.js';
+import { Q } from './quality.js';
 
 const PAL = {
   cyborg: { core: '#05070c', glow: '10,80,104', spark: '#0a3a4c', flash: '#000' },
@@ -98,6 +99,7 @@ export class Flair {
   }
 
   spark(x, y, n, speed = 520, life = 0.4) {
+    if (Q.flair < 1) { n *= Q.flair; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); }
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.283, s = speed * (0.3 + Math.random() * 0.9);
       this.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.2,
@@ -106,6 +108,7 @@ export class Flair {
   }
 
   embers(x, y, n, spread = 120) {
+    if (Q.flair < 1) { n *= Q.flair; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); }
     for (let i = 0; i < n; i++) {
       this.sparks.push({ x: x + (Math.random() * 2 - 1) * spread, y: y - Math.random() * 60,
         vx: (Math.random() * 2 - 1) * 60, vy: -120 - Math.random() * 220,
@@ -244,7 +247,8 @@ export class Flair {
     if (b.paths) return b.paths;
     const main = jag(b.ax, b.ay, b.bx, b.by, b.amp);
     const out = [main];
-    for (let i = 0; i < b.branches; i++) {
+    const branches = Q.flair < 1 ? Math.ceil(b.branches * Q.flair) : b.branches;
+    for (let i = 0; i < branches; i++) {
       const [sx, sy] = main[1 + ((Math.random() * (main.length - 2)) | 0)];
       const dx = b.bx - b.ax, dy = b.by - b.ay;
       const len = Math.hypot(dx, dy) * (0.12 + Math.random() * 0.22);
@@ -278,9 +282,11 @@ export class Flair {
         ctx.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
         const glow = b.glow || P.glow;
-        ctx.strokeStyle = `rgba(${glow},${0.32 * fade})`;
-        ctx.lineWidth = w * 5;
-        ctx.stroke();
+        if (Q.glow) {
+          ctx.strokeStyle = `rgba(${glow},${0.32 * fade})`;
+          ctx.lineWidth = w * 5;
+          ctx.stroke();
+        }
         ctx.strokeStyle = `rgba(${glow},${0.6 * fade})`;
         ctx.lineWidth = w * 2.2;
         ctx.stroke();
