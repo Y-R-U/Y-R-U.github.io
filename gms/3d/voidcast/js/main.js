@@ -27,6 +27,14 @@ const FLAG = {
 };
 
 const save0 = loadSave();
+
+// Optional br8t account layer: skipped under the test flags, non-fatal if it can't load.
+let cloudMatchDone = null;
+if (!qs.has('nosave') && !FLAG.auto && !FLAG.shot) {
+  import('./cloud.js')
+    .then((m) => { cloudMatchDone = m.start(() => mode === 'home' || (mode === 'play' && !run)); })
+    .catch(() => { /* offline, blocked or file:// */ });
+}
 A.setSfxEnabled(save0.settings.sfx);
 
 // ── renderer ────────────────────────────────────────────────────────────────
@@ -73,6 +81,21 @@ resize();
 // ── shared systems ──────────────────────────────────────────────────────────
 
 const controls = new Controls(stage, document.getElementById('stick'));
+const _hv = new THREE.Vector3();
+controls.anchor = () => {
+  if (!run || mode !== 'play') return null;
+  const p = run.player;
+  _hv.copy(p.group.position).project(camera);
+  const x = (_hv.x + 1) / 2 * W, y = (1 - _hv.y) / 2 * H;
+  _hv.copy(p.group.position); _hv.x += p.radius;
+  _hv.project(camera);
+  return { x, y, r: Math.hypot((_hv.x + 1) / 2 * W - x, (1 - _hv.y) / 2 * H - y) };
+};
+
+const fineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
+const setInputKind = () => { document.documentElement.dataset.input = fineMQ.matches ? 'desktop' : 'touch'; };
+setInputKind();
+fineMQ.addEventListener && fineMQ.addEventListener('change', setInputKind);
 const fx = new FX(scene, camera, document.getElementById('fxlayer'), { lite: FLAG.lite });
 const hud = new HUD(document.getElementById('hud'));
 const cutscene = new Cutscene(renderer, {
@@ -157,6 +180,7 @@ function beginRun(spec, opts) {
   }, opts || {}));
   applySkin(run);
   hud.reset(run);
+  hud.hint();
   if (S().settings.music) A.startMusic(spec.theme, 92 + (spec.act || 0) * 4);
   const s = S();
   s.stats.runs++;
@@ -260,6 +284,7 @@ function endRun(res) {
   if (res.combo > s.stats.bestCombo) s.stats.bestCombo = res.combo;
   if (res.viewers > s.stats.peakViewers) s.stats.peakViewers = res.viewers;
   addSubs(res.subs);
+  if (res.result !== RESULT.ABANDON && cloudMatchDone) cloudMatchDone();
 
   if (spec.kind === 'story') return endStory(res, spec);
   if (spec.kind === 'event') return endEvent(res, spec);
@@ -445,7 +470,7 @@ window.__game = {
   ui, get run() { return run; }, get demo() { return demo; },
   startStory, startOneOff, startEvent, goHome, playCutscene,
   levels: LEVELS, events: EVENTS,
-  quality, renderer, scene, camera,
+  quality, renderer, scene, camera, controls,
   grow(m) { if (run) { run.mass += m; run._recalc(); run._checkBoon(); } },
   boon() { if (run) { run.boonIndex = 0; run.viewers = 1e12; run._checkBoon(); } },
   hype(h) { if (run) { run.hype = h; run._recalc(); } },

@@ -10,7 +10,8 @@
 // same markup works on both origins.
 //
 // Deliberately NOT here yet: Prism Break, Towered and Hotwire want more play
-// testing and tweaking before they headline the hub. Voidcast is untested.
+// testing and tweaking before they headline the hub. Voidcast joined 2026-12-05
+// after its controls were fixed and tested headlessly; Aaron has not played it on the hub yet.
 // SYNTHWILD is a family project for one of Aaron's sons (like the Garfield
 // game) and too close to Minecraft to headline; it stays reachable by URL only.
 
@@ -122,5 +123,11 @@ export const GAMES = [
     path: "/gms/3d/heirframe/", shot: "heirframe", accent: "#e8c45a",
     short: "Robot-frame RPG in a sunlit chrome megacity.",
     blurb: "Start on a rented robot frame in a sunlit chrome megacity, take shady contracts for loot, own three frames that fight differently, and uncover what your family really built.",
+  },
+  {
+    id: "voidcast", name: "VOIDCAST", tag: "Eat the planet, live",
+    path: "/gms/3d/voidcast/", shot: "voidcast", accent: "#ff8a3a",
+    short: "Steer a micro black hole. Your size is your audience.",
+    blurb: "Swallow a planet one object at a time while aliens watch. The bigger your audience, the wider the hole: chain bites, chase rivals, and work through fifty contracts.",
   },
 ];

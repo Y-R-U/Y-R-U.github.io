@@ -69,7 +69,7 @@ body{position:fixed;inset:0}
 /* fully opaque: at 97% the running home demo bled rival name tags through */
 .panel{background:linear-gradient(180deg,#070a14,#04060d);display:flex;flex-direction:column;
   padding-top:var(--safe-t);padding-bottom:var(--safe-b)}
-.phead{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.phead{display:flex;align-items:center;gap:12px;padding:12px calc(14px + var(--br8t-account-space, 0px)) 12px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
 .phead h2{margin:0;font-size:15px;letter-spacing:.18em;font-weight:800;flex:1}
 .back{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:rgba(18,25,42,.8);
   color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
@@ -95,7 +95,7 @@ body{position:fixed;inset:0}
 /* ── home ──────────────────────────────────────────────────────────────── */
 #home{pointer-events:none;background:linear-gradient(180deg,rgba(4,6,13,.72) 0%,rgba(4,6,13,0) 26%,rgba(4,6,13,0) 52%,rgba(4,6,13,.86) 100%)}
 #home button{pointer-events:auto}
-.home-top{position:absolute;top:calc(12px + var(--safe-t));left:calc(14px + var(--safe-l));right:calc(14px + var(--safe-r));
+.home-top{position:absolute;top:calc(12px + var(--safe-t));left:calc(14px + var(--safe-l));right:calc(14px + var(--safe-r) + var(--br8t-account-space, 0px));
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .home-topright{display:flex;gap:8px;align-items:center}
 .home-left{position:absolute;left:calc(12px + var(--safe-l));top:44%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px}
@@ -211,7 +211,7 @@ body{position:fixed;inset:0}
 .bar.clear{width:104px;margin:0}
 .bar.clear u{position:absolute;top:-3px;width:2px;height:13px;background:var(--hot2);text-decoration:none;transform:translateX(-1px)}
 
-.hud-tr{position:absolute;top:calc(10px + var(--safe-t));right:calc(12px + var(--safe-r));text-align:right;
+.hud-tr{position:absolute;top:calc(10px + var(--safe-t));right:calc(12px + var(--safe-r) + var(--br8t-account-space, 0px));text-align:right;
   display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .timer{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 .timer.urgent{color:var(--bad);animation:pulse .7s infinite}
@@ -368,3 +368,12 @@ body{position:fixed;inset:0}
   .big b{font-size:14px}
   .logo{font-size:20px}
 }
+
+/* ── input-kind hints (html[data-input] set from matchMedia in main.js) ─── */
+html[data-input="desktop"] .only-touch,html:not([data-input="desktop"]) .only-desktop{display:none}
+.hud-hint{position:absolute;left:50%;bottom:calc(30% + var(--safe-b));transform:translateX(-50%);
+  font-size:11px;letter-spacing:.08em;color:rgba(220,230,250,.85);background:rgba(6,9,18,.6);border:1px solid var(--line);
+  padding:6px 14px;border-radius:999px;white-space:nowrap;max-width:92vw;opacity:0;pointer-events:none}
+.hud-hint.show{animation:hint-fade 6s ease forwards}
+.hud-hint kbd{font:inherit;font-weight:800;color:var(--ink);background:rgba(255,255,255,.1);border-radius:4px;padding:0 5px}
+@keyframes hint-fade{0%,4%{opacity:0}10%,78%{opacity:1}100%{opacity:0}}

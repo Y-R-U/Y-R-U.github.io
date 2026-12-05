@@ -58,6 +58,14 @@ export class HUD {
     this.bannerT = 0;
   }
 
+  hint() {
+    const h = this.root.querySelector('#hud-hint');
+    if (!h) return;
+    h.classList.remove('show');
+    void h.offsetWidth;
+    h.classList.add('show');
+  }
+
   reset(run) {
     this.run = run;
     this.shown = 0;
