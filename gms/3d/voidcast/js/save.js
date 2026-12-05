@@ -1,9 +1,10 @@
 // save.js — localStorage persistence. One blob, versioned key.
 
 import { SAVE_KEY } from './config.js';
+import { PERM, permCost } from './upgrades.js';
 
 const DEFAULT = () => ({
-  v: 2,
+  v: 3,
   subs: 0,
   perm: {},
   story: { unlocked: 1, stars: {}, seen: {}, done: false },
@@ -35,10 +36,17 @@ export function loadSave() {
       data.perm = p.perm || {};
       data.events = p.events || {};
       data.skins = p.skins && p.skins.length ? p.skins : ['default'];
-      // v1 → v2: the tree only grew (more levels, act-gated lines), so owned
-      // levels carry over untouched and nothing is refunded or taken away.
       for (const k in data.perm) data.perm[k] = Math.max(0, data.perm[k] | 0);
-      data.v = 2;
+      // → v3: banks from the old viewer-based pay were huge, so the bank is
+      // cleared and upgrades are sold back for half what they cost at new prices.
+      if ((p.v | 0) < 3) {
+        let spent = 0;
+        for (const def of PERM) for (let l = 0; l < Math.min(def.max, data.perm[def.id] | 0); l++) spent += permCost(def, l);
+        data.reset = { from: data.subs | 0, refund: Math.round(spent / 2) };
+        data.subs = data.reset.refund;
+        data.perm = {};
+      }
+      data.v = 3;
     } else data = DEFAULT();
   } catch (e) {
     data = DEFAULT();

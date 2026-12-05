@@ -380,7 +380,7 @@ function endEvent(res, spec) {
   const ev = spec.ev;
   const awards = claim(ev, res.score);
   ui.showResults(res, {
-    kicker: 'LIMITED CONTRACT',
+    kicker: res.winReason === 'rivals' ? 'LIMITED CONTRACT · EVERY RIVAL SWALLOWED' : res.winReason ? 'LIMITED CONTRACT · PLANET EATEN' : 'LIMITED CONTRACT',
     title: ev.name,
     totalMass: res.totalArea || 1,
     awards,
@@ -470,6 +470,11 @@ function finishBoot() {
   mode = 'home';
   ui.showOnly('home');
   ensureDemo();
+  const rs = S().reset;
+  if (rs) {
+    ui.toast(`New upgrade tree: upgrades reset and ${fmt(rs.refund)} SUBS refunded (half their cost)`, 'good');
+    delete S().reset; save();
+  }
 
   if (FLAG.level) { startStory(clamp(FLAG.level, 1, 50)); return; }
   if (FLAG.mode === 'oneoff') { startOneOff(); return; }

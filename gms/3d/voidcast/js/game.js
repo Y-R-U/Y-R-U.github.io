@@ -587,10 +587,10 @@ export class Run {
     }
   }
 
-  /** Open Contract only: eating the planet, or every rival once you hold half of it, wins early. */
+  /** Open Contract and events: eating the planet, or every rival once you hold half of it, wins early. */
   _endgameWin() {
     const s = this.spec;
-    if (s.kind !== 'oneoff' || this.demo || this.elapsed < 5) return null;
+    if ((s.kind !== 'oneoff' && s.kind !== 'event') || this.demo || this.elapsed < 5) return null;
     if (this.clearPct() >= ENDGAME.PLANET_PCT) return 'planet';
     if (radiusForMass(this.mass) * this.mods.radiusMul >= ENDGAME.PLANET_R) return 'size';
     if (this.rivals.length && this.rivals.every((r) => !r.hole.alive) && this.clearPct() >= ENDGAME.ALL_RIVALS_PCT) return 'rivals';

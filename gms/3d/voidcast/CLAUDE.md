@@ -191,8 +191,9 @@ The tree is 15 lines, 87 pips, 75.8k SUBS total. `vals[l]` is the effect at
 level l; levels 1–5 keep their v1 values (old saves feel unchanged), later
 levels add less. Cost = `base·(l+1)²`. Five lines are act-gated (`act` field:
 Sponsor Lounge + Showrunner in act II, Mass Compression III, Signal Boost IV,
-Event Horizon V); a line you already own stays available. Save v1→v2 needs no
-conversion: every line's max only went up.
+Event Horizon V); a line you already own stays available. Save v3 (2026-12, Aaron's call): any
+older save has its SUBS bank cleared and every upgrade sold back for half its
+cost at v2 prices (`save.js`), with a one-time toast on boot.
 
 Autopilot campaign, greedy cheapest-first buying (pips bought): act I 32%,
 act III 63%, act V 85% (61% of cost); the rest takes ~24 Open Contract runs.
@@ -213,7 +214,7 @@ quarter of a `TIER_R` step. Numbers and harness: docs/BALANCE_V2_REPORT.md.
   over. `tools/controls_test.mjs` stubs `_rivalContact` so a bite cannot shove
   the hole mid-measurement. In Open Contract
   rivals almost never out-grow you, so bites are rare there.
-- **Open Contract ends early as a WIN** (`ENDGAME`) when your own clearance
+- **Open Contract and events end early as a WIN** (`ENDGAME`) when your own clearance
   ≥ 85%, your mass-only radius ≥ 30 (hype does not count), or every rival is
   swallowed and you hold ≥ 55%. An early win adds
   `viewer score × 1.0 × fraction of clock left`. Before v2 a strong run had
