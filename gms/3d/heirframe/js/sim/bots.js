@@ -9,6 +9,9 @@ export function botRate(b) {
   const m = BOT_MODEL[b.model], p = botBreak(b), cycle = botJobMin(b) + p * m.fix[1];
   return (m.pay - p * m.fix[0]) / cycle * 60;
 }
+// where a bot is right now, for the room dock and the street (S6): the first fifth of each job is charging on the dock
+export const BOT_CHARGE_FRAC = 0.2;
+export const botWhere = (b) => (b.unpaid || b.down > 0 ? 'broken' : b.prog < botJobMin(b) * BOT_CHARGE_FRAC ? 'dock' : 'out');
 export const botUpgradeCost = (b, key) => (b[key] >= 3 ? null : Math.round(BOT_MODEL[b.model].price * BOT_UPGRADES[key].steps[b[key]] / 5) * 5);
 export const botSlots = (B) => BOT_DOCK[B.dock].slots;
 

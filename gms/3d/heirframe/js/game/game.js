@@ -19,6 +19,7 @@ import { createAutopilot } from './auto.js';
 import { createNav } from './nav.js';
 import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
+import { createBotViz } from './botviz.js';
 import { HOME } from '../world/home.js';
 import { createCoach } from './coach.js';
 import { createFrames } from './frames.js';
@@ -738,7 +739,7 @@ export async function createGame(api) {
     G.sim = sim;
     const sandbox = sim.mode === 'sandbox';
     document.body.classList.toggle('hf-mode-sandbox', sandbox);
-    HOME.sandbox = sandbox ? { tier: sim.roomState().tier, look: sim.roomState().look, clock: () => sim.sandboxClock() } : false;
+    HOME.sandbox = sandbox ? { tier: sim.roomState().tier, look: sim.roomState().look, clock: () => sim.sandboxClock(), dock: () => sim.botsState()?.slots || 2 } : false;
     audio.setBarkFilter?.(sandbox ? (k) => !SANDBOX_MUTE.some((p) => k.startsWith(p)) : null);
     if (api.robots?.ROBOT_KINDS) setSupportedRobotKinds(api.robots.ROBOT_KINDS);   // scrap_rat, boss_kettle… are real kinds now
     sim.noAutosave = false;
@@ -776,6 +777,8 @@ export async function createGame(api) {
     G.hud = createHudSync(ctx);
     G.sandbox?.dispose?.();
     G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay, rig }) : null;
+    G.botviz?.dispose?.();
+    G.botviz = sandbox && api.robots?.createRobot ? createBotViz(G, { world, robots: api.robots, tier: api.tier }) : null;
     G.setCarrying = setCarrying;
     G.frames = createFrames(G, { world, robots: api.robots, tier: api.tier, player, fx, audio, ui: ui || null, rig });
     G.frames.sync();
@@ -935,6 +938,7 @@ export async function createGame(api) {
     for (const it of G.districts.residents) if (Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) G.near = it;
     G.districts.update(dt);
     G.sandbox?.update(dt);
+    G.botviz?.update(dt);
     const lbl = canMove ? (G.runner.interactLabel() || (G.near ? (G.near.id === 'contracts' ? 'Contracts' : G.near.label) : null)) : null;
     if (lbl !== G.lastInteract) { G.lastInteract = lbl; lbl ? ui?.interact.show(lbl) : ui?.interact.hide(); }
     // walk up to the kiosk the first time: Mara opens the board

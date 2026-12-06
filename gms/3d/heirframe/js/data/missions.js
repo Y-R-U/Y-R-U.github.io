@@ -89,6 +89,8 @@ export const TWISTS = {
 // ---- names (MISSIONS §5) ------------------------------------------------------------------
 export const FIRST_NAMES = ['Oriel', 'Cassia', 'Benedikt', 'Ysolde', 'Marlo', 'Priya', 'Tobiah', 'Vesna', 'Haruto', 'Ludmila', 'Ignatius', 'Soraya', 'Dace', 'Fennimore', 'Imani', 'Octavia', 'Rasmus', 'Juno', 'Hollis', 'Anouk', 'Emeric', 'Zadie', 'Corvin', 'Pell', 'Isadora', 'Kasimir', 'Nia', 'Thaddeus', 'Wilhelmina', 'Bram', 'Selah', 'Ottavio', 'Linnea', 'Mercer', 'Saffi', 'Aurelio', 'Delphine', 'Kip', 'Maren'];
 export const SURNAMES = ['Pask', 'Everly', 'Montclair', 'Oduya', 'Strand', 'Kovač', 'Halvorsen', 'Ashdown', 'Merriweather', 'Tanaka-Bell', 'Lucento', 'Brightwater', 'Farrow', 'Iyer', 'Castellane', 'Quint', 'Oyelaran', 'Sorrel', 'Vantongeren', 'Whitlock', 'Delacroix', 'Mbeki', 'Rennick', 'Solberg', 'Varga', 'Lindqvist', 'Achebe', 'Fontaine', 'Greaves', 'Harrow'];
+// Sandbox's contract desk speaks for the board instead of Story's Mara Quill
+export const SANDBOX_FIXER = { name: 'Ines Ferro', role: 'Open Work · contract desk', portrait: { kind: 'human', seed: 41, hue: 172 } };
 export const RESERVED_NAMES = ['Quill', 'Vael', 'Dray', 'Hale', 'Okafor'];
 export const ORGS = [
   ['Pask & Daughters Fine Foods', 'nexus'], ['Lumen Couriers', 'nexus'], ['Brightwater Estates', 'concord'], ['Aurelian Insurance', 'nexus'],

@@ -23,8 +23,8 @@ import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDist
 import { VOICE_HUNT } from '../data/voices.js';
 import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/rooms.js';
 import { FEED, FEEDS, feedPrice, chargePrice, socketOpenAt, SOCKET_CHARGE, SOCKET_OPEN, SOCKET_CLOSE } from '../data/socket.js';
-import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP } from '../data/bots.js';
-import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots } from './bots.js';
+import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
+import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
 
 // Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
 export const SANDBOX_PURSE = 500;
@@ -609,7 +609,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       frameArchetype: activeFrame().archetype, districts: S.districts.unlocked.map(id => ({ id })), currentDistrict: S.districts.current,
       danger: Object.fromEntries(S.districts.unlocked.map(id => [id, S.districts.danger[id] ?? DISTRICTS[id].danger])),
       contractsDone: S.stats.contractsDone, flags: storyFlags(S.story), sites: live.sitesRegistry,
-      repMul: f => repPayMul(S.factions, f), creditsPct: frameStats().creditsPct, archetypes: live.archetypes || null, twists: live.twists || null, ...extra,
+      repMul: f => repPayMul(S.factions, f), creditsPct: frameStats().creditsPct, archetypes: live.archetypes || null, twists: live.twists || null, sandbox, ...extra,
     };
   }
   function storyCard() {
@@ -1072,12 +1072,13 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const d = FEED[f.id], left = Math.max(0, f.until - absMin());
     return { id: f.id, name: d.name, tag: d.tag, color: d.color, left, total: d.hours * 60 };
   }
+  function chargesLeft() { const ch = S.sandbox?.charges; return SOCKET_CHARGE.perDay - (ch && ch.day === sandboxClock().day ? ch.n : 0); }
   function socketState() {
     if (!sandbox) return null;
     const lv = S.player.level, c = sandboxClock();
     return {
       credits: S.credits, open: socketOpenAt(c.minute), hours: [SOCKET_OPEN, SOCKET_CLOSE], clock: c.hhmm, active: feedInfo(),
-      charge: { cost: chargePrice(lv), minutes: SOCKET_CHARGE.minutes },
+      charge: { cost: chargePrice(lv), minutes: SOCKET_CHARGE.minutes, left: chargesLeft(), perDay: SOCKET_CHARGE.perDay },
       feeds: FEEDS.map((f) => ({ ...f, price: feedPrice(f, lv) })),
     };
   }
@@ -1099,11 +1100,14 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (!sandbox) return { ok: false, reason: 'mode' };
     const f = activeFrame(), c = playerCombatant(), cost = chargePrice(S.player.level);
     if ((f.hpFrac ?? 1) >= 1 && c.hp >= c.stats.hp && c.shield >= c.stats.shield && c.energy >= c.stats.energy) return { ok: false, reason: 'full' };
+    if (chargesLeft() < 1) return { ok: false, reason: 'limit', perDay: SOCKET_CHARGE.perDay };
     if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
     addCredits(-cost, 'charge');
+    const day = sandboxClock().day, ch = S.sandbox.charges;
+    S.sandbox.charges = { day, n: ch?.day === day ? ch.n + 1 : 1 };
     advanceMinutes(SOCKET_CHARGE.minutes);
     f.hpFrac = 1; c.hp = c.stats.hp; c.shield = c.stats.shield; c.energy = c.stats.energy;
-    return { ok: true, cost, minutes: SOCKET_CHARGE.minutes, clock: sandboxClock() };
+    return { ok: true, cost, minutes: SOCKET_CHARGE.minutes, clock: sandboxClock(), left: chargesLeft() };
   }
   function socketEnter(from) { if (sandbox) S.sandbox.socket = { from: from || S.districts.current }; }
   function socketLeave() { if (sandbox) S.sandbox.socket = null; }
@@ -1121,12 +1125,12 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       credits: S.credits, level: lv, slots: botSlots(B), dock: B.dock, budget: Math.round(B.budget), awayCap: BOT_AWAY_CAP,
       nextDock: BOT_DOCK[B.dock + 1] ? { ...BOT_DOCK[B.dock + 1], locked: lv < BOT_DOCK[B.dock + 1].level } : null, dockName: BOT_DOCK[B.dock].name,
       today: { ...B.today, day: sandboxClock().day }, total: { ...B.total },
-      rate: Math.round(B.list.reduce((a, b) => a + (b.unpaid ? 0 : botRate(b)), 0) * 24),
-      models: BOT_MODELS.map((m) => ({ ...m, locked: lv < m.level, perDay: Math.round(botRate({ model: m.id, spd: 0, rel: 0 }) * 24) })),
+      rate: Math.round(B.list.reduce((a, b) => a + (b.unpaid ? 0 : botRate(b)), 0) * BOT_DAY_HOURS),
+      models: BOT_MODELS.map((m) => ({ ...m, locked: lv < m.level, perDay: Math.round(botRate({ model: m.id, spd: 0, rel: 0 }) * BOT_DAY_HOURS) })),
       bots: B.list.map((b) => {
         const m = BOT_MODEL[b.model];
-        return { ...b, modelName: m.name, kind: m.kind, color: m.color, perDay: Math.round(botRate(b) * 24), jobMin: Math.round(botJobMin(b)),
-          brk: Math.round(botBreak(b) * 100), progress: b.prog / botJobMin(b), fixCost: m.fix[0], resale: Math.round(m.price * 0.4),
+        return { ...b, modelName: m.name, kind: m.kind, color: m.color, perDay: Math.round(botRate(b) * BOT_DAY_HOURS), jobMin: Math.round(botJobMin(b)),
+          brk: Math.round(botBreak(b) * 100), progress: b.prog / botJobMin(b), where: botWhere(b), fixCost: m.fix[0], resale: Math.round(m.price * 0.4),
           up: Object.fromEntries(Object.keys(BOT_UPGRADES).map((k) => [k, { lv: b[k], cost: botUpgradeCost(b, k) }])) };
       }),
     };
@@ -1216,6 +1220,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       heirlooms: heirlooms.map((i) => ({ uid: i.uid, name: i.name, slot: i.slot, tune: i.tune || 0, handedDown: i.handedDown || 0 })) };
   }
   function succession(heirName, heirloomUid) {
+    if (sandbox) return { ok: false, reason: 'mode' };
     const st = successionState();
     if (!st.ok) return { ok: false, reason: S.player.level < 60 ? 'level' : 'legacy', need: SUCCESSION.minLegacy, have: st.legacyGen };
     if (S.contract) return { ok: false, reason: 'contract' };

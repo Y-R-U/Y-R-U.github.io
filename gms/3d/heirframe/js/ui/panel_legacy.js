@@ -16,16 +16,16 @@ export function legacyTab(body, data, ctx, emit) {
   const nodes = L.nodes.map((n) => `<button class="lg-node hf-live ${n.ranks ? 'on' : ''}" ${L.points < 1 || n.capped ? 'disabled' : ''} data-node="${esc(n.id)}">
       <b>${esc(n.name)}</b><span class="hf-num">${n.ranks ? `rank ${n.ranks} · ${esc(n.value)}` : 'rank 0'}</span><em>${n.capped ? 'capped' : `next ${esc(n.next)}`}</em></button>`).join('');
   const heirPct = L.heirRank * 5;
-  const voices = L.voices.open ? L.voices.list.map((v) => `<div class="lg-voice ${v.caught ? 'caught' : v.hunting ? 'hunt' : ''}">
+  const voices = !L.voices ? '' : L.voices.open ? L.voices.list.map((v) => `<div class="lg-voice ${v.caught ? 'caught' : v.hunting ? 'hunt' : ''}">
       <span class="lg-vi">${icon(v.caught ? 'check' : v.hunting ? 'bounty' : 'lock')}</span>
       <div><b>${esc(v.name)}</b><small>${v.caught ? `Silenced · ${esc(v.relic)}` : v.hunting ? `Hiding in ${esc(v.district || '?')} · take the Voice Hunt card` : `Still in hiding · drops ${esc(v.relic)}`}</small></div></div>`).join('')
     + (L.voices.cycle ? `<small class="lg-note">Cycle ${L.voices.cycle + 1}: they came back stronger.</small>` : '')
     : '<small class="lg-note">Five Voices fled the Helm. They surface once the story ends.</small>';
 
-  st.heirloom = s.heirlooms.some((h) => h.uid === st.heirloom) ? st.heirloom : s.heirlooms[0]?.uid || null;
-  const hl = s.heirlooms.map((h) => `<button class="lg-hl hf-live ${st.heirloom === h.uid ? 'on' : ''}" data-hl="${esc(h.uid)}"><b>${esc(h.name)}</b><small>${esc(h.slot)} · +${h.tune}${h.handedDown ? ` · handed down ×${h.handedDown}` : ''} → cap +${11 + h.handedDown}</small></button>`).join('');
+  if (s) st.heirloom = s.heirlooms.some((h) => h.uid === st.heirloom) ? st.heirloom : s.heirlooms[0]?.uid || null;
+  const hl = !s ? '' : s.heirlooms.map((h) => `<button class="lg-hl hf-live ${st.heirloom === h.uid ? 'on' : ''}" data-hl="${esc(h.uid)}"><b>${esc(h.name)}</b><small>${esc(h.slot)} · +${h.tune}${h.handedDown ? ` · handed down ×${h.handedDown}` : ''} → cap +${11 + h.handedDown}</small></button>`).join('');
   const tree = [`<i>Wren</i>`, ...L.heirs.map((x) => `<i>${esc(x.name)}</i>`)].join('<span>›</span>');
-  const succ = `<div class="lg-succ ${s.ok ? 'ready' : ''}">
+  const succ = !s ? '' : `<div class="lg-succ ${s.ok ? 'ready' : ''}">
       <span class="hf-label">Succession · Generation ${s.generation} → ${s.nextGen}</span>
       <div class="lg-tree">${tree}</div>
       ${s.ok ? '' : `<small>${L.level < 60 ? 'Reach level 60, then earn' : 'Earn'} ${s.need} Legacy points as ${esc(s.name)} (${s.legacyGen}/${s.need}).</small>`}
@@ -42,7 +42,7 @@ export function legacyTab(body, data, ctx, emit) {
       <div class="lg-nodes">${nodes}</div>
       <small class="lg-note">Ranks 1–50 count in full, 51–150 half, 151+ a quarter. Earned ever: ${L.ever}.${L.overclock ? ` Overclock ${ROMAN(L.overclock)} unlocked (pick it on the contract board).` : ''}</small>
     </div>
-    <div class="sk-r hf-scroll">${succ}<span class="hf-label">The five Voices</span>${voices}</div>
+    <div class="sk-r hf-scroll">${succ}${L.voices ? `<span class="hf-label">The five Voices</span>${voices}` : ''}${!s && !L.voices ? '<small class="lg-note">Legacy points stay with you and your frames for good.</small>' : ''}</div>
   </div>`;
   body.querySelectorAll('.lg-node:not([disabled])').forEach((b) => onTap(b, () => emit('warehouse:legacy', { node: b.dataset.node })));
   body.querySelectorAll('.lg-hl').forEach((b) => onTap(b, () => { st.heirloom = b.dataset.hl; st.confirmSucc = false; ctx.bus.emit('sfx', 'click'); ctx.rerender(); }));

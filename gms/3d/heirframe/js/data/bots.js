@@ -23,4 +23,6 @@ export const BOT_DOCK = [
 ];
 // while you're Unlinked or asleep, bots keep working only on the queue you built up while Linked (game minutes, capped)
 export const BOT_AWAY_CAP = 360;
+// "≈ cr a day" in the panels: a played day (07:00–23:00 Linked, then sleep on a full 6 h away queue) is about 20 h of work
+export const BOT_DAY_HOURS = 20;
 export const BOT_NAMES = ['Pip', 'Bolt', 'Nib', 'Tock', 'Moss', 'Rivet', 'Zed', 'Fizz', 'Doodle', 'Sprocket', 'Kip', 'Juno'];

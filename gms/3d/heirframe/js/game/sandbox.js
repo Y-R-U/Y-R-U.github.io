@@ -106,11 +106,12 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   function bar() { ui.panel.open('socket', sim.socketState()); }
   async function charge() {
     const r = sim.socketCharge();
-    if (!r.ok) { ui.toast(r.reason === 'full' ? 'Fully charged already' : r.reason === 'credits' ? `Need ${r.need} cr` : 'Can\'t charge', r.reason === 'full' ? 'info' : 'warn', { sub: r.reason === 'full' ? 'Come back after a fight' : '' }); if (r.reason !== 'full') audio.sfx('ui_deny'); return; }
+    if (!r.ok) { ui.toast(r.reason === 'full' ? 'Fully charged already' : r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'limit' ? 'Booths are cooling down' : 'Can\'t charge', r.reason === 'full' ? 'info' : 'warn', { sub: r.reason === 'full' ? 'Come back after a fight' : r.reason === 'limit' ? `${r.perDay} charges a day · back after 06:00` : '' }); if (r.reason !== 'full') audio.sfx('ui_deny'); return; }
     dock();
+    const b = world.interactables?.find((i) => i.id === 'booth'); if (b && r.left < 1) b.label = 'Booths cooling down';
     audio.sfx('power_down', { vol: 0.35 });
     await overlay.card(['CHARGING', `${r.minutes} minutes in the booth`, 'Frame repaired · cells full'], 1500);
-    ui.toast(`Charged · −${r.cost} cr`, 'good', { sub: `${r.clock.hhmm} · good as new`, ms: 2400 });
+    ui.toast(`Charged · −${r.cost} cr`, 'good', { sub: `${r.clock.hhmm} · good as new · ${r.left} left today`, ms: 2400 });
     sim.save();
   }
   const LINES = {
@@ -165,7 +166,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   subs.push(ui.on('bots:up', botAct(({ uid, key }) => sim.upgradeBot(uid, key), (r, p) => ui.toast(`${r.bot.name}: ${p.key === 'spd' ? 'Speed' : 'Reliability'} ${r.lv}`, 'good', { ms: 1800 }))));
   subs.push(ui.on('bots:fix', botAct(({ uid }) => sim.repairBot(uid), (r) => ui.toast(`${r.bot.name} repaired`, 'good', { sub: 'Back to work after the workshop', ms: 2000 }))));
   subs.push(ui.on('bots:sell', botAct(({ uid }) => sim.sellBot(uid), (r) => ui.toast(`Sold · +${r.credits} cr`, 'info', { ms: 1800 }))));
-  subs.push(ui.on('bots:dock', botAct(() => sim.upgradeDock(), (r) => ui.toast(r.dock.name, 'good', { sub: `Room for ${r.dock.slots} bots`, ms: 2200 }))));
+  subs.push(ui.on('bots:dock', botAct(() => sim.upgradeDock(), (r) => { rebuild(); ui.toast(r.dock.name, 'good', { sub: `Room for ${r.dock.slots} bots`, ms: 2200 }); })));
   subs.push(ui.on('bots:name', ({ uid, name }) => { if (sim.renameBot(uid, name).ok) sim.save(); }));
 
   subs.push(ui.on('room:buy', ({ id }) => {
@@ -217,7 +218,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   const off = world.onDistrict?.((w, id) => {
     if (id !== 'home') { sim.leaveHome(); if (preview) { preview = null; syncHome(); } }
     if (id !== 'socket') sim.socketLeave();
-    else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) b.label = `Charge · ${sim.socketState().charge.cost} cr`; }
+    else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) { const c = sim.socketState().charge; b.label = c.left > 0 ? `Charge · ${c.cost} cr` : 'Booths cooling down'; } }
     if (id === 'stacks') relabel();
     frame(id);
   });

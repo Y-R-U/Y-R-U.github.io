@@ -9,12 +9,12 @@ export function botsHtml(d, { kiosk = false } = {}) {
   const full = d.bots.length >= d.slots;
   const head = `<div class="bt-head">
     <span class="rm-cr">${icon('credits')}<b class="hf-num">${fmt(d.credits || 0)}</b> cr</span>
-    <span>Fleet <b class="hf-num">${d.bots.length}/${d.slots}</b> · about <b class="hf-num">${fmt(d.rate)}</b> cr a day</span>
+    <span title="A played day: Linked from morning to night, then the away queue while you sleep (about 20 h of work)">Fleet <b class="hf-num">${d.bots.length}/${d.slots}</b> · about <b class="hf-num">${fmt(d.rate)}</b> cr a day</span>
     <span>Today <b class="hf-num">+${fmt(Math.max(0, d.today.cr))}</b> cr · ${d.today.jobs} job${d.today.jobs === 1 ? '' : 's'}</span>
     <span class="bt-q" title="Bots keep working this long while you're Unlinked or asleep. It refills as you play.">Away queue <b class="hf-num">${hm(d.budget)}</b> / ${hm(d.awayCap)}</span>
   </div>`;
   const mine = d.bots.length ? `<div class="bt-list">${d.bots.map((b) => {
-    const st = b.unpaid ? `<span class="bt-st bad">Broken · needs ${b.fixCost} cr</span>` : b.down > 0 ? `<span class="bt-st warn">In repair · ${hm(b.down)}</span>` : `<span class="bt-st ok">On a job</span>`;
+    const st = b.unpaid ? `<span class="bt-st bad">Broken · needs ${b.fixCost} cr</span>` : b.down > 0 ? `<span class="bt-st warn">In repair · ${hm(b.down)}</span>` : b.where === 'dock' ? `<span class="bt-st ok">Charging at the dock</span>` : `<span class="bt-st ok">On a job</span>`;
     const up = (k, label) => {
       const u = b.up[k];
       return u.cost == null ? `<span class="bt-max">${label} max</span>`

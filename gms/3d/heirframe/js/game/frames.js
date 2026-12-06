@@ -15,7 +15,7 @@ export function createFrames(G, { world, robots, tier, player, fx, audio, ui, ri
   function build(frame) {
     const kind = frame.archetype === 'rental' ? 'rental' : frame.archetype;
     let a;
-    try { a = robots.createRobot({ kind, tier: frame.rental ? 0 : frame.tier || 0, seed: 1, quality: tier.name }); }
+    try { a = robots.createRobot({ kind, tier: frame.rental ? 0 : frame.tier || 0, seed: 1, quality: tier.name, owned: !!frame.base }); }
     catch (e) { console.warn('frame robot failed', kind, e); return null; }
     enableReflect(a.root);
     return a;
@@ -34,7 +34,7 @@ export function createFrames(G, { world, robots, tier, player, fx, audio, ui, ri
     if (carry) G.setCarrying?.(carry);
   }
 
-  const keyOf = (f) => `${f.archetype}:${f.rental ? 0 : f.tier || 0}`;
+  const keyOf = (f) => `${f.archetype}:${f.rental ? 0 : f.tier || 0}${f.base ? ':base' : ''}`;
 
   // instant (session start / continue): no transition
   function sync(frame = G.sim.activeFrame()) {

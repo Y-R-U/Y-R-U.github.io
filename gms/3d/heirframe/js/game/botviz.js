@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { botWhere } from '../sim/bots.js';
+import { dockSlots } from '../world/capsule.js';
+import { HOME } from '../world/home.js';
+
+// Sandbox worker bots in 3D (S6): docked/charging or broken on the home dock pads, and up to three couriers
+// walking loops round Aurum Plaza while any bot is out working. Merged far-LOD robots: one draw call each.
+const LOOK = {
+  skitter: { kind: 'scrap_rat', scale: 1.6, speed: 1.7, paint: { body: 0xff9a3c, trim: 0x3a3d42 } },
+  dash: { kind: 'civ_worker', scale: 0.52, speed: 2.4, paint: { body: 0x4fd6ff } },
+  mule: { kind: 'brawler', scale: 0.46, speed: 1.3, paint: { body: 0xb490ef } },
+};
+const RING = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return { x: Math.sin(a) * 17, z: Math.cos(a) * 17 }; });
+const LANES = [[-5.5, -34], [-5.5, -50], [-5.5, -68], [5.5, -68], [5.5, -50], [5.5, -34]].map(([x, z]) => ({ x, z }));
+
+export function createBotViz(G, { world, robots, tier }) {
+  const sim = G.sim, list = [];
+  let t = 0, sig = '', sparkGeo = null, sparkMat = null;
+
+  function make(model, seed) {
+    const L = LOOK[model] || LOOK.skitter;
+    let bot;
+    try { bot = robots.createRobot({ kind: L.kind, seed, quality: tier.name === 'low' ? 'low' : 'med', lod: 'far', merged: true, paint: L.paint }); } catch (e) { return null; }
+    bot.root.scale.setScalar(L.scale);
+    bot.root.traverse((o) => { o.castShadow = false; });
+    world.scene.add(bot.root);
+    return { bot, L };
+  }
+  function clear() {
+    for (const e of list) { world.scene.remove(e.bot.root); e.bot.dispose?.(); if (e.spark) world.scene.remove(e.spark); }
+    list.length = 0;
+  }
+  function spark(x, y, z) {
+    sparkGeo ||= new THREE.OctahedronGeometry(0.05, 0);
+    sparkMat ||= new THREE.MeshBasicMaterial({ color: 0xbff4ff, toneMapped: false });
+    const m = new THREE.Mesh(sparkGeo, sparkMat);
+    m.position.set(x, y, z);
+    world.scene.add(m);
+    return m;
+  }
+
+  function home() {
+    const bots = sim.botsState()?.bots || [];
+    const slots = dockSlots(HOME.sandbox?.tier || 'capsule', sim.botsState()?.slots || 2);
+    bots.forEach((b, i) => {
+      const w = botWhere(b), d = slots[i];
+      if (w === 'out' || !d) return;
+      const e = make(b.model, 300 + b.uid);
+      if (!e) return;
+      e.bot.root.position.set(d.x, world.groundAt(d.x, d.z) + 0.04, d.z);
+      e.bot.root.rotation.y = (i % 2 ? -0.25 : 0.25);
+      if (w === 'broken') {
+        e.bot.play('die', { fade: 0 }); e.bot.update(3);
+        e.spark = spark(d.x + 0.08, 0.18 * e.L.scale + 0.08, d.z + 0.1);
+      } else e.bot.play('idle', { loop: true, fade: 0 });
+      list.push(e);
+    });
+  }
+
+  function street() {
+    const out = (sim.botsState()?.bots || []).filter((b) => botWhere(b) === 'out').slice(0, 3);
+    out.forEach((b, i) => {
+      const e = make(b.model, 500 + b.uid);
+      if (!e) return;
+      e.route = i === 1 ? LANES : RING;
+      e.dir = i === 2 ? -1 : 1;
+      e.k = (i * 4 + (b.uid * 3)) % e.route.length;
+      const p = G.nav?.nearest?.(e.route[e.k].x, e.route[e.k].z) || e.route[e.k];
+      e.pos = new THREE.Vector3(p.x, 0, p.z);
+      e.path = [];
+      e.bot.play('walk', { loop: true, fade: 0 });
+      list.push(e);
+    });
+  }
+
+  const signature = () => {
+    const id = world.district?.id;
+    if (id !== 'home' && id !== 'aurum_plaza') return id || '';
+    return id + ':' + (sim.botsState()?.bots || []).map((b) => `${b.uid}${botWhere(b)}`).join(',') + (id === 'home' ? `:${HOME.sandbox?.tier}` : '');
+  };
+  function sync() {
+    const s = signature();
+    if (s === sig) return;
+    sig = s;
+    clear();
+    if (world.district?.id === 'home') home();
+    else if (world.district?.id === 'aurum_plaza') street();
+  }
+  const off = world.onDistrict?.(() => { sig = ''; sync(); });
+
+  function walk(e, dt) {
+    if (!e.path.length) {
+      e.k = (e.k + e.dir + e.route.length) % e.route.length;
+      const to = e.route[e.k];
+      e.path = G.nav?.route?.({ x: e.pos.x, z: e.pos.z }, to) || [to];
+    }
+    const to = e.path[0], dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz), step = e.L.speed * dt;
+    if (d <= step) { e.pos.x = to.x; e.pos.z = to.z; e.path.shift(); }
+    else { e.pos.x += dx / d * step; e.pos.z += dz / d * step; }
+    const r = e.bot.root;
+    r.position.set(e.pos.x, world.groundAt(e.pos.x, e.pos.z), e.pos.z);
+    if (d > 1e-3) { const want = Math.atan2(dx, dz); r.rotation.y += Math.atan2(Math.sin(want - r.rotation.y), Math.cos(want - r.rotation.y)) * Math.min(1, dt * 8); }
+    e.bot.setMove(e.L.speed / (e.bot.runSpeed || 4) / e.L.scale, e.L.speed / e.L.scale);
+  }
+
+  function update(dt) {
+    if ((t -= dt) <= 0) { t = 2; sync(); }
+    for (const e of list) {
+      if (e.route) walk(e, dt);
+      if (e.spark) { const on = Math.random() < 0.18; e.spark.visible = on; if (on) e.spark.scale.setScalar(0.6 + Math.random() * 1.4); }
+      e.bot.update(dt);
+    }
+  }
+
+  return { update, get list() { return list; }, dispose: () => { off?.(); clear(); } };
+}

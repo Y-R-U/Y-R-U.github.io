@@ -1,6 +1,7 @@
 // First-session coaching: one non-blocking hint pill at a time plus a pulse on the control it names.
 // Each lesson shows once (persisted in sim.state.flags.coach) and clears itself when the player does the thing.
 const FONT = "'Rajdhani', system-ui, sans-serif";
+let G_SANDBOX = false;
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
 const LESSONS = {
@@ -13,11 +14,12 @@ const LESSONS = {
   attack: { t: 'Tap ATTACK', s: 'the baton locks on to the nearest enemy · hold to keep swinging', pulse: '.hf-attack' },
   dodge: { t: 'Tap DODGE to roll', s: 'you can\'t be hit mid-roll', pulse: '.hf-dodge' },
   skill: { t: 'Skill 1: ZAP', s: 'a ranged shot · skills cost energy', pulse: '.hf-skill.s0' },
-  board: { t: 'Tap CONTRACTS for your next job', s: 'top right · or visit Mara\'s kiosk', pulse: '.hf-menu [data-evt="contracts"]' },
+  board: { t: 'Tap CONTRACTS for your next job', get s() { return G_SANDBOX ? 'top right · or visit the contract terminal' : 'top right · or visit Mara\'s kiosk'; }, pulse: '.hf-menu [data-evt="contracts"]' },
   warehouse: { t: 'New gear! Open the WAREHOUSE', s: 'equip, compare and tune parts from anywhere', pulse: '.hf-menu [data-evt="warehouse"]' },
 };
 
 export function createCoach(G, { ui, rig, player }) {
+  G_SANDBOX = G.sim?.mode === 'sandbox';
   const style = document.createElement('style');
   style.textContent = `
   .hf-coach{position:fixed;left:50%;top:calc(92px + env(safe-area-inset-top));transform:translate(-50%,-6px);z-index:13;pointer-events:none;

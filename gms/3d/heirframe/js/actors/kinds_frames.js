@@ -1,5 +1,5 @@
 import * as THREE from '../../../../lib/three/0.180.0/three.module.js';
-import { mat, glow, scuffTex, orangeTex, decalTex, visorTex, DECAL } from './materials.js';
+import { mat, glow, scuffTex, orangeTex, decalTex, ownedDecalTex, visorTex, DECAL } from './materials.js';
 import { pod, band, arcH, ringH, discX, ringX, rod, capRod, gripper } from './shapes.js';
 import { buildElegant } from './kinds_civ.js';
 
@@ -88,13 +88,13 @@ function gripperR(b) {
   b.add(b.rbox(0.018, 0.07, 0.05, 0.006), 'handR', 'mech', [-0.02, -0.1, 0], [0, 0, -0.12]);
 }
 
-export function rentalMats() {
+export function rentalMats(o = {}) {
   return {
     body: mat('rental_grey', { color: 0xa2a5a7, metal: 0.35, rough: 0.62, map: scuffTex() }),
     paint: mat('rental_orange', { color: 0xff6a13, metal: 0.05, rough: 0.55, map: orangeTex() }),
     odd: mat('rental_odd', { color: 0x5d7b8f, metal: 0.3, rough: 0.5, map: scuffTex() }),
     mech: mat('rental_mech', { color: 0x2a2b2e, metal: 0.6, rough: 0.5 }),
-    decal: mat('rental_decal', { color: 0xffffff, metal: 0.1, rough: 0.6, map: decalTex() }),
+    decal: o.owned ? mat('owned_decal', { color: 0xffffff, metal: 0.1, rough: 0.6, map: ownedDecalTex() }) : mat('rental_decal', { color: 0xffffff, metal: 0.1, rough: 0.6, map: decalTex() }),
     glow: glow('rental_led', 0xffa020, 2.5),
     eye: mat('rental_visor', { color: 0x0a0604, emissive: 0xffffff, ei: 1.5, emap: visorTex(), rough: 0.12, metal: 0.2 }),
   };

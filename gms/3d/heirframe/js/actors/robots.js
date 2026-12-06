@@ -92,7 +92,7 @@ export function robotStats(kind, opts = {}) {
 // every live robot, for world effects (ground contact shadows)
 export const LIVE_ROBOTS = new Set();
 
-export function createRobot({ kind = 'civ_chrome', tier = 0, seed = 1, quality = 'high', lod = 'near', paint = null, merged = false } = {}) {
+export function createRobot({ kind = 'civ_chrome', tier = 0, seed = 1, quality = 'high', lod = 'near', paint = null, merged = false, owned = false } = {}) {
   kind = kindOf(kind);
   tier = Math.max(0, Math.min(4, tier | 0));
   if (TIER_KINDS[kind]?.[tier]) kind = TIER_KINDS[kind][tier];
@@ -105,7 +105,7 @@ export function createRobot({ kind = 'civ_chrome', tier = 0, seed = 1, quality =
   const D = T.rig.D;
 
   // Materials: shared, except eye/glow which fade/flash per instance.
-  const M = applyPaint(K.mats({ tier, variant, tone, kind }), paint);
+  const M = applyPaint(K.mats({ tier, variant, tone, kind, owned }), paint);
   const own = [];
   const mats = T.slots.map((s) => {
     let m = M[s];
@@ -119,7 +119,7 @@ export function createRobot({ kind = 'civ_chrome', tier = 0, seed = 1, quality =
   const flash = merged ? flashMat() : T.slots.map(() => flashMat());
   let geometry = T.geometry, meshMats = mats, lodGeo = null;
   if (merged) {
-    const key = [kind, tier, variant, quality, lod, tone, JSON.stringify(paint)].join('|');
+    const key = [kind, tier, variant, quality, lod, tone, JSON.stringify(paint), owned].join('|');
     geometry = mergedGeometry(T, key, T.slots.map((s) => M[s]));
     if (lod === 'far') {
       // distant crowd members swap to a coarser mesh on the same skeleton (see api.setLod)

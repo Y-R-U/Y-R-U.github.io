@@ -114,7 +114,7 @@ export function toUiWarehouse(game) {
 // P6 Legacy tab: the board, the Heir Core rank, Succession and the five Voices
 const LEGACY_FMT = { dmgPct: 'pct', hpPct: 'pct', shieldPct: 'pct', critChance: 'pct', critDmg: 'pct', cdr: 'pct', creditsPct: 'pct', lootLuck: 'pct', xpPct: 'pct', movePct: 'pct', repairCostPct: 'pct', heirPct: 'pct' };
 function legacyView(game) {
-  const S = game.state, P = S.player;
+  const S = game.state, P = S.player, sb = S.mode === 'sandbox';
   const show = P.level >= 50 || P.generation > 1 || !!S.voices?.open || (P.legacyEver || 0) > 0;
   if (!show) return null;
   const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 1000) / 10}%`;
@@ -128,8 +128,8 @@ function legacyView(game) {
     relic: POWERS.find((p) => p.id === v.relic)?.name, hunting: V.hunt?.id === v.id, district: V.hunt?.id === v.id ? DISTRICTS[V.hunt.district]?.name : null }));
   return {
     level: P.level, points: P.legacyPoints || 0, ever: P.legacyEver || 0, gen: P.legacyGen || 0, xp: P.level >= 60 ? P.legacyXp || 0 : 0, xpNext: LEGACY_XP,
-    heirRank: rank, heirNext: (rank + 1) * 10, nodes, succession: { ...game.successionState(), credits: S.credits, name: P.name },
-    generation: P.generation, heirs: P.heirs.slice(), voices: { open: !!V.open, cycle: V.cycle || 0, list: voices }, overclock: S.overclock.unlocked || 0,
+    heirRank: rank, heirNext: (rank + 1) * 10, nodes, succession: sb ? null : { ...game.successionState(), credits: S.credits, name: P.name },
+    generation: P.generation, heirs: P.heirs.slice(), voices: sb ? null : { open: !!V.open, cycle: V.cycle || 0, list: voices }, overclock: S.overclock.unlocked || 0,
   };
 }
 

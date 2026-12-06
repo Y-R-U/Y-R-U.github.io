@@ -24,7 +24,7 @@ export const ROOM_SPECS = {
   apartment: {
     RX: 6.2, RZ: 4.0, RH: 3.4, win: [-4.6, 4.4, 0.12, 3.3], view: 'brightline', rain: 0, door: 'BRIGHTLINE 31F',
     wall: ['#ebe6dc', '#ddd6c8', 'plaster'], floor: ['#b48a5c', 0.15], trim: C(0.75, 0.6, 0.38), shell: C(0.16, 0.18, 0.22),
-    haze: [0.07, 0.1, 0.2], hazeDay: [0.42, 0.56, 0.78],
+    haze: [0.07, 0.1, 0.2], hazeDay: [0.3, 0.42, 0.62],
   },
 };
 
@@ -37,6 +37,12 @@ export function roomLayout(tier) {
     cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36 }[tier] || 1.05,
     distP: { capsule: 1.6, studio: 1.8, apartment: 2.0 }[tier] || 1.6,
   };
+}
+
+// bot dock pads along the window wall (S6): one per fleet slot
+export function dockSlots(tier, n) {
+  const s = ROOM_SPECS[tier] || ROOM_SPECS.capsule, wc = (s.win[0] + s.win[1]) / 2, gap = 0.62;
+  return Array.from({ length: n }, (_, i) => ({ x: wc + (i - (n - 1) / 2) * gap, z: -s.RZ + 0.5 }));
 }
 
 export function nightOf(min) {
@@ -181,7 +187,7 @@ float h2(vec2 p){ return fract(sin(dot(p + uSeed, vec2(12.9898, 78.233))) * 4375
 vec3 neonCol(float k){ return k < 0.3 ? vec3(1.0, 0.18, 0.55) : k < 0.55 ? vec3(0.2, 0.9, 1.0) : k < 0.8 ? vec3(1.0, 0.6, 0.15) : vec3(0.45, 1.0, 0.4); }
 vec3 hazeAt(float d, float y){
   vec3 hz = mix(uHaze, uHazeDay, 1.0 - uNight);
-  vec3 glow = uMode < 0.5 ? mix(vec3(0.28, 0.1, 0.26), vec3(0.3, 0.34, 0.38), 1.0 - uNight) : mix(vec3(0.2, 0.24, 0.45), vec3(0.75, 0.82, 0.92), 1.0 - uNight);
+  vec3 glow = uMode < 0.5 ? mix(vec3(0.28, 0.1, 0.26), vec3(0.3, 0.34, 0.38), 1.0 - uNight) : mix(vec3(0.2, 0.24, 0.45), vec3(0.62, 0.72, 0.86), 1.0 - uNight);
   return mix(hz, glow, smoothstep(-8.0, -60.0, y) * 0.55);
 }
 vec3 facade(float u, float y, out float keep){
@@ -235,16 +241,19 @@ vec3 facade(float u, float y, out float keep){
     vec2 cs = vec2(1.25, 3.2), cid = floor(vec2(u, y) / cs), cf = fract(vec2(u, y) / cs);
     float spandrel = step(0.86, cf.y), mull = smoothstep(0.035, 0.0, cf.x);
     float sky = clamp(y / 90.0 + 0.55, 0.0, 1.0);
-    vec3 refl = tint * (0.45 + 0.85 * sky) + vec3(0.12, 0.14, 0.18) * (h2(cid) - 0.5);
-    float glint = smoothstep(0.06, 0.0, abs(fract((u + y * 0.6) * 0.03 + bi * 0.37) - 0.5)) * 0.6;
-    vec3 day = refl + vec3(1.0, 0.95, 0.85) * glint;
+    vec3 refl = tint * (0.16 + 0.62 * sky) + vec3(0.1, 0.12, 0.16) * (h2(cid) - 0.5);
+    float glint = smoothstep(0.05, 0.0, abs(fract((u + y * 0.6) * 0.03 + bi * 0.37) - 0.5)) * 0.45;
+    float pane = step(0.1, cf.x) * step(cf.x, 0.9) * step(0.12, cf.y) * step(cf.y, 0.78);
+    vec3 day = mix(refl * 0.55, refl, smoothstep(0.1, 0.8, cf.y)) * mix(1.0, 0.7 + 0.5 * h2(cid + 9.0), pane) + vec3(1.0, 0.95, 0.85) * glint;
+    day *= 0.6 + 0.6 * h1(bi + 83.0);
+    day = pow(max(day, 0.0), vec3(1.45)) * 1.3;
     float r = h2(cid + bi * 5.0), lit = step(r, mix(0.1, 0.5, n)) * step(0.2, h2(vec2(cid.y, bi)));
     vec3 lc = r < 0.3 ? vec3(1.0, 0.78, 0.5) : vec3(0.75, 0.88, 1.05);
     float inner = step(0.1, cf.x) * step(cf.x, 0.9) * step(0.12, cf.y) * step(cf.y, 0.78);
     vec3 nite = tint * 0.1 + lc * lit * inner * (0.35 + 0.5 * h2(cid + 3.0)) * (0.6 + 0.4 * smoothstep(0.1, 0.7, cf.y));
     col = mix(day, nite, n);
-    col = mix(col, mix(tint * 0.35 + 0.04, vec3(0.03, 0.035, 0.05), n), spandrel);
-    col = mix(col, mix(vec3(0.5, 0.53, 0.58), vec3(0.12, 0.13, 0.16), n), mull * 0.7);
+    col = mix(col, mix(tint * 0.12 + 0.015, vec3(0.03, 0.035, 0.05), n), spandrel);
+    col = mix(col, mix(vec3(0.2, 0.22, 0.26), vec3(0.12, 0.13, 0.16), n), mull * 0.7);
     if (abs(bu - 0.5) < 0.01 && hb > 0.5) col += vec3(0.3, 0.8, 1.2) * (0.2 + 1.6 * n);
     if (abs(y - roof + 1.2) < 0.4) col += vec3(1.0, 0.8, 0.5) * 1.5 * n;
   }
@@ -265,7 +274,7 @@ function viewMaterial(ctx, o) {
         vec3 col = facade(u, vW.y, keep);
         if (keep < 0.5) discard;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeAt(d, vW.y), clamp(1.0 - exp(-d * (uMode < 0.5 ? 0.022 : 0.006)) + smoothstep(uMode < 0.5 ? -10.0 : -25.0, -70.0, vW.y) * 0.5, 0.0, 0.92));
+        col = mix(col, hazeAt(d, vW.y), clamp(1.0 - exp(-d * (uMode < 0.5 ? 0.022 : mix(0.0036, 0.006, uNight))) + smoothstep(uMode < 0.5 ? -10.0 : -25.0, -70.0, vW.y) * (uMode < 0.5 ? 0.5 : mix(0.38, 0.5, uNight)), 0.0, 0.92));
         if (uRain > 0.5) { float s = step(0.992, h2(vec2(floor(u * 9.0), 0.0))) * step(0.6, fract(vW.y * 0.08 + uTime * 1.6 + h2(vec2(floor(u * 9.0), 1.0)))); col += vec3(0.25, 0.3, 0.38) * s * 0.5; }
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -507,6 +516,16 @@ export function buildSandboxHome(ctx, sb) {
   }
   col.box(fx, fz - 0.65, 0.68, 0.1, 0, 'rack');
   ctx.interactables.push({ id: 'warehouse', label: 'Frame cradle', x: fx, z: fz, r: 1.3 });
+
+  const slots = dockSlots(tier, sb.dock?.() || 2);
+  for (const d of slots) {
+    batch.put(cyl(0.24, 0.26, 0.04, 0, 0, 0, 18), M.darkMetal, V(d.x, 0, d.z), 0, null, { cast: false, color: C(0.24, 0.26, 0.3) });
+    const ring = new THREE.TorusGeometry(0.2, 0.012, 4, 24); ring.rotateX(Math.PI / 2);
+    batch.put(ring, M.blueGlow, V(d.x, 0.045, d.z), 0, null, { cast: false });
+    batch.put(box(0.07, 0.55, 0.05), M.darkMetal, V(d.x, 0.3, -RZ + 0.05), 0, null, { cast: false, color: C(0.3, 0.32, 0.36) });
+    batch.put(box(0.035, 0.06, 0.03), M.blueGlow, V(d.x, 0.52, -RZ + 0.085), 0, null, { cast: false });
+  }
+  if (slots.length) col.box((slots[0].x + slots[slots.length - 1].x) / 2, slots[0].z - 0.05, (slots.length - 1) * 0.31 + 0.26, 0.3, 0, 'dock');
 
   // terminal desk (west wall, front)
   const tx = -RX + 0.38, tz = L.kiosk.z;

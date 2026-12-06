@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createSteps } from './steps.js';
+import { SANDBOX_FIXER } from '../data/missions.js';
 
 // Mission step runner: maps sim contract steps onto world.sites, spawns packs/props, drives objectives,
 // twists, modifiers, stealth (surveil) and the story beats that hang off step events.
@@ -253,7 +254,7 @@ export function createRunner(ctx) {
     if (!R) return;
     const opts = s.options || [];
     const tw = R.mission.twist;
-    const sp = s.speaker && ctx.story.who ? ctx.story.who(s.speaker) : { name: 'Mara Quill', role: 'Quill Contracts', portrait: { kind: 'human', seed: 11, hue: 30 } };
+    const sp = s.speaker && ctx.story.who ? ctx.story.who(s.speaker) : sim.mode === 'sandbox' ? SANDBOX_FIXER : { name: 'Mara Quill', role: 'Quill Contracts', portrait: { kind: 'human', seed: 11, hue: 30 } };
     const choice = await ui.dialogue.show({ speaker: sp.name, role: sp.role, portrait: sp.portrait, text: s.label || (tw && TWIST_ASK[tw.id]) || 'Your call.', choices: opts.map((o) => o.label) });
     if (!R) return;
     R.busy = false;

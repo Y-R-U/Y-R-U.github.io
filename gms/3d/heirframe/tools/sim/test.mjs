@@ -1,7 +1,11 @@
 // Sim test suite. node tools/sim/test.mjs [--quick]
 import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN } from '../../js/sim/game_state.js';
 import { ROOM_TIER, ROOM_ITEMS } from '../../js/data/rooms.js';
-import { BOT_MODEL, BOT_AWAY_CAP } from '../../js/data/bots.js';
+import { BOT_MODEL, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../../js/data/bots.js';
+import { botWhere, botJobMin, botRate } from '../../js/sim/bots.js';
+import { L as levelL } from '../../js/data/balance.js';
+import { CONSUMABLES } from '../../js/data/economy.js';
+import { consumableCost } from '../../js/sim/economy.js';
 import { FEED, feedPrice, chargePrice, SOCKET_CHARGE } from '../../js/data/socket.js';
 import { runBots as runBotHarness } from './bots.mjs';
 import { createRng, rngFor } from '../../js/sim/rng.js';
@@ -863,6 +867,41 @@ test('Sandbox Socket: taste-feed buffs (buy, hours, effects, game-time expiry, r
   const old = JSON.parse(JSON.stringify(g.state)); delete old.sandbox.feed; delete old.sandbox.socket;
   eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).feedInfo(), null, 'S4 saves load with no feed');
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('Sandbox S6 polish: neutral board text, no Succession, booth fee/cap vs repair kits, bot dock state, 20 h bot day', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.noAutosave = true;
+  const g = createGame({ seed: 12, store, mode: 'sandbox' }); g.noAutosave = true;
+  let mara = 0, storyMara = 0;
+  for (let i = 0; i < 300; i++) { g.state.seed = story.state.seed = 1000 + i; g.refreshBoard(); story.refreshBoard(); mara += g.state.board.cards.filter((c) => /Mara|Quill/.test(c.blurb + c.client?.name)).length; storyMara += story.state.board.cards.filter((c) => /Mara/.test(c.blurb)).length; }
+  eq(mara, 0, 'sandbox board never names Mara');
+  assert(storyMara > 0, 'story board keeps its Mara tagline');
+  eq(g.succession('Heir').reason, 'mode', 'no Succession in sandbox');
+  g.state.player.level = 55;
+  const lv = toUiWarehouse(g).legacy;
+  assert(lv && lv.succession === null && lv.voices === null, 'legacy tab hides Succession and the Voices');
+  story.state.player.level = 55;
+  assert(toUiWarehouse(story).legacy.succession && toUiWarehouse(story).legacy.voices, 'story legacy tab unchanged');
+  g.state.player.level = 1;
+  for (const lvl of [1, 10, 30]) {
+    const kit = consumableCost('repairKit', lvl), ch = chargePrice(lvl);
+    assert(ch > kit && ch < kit / CONSUMABLES.repairKit.healPct, `L${lvl}: a full charge (${ch}) costs more than a 40% kit (${kit}), less than 2.5 kits`);
+    eq(ch, Math.round(SOCKET_CHARGE.base * levelL(lvl)), 'charge follows the kit curve');
+  }
+  const toMin = (hhmm) => { const now = g.sandboxClock().minute; g.advanceMinutes((hhmm - now + 1440) % 1440); };
+  toMin(17 * 60); g.state.credits = 5000;
+  const hurt = () => { g.playerCombatant().hp = 1; };
+  for (let i = 0; i < SOCKET_CHARGE.perDay; i++) { hurt(); const r = g.socketCharge(); assert(r.ok && r.left === SOCKET_CHARGE.perDay - 1 - i, 'charge ' + i); }
+  hurt(); eq(g.socketCharge().reason, 'limit', 'cap reached');
+  eq(g.socketState().charge.left, 0, 'none left today');
+  toMin(7 * 60); hurt(); assert(g.socketCharge().ok, 'fresh charges after the day rolls');
+  const b = { model: 'skitter', spd: 0, rel: 0, prog: 0, down: 0, unpaid: false };
+  eq([botWhere(b), botWhere({ ...b, prog: botJobMin(b) * 0.5 }), botWhere({ ...b, down: 30 }), botWhere({ ...b, unpaid: true })], ['dock', 'out', 'broken', 'broken'], 'bot whereabouts');
+  eq(BOT_DAY_HOURS, 20, 'realistic bot day');
+  g.state.player.level = 5; g.state.credits = 5000; assert(g.buyBot('skitter').ok, 'bought');
+  eq(g.botsState().bots[0].perDay, Math.round(botRate(g.botsState().bots[0]) * 20), 'per-day uses 20 h');
+  eq(story.botsState(), null, 'story has no bots');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

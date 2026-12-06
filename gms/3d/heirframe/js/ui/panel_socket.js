@@ -22,7 +22,7 @@ export function socketPanel(body, d, ctx) {
       <button class="hf-btn hf-live ${ok ? 'gold' : ''}" data-a="buy" data-id="${f.id}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
   }).join('')}</div>`;
   body.innerHTML = `<div class="hf-room hf-socket">${head}${list}
-    <div class="rm-foot">${icon('energy')} The charging booths take <b>${d.charge.cost} cr</b> and ${d.charge.minutes} minutes for a full repair and recharge. Buffs count down on game time, so Unlinking and sleeping use them up too.</div></div>`;
+    <div class="rm-foot">${icon('energy')} The charging booths take <b>${d.charge.cost} cr</b> and ${d.charge.minutes} minutes for a full repair and recharge, ${d.charge.perDay} times a day (<b>${d.charge.left}</b> left today). Buffs count down on game time, so Unlinking and sleeping use them up too.</div></div>`;
   body.querySelectorAll('.hf-socket [data-a]').forEach((b) => onTap(b, () => {
     if (b.disabled) { ctx.bus.emit('sfx', 'deny'); return; }
     haptic(); ctx.bus.emit('sfx', 'confirm');

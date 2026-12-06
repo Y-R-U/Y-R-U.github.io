@@ -8,7 +8,7 @@ const SPEC = {
   ghost: { m: ['#56616c', '#1c2127', '#0a0c0f', '#000'], acc: '#46e0ff', glow: '#9ff2ff', sh: 22, ch: 18, wa: 10.5, arm: 7.5, leg: 9, head: 'visor', blade: 1, seams: 1 },
 };
 
-export function frameFigure(kind = 'rental') {
+export function frameFigure(kind = 'rental', { base = false } = {}) {
   const s = SPEC[kind] || SPEC.gunner, id = ++uid, cx = 60;
   const limb = (x1, y1, x2, y2, w, g = 'fm') => {
     const a = (t) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
@@ -49,7 +49,7 @@ export function frameFigure(kind = 'rental') {
   <path d="M${cx - s.wa} 104H${cx + s.wa}L${cx + s.wa - 3} 116H${cx - s.wa + 3}Z" fill="url(#fm${id})" stroke="#000" stroke-opacity=".4"/>
   <circle cx="${cx}" cy="72" r="5.5" fill="#0b0f14" stroke="${s.acc}" stroke-width="1.2"/><circle cx="${cx}" cy="72" r="2.8" fill="${s.glow}" filter="url(#fg${id})"/>
   <path d="M${cx - s.ch + 6} 88H${cx + s.ch - 6}" stroke="${s.acc}" stroke-opacity=".55" stroke-width=".9"/>
-  ${kind === 'rental' ? `<path d="M${lx + 2} 52l8 -3v6l-8 3z" fill="${s.acc}"/><text x="${cx}" y="98" font-size="6" font-family="monospace" text-anchor="middle" fill="#2a2f35" opacity=".8">HIRE</text>` : ''}
+  ${kind === 'rental' ? (base ? `<path d="M${lx + 2} 52l8 -3v6l-8 3z" fill="#2fb3bf"/><rect x="${cx - 9}" y="92" width="18" height="8" rx="1.5" fill="#2fb3bf" opacity=".85"/><text x="${cx}" y="98.2" font-size="5.5" font-family="monospace" text-anchor="middle" fill="#f4f7f8">R-1</text>` : `<path d="M${lx + 2} 52l8 -3v6l-8 3z" fill="${s.acc}"/><text x="${cx}" y="98" font-size="6" font-family="monospace" text-anchor="middle" fill="#2a2f35" opacity=".8">HIRE</text>`) : ''}
   <circle cx="${lx + 1}" cy="54" r="${sh * .3}" fill="url(#ft${id})" stroke="#000" stroke-opacity=".3"/><circle cx="${rx - 1}" cy="54" r="${sh * .3}" fill="url(#${kind === 'rental' ? 'fm' : 'ft'}${id})" stroke="#000" stroke-opacity=".3"/>
   ${s.t ? `<path d="M${cx - 12} 60L${cx} 66L${cx + 12} 60M${cx - s.ch + 4} 84H${cx + s.ch - 4}" stroke="url(#ft${id})" stroke-width="2" fill="none"/><rect x="${lx - 6}" y="98" width="${8}" height="16" rx="2" fill="url(#ft${id})"/><rect x="${rx - 2}" y="98" width="8" height="16" rx="2" fill="url(#ft${id})"/>` : ''}
   ${s.mast ? `<path d="M${rx - 3} 50L${rx + 4} 20" stroke="url(#fm${id})" stroke-width="2.2"/><circle cx="${rx + 4}" cy="18" r="3.5" fill="#0b1117" stroke="${s.acc}"/><circle cx="${rx + 4}" cy="18" r="1.5" fill="${s.glow}" filter="url(#fg${id})"/>` : ''}

@@ -122,6 +122,30 @@ export const orangeTex = () => once('tex:orange', () => canvas(256, 256, (g, w, 
   }
 }));
 
+// Sandbox's owned base frame: the same atlas with the HireFrame chest and back plates swapped for a personal plate
+export const ownedDecalTex = () => once('tex:decal_owned', () => canvas(1024, 512, (g) => {
+  const src = decalTex()?.image;
+  if (src) g.drawImage(src, 0, 0);
+  const r = rng(5);
+  g.fillStyle = '#e4e8ea'; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = '#1f8f9a'; g.fillRect(0, 0, 512, 56);
+  g.fillStyle = '#f4f7f8'; g.font = 'bold 40px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle';
+  g.fillText('LINKDAY', 24, 30);
+  g.fillStyle = '#1b1b1d'; g.font = 'bold 92px Arial, Helvetica, sans-serif'; g.fillText('R-1', 24, 138);
+  g.font = 'bold 26px Arial, Helvetica, sans-serif'; g.fillText('PRIVATE · NOT LEASED', 24, 212);
+  g.strokeStyle = '#1f8f9a'; g.lineWidth = 12; g.beginPath(); g.arc(420, 140, 50, 0, 6.28); g.stroke();
+  g.fillStyle = '#1f8f9a'; g.beginPath(); g.arc(420, 140, 20, 0, 6.28); g.fill();
+  g.fillStyle = '#1f8f9a'; g.fillRect(512, 0, 512, 256);
+  g.fillStyle = '#f4f7f8'; g.font = 'bold 44px Arial, Helvetica, sans-serif';
+  g.fillText('PERSONAL FRAME', 540, 60);
+  g.font = 'bold 30px Arial, Helvetica, sans-serif';
+  g.fillText('LULLABY REST · POD 2207', 540, 120);
+  g.fillText('IF FOUND, IT FOUND', 540, 170); g.fillText('ITS WAY HOME', 540, 210);
+  g.fillStyle = '#e9e6de'; g.fillRect(20, 486, 300, 24);
+  g.fillStyle = '#1b1b1d'; g.font = 'bold 18px Arial, Helvetica, sans-serif'; g.fillText('LD-R1-2207', 24, 500);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(60,50,40,${r() * 0.1})`; g.fillRect(r() * 1024, r() * 256, 1 + r() * 4, 1 + r() * 4); }
+}));
+
 // Atlas: chest plate [0,.5,.5,1], back plate [.5,.5,1,1], hazard [0,.25,.5,.5], number [.5,0,.75,.5], tape [.75,0,1,.5], barcode [0,0,.5,.25]
 export const DECAL = {
   chest: [0, 0.5, 0.5, 1], back: [0.5, 0.5, 1, 1], hazard: [0, 0.25, 0.5, 0.5],

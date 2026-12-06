@@ -518,7 +518,8 @@ export function generateContract(rng, ctx, opts) {
   m.title = fillTemplate(rng.pick(TITLES[arch.id]), v);
   const [verb, obj, place] = BLURBS[arch.id];
   const who = client.name === 'Anonymous' ? client.org : `${client.name} of ${client.org}`;
-  m.blurb = `${who} ${verb} ${fillTemplate(obj, v)} ${fillTemplate(place, v)}. ${rng.pick(TAGLINES)}`;
+  const tag = rng.pick(TAGLINES);
+  m.blurb = `${who} ${verb} ${fillTemplate(obj, v)} ${fillTemplate(place, v)}. ${ctx.sandbox && tag.includes('Mara') ? 'Tell no one.' : tag}`;
   m.payout = missionPayout(m, ctx);
   m.difficulty = clamp(GRADES[grade].difficulty + (m.modifiers.length > 1 ? 1 : 0) - (threat.id === 'calm' ? 1 : 0) + (['hostile', 'lethal', 'nightmare', 'overclock'].includes(threat.id) ? 1 : 0), 1, 5);
   return m;
