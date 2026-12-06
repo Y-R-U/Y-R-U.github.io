@@ -3,7 +3,7 @@ import { RARITY_COLOR } from './fx.js';
 
 // HUD sync (throttled), minimap, objective marker and screen projection.
 // sandbox venues get an edge-clamped lettered pin (they only exist in sandbox, so Story never draws one)
-const PINS = { socket: ['#ff7ad0', 'S'], brokerage: ['#ffcf6a', 'B'], agency: ['#7fe0a8', 'L'], ckiosk: ['#d98cff', 'K'], salon: ['#ff9ad8', 'P'], showroom: ['#7fd4ff', 'N'], exchange: ['#8affd9', 'X'] };
+const PINS = { socket: ['#ff7ad0', 'S'], brokerage: ['#ffcf6a', 'B'], agency: ['#7fe0a8', 'L'], ckiosk: ['#d98cff', 'K'], salon: ['#ff9ad8', 'P'], showroom: ['#7fd4ff', 'N'], exchange: ['#8affd9', 'X'], quietlight: ['#b6c4ff', 'Q'] };
 export function createHudSync(ctx) {
   const { ui, sim, world, player } = ctx;
   const cam = world.camera;
@@ -41,7 +41,7 @@ export function createHudSync(ctx) {
     for (const it of world.interactables) dot(it.x, it.z, 3.2, it.id === 'contracts' ? '#ffd27a' : it.id === 'warehouse' ? '#8fe8ff' : '#b8c8ff');
     for (const it of world.interactables) {
       const pin = PINS[it.id];
-      if (!pin) continue;
+      if (!pin || (it.id === 'quietlight' && !ctx.pinOn?.(it.id))) continue;
       let px = (it.x - P.x) * s, py = (it.z - P.z) * s;
       const d = Math.hypot(px, py), lim = R - 8 * dpr;
       if (d > lim) { px = px / d * lim; py = py / d * lim; }

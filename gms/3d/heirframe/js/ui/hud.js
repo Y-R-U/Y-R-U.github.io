@@ -55,6 +55,8 @@ export function createHud(bus) {
       <div class="hf-surch hf-rent off"><span>Rent owed</span><b class="hf-num"></b></div>
       <div class="hf-botinc off">${icon('credits')}<span>Income</span><b class="hf-num"></b></div>
       <div class="hf-feed off"><i></i><span class="hf-num"></span></div>
+      <button class="hf-chipst hf-live off" aria-label="Quietlight journal"><i></i><span></span></button>
+      <div class="hf-ulcard hf-msgcard hf-glass hf-live off"><p><b></b><span></span></p><div class="uc-b"></div><button class="uc-x hf-live" aria-label="Close">×</button></div>
       <div class="hf-ulcard hf-glass hf-live off">
         <p><b>Unlink</b>Drop the Link and wake in your capsule. Your frame walks itself home, so the clock moves on.</p>
         <div class="uc-b"><button class="hf-btn gold hf-live uc-go"></button><button class="hf-btn hf-live uc-never">Don't ask again</button></div>
@@ -84,8 +86,8 @@ export function createHud(bus) {
     heat: $('.hf-heat'), pips: [...el.querySelectorAll('.hf-heat .pips i')], heatLbl: $('.hf-heat .hl'),
     credits: $('.hf-credits'), cv: $('.hf-credits .cv'), map: $('.hf-map'), canvas: $('.hf-map canvas'),
     compass: $('.hf-map .compass'), district: $('.hf-district'), vig: $('.hf-vignette'),
-    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'),
-    ulcard: $('.hf-ulcard'), ulgo: $('.uc-go'), lookout: $('.hf-lookout'), lookoutV: $('.hf-lookout b'),
+    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'), chipst: $('.hf-chipst'), chipstV: $('.hf-chipst span'), msg: $('.hf-msgcard'),
+    ulcard: $('.hf-ulcard:not(.hf-msgcard)'), ulgo: $('.uc-go'), lookout: $('.hf-lookout'), lookoutV: $('.hf-lookout b'),
     recenter: $('.hf-recenter'), goal: $('.hf-goal'), goalT: $('.hf-goal span'), surch: $('.hf-surch'), surchV: $('.hf-surch b'),
   };
 
@@ -101,7 +103,11 @@ export function createHud(bus) {
   onTap(r.unlink, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('unlink'); });
   onTap(r.ulgo, () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: false }); });
   onTap($('.uc-never'), () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: true }); });
-  onTap($('.uc-x'), () => { bus.emit('sfx', 'close'); ulHide(); });
+  onTap(r.ulcard.querySelector('.uc-x'), () => { bus.emit('sfx', 'close'); ulHide(); });
+  onTap(r.chipst, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('chipjournal'); });
+  let msgT = 0;
+  const msgHide = () => { clearTimeout(msgT); r.msg.classList.add('off'); };
+  onTap(r.msg.querySelector('.uc-x'), () => { bus.emit('sfx', 'close'); msgHide(); });
 
   const s = {};
   let creditsShown = 0, creditsAnim = 0, prevLevel = null;
@@ -240,6 +246,8 @@ export function createHud(bus) {
     if (ch('incomeTip')) r.botinc.title = s.incomeTip || '';
     if (ch('feed')) { r.feed.classList.toggle('off', !s.feed); r.feedV.textContent = s.feed || ''; }
     if (ch('feedColor') && s.feedColor) r.feed.style.setProperty('--fc', s.feedColor);
+    if (ch('chip')) { r.chipst.classList.toggle('off', !s.chip); r.chipstV.textContent = s.chip || ''; }
+    if (ch('chipFresh')) r.chipst.classList.toggle('fresh', !!s.chipFresh);
     if (ch('rentDebt')) { r.rent.classList.toggle('off', !s.rentDebt); r.rentV.textContent = `${fmt(s.rentDebt || 0)} cr`; }
     if (ch('surcharge')) { r.surch.classList.toggle('off', !s.surcharge); r.surchV.textContent = `−${fmt(s.surcharge || 0)} cr`; }
   }
@@ -263,6 +271,21 @@ export function createHud(bus) {
     },
     // sandbox home: 'out' | 'back' | null
     lookout(m) { r.lookout.classList.toggle('off', !m); r.lookout.classList.toggle('on', m === 'back'); if (m) r.lookoutV.textContent = m === 'back' ? 'Back' : 'Look out'; },
+    // non-blocking message card: { title, text, buttons: [[label, 'gold'|'', fn]], ms }
+    message({ title, text, buttons = [], ms = 14000 }) {
+      r.msg.querySelector('p b').textContent = title;
+      r.msg.querySelector('p span').textContent = text;
+      const row = r.msg.querySelector('.uc-b');
+      row.innerHTML = '';
+      for (const [label, kind, fn] of buttons) {
+        const b = document.createElement('button');
+        b.className = `hf-btn hf-live ${kind || ''}`; b.textContent = label;
+        onTap(b, () => { haptic(); bus.emit('sfx', 'confirm'); msgHide(); fn?.(); });
+        row.append(b);
+      }
+      r.msg.classList.remove('off');
+      clearTimeout(msgT); msgT = setTimeout(msgHide, ms);
+    },
     unlinkCard(min) {
       r.ulgo.textContent = `Go home (${min}m)`;
       r.ulcard.classList.remove('off');

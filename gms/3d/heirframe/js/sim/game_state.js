@@ -26,6 +26,8 @@ import { FEED, FEEDS, feedPrice, chargePrice, socketOpenAt, SOCKET_CHARGE, SOCKE
 import { VENUES, COLOURS, ACCENTS, FINISHES, DECALS, FACES, COLOUR_PRICE, lookCost, cleanLook } from '../data/salon.js';
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
+import { newChip, chipLive, chipMorning, chipEstimate, chipRate, offerDue } from './chip.js';
+import { CHIP_ENDINGS, CHIP_WEEK_CAP, LEADS, NOTES, RUE_PAY, BOOTH, FIRM } from '../data/chip.js';
 import { KIOSK_LEVELS, KIOSK_TIERS, KIOSK_MODES, KIOSK_REP, KIOSK_AWAY_CAP } from '../data/kiosk.js';
 import { LET, SHARE, SHARE_VENUES, EX, TICKERS, PROP_AWAY_CAP } from '../data/property.js';
 import { newProp, newEx, propLive, propAway, propDay, exTrade, exFee, exWorth, shareStep, shareResale, tradeDay, letNet } from './property.js';
@@ -52,6 +54,7 @@ function sandboxDefaults(sb, S) {
   sb.looks ??= {};
   sb.prop ??= newProp();
   sb.ex ??= newEx();
+  sb.chip ??= newChip();
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -657,6 +660,8 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (S.districts.crackdown) S.board.cards.unshift(...crackdownCards().filter((c) => !S.districts.crackdown.done?.includes(c.id)));
     const vc = voiceCard();
     if (vc) S.board.cards.unshift(vc);
+    const qc = chipCard();
+    if (qc && !S.board.cards.some((c) => c.id === qc.id)) S.board.cards.unshift(qc);
     emit('board', S.board);
     return S.board;
   }
@@ -806,6 +811,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       collect.payout = { ...collect.payout, credits: Math.round(m.payout.credits * m.twist.collectPay) };
       S.board.cards.unshift(collect);
     }
+    if (m.chipDrop) chipDropDone(m, out);
     if (m.story) {
       const fx = completeStory(S.story, m.story.id, { choice: c.choices[m.story.choice], choices: c.choices });
       out.story = fx;
@@ -939,7 +945,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
-    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); propLive(S.sandbox.prop, S.sandbox.ex, dt / GAME_MIN, S.seed); feedActive(); }
+    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); propLive(S.sandbox.prop, S.sandbox.ex, dt / GAME_MIN, S.seed); chipLive(S.sandbox.chip, dt / GAME_MIN); feedActive(); }
     if (S.contract) S.contract.elapsed += dt;
     const h = tickHeat(S.factions, dt * (1 + feedFx('calm')));
     if (h.changed) emit('heat', h);
@@ -979,6 +985,9 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       payNight(); const k = kioskDay(S.sandbox.kiosk, botCtx); if (k) emit('kiosk:upkeep', k);
       const p = propDay(S.sandbox.prop, botCtx, letRents()); if (p.lines.length) emit('property', p);
       S.sandbox.ex.open = { ...S.sandbox.ex.px };
+      const cm = chipMorning(S.sandbox.chip, S.shiftIndex - S.sandbox.dayBase + 1, S.player.level);
+      if (cm.pay) addCredits(cm.pay, 'stipend');
+      if (cm.pay || cm.week || cm.report) emit('chip', cm);
     }
     voiceShift();
     if (!S.contract) refreshBoard();
@@ -1087,7 +1096,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const f = sandbox ? feedActive() : null;
     if (!f) return null;
     const d = FEED[f.id], left = Math.max(0, f.until - absMin());
-    return { id: f.id, name: d.name, tag: d.tag, color: d.color, left, total: d.hours * 60 };
+    return { id: f.id, name: d.name, tag: d.tag, color: d.color, left, total: d.hours * 60 * (1 + chipFeedPerk()) };
   }
   const sockPrice = (p) => Math.round(p * (1 - venuePerk('socket')));
   function chargesLeft() { const ch = S.sandbox?.charges; return SOCKET_CHARGE.perDay - (ch && ch.day === sandboxClock().day ? ch.n : 0); }
@@ -1097,7 +1106,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return {
       credits: S.credits, open: socketOpenAt(c.minute), hours: [SOCKET_OPEN, SOCKET_CLOSE], clock: c.hhmm, active: feedInfo(),
       charge: { cost: sockPrice(chargePrice(lv)), minutes: SOCKET_CHARGE.minutes, left: chargesLeft(), perDay: SOCKET_CHARGE.perDay },
-      feeds: FEEDS.map((f) => ({ ...f, price: sockPrice(feedPrice(f, lv)) })), perk: venuePerk('socket'),
+      feeds: FEEDS.map((f) => ({ ...f, hours: Math.round(f.hours * (1 + chipFeedPerk()) * 10) / 10, price: sockPrice(feedPrice(f, lv)) })), perk: venuePerk('socket'),
     };
   }
   function buyFeed(id) {
@@ -1109,7 +1118,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (S.credits < price) return { ok: false, reason: 'credits', need: price };
     const prev = feedActive();
     addCredits(-price, 'feed');
-    S.sandbox.feed = { id, until: absMin() + d.hours * 60 };
+    S.sandbox.feed = { id, until: absMin() + d.hours * 60 * (1 + chipFeedPerk()) };
     if (d.effect === 'regen' || FEED[prev?.id]?.effect === 'regen') restatPlayer();
     emit('feed', { id, replaced: prev && prev.id !== id ? prev.id : null });
     return { ok: true, feed: d, price, replaced: prev && prev.id !== id ? FEED[prev.id] : null, topped: prev?.id === id };
@@ -1160,6 +1169,91 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
 
   function socketEnter(from) { if (sandbox) S.sandbox.socket = { from: from || S.districts.current }; }
   function socketLeave() { if (sandbox) S.sandbox.socket = null; }
+
+  // ---- S11 telemetry chip: weekly stipend + the optional "who is watching" thread ----------------------
+  const chipDay = () => S.shiftIndex - S.sandbox.dayBase + 1;
+  const chipWeek = () => Math.floor((chipDay() - 1) / 7);
+  function chipFeedPerk() { return sandbox && S.sandbox.chip?.ending === 'remove' ? CHIP_ENDINGS.remove.feed : 0; }
+  function chipOffer() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const C = S.sandbox.chip;
+    if (!offerDue(C, chipDay(), S.player.level)) return { ok: false, reason: C.offered != null ? 'done' : 'early' };
+    C.offered = chipDay();
+    return { ok: true, firm: FIRM, perWeek: Math.round(CHIP_WEEK_CAP * chipRate(S.player.level)) };
+  }
+  function chipFit() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const C = S.sandbox.chip;
+    if (C.on) return { ok: false, reason: 'on' };
+    if (C.ending === 'remove') return { ok: false, reason: 'ended' };
+    if (C.offered == null) C.offered = chipDay();
+    Object.assign(C, { on: true, fitDay: chipDay(), logged: 0 });
+    emit('chip:fit', {});
+    return { ok: true, day: C.fitDay };
+  }
+  function chipRemove() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const C = S.sandbox.chip;
+    if (!C.on) return { ok: false, reason: 'off' };
+    Object.assign(C, { on: false, fitDay: null, logged: 0 });
+    return { ok: true };
+  }
+  function chipDecline() { if (sandbox && S.sandbox.chip.offered == null) S.sandbox.chip.offered = chipDay(); return { ok: sandbox }; }
+  function chipLead() {
+    const C = sandbox ? S.sandbox.chip : null;
+    if (!C || !C.on || C.ending || C.beat < 1) return null;
+    return { beat: C.beat, ...LEADS[C.beat] };
+  }
+  // talking to the lead's NPC moves the thread on; returns the beat it reached
+  function chipTalk(npc) {
+    const L = chipLead();
+    if (!L || L.npc !== npc || npc === 'rue') return { ok: false };
+    S.sandbox.chip.beat++;
+    emit('chip:beat', { beat: S.sandbox.chip.beat });
+    return { ok: true, beat: S.sandbox.chip.beat };
+  }
+  function chipChoose(id) {
+    const C = S.sandbox?.chip, L = chipLead();
+    if (!L || L.npc !== 'rue' || !CHIP_ENDINGS[id]) return { ok: false };
+    C.ending = id; C.beat = 6;
+    if (id === 'remove') Object.assign(C, { on: false, fitDay: null, logged: 0 });
+    if (id === 'turn') C.rueWeek = chipWeek();
+    emit('chip:beat', { beat: 6, ending: id });
+    return { ok: true, ending: CHIP_ENDINGS[id] };
+  }
+  function chipTrack(on) { if (sandbox) S.sandbox.chip.track = on == null ? !S.sandbox.chip.track : !!on; return !!S.sandbox?.chip.track; }
+  function chipSeen() { if (sandbox) S.sandbox.chip.seen = S.sandbox.chip.beat; }
+  function chipCard() {
+    if (!sandbox) return null;
+    const C = S.sandbox.chip, drop = C.on && !C.ending && C.beat === 4, rue = C.ending === 'turn' && C.rueWeek < chipWeek();
+    if (!drop && !rue) return null;
+    const d = S.districts.unlocked.includes(BOOTH.district) ? BOOTH.district : 'aurum_plaza';
+    const m = generateContract(rngFor(S.seed, 'chipdrop', C.weeks, chipWeek(), rue ? 1 : 0), boardCtx({ contractsDone: 99 }), { grade: 'street', archetype: 'courier', district: d, noTwist: true, slot: 31 });
+    if (!m) return null;
+    m.id = rue ? `rd_${chipWeek()}` : `qd_${C.weeks}`;
+    m.chipDrop = rue ? 'rue' : 'drop'; m.modifiers = []; m.timeLimit = null;
+    m.title = rue ? 'Rue\'s drop' : 'Data drop: Quietlight';
+    m.blurb = rue ? 'Rue has a copy of the Linger Index for a riders\' noticeboard. Get it there quietly.' : 'A sealed Quietlight data drop needs carrying across Brightline. Don\'t open it. (Nobody said don\'t read the label.)';
+    if (rue) m.payout = { ...m.payout, credits: Math.round(m.payout.credits * RUE_PAY) };
+    return m;
+  }
+  function chipDropDone(m, out) {
+    const C = S.sandbox?.chip;
+    if (!C) return;
+    if (m.chipDrop === 'rue') { C.rueWeek = chipWeek(); out.chip = 'rue'; return; }
+    if (C.beat === 4 && C.on && !C.ending) { C.beat = 5; out.chip = 'label'; emit('chip:beat', { beat: 5 }); }
+  }
+  function chipState() {
+    if (!sandbox) return null;
+    const C = S.sandbox.chip, day = chipDay(), lv = S.player.level;
+    const payIn = C.on && C.fitDay != null ? 7 - ((day - C.fitDay) % 7) : null;
+    return {
+      firm: FIRM, offered: C.offered != null, on: C.on, fitDay: C.fitDay, day, payIn, logged: Math.round(C.logged), cap: CHIP_WEEK_CAP,
+      estimate: chipEstimate(C, lv), perWeek: Math.round(CHIP_WEEK_CAP * chipRate(lv) * (C.ending ? CHIP_ENDINGS[C.ending].mult : 1)),
+      paid: C.paid, weeks: C.weeks, beat: C.beat, ending: C.ending ? CHIP_ENDINGS[C.ending] : null, track: C.track,
+      notes: NOTES.slice(0, C.on || C.ending || C.beat ? C.beat + 1 : 0), lead: chipLead(), canRefit: C.ending !== 'remove', fresh: C.beat > C.seen,
+    };
+  }
 
   // ---- sandbox worker bots (S4) ----------------------------------------------------------------
   const botCtx = {
@@ -1566,6 +1660,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : sandbox && S.sandbox.socket ? 'The Socket' : sandbox && VENUES[S.sandbox.venue?.id] ? VENUES[S.sandbox.venue.id].name : DISTRICTS[S.districts.current].name,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
       feed: (() => { const f = feedInfo(); return f ? `${f.name} · ${fmtMin(f.left)}` : null; })(), feedColor: sandbox ? feedInfo()?.color || null : null,
+      ...(() => { const C = sandbox ? S.sandbox.chip : null, st = C && (C.on || (C.ending && C.ending !== 'remove')) ? chipState() : null; return { chip: st ? (st.on ? `Chip · pays in ${st.payIn}d` : 'Chip · off') : null, chipFresh: !!st?.fresh && !!st.lead }; })(),
       bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
       kiosk: sandbox && S.sandbox.kiosk.lv >= 0 ? (S.sandbox.kiosk.today.day === botCtx.day ? S.sandbox.kiosk.today.cr : 0) : null,
       ...(() => { const i = sandbox ? incomeToday() : null; return { income: i ? i.total : null, incomeTip: i ? [['Bots', i.bots], ['Kiosk', i.kiosk], ['Rent', i.rent], ['Dividends', i.div]].filter(([, v]) => v != null).map(([k, v]) => `${k} ${v < 0 ? '−' : '+'}${Math.abs(v)}`).join(' · ') : null }; })(),
@@ -1618,6 +1713,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
     socketState, buyFeed, socketCharge, socketEnter, socketLeave, feedInfo, feedFx,
     frameLook, salonState, buyLook, venueOpen, venueEnter, venueLeave,
+    chipState, chipFit, chipRemove, chipDecline, chipOffer, chipTalk, chipChoose, chipTrack, chipLead, chipFeedPerk, chipSeen,
     propertyState, letRoom, unletRoom, buyShare, sellShare, exchangeState, exchangeTrade, propertyWake, venuePerk, incomeToday,
   };
   return game;

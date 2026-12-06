@@ -21,6 +21,7 @@ import { createNav } from './nav.js';
 import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
 import { createVenues } from './venues.js';
+import { createChip } from './chip.js';
 import { createBotViz } from './botviz.js';
 import { HOME } from '../world/home.js';
 import { createCoach } from './coach.js';
@@ -305,6 +306,7 @@ export async function createGame(api) {
     ui.on('unlink', () => G.sandbox?.request());
     ui.on('unlink:go', (p) => G.sandbox?.go(p || {}));
     ui.on('lookout', () => G.sandbox?.lookOut());
+    ui.on('chipjournal', () => { if (G.state === 'free') G.chip?.journal(); });
     ui.on('pause', () => { if (G.state === 'free') ui.panel.open('pause', { mission: G.runner.mission ? { title: G.runner.mission.title } : null }); });
     ui.on('pause:quit', () => { G.sim.save(); window.__reload?.(); });
     ui.on('tap', (s) => tapAt(s.x, s.y));
@@ -421,6 +423,7 @@ export async function createGame(api) {
     if (G.runner.interact()) return;
     const n = G.near;
     if (!n) return;
+    if (G.chip?.interact(n)) return;
     if (G.venues?.interact(n)) return;
     if (n.id === 'contracts') {
       if (!G.sim.state.flags.kioskDone) { kioskIntro(); return; }
@@ -718,6 +721,7 @@ export async function createGame(api) {
     if (out.mission.story?.id === 'a5_m5') setTimeout(() => ui?.sting('Act 5 complete', 'Act 6 · HEIRFRAME · Renewal Day is coming', 'story', 4600), 600);
     const days = G.sim.state.story.renewalDays;
     if (!out.mission.story && G.sim.mode !== 'sandbox' && days % 10 === 0 && audio.hasVo(`pa_renewal_${days}`)) setTimeout(() => audio.bark([`pa_renewal_${days}`], { force: true }), 5000);
+    if (out.chip) await G.chip?.afterContract(out);
     if (out.stiffed) ui?.toast('Stiffed!', 'bad', { sub: 'The client won\'t pay. A Collect bounty is on the board' });
     G.sim.save();
   }
@@ -789,6 +793,9 @@ export async function createGame(api) {
     ctx.districtOverride = G.sandbox ? () => (G.sandbox.viewing ? `Viewing · ${ROOM_TIER[G.sandbox.viewing]?.label || ''}` : null) : null;
     G.venues?.dispose?.();
     G.venues = sandbox && ui ? createVenues(G, { world, ui, audio, player, rig, overlay, robots: api.robots, tier: api.tier, openWarehouse }) : null;
+    G.chip?.dispose?.();
+    G.chip = sandbox && ui ? createChip(G, { world, ui, audio, player, overlay }) : null;
+    ctx.pinOn = G.chip ? G.chip.pinOn : null;
     G.botviz?.dispose?.();
     G.botviz = sandbox && api.robots?.createRobot ? createBotViz(G, { world, robots: api.robots, tier: api.tier, player, crowd }) : null;
     G.setCarrying = setCarrying;
@@ -895,6 +902,8 @@ export async function createGame(api) {
   function objective() {
     const o = G.runner?.objective();
     if (o) return o;
+    const co = !G.runner?.active && G.chip?.objective();
+    if (co) return co;
     if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || G.venues?.inVenue)) return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
@@ -953,6 +962,7 @@ export async function createGame(api) {
     G.districts.update(dt);
     G.sandbox?.update(dt);
     G.venues?.update(dt);
+    G.chip?.update(dt);
     G.botviz?.update(dt);
     const lbl = canMove ? (G.runner.interactLabel() || (G.near ? (G.near.id === 'contracts' ? 'Contracts' : G.near.label) : null)) : null;
     if (lbl !== G.lastInteract) { G.lastInteract = lbl; lbl ? ui?.interact.show(lbl) : ui?.interact.hide(); }

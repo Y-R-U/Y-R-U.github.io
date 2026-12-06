@@ -13,6 +13,8 @@ import { runBots as runBotHarness } from './bots.mjs';
 import { runProperty } from './property.mjs';
 import { LET, SHARE_VENUES, TICKERS } from '../../js/data/property.js';
 import { newEx, exAdvance } from '../../js/sim/property.js';
+import { CHIP_WEEK_CAP, CHIP_ENDINGS, LEADS, NOTES } from '../../js/data/chip.js';
+import { chipRate } from '../../js/sim/chip.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
@@ -1153,6 +1155,82 @@ test('Sandbox S10 property: subletting, venue shares, the Exchange (determinism,
   const X = H.exchange, bh = X['buy & hold (equal weight)'];
   assert(bh.mean > -3 && bh.mean < 12 && bh.sd > 8, `buy & hold small positive with real variance (${bh.mean} ± ${bh.sd})`);
   for (const [k, v] of Object.entries(X)) if (!k.startsWith('buy')) assert(v.mean < bh.mean, `${k} doesn't beat buy & hold (${v.mean})`);
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('Sandbox S11 telemetry chip: offer gate, decline, stipend timing + lived-time rule, thread beats, data drop, each ending, save/load', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq(story.chipState(), null, 'no chip in story');
+  for (const r of [story.chipOffer(), story.chipFit()]) eq(r.reason, 'mode', 'story refuses');
+  eq(story.hud().chip, null, 'no chip status in story');
+  story.refreshBoard(); assert(!story.board().cards.some((c) => c.chipDrop), 'no data drop in story');
+  const mk = (seed) => { const st = createSaveStore(memoryStorage()), g = createGame({ seed, store: st, mode: 'sandbox' }); g._store = st; g.noAutosave = true; g.state.player.level = 4; g.syncSandboxDistricts?.(); return g; };
+  const day = (g, n = 1, hrs = 16) => { for (let d = 0; d < n; d++) { for (let h = 0; h < hrs; h++) g.tick(60 * GAME_MIN); g.sleep(); } };
+  const g = mk(21), pays = []; g.on('chip', (p) => { if (p.week) pays.push(p); });
+  // offer: not before day 3 / level 3, once, and declining costs nothing
+  eq(g.chipOffer().reason, 'early', 'no offer on day 1');
+  day(g, 2);
+  g.state.player.level = 2; eq(g.chipOffer().reason, 'early', 'no offer below level 3'); g.state.player.level = 4;
+  const c0 = g.state.credits, o = g.chipOffer(); assert(o.ok && o.perWeek > 0, 'offer made on day 3');
+  eq(g.chipOffer().reason, 'done', 'offer made only once');
+  g.chipDecline(); eq(g.state.credits, c0, 'declining costs nothing');
+  day(g, 3); eq(g.state.sandbox.chip.paid, 0, 'nothing paid without the chip');
+  eq(g.chipLead(), null, 'no thread without the chip');
+  // revisit: fit at the booth; stipend every 7th morning, scaled by linked minutes only
+  const fit = g.chipFit(); assert(fit.ok, 'fit after declining'); eq(g.chipFit().reason, 'on', 'no double fit');
+  day(g, 6); eq(pays.length, 0, 'no stipend before day 7');
+  assert(g.chipLead()?.npc === 'reg_tess', 'odd morning report after 2 nights opens the first lead');
+  const before = g.state.credits; day(g, 1);
+  eq(pays.length, 1, 'stipend on the 7th morning');
+  const full = Math.round(CHIP_WEEK_CAP * chipRate(4));
+  assert(pays[0].pay === full && g.state.credits - before >= full - 1000, `a full linked week pays the cap (${pays[0].pay} = ${full})`);
+  assert(full > 300 && full < 1200, `weekly stipend ≈ a day of hand income at L4 (${full})`);
+  day(g, 7, 2); eq(pays[1].pay, Math.round(7 * 120 * chipRate(4)), 'a light week pays only its linked minutes');
+  // sleep-spam: no linked minutes, no stipend
+  const sp = mk(22); for (let i = 0; i < 3; i++) sp.sleep(); sp.chipOffer(); sp.chipFit(); const s0 = sp.state.credits;
+  for (let i = 0; i < 21; i++) sp.sleep();
+  eq(sp.state.sandbox.chip.paid, 0, 'sleep-spam earns no stipend'); assert(sp.state.credits <= s0, 'sleep-spam loses money (rent)');
+  // thread: wrong NPCs do nothing, right ones advance in order
+  eq(g.chipTalk('stylist_vee').ok, false, 'Vee before Tess does nothing');
+  eq(g.chipTalk('reg_tess').beat, 2, 'Tess'); eq(g.chipTalk('stylist_vee').beat, 3, 'Vee'); eq(g.chipTalk('bazaar').beat, 4, 'Dov');
+  eq(g.chipChoose('keep').ok, false, 'no choice before Rue');
+  g.refreshBoard(); const drop = g.board().cards.find((c) => c.chipDrop === 'drop');
+  assert(drop && drop.archetype === 'courier' && /Quietlight/.test(drop.title), 'data drop courier on the board');
+  assert(g.acceptContract(drop.id).ok, 'take the drop');
+  const out = g.finishContract({}); assert(out.ok && out.chip === 'label', 'delivering reads the label');
+  eq(g.chipLead().npc, 'rue', 'Rue is the next lead'); eq(g.chipState().notes.length, 6, 'journal has six notes');
+  g.refreshBoard(); assert(!g.board().cards.some((c) => c.chipDrop), 'drop gone once delivered');
+  // save/load mid-thread
+  g.chipTrack(true); g.save();
+  const raw = JSON.parse(JSON.stringify(g.state)), re = loadGame({ store: g._store, slot: 'sandbox' });
+  eq(re.chipLead().npc, 'rue', 'thread persists'); assert(re.state.sandbox.chip.track && re.chipState().on, 'tracking + chip persist');
+  // the three endings from the same point
+  const ends = {};
+  for (const id of Object.keys(CHIP_ENDINGS)) {
+    const e = createGame({ state: JSON.parse(JSON.stringify(raw)), store: createSaveStore(memoryStorage()) }); e.noAutosave = true;
+    const r = e.chipChoose(id); assert(r.ok && e.chipState().ending.id === id && e.chipLead() === null, `${id} closes the thread`);
+    eq(e.chipChoose('keep').ok, false, 'one choice only');
+    const ps = []; e.on('chip', (p) => { if (p.week) ps.push(p.pay); }); day(e, 14); ends[id] = { e, ps };
+  }
+  assert(ends.keep.ps[0] > full * 1.4 && ends.keep.e.chipState().on, `keep: Panel Gold ×1.5 (${ends.keep.ps[0]})`);
+  assert(ends.remove.ps.length === 0 && !ends.remove.e.chipState().on && ends.remove.e.chipFit().reason === 'ended', 'remove: no stipend, no refit');
+  const rf = ends.remove.e; rf.state.credits = 9999; const sk = rf.socketState().feeds[0];
+  assert(sk.hours > FEED[sk.id].hours, 'remove: feeds last longer');
+  assert(ends.turn.ps.length && ends.turn.ps[0] < full * 0.6, `turn: half stipend (${ends.turn.ps[0]})`);
+  const T = ends.turn.e; T.refreshBoard(); const rd = T.board().cards.find((c) => c.chipDrop === 'rue');
+  assert(rd && /Rue/.test(rd.title), 'turn: Rue posts a weekly drop'); T.acceptContract(rd.id); T.finishContract({});
+  T.refreshBoard(); assert(!T.board().cards.some((c) => c.chipDrop), 'one Rue drop per week');
+  day(T, 7); T.refreshBoard(); assert(T.board().cards.some((c) => c.chipDrop === 'rue'), 'next week, another');
+  // removing mid-thread pauses it; refitting resumes
+  const m = createGame({ state: JSON.parse(JSON.stringify(raw)), store: createSaveStore(memoryStorage()) });
+  assert(m.chipRemove().ok && m.chipLead() === null, 'chip out pauses the thread'); m.chipFit(); eq(m.chipLead().npc, 'rue', 'refit resumes it');
+  // older sandbox saves start with no offer
+  const old = JSON.parse(JSON.stringify(raw)); delete old.sandbox.chip;
+  const og = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  assert(!og.chipState().offered && !og.chipState().on && og.chipState().beat === 0, 'S10 saves: offer not yet made');
+  eq(LEADS.length + 1, NOTES.length, 'a note per beat');
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 

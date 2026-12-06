@@ -152,6 +152,7 @@ export const ui = {
     unlink(min) { hud?.unlink(min); },
     unlinkCard(min) { hud?.unlinkCard(min); },
     lookout(m) { hud?.lookout(m); },
+    message(o) { hud?.message(o); },
   },
 
   controls: {

@@ -49,7 +49,8 @@ export function createDistricts(G, ctx) {
   // + the informants (P4): Big Kettle after A1-M4 (Aurum, by the boulevard), Halloran after A4-M2 (Arcology offices)
   const RESIDENTS = {
     stacks: [{ id: 'rook', site: 'st_npc_rook', kind: 'civ_worker', seed: 13, label: 'Rook · Parts & Rumours' }],
-    aurum_plaza: [{ id: 'kettle', site: 'npc_boulevard', kind: 'boss_kettle', seed: 4, label: 'Big Kettle · informant', after: 'a1_m4', sit: true }],
+    aurum_plaza: [{ id: 'kettle', site: 'npc_boulevard', kind: 'boss_kettle', seed: 4, label: 'Big Kettle · informant', after: 'a1_m4', sit: true },
+      { id: 'rue', site: 'npc_boulevard', kind: 'civ_black', seed: 63, label: 'Rue · waiting by the boulevard', when: () => !!G.chip?.shouldRue(), anim: 'phone', r: 2.2 }],
     arcology: [{ id: 'halloran', site: 'ax_npc_offices', kind: 'boss_halloran', seed: 6, label: 'Halloran · informant', after: 'a4_m2' }],
     // P5: Lyra, freed (phase 4 = warm eyes), after A5-M5: on Meridian by the dock, and in the Helm once it is open
     meridian: [{ id: 'lyra', site: 'mr_npc_dock', kind: 'seraph', tier: 3, phase: 4, seed: 5, label: 'Lyra Vael · your mother', after: 'a5_m5' }],
@@ -86,6 +87,7 @@ export function createDistricts(G, ctx) {
     D.residents = [];
     for (const def of RESIDENTS[id] || []) {
       if (def.after && !sim.state.story.done.includes(def.after)) continue;
+      if (def.when && !def.when()) continue;
       const st = world.sites.find((x) => x.id === def.site);
       if (!st || !ctx.robots?.createRobot) continue;
       let bot;

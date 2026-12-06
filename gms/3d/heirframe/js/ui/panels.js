@@ -10,6 +10,7 @@ import { socketPanel } from './panel_socket.js';
 import { kioskPanel } from './panel_kiosk.js';
 import { salonPanel } from './panel_salon.js';
 import { exchangePanel } from './panel_exchange.js';
+import { chipPanel } from './panel_chip.js';
 
 const DEFS = {
   contracts: { icon: 'contracts', kicker: 'Halcyon Exchange · Open Board', title: 'Contracts', render: contractsPanel },
@@ -22,6 +23,7 @@ const DEFS = {
   socket: { icon: 'energy', kicker: 'The Socket · Aurum Plaza', title: 'Taste-feeds', render: socketPanel },
   salon: { icon: 'sparkle', kicker: 'Lacquer · Brightline', title: 'Frame salon', render: salonPanel, size: 'side' },
   exchange: { icon: 'up', kicker: 'Brightline Boulevard', title: 'The Exchange', render: exchangePanel },
+  chip: { icon: 'sparkle', kicker: 'Quietlight Human Factors', title: 'Telemetry chip', render: chipPanel, size: 'md' },
   pause: { icon: 'pause', kicker: 'Link Suspended', title: 'Paused', render: pausePanel, size: 'sm' },
 };
 
