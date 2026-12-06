@@ -35,6 +35,7 @@ export function roomLayout(tier) {
     spawn: { x: RX - 1.7, z: RZ - 1.0 }, door: { x: RX - 0.9, z: RZ - 1.0 },
     kiosk: { x: -RX + 1.4, z: RZ - 1.4 }, pad: { x: -RX + 1.5, z: -RZ + 1.6 }, relay: { x: RX - 1.7, z: RZ - 1.0 },
     cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36 }[tier] || 1.05,
+    distP: { capsule: 1.6, studio: 1.8, apartment: 2.0 }[tier] || 1.6,
   };
 }
 

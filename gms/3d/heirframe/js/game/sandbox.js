@@ -124,8 +124,10 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   });
   const relabel = () => { const d = world.interactables?.find((i) => i.id === 'home'); if (d) d.label = tierDef().district === 'stacks' ? `${tierDef().label} · home` : 'Lullaby Rest'; };
   function frame(id) {
-    if (id === 'home') { const L = HOME.layout; Object.assign(rig, { bounds: L.cam, anchor: L.anchor, distScale: L.dist, pitchBias: -14, lookLift: 0.5 }); }
-    else Object.assign(rig, { bounds: null, anchor: null, distScale: 1, pitchBias: 0, lookLift: 0 });
+    if (id === 'home') {
+      const L = HOME.layout;
+      Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.5, view: { l: { yaw: 0, pitchBias: -14, distScale: L.dist }, p: { yaw: -0.6, pitchBias: 4, distScale: L.distP } } });
+    } else Object.assign(rig, { bounds: null, anchor: null, lookLift: 0, view: null });
   }
   const off = world.onDistrict?.((w, id) => {
     if (id !== 'home') { sim.leaveHome(); if (preview) { preview = null; syncHome(); } }

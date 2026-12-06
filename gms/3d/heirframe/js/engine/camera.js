@@ -20,7 +20,7 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
     // zoom keys: [zoom, dist, pitch°, fov°]
     keys: [[0, 7.5, 26, 50], [0.35, 12.5, 46, 44], [1, 27, 58, 38]],
     target: new THREE.Vector3(), smooth: new THREE.Vector3(), lead: new THREE.Vector3(),
-    fixed: null, shake: 0, portrait: null, zoomBy: [null, null], bounds: null, anchor: null, distScale: 1, pitchBias: 0, lookLift: 0,
+    fixed: null, shake: 0, portrait: null, zoomBy: [null, null], bounds: null, anchor: null, distScale: 1, pitchBias: 0, lookLift: 0, yawHome: 0, view: null, viewOn: null,
     setZoom(z) { rig.zoomTarget = Math.min(1, Math.max(0, z)); rig.resetT = 0; },
     addZoom(d) { rig.setZoom(rig.zoomTarget + d); },
     snap() { rig.smooth.copy(rig.target); rig.zoom = rig.zoomTarget; rig.yaw = rig.yawTarget; rig.pitchOff = rig.pitchTarget; rig.update(0); },
@@ -36,10 +36,10 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
     release(vx = 0, vy = 0) { rig.dragging = false; rig.yawVel = -vx * 0.0075; rig.pitchVel = vy * 0.14; },
     reset(dur = 0.4) {
       rig.yawVel = rig.pitchVel = 0;
-      rig.reset0 = { yaw: rig.yaw, pitch: rig.pitchOff, zoom: rig.zoom, dyaw: -wrap(rig.yaw) };
+      rig.reset0 = { yaw: rig.yaw, pitch: rig.pitchOff, zoom: rig.zoom, dyaw: wrap(rig.yawHome - rig.yaw) };
       rig.resetT = dur; rig.resetDur = dur;
     },
-    isDefault() { return Math.abs(wrap(rig.yawTarget)) < 0.03 && Math.abs(rig.pitchTarget) < 0.6 && Math.abs(rig.zoomTarget - rig.defaultZoom) < 0.02; },
+    isDefault() { return Math.abs(wrap(rig.yawTarget - rig.yawHome)) < 0.03 && Math.abs(rig.pitchTarget) < 0.6 && Math.abs(rig.zoomTarget - rig.defaultZoom) < 0.02; },
     // joystick (sx right, sy = screen-up) → world XZ direction for the current yaw
     screenToWorld(sx, sy) {
       const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
@@ -72,6 +72,15 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
         if (rig.portrait != null) { rig.zoomBy[rig.portrait ? 1 : 0] = rig.zoomTarget; rig.zoom = rig.zoomTarget = rig.zoomBy[portrait ? 1 : 0] ?? rig.defaultZoom; }
         rig.portrait = portrait;
       }
+      // view = { l: {yaw, pitchBias, distScale}, p: {...} }: a per-orientation default framing (sandbox home)
+      const vk = rig.view ? (portrait ? 'p' : 'l') : null;
+      const vv = rig.view?.[vk] || null, vs = vv && `${vv.yaw},${vv.pitchBias},${vv.distScale}`;
+      if (rig.viewOn !== vs) {
+        const v = vv || { yaw: 0, pitchBias: 0, distScale: 1 };
+        rig.viewOn = vs;
+        rig.yawHome = rig.yaw = rig.yawTarget = v.yaw; rig.pitchBias = v.pitchBias; rig.distScale = v.distScale;
+        rig.yawVel = rig.pitchVel = 0; rig.resetT = 0;
+      }
       if (rig.fixed) {
         camera.position.copy(rig.fixed.pos); camera.lookAt(rig.fixed.look);
         if (rig.fixed.fov && camera.fov !== rig.fixed.fov) { camera.fov = rig.fixed.fov; camera.updateProjectionMatrix(); }
@@ -83,7 +92,7 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
         rig.yaw = rig.yawTarget = r.yaw + r.dyaw * e;
         rig.pitchOff = rig.pitchTarget = r.pitch * (1 - e);
         rig.zoom = rig.zoomTarget = r.zoom + (rig.defaultZoom - r.zoom) * e;
-        if (!rig.resetT) { rig.yaw = rig.yawTarget = 0; }
+        if (!rig.resetT) { rig.yaw = rig.yawTarget = rig.yawHome; }
       } else {
         if (!rig.dragging && (rig.yawVel || rig.pitchVel)) {
           rig.yawTarget += rig.yawVel * dt;
