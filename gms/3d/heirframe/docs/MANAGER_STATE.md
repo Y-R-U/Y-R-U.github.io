@@ -177,3 +177,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   discounts, the Exchange on Brightline pin X with 6 tickers, played-time rule so sleep-spam loses, reload reseeds prices,
   combined Income chip, property wake toast, tools/sim/property.mjs). 41/41 sim. Pushed + deployed. Accepted all 6
   agent decisions. Backlog: 3D owner's plaque; icon-only inactive tabs hide "Venue shares". S11 agent launched.
+- 2026-12-08: **S11 DONE** 7ec9b45d (Quietlight Human Factors offer Day 3/L3, Brightline booth pin Q, stipend on linked
+  minutes only, 6 beats Tess→Vee→Dov→data drop→label→Rue at night, keep/remove/turn endings, journal + HUD chip).
+  42/42 sim. Pushed + deployed. → S12 task 0: "Suits your X" badge bug on special contract cards (shows on the Data drop
+  card; agent believes Story Voice Hunt/Crackdown too) and extend the short-landscape 3-choice dialogue fix to Story
+  (pre-existing clipping, noted 2026-12-07). S12 agent launched (final planned phase before H).
