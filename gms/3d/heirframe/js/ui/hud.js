@@ -47,6 +47,16 @@ export function createHud(bus) {
       </div>
       <div class="hf-credits"><span class="ci">${icon('credits')}</span><span class="cv hf-num hf-gold-text">0</span></div>
       <div class="hf-surch off"><span>HireFrame surcharge</span><b class="hf-num"></b></div>
+      <div class="hf-sbrow off">
+        <div class="hf-clock"><span class="hf-num"></span></div>
+        <button class="hf-unlink hf-live off" aria-label="Unlink and go home"><i>⌂</i><b class="hf-num"></b></button>
+      </div>
+      <div class="hf-surch hf-rent off"><span>Rent owed</span><b class="hf-num"></b></div>
+      <div class="hf-ulcard hf-glass hf-live off">
+        <p><b>Unlink</b>Drop the Link and wake in your capsule. Your frame walks itself home, so the clock moves on.</p>
+        <div class="uc-b"><button class="hf-btn gold hf-live uc-go"></button><button class="hf-btn hf-live uc-never">Don't ask again</button></div>
+        <button class="uc-x hf-live" aria-label="Close">×</button>
+      </div>
     </div>
     <div class="hf-mapwrap">
       <div class="hf-map">
@@ -71,6 +81,8 @@ export function createHud(bus) {
     heat: $('.hf-heat'), pips: [...el.querySelectorAll('.hf-heat .pips i')], heatLbl: $('.hf-heat .hl'),
     credits: $('.hf-credits'), cv: $('.hf-credits .cv'), map: $('.hf-map'), canvas: $('.hf-map canvas'),
     compass: $('.hf-map .compass'), district: $('.hf-district'), vig: $('.hf-vignette'),
+    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'),
+    ulcard: $('.hf-ulcard'), ulgo: $('.uc-go'),
     recenter: $('.hf-recenter'), goal: $('.hf-goal'), goalT: $('.hf-goal span'), surch: $('.hf-surch'), surchV: $('.hf-surch b'),
   };
 
@@ -80,6 +92,12 @@ export function createHud(bus) {
   onTap(r.tracker, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('objective:go'); });
   onTap($('.tchev'), () => { r.tracker.classList.toggle('min'); bus.emit('sfx', 'click'); });
   const aw = $('.hf-autowalk'), awT = $('.hf-autowalk span');
+  let ulT = 0;
+  const ulHide = () => { clearTimeout(ulT); r.ulcard.classList.add('off'); };
+  onTap(r.unlink, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('unlink'); });
+  onTap(r.ulgo, () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: false }); });
+  onTap($('.uc-never'), () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: true }); });
+  onTap($('.uc-x'), () => { bus.emit('sfx', 'close'); ulHide(); });
 
   const s = {};
   let creditsShown = 0, creditsAnim = 0, prevLevel = null;
@@ -213,6 +231,8 @@ export function createHud(bus) {
       if (txt && r.goalT.textContent !== txt) r.goalT.textContent = txt;
       if (pg != null) r.goal.style.setProperty('--gp', pg);
     }
+    if (ch('clock')) { r.sbrow.classList.toggle('off', !s.clock); r.clock.textContent = s.clock || ''; }
+    if (ch('rentDebt')) { r.rent.classList.toggle('off', !s.rentDebt); r.rentV.textContent = `${fmt(s.rentDebt || 0)} cr`; }
     if (ch('surcharge')) { r.surch.classList.toggle('off', !s.surcharge); r.surchV.textContent = `−${fmt(s.surcharge || 0)} cr`; }
   }
 
@@ -227,6 +247,17 @@ export function createHud(bus) {
     heading(rad) { r.compass.style.transform = `rotate(${-rad}rad)`; },
     // camera is off its default framing: show the reset-view button
     recenter(on) { r.recenter.classList.toggle('on', !!on); },
+    // sandbox ⌂ Unlink: minutes home, or null to hide the button (and any open card)
+    unlink(min) {
+      const on = min != null;
+      r.unlink.classList.toggle('off', !on);
+      if (on) { r.unlinkV.textContent = `${min}m`; r.ulgo.textContent = `Go home (${min}m)`; } else if (!r.ulcard.classList.contains('off')) ulHide();
+    },
+    unlinkCard(min) {
+      r.ulgo.textContent = `Go home (${min}m)`;
+      r.ulcard.classList.remove('off');
+      clearTimeout(ulT); ulT = setTimeout(ulHide, 12000);
+    },
     autoWalk(on, label) {
       aw.classList.toggle('off', !on);
       r.tracker.classList.toggle('walking', !!on);

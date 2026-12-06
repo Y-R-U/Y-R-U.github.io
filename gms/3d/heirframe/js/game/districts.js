@@ -114,7 +114,7 @@ export function createDistricts(G, ctx) {
   function door(it) {
     if (!it?.to) return;
     if (G.runner.active) { ui?.toast('Finish your contract first', 'warn'); return; }
-    if (sandbox() && it.to === 'home') { ui?.toast('Lullaby Rest', 'info', { sub: 'Your capsule opens in a later update' }); return; }
+    if (sandbox() && G.sandbox) { if (it.to === 'home') G.sandbox.enterDoor(); else G.sandbox.leave(); return; }
     travel(it.to, { via: 'door' });
   }
   // story-gated connectors between the Act 4–6 districts: {id:'passage', to, story?} (P5w)
@@ -153,7 +153,7 @@ export function createDistricts(G, ctx) {
   function update(dt) { for (const r of D.residents) r.bot.update(dt); }
 
   function boot() {
-    const want = sim.state.districts.current;
+    const want = sandbox() && sim.state.sandbox?.home ? 'home' : sim.state.districts.current;
     if (G.keepDistrict && world.district) { cleanup(world, world.district.id); return; }   // dev start point: stay where the world booted
     if (want && world.district && want !== world.district.id && world.loadDistrict && (world.districts || []).includes(want)) {
       world.loadDistrict(want);

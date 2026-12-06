@@ -1,5 +1,5 @@
 // Sim test suite. node tools/sim/test.mjs [--quick]
-import { createGame, newState, loadGame } from '../../js/sim/game_state.js';
+import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN } from '../../js/sim/game_state.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
@@ -628,6 +628,59 @@ test('Sandbox: own slot, no story card, owned base frame without fees, level-gat
   eq(back.state.sandbox.pronouns, 'she', 'pronouns kept');
   eq(back.state.player.name, 'Ash', 'name kept');
   eq(loadGame({ store }).mode, 'story', 'main slot is still story');
+});
+
+test('Sandbox clock, rent and Unlink: Day 1 08:00, nights consumed, rent then debt, unlink advances time, S1 saves migrate', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  const g = createGame({ seed: 5, store, mode: 'sandbox' }); g.noAutosave = true;
+  eq(g.sandboxClock().label, 'Day 1 · 08:00', 'start');
+  eq(story.sandboxClock(), null, 'no clock in story');
+  eq(story.hud().clock, null, 'story hud has no clock');
+  g.tick(40 * GAME_MIN);
+  eq(g.sandboxClock().hhmm, '08:40', 'one second of play = one game minute');
+  eq(g.hud().clock, 'Day 1 · 08:40', 'hud clock');
+  const m = unlinkMinutes('aurum_plaza', 60);
+  assert(m > 20 && m < 50, 'aurum unlink ' + m);
+  assert(unlinkMinutes('stacks', 10) < unlinkMinutes('portside', 10) && unlinkMinutes('portside', 10) < m, 'farther from the Stacks = longer');
+  eq(unlinkMinutes('home'), 0, 'already home');
+  const u = g.unlink('aurum_plaza', m);
+  assert(u.ok && g.state.sandbox.home && g.state.sandbox.from === 'aurum_plaza', 'unlinked home');
+  eq(g.sandboxClock().minute, 8 * 60 + 40 + m, 'clock advanced by travel time');
+  eq(g.hud().district, 'Lullaby Rest', 'district label at home');
+  const c0 = g.state.credits;
+  for (let i = 0; i < 7; i++) { const s = g.sleep(); assert(s.ok && s.nights === 1, 'sleep ' + i); }
+  eq(g.sandboxClock().label, 'Day 8 · 07:00', 'woke on day 8');
+  eq(g.state.sandbox.nightsPrepaid, 0, 'prepaid used up');
+  eq(g.state.credits, c0, 'prepaid nights are free');
+  g.sleep();
+  eq(g.state.credits, c0 - SANDBOX_RENT, 'rent charged after the prepaid nights');
+  g.state.credits = 10;
+  g.advanceMinutes(24 * 60);
+  eq(g.state.credits, 0, 'paid what it could');
+  eq(g.state.sandbox.rentDebt, SANDBOX_RENT - 10, 'rest becomes debt');
+  eq(g.hud().rentDebt, SANDBOX_RENT - 10, 'debt on the hud');
+  g.state.credits = 500; g.sleep();
+  eq(g.state.sandbox.rentDebt, 0, 'debt cleared on the next night');
+  eq(g.state.credits, 500 - SANDBOX_RENT * 2 + 10, 'debt + rent paid');
+  g.leaveHome(); assert(!g.state.sandbox.home, 'left home');
+  const b = g.board(); g.acceptContract(b.cards[0].id);
+  eq(g.unlink('aurum_plaza', 10).ok, false, 'no unlink mid-contract');
+  eq(g.sleep().ok, false, 'no sleep mid-contract');
+  g.abandonContract?.();
+  g.state.sandbox.home = true; g.state.contract = null; g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.sandboxClock().label, g.sandboxClock().label, 'clock survives reload');
+  assert(back.state.sandbox.home, 'home survives reload');
+  // an S1 save (no clock fields) starts Day 1 08:00 with its nights intact
+  const old = JSON.parse(JSON.stringify(back.state));
+  for (const k of ['dayBase', 'rentDebt', 'unlinkAsk', 'home', 'from']) delete old.sandbox[k];
+  old.shiftIndex = 9; old.shiftClock = 777; old.sandbox.nightsPrepaid = 7;
+  const mig = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  eq(mig.sandboxClock().label, 'Day 1 · 08:00', 'migrated clock');
+  eq([mig.state.sandbox.nightsPrepaid, mig.state.sandbox.rentDebt, mig.state.sandbox.unlinkAsk, mig.state.sandbox.home], [7, 0, true, false], 'migrated fields');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

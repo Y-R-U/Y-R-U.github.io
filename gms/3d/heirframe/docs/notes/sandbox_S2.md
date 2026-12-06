@@ -1,0 +1,15 @@
+# Sandbox S2 — checkpoint
+
+## DONE
+- **Game clock** rides the existing shift clock (one shift = one day from 06:00, so **1 s of play = 1 game minute**, ~24 real min per day, and the sky/day-night matches). `GAME_MIN`, `sandboxClock()` in `js/sim/game_state.js`. Day N = `shiftIndex - sandbox.dayBase + 1`; the day number flips at the 06:00 shift roll, so 01:00 is still "Day N" (the night of that day). New sandbox starts **Day 1 · 08:00**. HUD pill "Day 1 · 08:40" under credits (portrait: stacked under credits).
+- **Rent/nights**: each 06:00 roll in sandbox runs `payNight()`: uses a prepaid night (7 from Linkday) or charges **40 cr** (`SANDBOX_RENT`, ~1/3 of a level-1 contract). Short credits → pays what it can, rest → `sandbox.rentDebt` (red "Rent owed" chip + warning toast), cleared from the next night's bill. No game over.
+- **⌂ Unlink**: HUD pill "⌂ 29m". Minutes = `unlinkMinutes(district, dist)`: `8 + 3·hops + dist/10` (hops = DISTRICT_ORDER distance to the Stacks, dist = metres to the district relay), Stacks = `2 + dist-to-hostel-door/10`, cap 90. Hidden at home, in dialogue/panels/cards, during a contract, while fighting, during transitions. Denied at Heat ≥3 (toast). First use (and until "Don't ask again") shows a non-blocking card (Go home (Nm) / Don't ask again / ×, auto-hides 12 s). "Don't ask again" also goes home and persists `sandbox.unlinkAsk=false`.
+- **Capsule home**: `js/world/home.js` builds a sandbox variant when `HOME.sandbox` (set in startSession): Linkday pinboard instead of the family tree, Lullaby Rest channel instead of the codex screen, "POD 2207", vitals "LINK OK", no family_tree/codex interactables or sites. Body in the pod, frame lands on the rack pad. Bed = "Sleep till morning" → next 07:00, one night, frame repaired. Door "Head out" → back to the district you unlinked from (or Stacks hostel door / Aurum if locked). Stacks hostel door now enters the capsule (label "Lullaby Rest · your capsule").
+- Runtime: `js/game/sandbox.js` (createSandboxHome); hooks in game.js (bed, trophies text, unlink events, update, objective hidden at home), districts.js (door, boot at home), ui/hud.js + ui.js (clock, rent chip, ⌂ button, card), css/hud.css + css/portrait.css.
+- Saves: `sandbox.{dayBase, rentDebt, unlinkAsk, home, from}`; reload at home boots into the capsule. S1 saves migrate in createGame (no dayBase → Day 1 08:00, nights kept).
+- Tests: tools/sim/test.mjs 33/33 (new "Sandbox clock, rent and Unlink" test), cloudsync green. CDP (metal) 915×412 + 412×915: unlink card → home → reload at home → sleep → leave → don't-ask-again → direct unlink → debt chip; Stacks door → capsule → back to the Stacks; Story New Game still runs the intro cards + HIRA beats, no clock/⌂; Story save untouched; 0 JS errors.
+
+## NEXT
+- Capsule is still dark/close at the default camera (S3 polish pass).
+- Contract acceptance from home (board button) travels straight to the job; fine, but no "frame walks out" time cost.
+- Going back out costs no game time (only Unlink does). Revisit if the economy needs it.

@@ -18,6 +18,8 @@ import { createHudSync } from './hud.js';
 import { createAutopilot } from './auto.js';
 import { createNav } from './nav.js';
 import { createDistricts } from './districts.js';
+import { createSandboxHome } from './sandbox.js';
+import { HOME } from '../world/home.js';
 import { createCoach } from './coach.js';
 import { createFrames } from './frames.js';
 import { setSupportedRobotKinds } from '../sim/enemies.js';
@@ -296,6 +298,8 @@ export async function createGame(api) {
     ui.on('contracts', () => { if (G.state === 'free') { G.coach?.finish('board'); openContracts(); } });
     ui.on('warehouse', () => { if (G.state === 'free') openWarehouse(); });
     ui.on('codex', () => { if (G.state === 'free' && G.sim.mode !== 'sandbox') ui.panel.open('codex', toUiCodex(G.sim)); });
+    ui.on('unlink', () => G.sandbox?.request());
+    ui.on('unlink:go', (p) => G.sandbox?.go(p || {}));
     ui.on('pause', () => { if (G.state === 'free') ui.panel.open('pause', { mission: G.runner.mission ? { title: G.runner.mission.title } : null }); });
     ui.on('pause:quit', () => { G.sim.save(); window.__reload?.(); });
     ui.on('tap', (s) => tapAt(s.x, s.y));
@@ -424,8 +428,8 @@ export async function createGame(api) {
     else if (n.id === 'lyra' || n.id === 'mara_helm') familyTalk(n.id);
     else if (n.id === 'kettle' || n.id === 'halloran') informantTalk(n.id);
     else if (n.id === 'codex' || n.id === 'family_tree') ui?.panel.open('codex', toUiCodex(G.sim));
-    else if (n.id === 'bed') sleepShift();
-    else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills · ${G.sim.state.story.clues.length} clues`, ms: 3200 }); }
+    else if (n.id === 'bed') G.sandbox ? G.sandbox.sleep() : sleepShift();
+    else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills${G.sandbox ? '' : ` · ${G.sim.state.story.clues.length} clues`}`, ms: 3200 }); }
   }
 
   const ROOK_RUMOURS = [
@@ -727,6 +731,7 @@ export async function createGame(api) {
     G.sim = sim;
     const sandbox = sim.mode === 'sandbox';
     document.body.classList.toggle('hf-mode-sandbox', sandbox);
+    HOME.sandbox = sandbox;
     audio.setBarkFilter?.(sandbox ? (k) => !SANDBOX_MUTE.some((p) => k.startsWith(p)) : null);
     if (api.robots?.ROBOT_KINDS) setSupportedRobotKinds(api.robots.ROBOT_KINDS);   // scrap_rat, boss_kettle… are real kinds now
     sim.noAutosave = false;
@@ -762,6 +767,7 @@ export async function createGame(api) {
     G.onPlayerHit = (res) => G.runner.playerHit(res);
     G.districts = ctx.districts = createDistricts(G, ctx);
     G.hud = createHudSync(ctx);
+    G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay }) : null;
     G.setCarrying = setCarrying;
     G.frames = createFrames(G, { world, robots: api.robots, tier: api.tier, player, fx, audio, ui: ui || null, rig });
     G.frames.sync();
@@ -866,6 +872,7 @@ export async function createGame(api) {
   function objective() {
     const o = G.runner?.objective();
     if (o) return o;
+    if (G.sandbox && world.district?.id === 'home') return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
     // between contracts the board is always the next place to go
@@ -919,6 +926,7 @@ export async function createGame(api) {
     for (const it of world.interactables) if (Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) G.near = it;
     for (const it of G.districts.residents) if (Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) G.near = it;
     G.districts.update(dt);
+    G.sandbox?.update(dt);
     const lbl = canMove ? (G.runner.interactLabel() || (G.near ? (G.near.id === 'contracts' ? 'Contracts' : G.near.label) : null)) : null;
     if (lbl !== G.lastInteract) { G.lastInteract = lbl; lbl ? ui?.interact.show(lbl) : ui?.interact.hide(); }
     // walk up to the kiosk the first time: Mara opens the board

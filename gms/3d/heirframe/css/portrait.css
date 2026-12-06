@@ -10,7 +10,9 @@
   .hf-tr { flex-direction: column; align-items: flex-end; gap: 6px; }
   .hf-mapwrap { order: -1; }
   .hf-trcol { gap: 8px; }
-  .hf-credits { order: -1; }
+  .hf-credits, .hf-sbrow, .hf-rent, .hf-ulcard { order: -1; }
+  .hf-sbrow { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .hf-ulcard { width: min(252px, 62vw); }
   .hf-menu { flex-direction: column; gap: 8px; }
   .hf-tl::before, .hf-tr::before { height: 300px; }
 

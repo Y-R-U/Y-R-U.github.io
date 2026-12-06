@@ -26,6 +26,22 @@ import { VOICE_HUNT } from '../data/voices.js';
 export const SANDBOX_PURSE = 500;
 export const SANDBOX_NIGHTS = 7;
 export const CONCORD_RESTRICTED = ['hullside', 'meridian', 'helm', 'landfall'];
+// Sandbox clock rides the shift clock: one shift = one day from 06:00, so 1 s of play = 1 game minute and the sky matches.
+export const GAME_MIN = SHIFT_SECONDS / 1440;
+export const SANDBOX_RENT = 40;
+export const SANDBOX_START_MIN = 120;   // Day 1 starts at 08:00
+export const SANDBOX_WAKE_MIN = 60;     // sleeping wakes you at 07:00
+export function unlinkMinutes(from, dist = 0) {
+  if (!from || from === 'home') return 0;
+  const a = DISTRICT_ORDER.indexOf(from), hops = a < 0 ? 1 : Math.abs(a - DISTRICT_ORDER.indexOf('stacks'));
+  return Math.min(90, Math.round((hops ? 8 + hops * 3 : 2) + Math.max(0, dist) / 10));
+}
+function sandboxDefaults(sb, S) {
+  if (sb.dayBase != null) return;
+  Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
+  sb.nightsPrepaid ??= SANDBOX_NIGHTS;
+  S.shiftClock = SANDBOX_START_MIN * GAME_MIN;
+}
 
 export function newState(seed = 1, { mode = 'story', name = mode === 'sandbox' ? 'Rider' : 'Wren', pronouns = 'they', storyClear = false } = {}) {
   const st = {
@@ -54,6 +70,7 @@ export function newState(seed = 1, { mode = 'story', name = mode === 'sandbox' ?
     st.credits = SANDBOX_PURSE;
     st.rentalReturned = true;
     st.sandbox = { pronouns, nightsPrepaid: SANDBOX_NIGHTS, storyClear: !!storyClear, linkday: false };
+    sandboxDefaults(st.sandbox, st);
     Object.assign(st.flags, { introDone: true, kioskDone: true, boardUnlocked: true });
   }
   st.frames.push(rental);
@@ -64,6 +81,7 @@ export function newState(seed = 1, { mode = 'story', name = mode === 'sandbox' ?
 export function createGame({ seed = 1, state = null, store = null, sites = null, name, mode, pronouns, storyClear } = {}) {
   const S = state ? state : newState(seed, { name, mode, pronouns, storyClear });
   const sandbox = S.mode === 'sandbox';
+  if (sandbox) sandboxDefaults(S.sandbox, S);
   const events = createEmitter();
   const saveStore = store || createSaveStore();
   const live = { player: null, sitesRegistry: sites || {}, combatRng: createRng(`${S.seed}|combat|${S.actCounter}`) };
@@ -915,8 +933,9 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       if (f.rental) f.hpFrac = 1;
       else if ((f.hpFrac ?? 1) < 0.5) f.hpFrac = Math.min(0.5, f.hpFrac + dt * 0.01);
     }
-    while (S.shiftClock >= SHIFT_SECONDS) { S.shiftClock -= SHIFT_SECONDS; newShift(); }
+    rollShifts();
   }
+  function rollShifts() { let n = 0; while (S.shiftClock >= SHIFT_SECONDS) { S.shiftClock -= SHIFT_SECONDS; newShift(); n++; } return n; }
   function res_wreck() { emit('playerDown', {}); }
 
   function newShift() {
@@ -937,11 +956,48 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       const cur = S.districts.danger[id] ?? floor;
       S.districts.danger[id] = Math.max(floor, cur - 0.5);
     }
+    if (sandbox) payNight();
     voiceShift();
     if (!S.contract) refreshBoard();
     refreshMarket();
     emit('shift', { shift: S.shiftIndex, fee });
   }
+
+  // ---- sandbox clock, rent and home ----------------------------------------------------------
+  function payNight() {
+    const sb = S.sandbox;
+    if (sb.nightsPrepaid > 0) { sb.nightsPrepaid--; emit('rent', { prepaid: true, nights: sb.nightsPrepaid, debt: sb.rentDebt }); return; }
+    const due = SANDBOX_RENT + sb.rentDebt, paid = Math.min(Math.max(0, S.credits), due);
+    if (paid) addCredits(-paid, 'rent');
+    sb.rentDebt = due - paid;
+    emit('rent', { rent: SANDBOX_RENT, paid, nights: 0, debt: sb.rentDebt });
+  }
+  function sandboxClock() {
+    if (!sandbox) return null;
+    const sb = S.sandbox, t = Math.floor(S.shiftClock / GAME_MIN) + 360, m = t % 1440;
+    const day = S.shiftIndex - sb.dayBase + 1, hhmm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    return { day, minute: m, hhmm, label: `Day ${day} · ${hhmm}`, nights: sb.nightsPrepaid, debt: sb.rentDebt, home: !!sb.home };
+  }
+  function advanceMinutes(min) {
+    S.shiftClock += Math.max(0, min) * GAME_MIN;
+    return rollShifts();
+  }
+  function unlink(from, min) {
+    if (!sandbox) return { ok: false };
+    if (S.contract) return { ok: false, reason: 'contract' };
+    const nights = advanceMinutes(min);
+    Object.assign(S.sandbox, { home: true, from: from && from !== 'home' ? from : S.sandbox.from });
+    return { ok: true, nights, clock: sandboxClock() };
+  }
+  function sleep() {
+    if (!sandbox) return { ok: false };
+    if (S.contract) return { ok: false, reason: 'contract' };
+    S.shiftClock = SHIFT_SECONDS;
+    const nights = rollShifts();
+    S.shiftClock = SANDBOX_WAKE_MIN * GAME_MIN;
+    return { ok: true, nights, clock: sandboxClock() };
+  }
+  function leaveHome() { if (sandbox) S.sandbox.home = false; }
 
   // ---- legacy / succession ---------------------------------------------------------------
   function spendLegacy(nodeId) {
@@ -1084,7 +1140,8 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       hp: Math.round(c.hp), hpMax: c.stats.hp, shield: Math.round(c.shield), shieldMax: c.stats.shield, energy: Math.round(c.energy), energyMax: c.stats.energy,
       level: S.player.level, xp: S.player.xp, xpMax: xpNext(S.player.level), credits: S.credits,
       frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
-      heat: S.factions.heat, district: DISTRICTS[S.districts.current].name,
+      heat: S.factions.heat, district: sandbox && S.sandbox.home ? 'Lullaby Rest' : DISTRICTS[S.districts.current].name,
+      clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
       buffs: c.statuses.filter(s => s.t > 0).map(s => ({ id: s.id, icon: s.id, t: s.t, tMax: s.tMax || s.t, kind: s.dmgTakenMult > 1 || s.stun || s.dot ? 'debuff' : 'buff' })),
@@ -1128,7 +1185,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     homes: () => Object.keys(HOMES).map(homeState), paintsList: () => PAINTS.map(p => paintState(p.id)),
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
-    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear,
+    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
   };
   return game;
 }

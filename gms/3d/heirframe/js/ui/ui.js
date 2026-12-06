@@ -149,6 +149,8 @@ export const ui = {
     autoWalk(on, label) { hud?.autoWalk(on, label); },
     flash(kind) { hud?.flash(kind); },
     badge(evt, n) { hud?.badge(evt, n); },
+    unlink(min) { hud?.unlink(min); },
+    unlinkCard(min) { hud?.unlinkCard(min); },
   },
 
   controls: {
