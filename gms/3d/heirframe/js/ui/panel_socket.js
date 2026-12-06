@@ -21,8 +21,9 @@ export function socketPanel(body, d, ctx) {
         <div class="rm-terms"><span class="sk-tag">${esc(f.tag)}</span><span>${f.hours} h game time</span></div></div>
       <button class="hf-btn hf-live ${ok ? 'gold' : ''}" data-a="buy" data-id="${f.id}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
   }).join('')}</div>`;
-  body.innerHTML = `<div class="hf-room hf-socket">${head}${list}
-    <div class="rm-foot">${icon('energy')} The charging booths take <b>${d.charge.cost} cr</b> and ${d.charge.minutes} minutes for a full repair and recharge, ${d.charge.perDay} times a day (<b>${d.charge.left}</b> left today). Buffs count down on game time, so Unlinking and sleeping use them up too.</div></div>`;
+  body.innerHTML = `<div class="hf-room hf-socket">${head}
+    <div class="rm-foot">${icon('energy')} Charging booths: <b>${d.charge.cost} cr</b>, ${d.charge.minutes} min for a full repair and recharge · <b>${d.charge.left}</b> of ${d.charge.perDay} left today.</div>${list}
+    <div class="rm-foot">Buffs count down on game time, so Unlinking and sleeping use them up too.</div></div>`;
   body.querySelectorAll('.hf-socket [data-a]').forEach((b) => onTap(b, () => {
     if (b.disabled) { ctx.bus.emit('sfx', 'deny'); return; }
     haptic(); ctx.bus.emit('sfx', 'confirm');

@@ -37,7 +37,7 @@ export function legacyTab(body, data, ctx, emit) {
   body.innerHTML = `<div class="hf-sk hf-lg">
     <div class="sk-l hf-scroll">
       <div class="lg-head"><div><span class="hf-label">Legacy points</span><b class="hf-num lg-pts">${L.points}</b></div>
-        <div><span class="hf-label">Heir Core</span><b class="hf-num">Rank ${L.heirRank}</b><small>+${heirPct}% Heir Protocol · next at ${L.heirNext} Legacy</small></div></div>
+        <div><span class="hf-label">${L.voices ? 'Heir Core' : 'Link Core'}</span><b class="hf-num">Rank ${L.heirRank}</b><small>+${heirPct}% ${L.voices ? 'Heir' : 'Link'} Protocol · next at ${L.heirNext} Legacy</small></div></div>
       ${lvlBar}
       <div class="lg-nodes">${nodes}</div>
       <small class="lg-note">Ranks 1–50 count in full, 51–150 half, 151+ a quarter. Earned ever: ${L.ever}.${L.overclock ? ` Overclock ${ROMAN(L.overclock)} unlocked (pick it on the contract board).` : ''}</small>

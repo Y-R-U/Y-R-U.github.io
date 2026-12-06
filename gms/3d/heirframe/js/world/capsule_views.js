@@ -218,7 +218,7 @@ function valleyMat(ctx, s, u) {
         col = mix(col, col * vec3(0.05, 0.07, 0.12), n);
         col += vec3(1.0, 0.7, 0.4) * step(0.995, h2(floor(p * 0.5))) * step(river, 0.1) * n;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.0042), 0.0, 0.8));
+        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.003), 0.0, 0.75));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -233,7 +233,7 @@ function terracesView(ctx, s, u) {
   plane(ctx, cliffMat(ctx, s, u, { layer: 0.4, seed: 6, axis: 1, fog: 0.0045, roof: 8 }), 140, 160, -RX - 40, -40, -RZ - 70, Math.PI / 2);
   plane(ctx, valleyMat(ctx, s, u), 500, 400, 0, -88, -RZ - 140, 0, -Math.PI / 2);
   // the falls: a sheet off the cliff lip, broken on a mossy ledge beside the balcony, then the long drop
-  const fx = w1 + 1.9, fz = -RZ - 3.6;
+  const fx = w1 - 0.9, fz = -RZ - 3.8;
   batch.put(box(4.6, 1.4, 3.2), M.stone, V(fx + 0.2, -1.9, fz - 0.5), 0.1, null, { cast: false, color: C(0.5, 0.45, 0.36) });
   batch.put(box(4.8, 0.3, 3.0), M.foliage, V(fx + 0.2, -1.15, fz - 0.6), 0.1, null, { cast: false, color: C(0.3, 0.48, 0.2) });
   const upper = createWaterfall(ctx, { width: 3.4, height: 36, lip: 1.1, segsY: 18, bright: 1.0 });

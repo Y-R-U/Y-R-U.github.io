@@ -13,7 +13,7 @@ const LOOK = {
 const RING = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return { x: Math.sin(a) * 17, z: Math.cos(a) * 17 }; });
 const LANES = [[-5.5, -34], [-5.5, -50], [-5.5, -68], [5.5, -68], [5.5, -50], [5.5, -34]].map(([x, z]) => ({ x, z }));
 
-export function createBotViz(G, { world, robots, tier }) {
+export function createBotViz(G, { world, robots, tier, player, crowd }) {
   const sim = G.sim, list = [];
   let t = 0, sig = '', sparkGeo = null, sparkMat = null;
 
@@ -94,9 +94,27 @@ export function createBotViz(G, { world, robots, tier }) {
       const to = e.route[e.k];
       e.path = G.nav?.route?.({ x: e.pos.x, z: e.pos.z }, to) || [to];
     }
-    const to = e.path[0], dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz), step = e.L.speed * dt;
+    const to = e.path[0], dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz);
+    // give way: slow and sidestep around the player, crowd and other couriers in front
+    let ax = 0, az = 0, slow = 1;
+    const shy = (p, r) => {
+      const ox = e.pos.x - p.x, oz = e.pos.z - p.z, od = Math.hypot(ox, oz);
+      if (od > r || od < 1e-3 || (d > 1e-3 && (dx * -ox + dz * -oz) / d < -0.3 * od)) return;
+      const k = 1 - od / r; ax += ox / od * k; az += oz / od * k;
+      if (d > 1e-3) { const sx = -dz / d, sz = dx / d, side = sx * ox + sz * oz >= 0 ? 1 : -1; ax += sx * side * k * 2.4; az += sz * side * k * 2.4; }
+      slow = Math.min(slow, 0.6 + 0.4 * od / r);
+    };
+    if (player?.pos) shy(player.pos, 1.8);
+    for (const m of crowd?.members || []) if (Math.abs(m.pos.x - e.pos.x) < 1.4 && Math.abs(m.pos.z - e.pos.z) < 1.4) shy(m.pos, 1.3);
+    for (const o of list) if (o !== e && o.pos && o.route) shy(o.pos, 1.0);
+    const step = e.L.speed * dt * slow;
     if (d <= step) { e.pos.x = to.x; e.pos.z = to.z; e.path.shift(); }
-    else { e.pos.x += dx / d * step; e.pos.z += dz / d * step; }
+    else {
+      let ux = dx / d + ax, uz = dz / d + az; const ul = Math.hypot(ux, uz) || 1;
+      const nx = e.pos.x + ux / ul * step, nz = e.pos.z + uz / ul * step;
+      if (!(ax || az) || !G.nav?.blocked?.(nx, nz)) { e.pos.x = nx; e.pos.z = nz; }
+      else { e.pos.x += dx / d * step; e.pos.z += dz / d * step; }
+    }
     const r = e.bot.root;
     r.position.set(e.pos.x, world.groundAt(e.pos.x, e.pos.z), e.pos.z);
     if (d > 1e-3) { const want = Math.atan2(dx, dz); r.rotation.y += Math.atan2(Math.sin(want - r.rotation.y), Math.cos(want - r.rotation.y)) * Math.min(1, dt * 8); }

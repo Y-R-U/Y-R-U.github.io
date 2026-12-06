@@ -30,7 +30,7 @@ export const ROOM_SPECS = {
   loft: {
     RX: 7.0, RZ: 4.4, RH: 3.7, win: [-5.0, 4.4, 0.05, 3.35], view: 'terraces', rain: 0, door: 'CLIFF WALK 4', mull: 4, dais: 0.3, balcony: true,
     wall: ['#d9ccb4', '#c6b698', 'plaster'], floor: ['#a5774c', 0.14], trim: C(0.42, 0.3, 0.19), shell: C(0.3, 0.27, 0.22),
-    haze: [0.04, 0.06, 0.1], hazeDay: [0.4, 0.52, 0.6], spill: [[1.0, 0.95, 0.82], [1.0, 0.55, 0.3], [0.5, 0.6, 1.0], 13],
+    haze: [0.04, 0.06, 0.1], hazeDay: [0.34, 0.46, 0.54], spill: [[1.0, 0.95, 0.82], [1.0, 0.55, 0.3], [0.5, 0.6, 1.0], 13],
   },
   penthouse: {
     RX: 7.8, RZ: 4.8, RH: 4.1, win: [-6.4, 6.0, 0.05, 3.85], view: 'aurum', rain: 0, door: 'CROWN PH', mull: 6, dais: 0.36, lux: true,
