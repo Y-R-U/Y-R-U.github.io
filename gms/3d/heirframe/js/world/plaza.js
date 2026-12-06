@@ -119,26 +119,26 @@ function fountain(ctx) {
   col.circle(x, z, 6.7, 'fountain');
 }
 
-export function kiosk(ctx) {
-  const { batch, M, scene, col, layout, interactables } = ctx;
-  const { x, z, rot } = layout.kiosk;
+export function kiosk(ctx, at = ctx.layout.kiosk, o = { ad: ['CONTRACTS', 'OPEN WORK • VERIFIED PAY', 11, '#123b6e'], sign: 'CONTRACT TERMINAL', id: 'contracts', label: 'Contract Terminal', ring: [0.4, 0.8, 1.0] }) {
+  const { batch, M, scene, col, interactables } = ctx;
+  const { x, z, rot } = at;
   const base = lathe([[0, 0], [1.1, 0], [1.1, 0.12], [0.7, 0.3], [0.45, 1.0], [0.6, 1.15], [0, 1.15]], 32);
   batch.put(base, M.stoneUpper, V(x, 0, z));
   batch.put(new THREE.TorusGeometry(1.08, 0.05, 6, 48).rotateX(Math.PI / 2), M.gold, V(x, 0.12, z));
   const c = Math.cos(rot), s = Math.sin(rot);
   batch.put(box(1.5, 1.0, 0.1), M.darkMetal, V(x, 1.65, z), rot);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.86), createHoloMaterial(HOLO_ART.ad('CONTRACTS', 'OPEN WORK • VERIFIED PAY', 11, '#123b6e'), { bright: 2.2, alpha: 0.98, time: ctx.time }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.86), createHoloMaterial(HOLO_ART.ad(...o.ad), { bright: 2.2, alpha: 0.98, time: ctx.time }));
   screen.position.set(x + s * 0.06, 1.65, z + c * 0.06); screen.rotation.y = rot;
   screen.layers.enable(REFLECT_LAYER);
   scene.add(screen); twoSided(screen);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), createHoloMaterial(HOLO_ART.sign('CONTRACT TERMINAL'), { bright: 2.8, alpha: 0.85, time: ctx.time }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), createHoloMaterial(HOLO_ART.sign(o.sign), { bright: 2.8, alpha: 0.85, time: ctx.time }));
   sign.position.set(x, 3.0, z); sign.rotation.y = rot; sign.layers.enable(REFLECT_LAYER);
   scene.add(sign); faceCamera(ctx, sign);
   ctx.updaters.push((dt, t) => { sign.position.y = 3.0 + Math.sin(t * 1.6) * 0.06; });
-  const ring = ctx.makePadRing(1.8, [0.4, 0.8, 1.0]);
+  const ring = ctx.makePadRing(1.8, o.ring);
   ring.position.set(x, 0.02, z); scene.add(ring);
   col.circle(x, z, 1.15, 'kiosk');
-  interactables.push({ id: 'contracts', label: 'Contract Terminal', x, z, r: 3.0 });
+  interactables.push({ id: o.id, label: o.label, x, z, r: 3.0 });
 }
 
 export function warehousePad(ctx) {

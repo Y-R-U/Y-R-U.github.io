@@ -1,0 +1,94 @@
+// Sandbox worker-bot economy harness (S4). Plays N game days through the real sandbox sim under a few strategies.
+// node tools/sim/bots.mjs [--days 10] [--seed 1] [--json]
+// Hand play is modelled, not fought: one contract per CONTRACT_MIN real minutes (= game minutes: 1 s of play = 1 game min),
+// paying the best street/pro card on the board ×KILL_BONUS (kill drops) and its XP ×KILL_XP (balance.mjs: kills ≈ 37% of XP).
+import { createGame, GAME_MIN } from '../../js/sim/game_state.js';
+import { createSaveStore, memoryStorage } from '../../js/sim/save.js';
+import { BOT_MODELS, BOT_DOCK } from '../../js/data/bots.js';
+
+const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => a.startsWith('--') ? [a.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true] : null).filter(Boolean));
+const CONTRACT_MIN = 390, KILL_BONUS = 1.15, KILL_XP = 1.6, FRAME = 1500, WAKE = 7 * 60, BED = 23 * 60;
+
+function game(seed) { const g = createGame({ seed, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true; return g; }
+const minute = (g) => g.sandboxClock().minute;
+
+function contract(g, led) {
+  g.refreshBoard();
+  const c = g.board().cards.filter((c) => c.grade === 'street' || c.grade === 'pro').sort((a, b) => b.payout.credits - a.payout.credits)[0];
+  g.tick(CONTRACT_MIN * GAME_MIN);
+  const cr = Math.round(c.payout.credits * KILL_BONUS);
+  g.addCredits(cr, 'contract'); g.giveXp(Math.round(c.payout.xp * KILL_XP), 'contract');
+  led.hand += cr;
+}
+
+// buy policy: frameFirst = the 1,500 cr frame licence at L5 before any bot
+function shop(g, { frameFirst, reserve = 150 }) {
+  const S = g.state, bs = () => g.botsState();
+  if (!S.flagsFrame && S.player.level >= 5 && (frameFirst || bs().bots.length >= 2) && S.credits >= FRAME + reserve) { g.addCredits(-FRAME, 'frame'); S.flagsFrame = true; }
+  if (frameFirst && !S.flagsFrame && S.player.level >= 5) return;
+  for (let guard = 0; guard < 20; guard++) {
+    const st = bs(), cr = S.credits - reserve;
+    const best = [...st.models].reverse().find((m) => !m.locked && m.price <= cr);
+    if (best && st.bots.length < st.slots) { g.buyBot(best.id); continue; }
+    const worst = [...st.bots].sort((a, b) => a.perDay - b.perDay)[0];
+    if (best && worst && st.bots.length >= st.slots && BOT_MODELS.findIndex((m) => m.id === best.id) > BOT_MODELS.findIndex((m) => m.id === worst.model) && best.price <= cr + worst.resale) { g.sellBot(worst.uid); g.buyBot(best.id); continue; }
+    if (st.nextDock && !st.nextDock.locked && st.nextDock.cost <= cr && st.bots.length >= st.slots) { g.upgradeDock(); continue; }
+    const up = st.bots.flatMap((b) => ['spd', 'rel'].map((k) => ({ b, k, c: b.up[k].cost }))).filter((u) => u.c != null && u.c <= cr).sort((a, b) => a.c - b.c)[0];
+    if (up) { g.upgradeBot(up.b.uid, up.k); continue; }
+    for (const b of st.bots) if (b.unpaid) g.repairBot(b.uid);
+    break;
+  }
+}
+
+function playDay(g, opt, led) {
+  while (minute(g) + (opt.hand ? CONTRACT_MIN : 60) <= BED || minute(g) < WAKE) {
+    if (opt.hand) { contract(g, led); led.real += CONTRACT_MIN; } else { g.tick(60 * GAME_MIN); led.real += 60; }
+    if (opt.bots) shop(g, opt);
+  }
+  g.sleep();
+  if (opt.bots) shop(g, opt);
+}
+
+function run(name, opt, days, seed) {
+  const g = game(seed), rows = [];
+  if (opt.setup) opt.setup(g);
+  const led = { hand: 0, real: 0 };
+  let botCr0 = 0, hand0 = 0, real0 = 0;
+  for (let d = 1; d <= days; d++) {
+    if (opt.spam) opt.spam(g, led); else playDay(g, opt, led);
+    const st = g.botsState(), botCr = st.total.cr;
+    rows.push({ day: d, real: led.real, lv: g.state.player.level, cr: g.state.credits, bots: st.bots.map((b) => b.model[0] + (b.spd + b.rel)).join(''),
+      hand: led.hand - hand0, botNet: botCr - botCr0, handPerMin: (led.hand - hand0) / Math.max(1, (led.real - real0) / 60), botPerMin: (botCr - botCr0) / Math.max(1, (led.real - real0) / 60) });
+    botCr0 = botCr; hand0 = led.hand; real0 = led.real;
+  }
+  return { name, rows, final: { cr: g.state.credits, lv: g.state.player.level, realMin: Math.round(led.real / 60), bots: g.botsState().bots.length, botTotal: g.botsState().total, dock: g.state.sandbox.bots.dock } };
+}
+
+export function runBots({ days = +(args.days || 10), seed = args.seed || 1 } = {}) {
+  const maxFleet = (g) => {
+    g.state.player.level = 12; g.state.credits = 200000;
+    while (g.upgradeDock().ok);
+    for (let i = 0; i < 5; i++) { const b = g.buyBot('mule').bot; for (let k = 0; k < 3; k++) { g.upgradeBot(b.uid, 'spd'); g.upgradeBot(b.uid, 'rel'); } }
+    g.state.credits = 1000;
+  };
+  return [
+    run('hand only', { hand: true }, days, seed),
+    run('hand + bots, frame first', { hand: true, bots: true, frameFirst: true }, days, seed),
+    run('hand + bots, bots first', { hand: true, bots: true, frameFirst: false }, days, seed),
+    run('idle at home (L5, 3000 cr, game left open)', { hand: false, bots: true, setup: (g) => { g.state.player.level = 5; g.state.credits = 3000; } }, days, seed),
+    run('EXPLOIT sleep-spam, 5 maxed Mules', { setup: maxFleet, spam: (g, led) => { g.sleep(); led.real += 3; } }, days * 3, seed),
+    run('EXPLOIT unlink-spam 30m ×32 then sleep, 5 maxed Mules', { setup: maxFleet, spam: (g, led) => { for (let i = 0; i < 32; i++) g.advanceMinutes(30); g.sleep(); led.real += 32 * 8 + 3; } }, days, seed),
+    run('idle 5 maxed Mules, game left open', { setup: maxFleet, hand: false, bots: false }, days, seed),
+  ];
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const res = runBots();
+  if (args.json) console.log(JSON.stringify(res));
+  else for (const r of res) {
+    console.log(`\n== ${r.name}`);
+    console.log('  day  realMin  Lv   credits  hand/day  bots/day  hand cr/realmin  bot cr/realmin  fleet');
+    for (const x of r.rows) console.log(`  ${String(x.day).padStart(3)} ${(x.real / 60).toFixed(0).padStart(8)} ${String(x.lv).padStart(3)} ${String(x.cr).padStart(9)} ${String(x.hand).padStart(9)} ${String(x.botNet).padStart(9)} ${x.handPerMin.toFixed(1).padStart(16)} ${x.botPerMin.toFixed(1).padStart(15)}  ${x.bots}`);
+    console.log('  final', JSON.stringify(r.final));
+  }
+}

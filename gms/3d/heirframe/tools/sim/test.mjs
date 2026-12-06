@@ -1,6 +1,8 @@
 // Sim test suite. node tools/sim/test.mjs [--quick]
 import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN } from '../../js/sim/game_state.js';
 import { ROOM_TIER, ROOM_ITEMS } from '../../js/data/rooms.js';
+import { BOT_MODEL, BOT_AWAY_CAP } from '../../js/data/bots.js';
+import { runBots as runBotHarness } from './bots.mjs';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
@@ -728,6 +730,77 @@ test('Sandbox room: buy upgrades (persist across reload), move tiers (deposit on
   eq(back.state.sandbox.room.owned.sort(), ['monstera', 'pothos', 'rug', 'strings'], 'items persist');
   const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.room;
   eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).roomState().tier, 'capsule', 'S2 saves get a capsule');
+});
+
+test('Sandbox bots: buy/upgrade/dock gates, earn on game time, away queue caps Unlink/sleep, breakdowns, no exploit, harness has no runaway', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq(story.botsState(), null, 'no bots in story');
+  eq(story.buyBot('skitter').ok, false, 'story cannot buy bots');
+  eq(story.hud().bots, null, 'story hud has no bot line');
+  const g = createGame({ seed: 11, store, mode: 'sandbox' }); g.noAutosave = true;
+  eq(g.hud().bots, null, 'no bot line without bots');
+  eq(g.buyBot('skitter').reason, 'level', 'skitter is level gated');
+  g.state.player.level = 4; g.state.credits = 100;
+  eq(g.buyBot('skitter').reason, 'credits', 'too poor');
+  eq(g.buyBot('dash').reason, 'level', 'dash gated');
+  g.state.credits = 5000;
+  const b = g.buyBot('skitter').bot;
+  eq(g.state.credits, 5000 - BOT_MODEL.skitter.price, 'paid for the bot');
+  assert(g.buyBot('skitter').ok, 'second bot');
+  eq(g.buyBot('skitter').reason, 'slots', 'dock holds 2');
+  eq(g.upgradeDock().reason, 'level', 'dock gated');
+  g.state.player.level = 5; assert(g.upgradeDock().ok, 'dock upgraded'); assert(g.buyBot('skitter').ok, 'third bot');
+  g.sellBot(g.botsState().bots[2].uid);
+  const c0 = g.state.credits;
+  g.tick(600 * GAME_MIN);
+  const st = g.botsState();
+  assert(st.total.jobs >= 6 && st.total.jobs <= 8, 'two skitters do ~8 jobs in 10 h: ' + st.total.jobs);
+  eq(g.state.credits - c0, st.total.cr, 'job pay lands in credits (less repairs)');
+  eq(g.hud().bots, st.today.cr, 'hud bot line');
+  eq(st.budget, BOT_AWAY_CAP, 'away queue filled by Linked play');
+  const up = g.upgradeBot(b.uid, 'spd'); assert(up.ok && up.lv === 1, 'speed upgrade');
+  assert(g.botsState().bots[0].jobMin < BOT_MODEL.skitter.job, 'faster jobs');
+  g.renameBot(b.uid, 'Biscuit<>'); eq(g.botsState().bots[0].name, 'Biscuit', 'renamed, sanitised');
+  // sleep: bots work only the away queue, then idle
+  const j0 = g.botsState().total.jobs; g.botsWake();
+  g.sleep();
+  const w = g.botsWake();
+  assert(w && w.worked === BOT_AWAY_CAP && w.min > BOT_AWAY_CAP, 'sleep capped at the away queue ' + JSON.stringify(w));
+  assert(g.botsState().total.jobs - j0 <= 6, 'away jobs bounded');
+  eq(g.botsWake(), null, 'summary cleared once read');
+  // sleep-spam and unlink-spam earn nothing once the queue is spent
+  const jobs1 = g.botsState().total.jobs;
+  for (let i = 0; i < 5; i++) g.sleep();
+  for (let i = 0; i < 20; i++) g.unlink('aurum_plaza', 30);
+  eq(g.botsState().total.jobs, jobs1, 'no work without Linked play');
+  // breakdowns: an unpayable repair leaves the bot broken until repaired
+  g.state.credits = 0;
+  g.tick(3000 * GAME_MIN);
+  const br = g.botsState();
+  assert(br.total.breaks >= 1, 'something broke in 50 h');
+  const stuck = br.bots.find((x) => x.unpaid);
+  if (stuck) {
+    const jobs = stuck.jobs; g.state.credits = 0; g.tick(600 * GAME_MIN);
+    eq(g.botsState().bots.find((x) => x.uid === stuck.uid).jobs, jobs, 'broken bot does not work');
+    g.state.credits = 1000; assert(g.repairBot(stuck.uid).ok, 'repaired'); eq(g.state.credits, 1000 - BOT_MODEL.skitter.fix[0], 'repair cost');
+  }
+  g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.botsState().bots.map((x) => x.name), g.botsState().bots.map((x) => x.name), 'bots persist');
+  const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.bots;
+  eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).botsState().bots.length, 0, 'S3 saves get an empty fleet');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+  // economy: hand beats bots per minute early; no strategy runs away; exploits earn nothing
+  const H = runBotHarness({ days: 10, seed: 1 }), by = (n) => H.find((r) => r.name.startsWith(n));
+  for (const r of H.filter((r) => r.name.startsWith('hand + bots'))) {
+    for (const x of r.rows) assert(x.botPerMin < x.handPerMin * 0.5, `${r.name} day ${x.day}: bots ${x.botPerMin.toFixed(1)} vs hand ${x.handPerMin.toFixed(1)}`);
+  }
+  for (const r of H.filter((r) => r.name.startsWith('EXPLOIT'))) eq(r.final.botTotal.jobs, 0, r.name);
+  const idle = by('idle 5 maxed');
+  assert(Math.max(...idle.rows.map((x) => x.botPerMin)) < 260, 'maxed fleet plateau ' + Math.max(...idle.rows.map((x) => x.botPerMin)));
+  assert(by('hand only').final.cr > by('hand + bots, bots first').final.cr, 'bots are an investment, not free money in 10 days');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

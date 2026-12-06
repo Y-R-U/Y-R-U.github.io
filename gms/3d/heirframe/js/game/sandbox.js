@@ -23,7 +23,17 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
 
   function dock() { const pc = sim.playerCombatant(); pc.hp = pc.stats.hp; pc.shield = pc.stats.shield; }
-  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); }
+  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); setTimeout(botsSummary, 1500); }
+  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}` : `${Math.round(m)}m`);
+  function botsSummary() {
+    const w = sim.botsWake();
+    if (!w) return;
+    const broken = sim.botsState().bots.filter((b) => b.unpaid);
+    const bits = [w.worked < w.min - 1 ? `Worked ${hm(w.worked)} of ${hm(w.min)} away${w.worked ? '' : ' · away queue empty, it refills as you play'}` : `Worked all ${hm(w.min)}`,
+      w.breaks ? `${w.breaks} breakdown${w.breaks > 1 ? 's' : ''}${w.fixCr ? ` (−${w.fixCr} cr repairs)` : ''}` : null,
+      broken.length ? `${broken.map((b) => b.name).join(', ')} broken · repair at the room terminal` : null].filter(Boolean);
+    ui.toast(`Bots: ${w.jobs} job${w.jobs === 1 ? '' : 's'} · ${w.cr >= 0 ? '+' : '−'}${Math.abs(w.cr)} cr`, broken.length ? 'warn' : 'gold', { sub: bits.join(' · '), ms: 5200 });
+  }
 
   function request() {
     if (!canUnlink()) return;
@@ -82,9 +92,24 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     player.teleport(q.x, q.z, p ? Math.PI : h);
     rig.target.copy(player.pos); rig.snap();
   }
-  const panelData = (tab) => ({ ...sim.roomState(), preview, tab });
+  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), preview, tab });
   function terminal(tab) { ui.panel.open('room', panelData(tab)); }
-  function refreshPanel() { if (ui.panel.current === 'room') ui.panel.update(panelData()); }
+  function brokerage() { ui.panel.open('bots', sim.botsState()); }
+  function refreshPanel() {
+    if (ui.panel.current === 'room') ui.panel.update(panelData());
+    else if (ui.panel.current === 'bots') ui.panel.update(sim.botsState());
+  }
+  const deny = (r) => {
+    ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'slots' ? 'Your dock is full' : r.reason === 'max' ? 'Already maxed' : 'Can\'t do that', 'warn');
+    audio.sfx('ui_deny');
+  };
+  const botAct = (fn, ok) => (p) => { const r = fn(p); if (!r.ok) { deny(r); return; } ok?.(r, p); audio.sfx('credits', { vol: 0.5 }); sim.save(); refreshPanel(); };
+  subs.push(ui.on('bots:buy', botAct(({ id }) => sim.buyBot(id), (r) => ui.toast(`${r.model.name} · ${r.bot.name}`, 'good', { sub: 'Out on its first job already', ms: 2600 }))));
+  subs.push(ui.on('bots:up', botAct(({ uid, key }) => sim.upgradeBot(uid, key), (r, p) => ui.toast(`${r.bot.name}: ${p.key === 'spd' ? 'Speed' : 'Reliability'} ${r.lv}`, 'good', { ms: 1800 }))));
+  subs.push(ui.on('bots:fix', botAct(({ uid }) => sim.repairBot(uid), (r) => ui.toast(`${r.bot.name} repaired`, 'good', { sub: 'Back to work after the workshop', ms: 2000 }))));
+  subs.push(ui.on('bots:sell', botAct(({ uid }) => sim.sellBot(uid), (r) => ui.toast(`Sold · +${r.credits} cr`, 'info', { ms: 1800 }))));
+  subs.push(ui.on('bots:dock', botAct(() => sim.upgradeDock(), (r) => ui.toast(r.dock.name, 'good', { sub: `Room for ${r.dock.slots} bots`, ms: 2200 }))));
+  subs.push(ui.on('bots:name', ({ uid, name }) => { if (sim.renameBot(uid, name).ok) sim.save(); }));
 
   subs.push(ui.on('room:buy', ({ id }) => {
     const r = sim.buyRoomItem(id);
@@ -143,5 +168,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { request, go, enterDoor, leave, sleep, terminal, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
+  return { request, go, enterDoor, leave, sleep, terminal, brokerage, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
 }

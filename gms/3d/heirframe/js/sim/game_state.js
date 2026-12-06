@@ -22,6 +22,8 @@ import { MATERIALS } from '../data/loot.js';
 import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDistrict, voiceById } from './endless.js';
 import { VOICE_HUNT } from '../data/voices.js';
 import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/rooms.js';
+import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP } from '../data/bots.js';
+import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots } from './bots.js';
 
 // Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
 export const SANDBOX_PURSE = 500;
@@ -39,6 +41,7 @@ export function unlinkMinutes(from, dist = 0, homeDistrict = 'stacks') {
 }
 function sandboxDefaults(sb, S) {
   sb.room ??= { tier: 'capsule', owned: [], lived: ['capsule'] };
+  sb.bots ??= newBots();
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -923,6 +926,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
+    if (sandbox) botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx);
     if (S.contract) S.contract.elapsed += dt;
     const h = tickHeat(S.factions, dt);
     if (h.changed) emit('heat', h);
@@ -1021,6 +1025,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return { day, minute: m, hhmm, label: `Day ${day} · ${hhmm}`, nights: sb.nightsPrepaid, debt: sb.rentDebt, home: !!sb.home };
   }
   function advanceMinutes(min) {
+    if (sandbox) botsAway(S.sandbox.bots, min, botCtx);
     S.shiftClock += Math.max(0, min) * GAME_MIN;
     return rollShifts();
   }
@@ -1034,12 +1039,102 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function sleep() {
     if (!sandbox) return { ok: false };
     if (S.contract) return { ok: false, reason: 'contract' };
+    botsAway(S.sandbox.bots, (SHIFT_SECONDS - S.shiftClock) / GAME_MIN + SANDBOX_WAKE_MIN, botCtx);
     S.shiftClock = SHIFT_SECONDS;
     const nights = rollShifts();
     S.shiftClock = SANDBOX_WAKE_MIN * GAME_MIN;
     return { ok: true, nights, clock: sandboxClock() };
   }
   function leaveHome() { if (sandbox) S.sandbox.home = false; }
+
+  // ---- sandbox worker bots (S4) ----------------------------------------------------------------
+  const botCtx = {
+    get seed() { return S.seed; }, get day() { return S.shiftIndex - (S.sandbox?.dayBase ?? 0) + 1; },
+    credits: () => S.credits, pay: (n, why) => addCredits(n, why),
+  };
+  const botFind = (uid) => S.sandbox?.bots.list.find((b) => b.uid === uid) || null;
+  function botsState() {
+    if (!sandbox) return null;
+    const B = S.sandbox.bots, lv = S.player.level;
+    return {
+      credits: S.credits, level: lv, slots: botSlots(B), dock: B.dock, budget: Math.round(B.budget), awayCap: BOT_AWAY_CAP,
+      nextDock: BOT_DOCK[B.dock + 1] ? { ...BOT_DOCK[B.dock + 1], locked: lv < BOT_DOCK[B.dock + 1].level } : null, dockName: BOT_DOCK[B.dock].name,
+      today: { ...B.today, day: sandboxClock().day }, total: { ...B.total },
+      rate: Math.round(B.list.reduce((a, b) => a + (b.unpaid ? 0 : botRate(b)), 0) * 24),
+      models: BOT_MODELS.map((m) => ({ ...m, locked: lv < m.level, perDay: Math.round(botRate({ model: m.id, spd: 0, rel: 0 }) * 24) })),
+      bots: B.list.map((b) => {
+        const m = BOT_MODEL[b.model];
+        return { ...b, modelName: m.name, kind: m.kind, color: m.color, perDay: Math.round(botRate(b) * 24), jobMin: Math.round(botJobMin(b)),
+          brk: Math.round(botBreak(b) * 100), progress: b.prog / botJobMin(b), fixCost: m.fix[0], resale: Math.round(m.price * 0.4),
+          up: Object.fromEntries(Object.keys(BOT_UPGRADES).map((k) => [k, { lv: b[k], cost: botUpgradeCost(b, k) }])) };
+      }),
+    };
+  }
+  function buyBot(model) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const m = BOT_MODEL[model], B = S.sandbox.bots;
+    if (!m) return { ok: false, reason: 'bad' };
+    if (S.player.level < m.level) return { ok: false, reason: 'level', level: m.level };
+    if (B.list.length >= botSlots(B)) return { ok: false, reason: 'slots' };
+    if (S.credits < m.price) return { ok: false, reason: 'credits', need: m.price };
+    addCredits(-m.price, 'bot_buy');
+    const b = makeBot(B, model);
+    B.list.push(b);
+    emit('bots', { bought: b.uid });
+    return { ok: true, bot: b, model: m };
+  }
+  function upgradeBot(uid, key) {
+    const b = botFind(uid);
+    if (!b || !BOT_UPGRADES[key]) return { ok: false, reason: 'bad' };
+    const cost = botUpgradeCost(b, key);
+    if (cost == null) return { ok: false, reason: 'max' };
+    if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
+    addCredits(-cost, 'bot_up');
+    b[key]++;
+    emit('bots', { upgraded: uid, key });
+    return { ok: true, bot: b, lv: b[key], cost };
+  }
+  function repairBot(uid) {
+    const b = botFind(uid);
+    if (!b || !b.unpaid) return { ok: false, reason: 'bad' };
+    const cost = BOT_MODEL[b.model].fix[0];
+    if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
+    addCredits(-cost, 'bot_fix');
+    b.unpaid = false;
+    S.sandbox.bots.total.fixes++;
+    return { ok: true, bot: b, cost };
+  }
+  function sellBot(uid) {
+    const b = botFind(uid);
+    if (!b) return { ok: false, reason: 'bad' };
+    const B = S.sandbox.bots, v = Math.round(BOT_MODEL[b.model].price * 0.4);
+    B.list.splice(B.list.indexOf(b), 1);
+    addCredits(v, 'bot_sell');
+    return { ok: true, credits: v };
+  }
+  function renameBot(uid, name) {
+    const b = botFind(uid), n = String(name || '').replace(/[<>&"]/g, '').trim().slice(0, 14);
+    if (!b || !n) return { ok: false };
+    b.name = n;
+    return { ok: true };
+  }
+  function upgradeDock() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const B = S.sandbox.bots, d = BOT_DOCK[B.dock + 1];
+    if (!d) return { ok: false, reason: 'max' };
+    if (S.player.level < d.level) return { ok: false, reason: 'level', level: d.level };
+    if (S.credits < d.cost) return { ok: false, reason: 'credits', need: d.cost };
+    addCredits(-d.cost, 'bot_dock');
+    B.dock++;
+    return { ok: true, dock: d };
+  }
+  // what the bots did while you were away (cleared once read)
+  function botsWake() {
+    if (!sandbox) return null;
+    const B = S.sandbox.bots, a = B.away;
+    B.away = null;
+    return a && B.list.length ? { ...a, cr: a.cr - a.fixCr } : null;
+  }
 
   // ---- legacy / succession ---------------------------------------------------------------
   function spendLegacy(nodeId) {
@@ -1184,6 +1279,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
       heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : DISTRICTS[S.districts.current].name,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
+      bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
       buffs: c.statuses.filter(s => s.t > 0).map(s => ({ id: s.id, icon: s.id, t: s.t, tMax: s.tMax || s.t, kind: s.dmgTakenMult > 1 || s.stun || s.dot ? 'debuff' : 'buff' })),
@@ -1229,6 +1325,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     checkCrackdown, installHeirCore,
     get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
+    botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
   };
   return game;
 }

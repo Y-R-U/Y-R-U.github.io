@@ -555,3 +555,35 @@
 .rm-note, .rm-foot { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
 .rm-note { color: var(--gold); }
 .rm-foot .hf-btn { margin-left: 8px; min-height: 36px; }
+
+/* sandbox bots (Brokerage panel + room terminal Bots tab) */
+.bt-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 13px; color: var(--ink-dim); }
+.bt-head b { color: var(--ink); }
+.bt-head .rm-cr b { color: var(--gold); }
+.bt-q { cursor: help; }
+.bt-sec { margin-top: 4px; }
+.bt-list, .bt-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.bt-bot, .bt-model { display: flex; align-items: stretch; gap: 10px; padding: 9px 10px; border-radius: 10px; background: rgba(2, 10, 22, .5); border: 1px solid var(--line-soft); }
+.bt-bot { border-color: rgba(var(--cyan-rgb), .35); background: rgba(20, 60, 90, .3); }
+.bt-bot.broken { border-color: rgba(255, 110, 90, .6); }
+.bt-model { align-items: center; }
+.bt-model .hf-btn { flex: none; min-width: 110px; padding: 0 12px; font-size: 12px; letter-spacing: .08em; }
+.bt-bb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.bt-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.bt-top small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.bt-name { flex: 0 1 150px; min-width: 0; font: 700 15px/1.2 inherit; font-family: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed rgba(var(--cyan-rgb), .4); padding: 2px 0; outline: none; }
+.bt-name:focus { border-bottom-color: var(--cyan); }
+.bt-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-dim); }
+.bt-meta b { color: var(--gold); }
+.bt-st { font-weight: 700; letter-spacing: .04em; }
+.bt-st.ok { color: var(--cyan); } .bt-st.warn { color: #ffc46b; } .bt-st.bad { color: #ff7a66; }
+.bt-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.bt-bar i { display: block; height: 100%; background: var(--sw); box-shadow: 0 0 8px var(--sw); }
+.bt-act { display: flex; flex-wrap: wrap; gap: 6px; }
+.bt-act .hf-btn { min-height: 34px; padding: 0 10px; font-size: 11.5px; letter-spacing: .06em; }
+.bt-max { align-self: center; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.bt-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--ink-dim); }
+.bt-dock > span { display: inline-flex; align-items: center; gap: 6px; }
+.bt-dock svg { width: 16px; height: 16px; }
+.bt-dock b { color: var(--ink); }
+.bt-dock .hf-btn { min-height: 36px; padding: 0 12px; font-size: 12px; letter-spacing: .06em; }

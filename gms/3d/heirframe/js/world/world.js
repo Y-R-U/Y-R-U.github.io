@@ -7,7 +7,7 @@ import { createMaterials } from './materials.js';
 import { createBatcher } from './batch.js';
 import { createCollision } from './collision.js';
 import { createGround } from './ground.js';
-import { buildPlaza } from './plaza.js';
+import { buildPlaza, kiosk } from './plaza.js';
 import { buildAtrium } from './atrium.js';
 import { buildBlocks } from './blocks.js';
 import { buildVista } from './vista.js';
@@ -44,6 +44,7 @@ export const LAYOUT = {
   terrace: { z: 38, y: 2.4, x0: -50, x1: 36, stairs: [-10, 10], stairZ0: 32 },
   fountain: { x: 0, z: 0 },
   kiosk: { x: -15, z: 13, rot: 0.6 },
+  brokerage: { x: -16, z: 24, rot: 0.9 },
   pad: { x: 15, z: 15 },
   spawn: { x: 0, z: 24 },
 };
@@ -53,6 +54,7 @@ const _v = new THREE.Vector3(), _b = new THREE.Vector2();
 function buildAurum(ctx, onProgress) {
   createGround(ctx);
   buildPlaza(ctx);
+  if (HOME.sandbox) kiosk(ctx, LAYOUT.brokerage, { ad: ['BOT BROKERAGE', 'WORKER BOTS • BUY • UPGRADE', 3, '#3a2350'], sign: 'BOT BROKERAGE', id: 'brokerage', label: 'Bot Brokerage', ring: [1.0, 0.7, 0.35] });
   buildFurnish(ctx);
   onProgress(0.5, 'Raising the Atrium…');
   buildAtrium(ctx);

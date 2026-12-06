@@ -257,7 +257,10 @@
 
 /* sandbox: game clock + ⌂ Unlink + first-use card */
 .hf-sbrow { display: flex; gap: 6px; align-items: center; }
-.hf-sbrow.off, .hf-unlink.off, .hf-ulcard.off { display: none; }
+.hf-sbrow.off, .hf-unlink.off, .hf-ulcard.off, .hf-botinc.off { display: none; }
+.hf-botinc { height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border-radius: 11px; background: rgba(2, 14, 30, .55); border: 1px solid rgba(255, 200, 110, .3); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--ink-dim); white-space: nowrap; }
+.hf-botinc svg { width: 13px; height: 13px; color: var(--gold); }
+.hf-botinc b { color: var(--gold); }
 .hf-clock { height: 26px; display: flex; align-items: center; padding: 0 10px; border-radius: 13px; background: rgba(2, 14, 30, .62); border: 1px solid rgba(var(--cyan-rgb), .38); font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--ice); text-shadow: 0 1px 2px #000; white-space: nowrap; }
 .hf-unlink { appearance: none; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 11px 0 8px; border-radius: 15px; cursor: pointer; background: linear-gradient(180deg, rgba(36, 26, 8, .85), rgba(14, 10, 2, .8)); border: 1px solid rgba(255, 210, 122, .6); color: #fff3d6; box-shadow: 0 0 12px -4px rgba(255, 190, 80, .7); font: inherit; }
 .hf-unlink i { font-style: normal; font-size: 17px; line-height: 1; color: var(--gold); filter: drop-shadow(0 0 4px rgba(255, 200, 100, .7)); }

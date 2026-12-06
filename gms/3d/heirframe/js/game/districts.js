@@ -155,7 +155,9 @@ export function createDistricts(G, ctx) {
   function boot() {
     const want = sandbox() && sim.state.sandbox?.home ? 'home' : sim.state.districts.current;
     if (G.keepDistrict && world.district) { cleanup(world, world.district.id); return; }   // dev start point: stay where the world booted
-    if (want && world.district && want !== world.district.id && world.loadDistrict && (world.districts || []).includes(want)) {
+    // the title backdrop is built before the mode is known: rebuild Aurum so the sandbox-only Bot Brokerage appears
+    const stale = sandbox() && want === 'aurum_plaza' && world.district?.id === want && !world.interactables?.some((i) => i.id === 'brokerage');
+    if (want && world.district && (want !== world.district.id || stale) && world.loadDistrict && (world.districts || []).includes(want)) {
       world.loadDistrict(want);
       onSwap(world, want);
     } else {

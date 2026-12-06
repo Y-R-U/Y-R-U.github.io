@@ -430,6 +430,7 @@ export async function createGame(api) {
     else if (n.id === 'codex' || n.id === 'family_tree') ui?.panel.open('codex', toUiCodex(G.sim));
     else if (n.id === 'bed') G.sandbox ? G.sandbox.sleep() : sleepShift();
     else if (n.id === 'terminal') G.sandbox?.terminal();
+    else if (n.id === 'brokerage') G.sandbox?.brokerage();
     else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills${G.sandbox ? '' : ` · ${G.sim.state.story.clues.length} clues`}`, ms: 3200 }); }
   }
 
