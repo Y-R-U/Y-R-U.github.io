@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { botWhere } from '../sim/bots.js';
 import { dockSlots } from '../world/capsule.js';
 import { HOME } from '../world/home.js';
+import { LAYOUT } from '../world/world.js';
 
 // Sandbox worker bots in 3D (S6): docked/charging or broken on the home dock pads, and up to three couriers
 // walking loops round Aurum Plaza while any bot is out working. Merged far-LOD robots: one draw call each.
@@ -73,10 +74,70 @@ export function createBotViz(G, { world, robots, tier, player, crowd }) {
     });
   }
 
+  // S8: riders queueing at your contract kiosk; the front one heads off with a job now and then and rejoins at the back
+  const RIDER_KINDS = ['civ_worker', 'civ_chrome', 'civ_black', 'civ_gold'];
+  const OFF = [{ x: 27, z: 31.5 }, { x: -40, z: 30 }, { x: 0, z: 46 }];
+  let queue = [], qT = 8;
+  function riders() {
+    queue = []; qT = 8;
+    const k = sim.kioskState?.();
+    if (!k?.leased) return;
+    const K = LAYOUT.ckiosk, fx = Math.sin(K.rot), fz = Math.cos(K.rot), n = 2 + Math.min(2, k.posted.filter((j) => j.phase === 'wait').length);
+    queue = Array.from({ length: n }, (_, i) => ({ x: K.x + fx * (2.2 + i * 0.95), z: K.z + fz * (2.2 + i * 0.95) }));
+    const face = Math.atan2(-fx, -fz);
+    for (let i = 0; i < n; i++) {
+      let bot;
+      try { bot = robots.createRobot({ kind: RIDER_KINDS[i % RIDER_KINDS.length], seed: 700 + i * 13, quality: tier.name === 'low' ? 'low' : 'med', lod: 'far', merged: true }); } catch (e) { continue; }
+      bot.root.traverse((o) => { o.castShadow = false; });
+      world.scene.add(bot.root);
+      const q = queue[i], e = { bot, rider: i, face, pos: new THREE.Vector3(q.x, 0, q.z), path: [], speed: 2.2 };
+      bot.root.position.set(q.x, world.groundAt(q.x, q.z), q.z); bot.root.rotation.y = face;
+      bot.play('idle', { loop: true, fade: 0 });
+      list.push(e);
+    }
+  }
+  function riderStep(e, to, dt) {
+    const dx = to.x - e.pos.x, dz = to.z - e.pos.z, d = Math.hypot(dx, dz), step = e.speed * dt;
+    if (d <= step) { e.pos.x = to.x; e.pos.z = to.z; } else { e.pos.x += dx / d * step; e.pos.z += dz / d * step; }
+    e.bot.root.position.set(e.pos.x, world.groundAt(e.pos.x, e.pos.z), e.pos.z);
+    if (d > 0.05) e.bot.root.rotation.y = Math.atan2(dx, dz);
+    return d <= step;
+  }
+  function ridersUpdate(dt) {
+    const rs = list.filter((e) => e.rider != null);
+    if (!rs.length) return;
+    if ((qT -= dt) <= 0) {
+      qT = 10 + Math.random() * 8;
+      const f = rs.find((e) => e.rider === 0 && !e.away);
+      if (f) {
+        const to = OFF[Math.floor(Math.random() * OFF.length)];
+        f.away = true; f.path = G.nav?.route?.({ x: f.pos.x, z: f.pos.z }, to) || [to];
+        f.bot.play('walk', { loop: true });
+        for (const o of rs) if (o !== f) o.rider--;
+        f.rider = rs.length - 1;
+      }
+    }
+    for (const e of rs) {
+      if (e.away) {
+        e.bot.setMove(e.speed / (e.bot.runSpeed || 4), e.speed);
+        if (e.path.length && riderStep(e, e.path[0], dt)) e.path.shift();
+        if (!e.path.length) {
+          // out of sight: back in at the end of the line
+          const q = queue[e.rider]; e.away = false; e.pos.set(q.x + 3, 0, q.z + 3); e.walking = true;
+        }
+        continue;
+      }
+      const q = queue[e.rider], moving = Math.hypot(q.x - e.pos.x, q.z - e.pos.z) > 0.05;
+      if (moving) { if (!e.walking) { e.walking = true; e.bot.play('walk', { loop: true }); } riderStep(e, q, dt); e.bot.setMove(e.speed / (e.bot.runSpeed || 4), e.speed); }
+      else if (e.walking) { e.walking = false; e.bot.play('idle', { loop: true }); e.bot.root.rotation.y = e.face; }
+    }
+  }
+
   const signature = () => {
     const id = world.district?.id;
     if (id !== 'home' && id !== 'aurum_plaza') return id || '';
-    return id + ':' + (sim.botsState()?.bots || []).map((b) => `${b.uid}${botWhere(b)}`).join(',') + (id === 'home' ? `:${HOME.sandbox?.tier}` : '');
+    const k = id === 'aurum_plaza' ? sim.kioskState?.() : null;
+    return id + ':' + (sim.botsState()?.bots || []).map((b) => `${b.uid}${botWhere(b)}`).join(',') + (id === 'home' ? `:${HOME.sandbox?.tier}` : '') + (k?.leased ? `:k${Math.min(2, k.posted.filter((j) => j.phase === 'wait').length)}` : '');
   };
   function sync() {
     const s = signature();
@@ -84,7 +145,7 @@ export function createBotViz(G, { world, robots, tier, player, crowd }) {
     sig = s;
     clear();
     if (world.district?.id === 'home') home();
-    else if (world.district?.id === 'aurum_plaza') street();
+    else if (world.district?.id === 'aurum_plaza') { street(); riders(); }
   }
   const off = world.onDistrict?.(() => { sig = ''; sync(); });
 
@@ -123,6 +184,7 @@ export function createBotViz(G, { world, robots, tier, player, crowd }) {
 
   function update(dt) {
     if ((t -= dt) <= 0) { t = 2; sync(); }
+    ridersUpdate(dt);
     for (const e of list) {
       if (e.route) walk(e, dt);
       if (e.spark) { const on = Math.random() < 0.18; e.spark.visible = on; if (on) e.spark.scale.setScalar(0.6 + Math.random() * 1.4); }

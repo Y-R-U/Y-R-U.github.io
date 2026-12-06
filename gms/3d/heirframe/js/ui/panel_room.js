@@ -1,6 +1,7 @@
 import { esc, onTap, haptic, fmt } from './core.js';
 import { icon } from './icons.js';
 import { botsHtml, bindBots } from './panel_bots.js';
+import { kioskHtml, bindKiosk } from './panel_kiosk.js';
 
 const SLOT = { bed: 'Bed & rig', lights: 'Lighting', cradle: 'Frame cradle', shelves: 'Shelves', plant: 'Plants', art: 'Art', rug: 'Floor', blinds: 'Window' };
 const SWATCH = { bed: '#c9776a', lights: '#ffc46b', cradle: '#7fd8ff', shelves: '#c9a06a', plant: '#7bd07a', art: '#e98bd0', rug: '#d9a46b', blinds: '#d8d8d0' };
@@ -15,13 +16,14 @@ export function roomPanel(body, d, ctx) {
     tt.querySelector('.hf-label').textContent = d.viewing ? 'Letting agency · viewing' : d.agency ? 'Aurum Plaza' : 'Room terminal';
     tt.querySelector('h2').textContent = d.agency && !d.viewing ? 'Letting agency' : 'Your room';
   }
-  const tabs = d.agency ? [['letting', d.viewing ? 'Viewing' : 'Letting agency', 'map']] : [['upgrades', 'Upgrades', 'upgrade'], ['letting', 'Letting', 'map'], ['bots', 'Bots', 'drone']];
+  const tabs = d.agency ? [['letting', d.viewing ? 'Viewing' : 'Letting agency', 'map']] : [['upgrades', 'Upgrades', 'upgrade'], ['letting', 'Letting', 'map'], ['bots', 'Bots', 'drone'], ...(d.kiosk?.leased ? [['kiosk', 'Kiosk', 'contracts']] : [])];
   ctx.extra.innerHTML = `<div class="wh-tabs">${tabs.map(([id, l, ic]) => `<button class="wh-tab hf-live ${st.tab === id ? 'on' : ''}" data-tab="${id}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   ctx.extra.querySelectorAll('.wh-tab').forEach((b) => onTap(b, () => { st.tab = b.dataset.tab; ctx.bus.emit('sfx', 'click'); ctx.rerender(); }));
   const cur = (d.tiers || []).find((t) => t.current) || {};
   const head = `<div class="rm-head"><span class="rm-cr">${icon('credits')}<b class="hf-num">${fmt(d.credits || 0)}</b> cr</span>
     <span>${esc(cur.name || '')} · <b class="hf-num">${d.rent}</b> cr a night${d.nights ? ` · ${d.nights} prepaid` : ''}</span></div>`;
   if (st.tab === 'bots') { body.innerHTML = botsHtml(d.bots); bindBots(body, ctx.bus); return; }
+  if (st.tab === 'kiosk' && d.kiosk) { body.innerHTML = kioskHtml(d.kiosk); bindKiosk(body, ctx.bus); return; }
   let html;
   if (st.tab === 'letting') {
     const pvLabel = d.agency && !d.viewing ? 'View' : 'Preview';

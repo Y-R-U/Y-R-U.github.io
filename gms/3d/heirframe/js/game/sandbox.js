@@ -4,6 +4,8 @@ import { DISTRICT_NAMES } from './districts.js';
 import { HOME } from '../world/home.js';
 import { SOCKET_LAYOUT } from '../world/socket.js';
 import { socketOpenAt } from '../data/socket.js';
+import { ROOM_SPECS } from '../world/capsule.js';
+import * as THREE from 'three';
 
 // Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink home, sleep, rent toasts, the room terminal (upgrades + letting), head out.
 export function createSandboxHome(G, { world, ui, audio, player, overlay, rig }) {
@@ -29,7 +31,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
 
   function dock() { const pc = sim.playerCombatant(); pc.hp = pc.stats.hp; pc.shield = pc.stats.shield; }
-  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); setTimeout(botsSummary, 1500); }
+  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); setTimeout(botsSummary, 1500); setTimeout(kioskSummary, 2600); }
   const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}` : `${Math.round(m)}m`);
   function botsSummary() {
     const w = sim.botsWake();
@@ -39,6 +41,16 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
       w.breaks ? `${w.breaks} breakdown${w.breaks > 1 ? 's' : ''}${w.fixCr ? ` (−${w.fixCr} cr repairs)` : ''}` : null,
       broken.length ? `${broken.map((b) => b.name).join(', ')} broken · repair at the room terminal` : null].filter(Boolean);
     ui.toast(`Bots: ${w.jobs} job${w.jobs === 1 ? '' : 's'} · ${w.cr >= 0 ? '+' : '−'}${Math.abs(w.cr)} cr`, broken.length ? 'warn' : 'gold', { sub: bits.join(' · '), ms: 5200 });
+  }
+
+  function kioskSummary() {
+    const w = sim.kioskWake();
+    if (!w || !(w.jobs || w.fails || w.fees || w.upkeep || w.owed)) return;
+    const bits = [w.worked < w.min - 1 ? `Riders worked ${hm(w.worked)} of ${hm(w.min)} away` : `Riders worked all ${hm(w.min)}`,
+      w.fails ? `${w.fails} failed${w.lost ? ` (−${w.lost} cr in fees)` : ''}` : null, w.upkeep ? `upkeep −${w.upkeep} cr` : null,
+      w.owed ? `${w.owed} cr upkeep owed · pickups stopped` : null].filter(Boolean);
+    const net = w.cr - w.upkeep;
+    ui.toast(`Kiosk: ${w.jobs} job${w.jobs === 1 ? '' : 's'} · ${net >= 0 ? '+' : '−'}${Math.abs(net)} cr`, w.owed || w.fails > w.jobs ? 'warn' : 'gold', { sub: bits.join(' · '), ms: 5200 });
   }
 
   function request() {
@@ -166,15 +178,17 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     player.teleport(q.x, q.z, p ? Math.PI : h);
     rig.target.copy(player.pos); rig.snap();
   }
-  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), preview, tab, agency: !atHome() || !!viewing, viewing });
+  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), kiosk: sim.kioskState(), preview, tab, agency: !atHome() || !!viewing, viewing });
   function terminal(tab) { ui.panel.open('room', panelData(viewing ? 'letting' : tab)); }
   function brokerage() { ui.panel.open('bots', sim.botsState()); }
+  function kiosk() { ui.panel.open('kiosk', sim.kioskState()); }
   function refreshPanel() {
     if (ui.panel.current === 'room') ui.panel.update(panelData());
     else if (ui.panel.current === 'bots') ui.panel.update(sim.botsState());
+    else if (ui.panel.current === 'kiosk') ui.panel.update(sim.kioskState());
   }
   const deny = (r) => {
-    ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'slots' ? 'Your dock is full' : r.reason === 'max' ? 'Already maxed' : 'Can\'t do that', 'warn');
+    ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'slots' ? 'Your dock is full' : r.reason === 'max' ? 'Already maxed' : r.reason === 'rep' ? `Needs Trusted (${r.need}) with a faction` : r.reason === 'tier' ? 'Upgrade the kiosk for that tier' : r.reason === 'running' ? 'A rider is already on it' : 'Can\'t do that', 'warn');
     audio.sfx('ui_deny');
   };
   const botAct = (fn, ok) => (p) => { const r = fn(p); if (!r.ok) { deny(r); return; } ok?.(r, p); audio.sfx('credits', { vol: 0.5 }); sim.save(); refreshPanel(); };
@@ -183,6 +197,12 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   subs.push(ui.on('bots:fix', botAct(({ uid }) => sim.repairBot(uid), (r) => ui.toast(`${r.bot.name} repaired`, 'good', { sub: 'Back to work after the workshop', ms: 2000 }))));
   subs.push(ui.on('bots:sell', botAct(({ uid }) => sim.sellBot(uid), (r) => ui.toast(`Sold · +${r.credits} cr`, 'info', { ms: 1800 }))));
   subs.push(ui.on('bots:dock', botAct(() => sim.upgradeDock(), (r) => { rebuild(); ui.toast(r.dock.name, 'good', { sub: `Room for ${r.dock.slots} bots`, ms: 2200 }); })));
+  subs.push(ui.on('kiosk:lease', botAct(() => sim.leaseKiosk(), (r) => { relabelKiosk(); ui.toast(r.first ? `${r.level.name} · leased` : r.level.name, 'good', { sub: r.first ? 'Pick a lead and post it · riders queue at the kiosk' : `${r.level.slots} slots · ${r.level.upkeep} cr a day`, ms: 3000 }); })));
+  subs.push(ui.on('kiosk:post', botAct(({ uid, mode }) => sim.postKiosk(uid, mode), (r) => ui.toast(`Posted · ${r.job.type}`, 'good', { sub: r.fee ? `Lead sourced for ${r.fee} cr · waiting for a rider` : 'On commission · waiting for a rider', ms: 2400 }))));
+  subs.push(ui.on('kiosk:repeat', botAct(({ i }) => sim.kioskSlot(i, 'repeat'))));
+  subs.push(ui.on('kiosk:cancel', botAct(({ i }) => sim.kioskSlot(i, 'cancel'), (r) => ui.toast('Job taken down', 'info', { sub: r.refund ? `+${r.refund} cr fee back` : '', ms: 1800 }))));
+  subs.push(ui.on('kiosk:pay', botAct(() => sim.payKiosk(), (r) => ui.toast(`Upkeep paid · −${r.paid} cr`, 'info', { sub: 'Riders are picking up again', ms: 2200 }))));
+  sim.on('kiosk:upkeep', (k) => { if (k.owed) ui.toast(`Kiosk upkeep owed: ${k.owed} cr`, 'warn', { sub: 'Riders stop picking up until it\'s paid', ms: 3600 }); });
   subs.push(ui.on('bots:name', ({ uid, name }) => { if (sim.renameBot(uid, name).ok) sim.save(); }));
 
   subs.push(ui.on('room:buy', ({ id }) => {
@@ -225,6 +245,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (p.debt) { ui.toast(`Rent owed: ${p.debt} cr`, 'warn', { sub: 'Added to the next night\'s bill', ms: 3600 }); audio.sfx('ui_deny'); }
     else ui.toast(`Rent −${p.paid} cr`, 'info', { sub: `A night at your ${tierDef().name.toLowerCase()}` });
   });
+  const relabelKiosk = () => { const k = world.interactables?.find((i) => i.id === 'ckiosk'); if (k) k.label = sim.kioskState().leased ? 'Your contract kiosk' : 'Contract kiosk · for lease'; };
   const relabel = () => { const d = world.interactables?.find((i) => i.id === 'home'); if (d) d.label = tierDef().district === 'stacks' ? `${tierDef().label} · home` : 'Lullaby Rest'; };
   function frame(id) {
     if (id === 'home') {
@@ -240,16 +261,58 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (id !== 'socket') sim.socketLeave();
     else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) { const c = sim.socketState().charge; b.label = c.left > 0 ? `Charge · ${c.cost} cr` : 'Booths cooling down'; } }
     if (id === 'stacks') relabel();
+    if (id === 'aurum_plaza') relabelKiosk();
+    if (look) { if (rig.fixed === look.cur) rig.fixed = null; look = null; ui.root?.classList.remove('hf-looking'); if (player.actor?.root) player.actor.root.visible = true; }
+    ui.hud.lookout?.(id === 'home' ? 'out' : null);
     frame(id);
   });
-  relabel(); frame(world.district?.id);
+  relabel(); relabelKiosk(); frame(world.district?.id); ui.hud.lookout?.(atHome() ? 'out' : null);
+
+  // "Look out" (S8): ease the camera to a low pose facing the window and back
+  let look = null;
+  const ease = (u) => u * u * (3 - 2 * u);
+  function windowPose() {
+    const tier = ROOM_SPECS[HOME.sandbox?.tier] ? HOME.sandbox.tier : 'capsule', s = ROOM_SPECS[tier], [w0, w1, wy0, wy1] = s.win, cam = world.camera;
+    const portrait = cam.aspect < 1, fov = portrait ? 74 : 50, vt = Math.tan(fov * Math.PI / 360), ht = vt * cam.aspect;
+    const dW = (w1 - w0) * 0.5 * 0.94 / ht, dH = (Math.min(wy1, s.RH - 0.2) - wy0) * 0.5 * 1.08 / vt;
+    const d = Math.min(s.RZ * 2 - 0.45, Math.max(1.6, portrait ? dH : Math.max(dW * 0.86, dH)));
+    // portrait sees one pane: step off the centre mullion
+    const mull = s.mull || (tier === 'capsule' ? 2 : tier === 'studio' ? 3 : 4);
+    const y = Math.max(1.25, Math.min(1.75, (wy0 + wy1) * 0.45)), wc = (w0 + w1) / 2 + (portrait && mull % 2 === 0 ? (w1 - w0) / mull / 2 : 0);
+    return { pos: new THREE.Vector3(wc, y, -s.RZ + d), look: new THREE.Vector3(wc, y + 0.5, -s.RZ - 8), fov };
+  }
+  function camPose() {
+    const c = world.camera, dir = c.getWorldDirection(new THREE.Vector3());
+    return { pos: c.position.clone(), look: c.position.clone().addScaledVector(dir, 8), fov: c.fov };
+  }
+  const setLooking = (on) => { ui.hud.lookout?.(atHome() ? (on ? 'back' : 'out') : null); ui.root?.classList.toggle('hf-looking', !!on); if (player.actor?.root) player.actor.root.visible = !on; };
+  function lookOut() {
+    if (!atHome()) return;
+    if (look && look.dir > 0) { lookBack(); return; }
+    if (G.state !== 'free' || ui.panel.current) return;
+    player.setTarget(null);
+    look = { dir: 1, u: look ? look.u : 0, from: look?.from || camPose(), to: windowPose(), cur: { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 } };
+    rig.fixed = look.cur;
+    setLooking(true);
+  }
+  function lookBack() { if (look) { look.dir = -1; setLooking(false); if (player.actor?.root) player.actor.root.visible = true; } }
+  function lookStep(dt) {
+    if (!look) return;
+    if (look.dir > 0 && (!atHome() || player.moving || ui.panel.current || G.state !== 'free')) lookBack();
+    look.u = Math.min(1, Math.max(0, look.u + look.dir * dt / 0.9));
+    if (look.dir > 0 && look.u < 1) look.to = windowPose();
+    const e = ease(look.u), c = look.cur;
+    c.pos.lerpVectors(look.from.pos, look.to.pos, e); c.look.lerpVectors(look.from.look, look.to.look, e); c.fov = look.from.fov + (look.to.fov - look.from.fov) * e;
+    if (look.dir < 0 && look.u <= 0) { if (rig.fixed === c) rig.fixed = null; look = null; setLooking(false); }
+  }
 
   function update(dt) {
+    lookStep(dt);
     if ((t -= dt) > 0) return;
     t = 0.25;
     const m = canUnlink() ? minutes() : null;
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { request, go, enterDoor, leave, sleep, terminal, brokerage, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
+  return { lookOut, get looking() { return !!look; }, request, go, enterDoor, leave, sleep, terminal, brokerage, kiosk, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); if (look && rig.fixed === look.cur) rig.fixed = null; ui.root?.classList.remove('hf-looking'); ui.hud.lookout?.(null); for (const u of subs) u?.(); } };
 }

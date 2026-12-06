@@ -825,6 +825,7 @@ export function buildSandboxHome(ctx, sb) {
   });
   ctx.homeLights = { lamp, spill, desk, night, dusk };
 
+  ctx.interactables.push({ id: 'window', label: 'Look out', x: wc, z: -RZ + 1.15, r: 1.0 });
   ctx.breakables = createBreakables(ctx, []);
   ctx.sites = [
     ['hm_home', 'home', 0, 0, 3], ['hm_pod', 'interior', bx - 1, bz, 1.2], ['hm_rack', 'link_pad', fx, fz, 1.4],

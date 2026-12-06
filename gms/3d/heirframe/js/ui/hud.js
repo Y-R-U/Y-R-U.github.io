@@ -50,9 +50,11 @@ export function createHud(bus) {
       <div class="hf-sbrow off">
         <div class="hf-clock"><span class="hf-num"></span></div>
         <button class="hf-unlink hf-live off" aria-label="Unlink and go home"><i>⌂</i><b class="hf-num"></b></button>
+        <button class="hf-unlink hf-lookout hf-live off" aria-label="Look out of the window"><i>◫</i><b>Look out</b></button>
       </div>
       <div class="hf-surch hf-rent off"><span>Rent owed</span><b class="hf-num"></b></div>
       <div class="hf-botinc off">${icon('drone')}<span>Bots</span><b class="hf-num"></b></div>
+      <div class="hf-botinc hf-kioinc off">${icon('contracts')}<span>Kiosk</span><b class="hf-num"></b></div>
       <div class="hf-feed off"><i></i><span class="hf-num"></span></div>
       <div class="hf-ulcard hf-glass hf-live off">
         <p><b>Unlink</b>Drop the Link and wake in your capsule. Your frame walks itself home, so the clock moves on.</p>
@@ -83,8 +85,8 @@ export function createHud(bus) {
     heat: $('.hf-heat'), pips: [...el.querySelectorAll('.hf-heat .pips i')], heatLbl: $('.hf-heat .hl'),
     credits: $('.hf-credits'), cv: $('.hf-credits .cv'), map: $('.hf-map'), canvas: $('.hf-map canvas'),
     compass: $('.hf-map .compass'), district: $('.hf-district'), vig: $('.hf-vignette'),
-    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'),
-    ulcard: $('.hf-ulcard'), ulgo: $('.uc-go'),
+    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), kioinc: $('.hf-kioinc'), kioincV: $('.hf-kioinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'),
+    ulcard: $('.hf-ulcard'), ulgo: $('.uc-go'), lookout: $('.hf-lookout'), lookoutV: $('.hf-lookout b'),
     recenter: $('.hf-recenter'), goal: $('.hf-goal'), goalT: $('.hf-goal span'), surch: $('.hf-surch'), surchV: $('.hf-surch b'),
   };
 
@@ -96,6 +98,7 @@ export function createHud(bus) {
   const aw = $('.hf-autowalk'), awT = $('.hf-autowalk span');
   let ulT = 0;
   const ulHide = () => { clearTimeout(ulT); r.ulcard.classList.add('off'); };
+  onTap(r.lookout, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('lookout'); });
   onTap(r.unlink, () => { haptic(); bus.emit('sfx', 'click'); bus.emit('unlink'); });
   onTap(r.ulgo, () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: false }); });
   onTap($('.uc-never'), () => { haptic(); bus.emit('sfx', 'confirm'); ulHide(); bus.emit('unlink:go', { never: true }); });
@@ -234,6 +237,7 @@ export function createHud(bus) {
       if (pg != null) r.goal.style.setProperty('--gp', pg);
     }
     if (ch('clock')) { r.sbrow.classList.toggle('off', !s.clock); r.clock.textContent = s.clock || ''; }
+    if (ch('kiosk')) { r.kioinc.classList.toggle('off', s.kiosk == null); r.kioincV.textContent = s.kiosk == null ? '' : `${s.kiosk < 0 ? '−' : '+'}${fmt(Math.abs(s.kiosk))} cr today`; }
     if (ch('bots')) { r.botinc.classList.toggle('off', s.bots == null); r.botincV.textContent = s.bots == null ? '' : `${s.bots < 0 ? '−' : '+'}${fmt(Math.abs(s.bots))} cr today`; }
     if (ch('feed')) { r.feed.classList.toggle('off', !s.feed); r.feedV.textContent = s.feed || ''; }
     if (ch('feedColor') && s.feedColor) r.feed.style.setProperty('--fc', s.feedColor);
@@ -258,6 +262,8 @@ export function createHud(bus) {
       r.unlink.classList.toggle('off', !on);
       if (on) { r.unlinkV.textContent = `${min}m`; r.ulgo.textContent = `Go home (${min}m)`; } else if (!r.ulcard.classList.contains('off')) ulHide();
     },
+    // sandbox home: 'out' | 'back' | null
+    lookout(m) { r.lookout.classList.toggle('off', !m); r.lookout.classList.toggle('on', m === 'back'); if (m) r.lookoutV.textContent = m === 'back' ? 'Back' : 'Look out'; },
     unlinkCard(min) {
       r.ulgo.textContent = `Go home (${min}m)`;
       r.ulcard.classList.remove('off');

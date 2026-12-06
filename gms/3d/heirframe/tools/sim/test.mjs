@@ -3,6 +3,7 @@ import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN }
 import { ROOM_TIER, ROOM_ITEMS } from '../../js/data/rooms.js';
 import { BOT_MODEL, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../../js/data/bots.js';
 import { botWhere, botJobMin, botRate } from '../../js/sim/bots.js';
+import { KIOSK_LEVELS, KIOSK_REP, KIOSK_AWAY_CAP, KIOSK_MODES } from '../../js/data/kiosk.js';
 import { L as levelL } from '../../js/data/balance.js';
 import { CONSUMABLES } from '../../js/data/economy.js';
 import { consumableCost } from '../../js/sim/economy.js';
@@ -936,6 +937,80 @@ test('Sandbox S6 polish: neutral board text, no Succession, booth fee/cap vs rep
   g.state.player.level = 5; g.state.credits = 5000; assert(g.buyBot('skitter').ok, 'bought');
   eq(g.botsState().bots[0].perDay, Math.round(botRate(g.botsState().bots[0]) * 20), 'per-day uses 20 h');
   eq(story.botsState(), null, 'story has no bots');
+});
+
+test('Sandbox kiosk S8: Trusted gate, lease/upgrade, post commission + sourced, riders on game time, fails, upkeep, away cap, persistence, harness rung', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq(story.kioskState(), null, 'no kiosk in story');
+  eq(story.leaseKiosk().ok, false, 'story cannot lease');
+  eq(story.hud().kiosk, null, 'story hud has no kiosk line');
+  const g = createGame({ seed: 21, store, mode: 'sandbox' }); g.noAutosave = true;
+  eq(g.hud().kiosk, null, 'no kiosk line before leasing');
+  g.state.credits = 50000; g.state.player.level = 10;
+  eq(g.leaseKiosk().reason, 'rep', 'needs Trusted');
+  g.state.factions.rep.freehaul = KIOSK_REP;
+  assert(g.kioskState().gate.ok, 'gate open at Trusted');
+  assert(g.leaseKiosk().ok, 'leased'); eq(g.state.credits, 50000 - KIOSK_LEVELS[0].cost, 'lease paid');
+  eq(g.leaseKiosk().reason, 'level', 'Contract kiosk upgrade is level gated');
+  let st = g.kioskState();
+  eq(st.slots, 2, 'stall has 2 slots'); assert(st.offers.length === 5 && st.offers.every((o) => o.tier === 'street'), 'five street leads');
+  const [a, b] = st.offers;
+  const c0 = g.state.credits;
+  assert(g.postKiosk(a.uid, 'commission').ok, 'post commission'); eq(g.state.credits, c0, 'commission is free');
+  const fee = b.modes.find((m) => m.id === 'sourced').fee;
+  assert(g.postKiosk(b.uid, 'sourced').ok, 'post sourced'); eq(g.state.credits, c0 - fee, 'sourcing fee paid');
+  eq(g.postKiosk(g.kioskState().offers[0].uid, 'commission').reason, 'slots', 'slots full');
+  eq(g.kioskState().offers.length, 3, 'posted leads leave the pool');
+  assert(g.kioskSlot(1, 'cancel').ok && g.state.credits === c0, 'cancel while waiting refunds the fee');
+  assert(g.postKiosk(g.kioskState().offers[0].uid, 'sourced').ok, 'post sourced again');
+  g.tick(600 * GAME_MIN);
+  st = g.kioskState();
+  assert(st.total.jobs + st.total.fails >= 4, 'riders ran jobs over 10 h: ' + (st.total.jobs + st.total.fails));
+  assert(st.posted.length === 2 && st.posted.every((j) => j.repeat), 'repeat keeps slots busy');
+  eq(g.hud().kiosk, st.today.cr, 'hud kiosk line');
+  eq(st.budget, KIOSK_AWAY_CAP, 'away queue filled');
+  // sleep runs only the away queue; spam earns nothing; upkeep still bills each morning
+  g.kioskWake(); const before = g.kioskState().total;
+  g.sleep();
+  const w = g.kioskWake();
+  assert(w && w.worked === KIOSK_AWAY_CAP && w.upkeep === KIOSK_LEVELS[0].upkeep, 'sleep capped + upkeep billed ' + JSON.stringify(w));
+  const jobs1 = g.kioskState().total.jobs + g.kioskState().total.fails, cr1 = g.state.credits;
+  for (let i = 0; i < 5; i++) g.sleep();
+  for (let i = 0; i < 20; i++) g.unlink('aurum_plaza', 30);
+  eq(g.kioskState().total.jobs + g.kioskState().total.fails, jobs1, 'no rider work without Linked play');
+  assert(g.state.credits < cr1, 'spam only costs upkeep');
+  assert(before.jobs <= g.kioskState().total.jobs, 'totals grow');
+  // fails cost standing and the sourced fee
+  const K = g.state.sandbox.kiosk; K.standing = 0;
+  g.tick(3000 * GAME_MIN);
+  assert(g.kioskState().total.fails >= 1, 'something failed in 50 h');
+  // upkeep debt stops pickups until paid
+  g.state.credits = 0; K.budget = 0; g.sleep();
+  assert(g.kioskState().owed > 0, 'owed upkeep');
+  const j2 = g.kioskState().total.jobs + g.kioskState().total.fails; g.tick(900 * GAME_MIN);
+  assert(g.kioskState().total.jobs + g.kioskState().total.fails <= j2 + 2, 'no new pickups while owed (only running jobs finish)');
+  g.state.credits = 10000; assert(g.payKiosk().ok && !g.kioskState().owed, 'paid off');
+  g.state.player.level = 12; assert(g.leaseKiosk().ok && g.kioskState().slots === 3 && g.kioskState().tiers.includes('pro'), 'upgraded to Contract kiosk');
+  g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.kioskState().lv, 1, 'kiosk persists'); eq(back.kioskState().posted.length, g.kioskState().posted.length, 'posted jobs persist');
+  const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.kiosk;
+  eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).kioskState().leased, false, 'S7 saves get no kiosk');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+  assert(KIOSK_MODES.sourced.keep > KIOSK_MODES.sourced.fee && KIOSK_MODES.commission.fee === 0, 'modes make sense');
+  // economy: the kiosk lands after 2-3 bots, adds less than hand play, and the maxed hub plateaus
+  const H = runBotHarness({ days: 30, seed: 1 }), by = (n) => H.find((r) => r.name.startsWith(n));
+  const typ = by('hand + bots + kiosk');
+  assert(typ.kioskDay >= 8 && typ.kioskDay <= 18, 'kiosk leased mid-game: day ' + typ.kioskDay);
+  const atLease = typ.rows[typ.kioskDay - 2];
+  assert(atLease.bots.length / 2 >= 2, 'typical player has 2+ bots before the kiosk: ' + atLease.bots);
+  for (const x of typ.rows) assert(x.kPerMin < x.handPerMin * 0.5, `kiosk day ${x.day}: ${x.kPerMin.toFixed(1)} vs hand ${x.handPerMin.toFixed(1)}`);
+  assert(typ.final.kiosk.net > 0, 'kiosk pays for itself in the typical run');
+  eq(by('EXPLOIT sleep-spam, Rider hub').final.kiosk.net <= 0, true, 'kiosk sleep-spam earns nothing');
+  const cap = by('idle Rider hub');
+  assert(Math.max(...cap.rows.map((x) => x.kPerMin)) < 220, 'hub plateau ' + Math.max(...cap.rows.map((x) => x.kPerMin)));
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

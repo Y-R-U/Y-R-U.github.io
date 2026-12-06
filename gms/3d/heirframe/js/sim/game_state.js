@@ -25,6 +25,8 @@ import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/
 import { FEED, FEEDS, feedPrice, chargePrice, socketOpenAt, SOCKET_CHARGE, SOCKET_OPEN, SOCKET_CLOSE } from '../data/socket.js';
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
+import { KIOSK_LEVELS, KIOSK_TIERS, KIOSK_MODES, KIOSK_REP, KIOSK_AWAY_CAP } from '../data/kiosk.js';
+import { newKiosk, kioskLevel, kioskPool, postJob, kioskOnline, kioskAway, kioskDay, jobRate, jobFee, jobKeep, kioskWait, kioskFail, kioskPull } from './kiosk.js';
 
 // Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
 export const SANDBOX_PURSE = 500;
@@ -43,6 +45,7 @@ export function unlinkMinutes(from, dist = 0, homeDistrict = 'stacks') {
 function sandboxDefaults(sb, S) {
   sb.room ??= { tier: 'capsule', owned: [], lived: ['capsule'] };
   sb.bots ??= newBots();
+  sb.kiosk ??= newKiosk();
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -929,7 +932,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
-    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); feedActive(); }
+    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); feedActive(); }
     if (S.contract) S.contract.elapsed += dt;
     const h = tickHeat(S.factions, dt * (1 + feedFx('calm')));
     if (h.changed) emit('heat', h);
@@ -965,7 +968,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       const cur = S.districts.danger[id] ?? floor;
       S.districts.danger[id] = Math.max(floor, cur - 0.5);
     }
-    if (sandbox) payNight();
+    if (sandbox) { payNight(); const k = kioskDay(S.sandbox.kiosk, botCtx); if (k) emit('kiosk:upkeep', k); }
     voiceShift();
     if (!S.contract) refreshBoard();
     refreshMarket();
@@ -1028,7 +1031,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return { day, minute: m, hhmm, label: `Day ${day} · ${hhmm}`, nights: sb.nightsPrepaid, debt: sb.rentDebt, home: !!sb.home };
   }
   function advanceMinutes(min) {
-    if (sandbox) botsAway(S.sandbox.bots, min, botCtx);
+    if (sandbox) { botsAway(S.sandbox.bots, min, botCtx); kioskAway(S.sandbox.kiosk, min, botCtx); }
     S.shiftClock += Math.max(0, min) * GAME_MIN;
     return rollShifts();
   }
@@ -1042,7 +1045,8 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function sleep() {
     if (!sandbox) return { ok: false };
     if (S.contract) return { ok: false, reason: 'contract' };
-    botsAway(S.sandbox.bots, (SHIFT_SECONDS - S.shiftClock) / GAME_MIN + SANDBOX_WAKE_MIN, botCtx);
+    const away = (SHIFT_SECONDS - S.shiftClock) / GAME_MIN + SANDBOX_WAKE_MIN;
+    botsAway(S.sandbox.bots, away, botCtx); kioskAway(S.sandbox.kiosk, away, botCtx);
     S.shiftClock = SHIFT_SECONDS;
     const nights = rollShifts();
     S.shiftClock = SANDBOX_WAKE_MIN * GAME_MIN;
@@ -1201,6 +1205,82 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return a && B.list.length ? { ...a, cr: a.cr - a.fixCr } : null;
   }
 
+  // ---- sandbox contract kiosk (S8) ----------------------------------------------------------------
+  const bestRep = () => Object.entries(S.factions.rep).reduce((a, [id, v]) => (v > a.v ? { id, v } : a), { id: null, v: -Infinity });
+  const kioskGate = () => bestRep().v >= KIOSK_REP;
+  function kioskState() {
+    if (!sandbox) return null;
+    const K = S.sandbox.kiosk, L = kioskLevel(K), lv = S.player.level, day = botCtx.day, br = bestRep();
+    const next = KIOSK_LEVELS[K.lv + 1];
+    const slot = (s, i) => ({ i, ...s.job, phase: s.phase, repeat: s.repeat, fee: jobFee(s.job), keep: jobKeep(s.job), rate: Math.round(jobRate(K, s.job)),
+      progress: s.phase === 'wait' ? s.t / kioskWait(K, s.job.tier) : s.phase === 'run' ? s.t / KIOSK_TIERS[s.job.tier].run : 0,
+      left: Math.max(0, Math.round(s.phase === 'wait' ? kioskWait(K, s.job.tier) - s.t : s.phase === 'run' ? KIOSK_TIERS[s.job.tier].run - s.t : 0)), tierName: KIOSK_TIERS[s.job.tier].name });
+    const offer = (o) => ({ ...o, tierName: KIOSK_TIERS[o.tier].name, modes: Object.entries(KIOSK_MODES).map(([id, m]) => { const j = { ...o, mode: id }; return { id, name: m.name, fee: jobFee(j), keep: jobKeep(j), rate: Math.round(jobRate(K, j)) }; }) });
+    return {
+      credits: S.credits, level: lv, leased: !!L, gate: { ok: kioskGate(), need: KIOSK_REP, best: br.v, faction: br.id },
+      lv: K.lv, name: L?.name || null, upkeep: L?.upkeep || 0, owed: K.owed, slots: L?.slots || 0, tiers: L?.tiers || [], pull: Math.round(kioskPull(K) * 100) / 100,
+      standing: Math.round(K.standing), budget: Math.round(K.budget), awayCap: KIOSK_AWAY_CAP,
+      lease: KIOSK_LEVELS[0], next: next ? { ...next, locked: lv < next.level } : null,
+      fail: Object.fromEntries(Object.keys(KIOSK_TIERS).map((t) => [t, Math.round(kioskFail(K, t) * 100)])),
+      today: { ...(K.today.day === day ? K.today : { jobs: 0, cr: 0, fails: 0, fees: 0 }), day }, total: { ...K.total },
+      rate: Math.round(K.slots.reduce((a, s) => a + jobRate(K, s.job), 0) * BOT_DAY_HOURS - (L?.upkeep || 0)),
+      posted: K.slots.map(slot), offers: L ? kioskPool(K, S.seed, day).map(offer) : [],
+    };
+  }
+  function leaseKiosk() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const K = S.sandbox.kiosk, next = KIOSK_LEVELS[K.lv + 1];
+    if (!next) return { ok: false, reason: 'max' };
+    if (K.lv < 0 && !kioskGate()) return { ok: false, reason: 'rep', need: KIOSK_REP };
+    if (S.player.level < next.level) return { ok: false, reason: 'level', level: next.level };
+    if (S.credits < next.cost) return { ok: false, reason: 'credits', need: next.cost };
+    addCredits(-next.cost, K.lv < 0 ? 'kiosk_lease' : 'kiosk_up');
+    K.lv++;
+    if (K.lv === 0) K.pool.day = 0;
+    emit('kiosk', { lv: K.lv });
+    return { ok: true, level: next, first: K.lv === 0 };
+  }
+  function postKiosk(uid, mode) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const K = S.sandbox.kiosk, L = kioskLevel(K);
+    if (!L) return { ok: false, reason: 'lease' };
+    const offers = kioskPool(K, S.seed, botCtx.day), o = offers.find((x) => x.uid === uid);
+    if (!o || !KIOSK_MODES[mode]) return { ok: false, reason: 'bad' };
+    if (!L.tiers.includes(o.tier)) return { ok: false, reason: 'tier' };
+    if (K.slots.length >= L.slots) return { ok: false, reason: 'slots' };
+    const fee = jobFee({ ...o, mode });
+    if (S.credits < fee) return { ok: false, reason: 'credits', need: fee };
+    const s = postJob(K, o, mode, botCtx);
+    if (!s) return { ok: false, reason: 'credits', need: fee };
+    offers.splice(offers.indexOf(o), 1);
+    return { ok: true, job: s.job, fee };
+  }
+  function kioskSlot(i, act) {
+    const K = S.sandbox?.kiosk, s = K?.slots[i];
+    if (!s) return { ok: false, reason: 'bad' };
+    if (act === 'repeat') { s.repeat = !s.repeat; return { ok: true, repeat: s.repeat }; }
+    if (act !== 'cancel') return { ok: false, reason: 'bad' };
+    if (s.phase === 'run') return { ok: false, reason: 'running' };
+    const refund = s.phase === 'wait' ? jobFee(s.job) : 0;
+    if (refund) { addCredits(refund, 'kiosk_refund'); K.total.fees -= refund; if (K.today.day === botCtx.day) { K.today.fees -= refund; K.today.cr += refund; } }
+    K.slots.splice(i, 1);
+    return { ok: true, refund };
+  }
+  function payKiosk() {
+    const K = S.sandbox?.kiosk;
+    if (!K?.owed) return { ok: false, reason: 'bad' };
+    if (S.credits < K.owed) return { ok: false, reason: 'credits', need: K.owed };
+    const n = K.owed;
+    addCredits(-n, 'kiosk_upkeep'); K.total.upkeep += n; K.owed = 0;
+    return { ok: true, paid: n };
+  }
+  function kioskWake() {
+    if (!sandbox) return null;
+    const K = S.sandbox.kiosk, a = K.away;
+    K.away = null;
+    return a && kioskLevel(K) ? { ...a, owed: K.owed } : null;
+  }
+
   // ---- legacy / succession ---------------------------------------------------------------
   function spendLegacy(nodeId) {
     if (!LEGACY_NODES.some(n => n.id === nodeId) || S.player.legacyPoints < 1) return { ok: false };
@@ -1347,6 +1427,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
       feed: (() => { const f = feedInfo(); return f ? `${f.name} · ${fmtMin(f.left)}` : null; })(), feedColor: sandbox ? feedInfo()?.color || null : null,
       bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
+      kiosk: sandbox && S.sandbox.kiosk.lv >= 0 ? (S.sandbox.kiosk.today.day === botCtx.day ? S.sandbox.kiosk.today.cr : 0) : null,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
       buffs: c.statuses.filter(s => s.t > 0).map(s => ({ id: s.id, icon: s.id, t: s.t, tMax: s.tMax || s.t, kind: s.dmgTakenMult > 1 || s.stun || s.dot ? 'debuff' : 'buff' })),
@@ -1393,6 +1474,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
+    kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
     socketState, buyFeed, socketCharge, socketEnter, socketLeave, feedInfo, feedFx,
   };
   return game;

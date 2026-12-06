@@ -123,6 +123,8 @@
 /* sandbox bots: one column */
 @media (orientation: portrait) {
   .bt-list, .bt-shop { grid-template-columns: minmax(0, 1fr); }
+  .ks-lease { flex-direction: column; align-items: stretch; }
+  .ks-fail { margin-left: 0; }
   .bt-model .hf-btn { min-width: 96px; }
 }
 

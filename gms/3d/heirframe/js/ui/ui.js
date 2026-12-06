@@ -151,6 +151,7 @@ export const ui = {
     badge(evt, n) { hud?.badge(evt, n); },
     unlink(min) { hud?.unlink(min); },
     unlinkCard(min) { hud?.unlinkCard(min); },
+    lookout(m) { hud?.lookout(m); },
   },
 
   controls: {

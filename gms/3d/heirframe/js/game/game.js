@@ -302,6 +302,7 @@ export async function createGame(api) {
     ui.on('codex', () => { if (G.state === 'free' && G.sim.mode !== 'sandbox') ui.panel.open('codex', toUiCodex(G.sim)); });
     ui.on('unlink', () => G.sandbox?.request());
     ui.on('unlink:go', (p) => G.sandbox?.go(p || {}));
+    ui.on('lookout', () => G.sandbox?.lookOut());
     ui.on('pause', () => { if (G.state === 'free') ui.panel.open('pause', { mission: G.runner.mission ? { title: G.runner.mission.title } : null }); });
     ui.on('pause:quit', () => { G.sim.save(); window.__reload?.(); });
     ui.on('tap', (s) => tapAt(s.x, s.y));
@@ -434,10 +435,12 @@ export async function createGame(api) {
     else if (n.id === 'terminal') G.sandbox?.terminal();
     else if (n.id === 'brokerage') G.sandbox?.brokerage();
     else if (n.id === 'agency') G.sandbox?.agency();
+    else if (n.id === 'ckiosk') G.sandbox?.kiosk();
     else if (n.id === 'socket') G.sandbox?.enterSocket();
     else if (n.id === 'socket_exit') G.sandbox?.leaveSocket();
     else if (n.id === 'bar') G.sandbox?.bar();
     else if (n.id === 'booth') G.sandbox?.charge();
+    else if (n.id === 'window') G.sandbox?.lookOut();
     else if (n.id?.startsWith('reg_')) G.sandbox?.regular(n);
     else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills${G.sandbox ? '' : ` · ${G.sim.state.story.clues.length} clues`}`, ms: 3200 }); }
   }
