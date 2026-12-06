@@ -162,3 +162,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   give way, "Link Core" in sandbox Legacy, Socket booth note above fold). 38/38 sim. Pushed + deployed. Penthouse night
   is the best room yet. Backlog: loft/penthouse DAY views hazy/pale (loft worst); no street door to tiers 3–5 (Crown
   Tower lobby idea); "Look out" window camera → S8 task 0. S8 agent launched.
+- 2026-12-07: **S8 DONE** 5821e502 (Look out window camera all tiers; contract kiosk: Trusted gate, 4 lease levels
+  2k→32k, commission 13% / sourced 35%→55%, riders on game time with the shared 6h away cap, upkeep, panel + terminal tab,
+  Aurum kiosk with queueing riders + K pin; harness models rep). 39/39 sim. Pushed + deployed. Accepted: rider fails cost
+  kiosk standing only. Backlog: close-up window views look flat (low-detail facades) in Look out; kiosk panel not live
+  while open; look-out not draggable. S9 agent launched.
