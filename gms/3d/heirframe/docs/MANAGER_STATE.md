@@ -137,3 +137,7 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   capsule home; restricted districts keep their §8 levels after Story (fine); BACKLOG for a later polish phase: neutral
   fixer instead of "Mara Quill" in Sandbox twist dialogues, remove HIRE decal from the owned Base Frame, decide whether
   Legacy "Pass the Frame" belongs in Sandbox. S2 agent launched.
+- 2026-12-07: **S2 DONE** 509f5b4b (clock 1 s = 1 game min, day rolls at 06:00, 7 nights then 40 cr/night with debt chip,
+  ⌂ Nm Unlink + one-time card, Pod scene reskinned as POD 2207 capsule home, sleep, head out). 33/33 sim, 19/19 cloudsync.
+  Pushed + deployed. Accepted the agent's calls (rent 40, Unlink refused at Heat 3★, going out costs no time).
+  Capsule is DARK and cramped at default camera → S3's top priority. S3 agent launched.
