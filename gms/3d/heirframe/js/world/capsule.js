@@ -72,7 +72,7 @@ export function sandboxEnv(renderer, tier) {
   return rt.texture;
 }
 
-function wallCanvas([base, seam, kind], seed) {
+export function wallCanvas([base, seam, kind], seed) {
   const c = makeCanvas(512, 512), g = c.getContext('2d'), R = rng(seed);
   g.fillStyle = base; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${0.015 + R() * 0.03})`; g.fillRect(R() * 512, R() * 512, 2 + R() * 6, 2 + R() * 6); }
@@ -88,7 +88,7 @@ function wallCanvas([base, seam, kind], seed) {
   return c;
 }
 
-function floorCanvas([col, jitter], seed) {
+export function floorCanvas([col, jitter], seed) {
   const c = makeCanvas(512, 512), g = c.getContext('2d'), R = rng(seed), base = new THREE.Color(col);
   const pw = 64;
   for (let x = 0; x < 512; x += pw) {
@@ -290,7 +290,7 @@ function skyMaterial(ctx, o) {
   });
 }
 
-function glassMaterial(ctx, rain, night) {
+export function glassMaterial(ctx, rain, night) {
   return new THREE.ShaderMaterial({
     uniforms: { uTime: ctx.time, uRain: { value: rain }, uNight: night },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -317,14 +317,14 @@ function glassMaterial(ctx, rain, night) {
   });
 }
 
-function addPlane(ctx, mat, w, h, x, y, z, ry = 0) {
+export function addPlane(ctx, mat, w, h, x, y, z, ry = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x, y, z); m.rotation.y = ry; m.frustumCulled = false;
   ctx.scene.add(m);
   return m;
 }
 
-function buildView(ctx, s, night) {
+export function buildView(ctx, s, night) {
   const { RX, RZ } = s, mode = s.view === 'brightline' ? 1 : 0;
   const o = { night, mode, haze: s.haze, hazeDay: s.hazeDay, rain: s.rain };
   const back = RZ + (mode ? 26 : 13);
@@ -389,7 +389,7 @@ function buildView(ctx, s, night) {
   return movers;
 }
 
-function wallSegs(a0, a1, y0, y1, holes) {
+export function wallSegs(a0, a1, y0, y1, holes) {
   const out = [];
   const hs = holes.slice().sort((p, q) => p[0] - q[0]);
   let a = a0;

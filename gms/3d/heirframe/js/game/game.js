@@ -431,6 +431,11 @@ export async function createGame(api) {
     else if (n.id === 'bed') G.sandbox ? G.sandbox.sleep() : sleepShift();
     else if (n.id === 'terminal') G.sandbox?.terminal();
     else if (n.id === 'brokerage') G.sandbox?.brokerage();
+    else if (n.id === 'socket') G.sandbox?.enterSocket();
+    else if (n.id === 'socket_exit') G.sandbox?.leaveSocket();
+    else if (n.id === 'bar') G.sandbox?.bar();
+    else if (n.id === 'booth') G.sandbox?.charge();
+    else if (n.id?.startsWith('reg_')) G.sandbox?.regular(n);
     else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills${G.sandbox ? '' : ` · ${G.sim.state.story.clues.length} clues`}`, ms: 3200 }); }
   }
 
@@ -875,7 +880,7 @@ export async function createGame(api) {
   function objective() {
     const o = G.runner?.objective();
     if (o) return o;
-    if (G.sandbox && world.district?.id === 'home') return null;
+    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket')) return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
     // between contracts the board is always the next place to go

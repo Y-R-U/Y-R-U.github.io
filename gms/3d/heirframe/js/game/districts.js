@@ -1,12 +1,12 @@
 import { createNav } from './nav.js';
 import { DISTRICT_ORDER } from '../data/districts.js';
 
-export const DISTRICT_NAMES = { aurum_plaza: 'Aurum Plaza', brightline: 'Brightline Boulevard', terraces: 'Verdant Terraces', arcology: 'Nexus Arcology', arcology_servers: 'Arcology Server Floor', portside: 'Portside', stacks: 'The Stacks', home: 'Home · Pod 4471', spine: 'The Spine', hullside: 'Hullside', meridian: 'Meridian Wreck', helm: 'The Helm', landfall: 'Verdance Landfall' };
+export const DISTRICT_NAMES = { aurum_plaza: 'Aurum Plaza', brightline: 'Brightline Boulevard', terraces: 'Verdant Terraces', arcology: 'Nexus Arcology', arcology_servers: 'Arcology Server Floor', portside: 'Portside', stacks: 'The Stacks', home: 'Home · Pod 4471', socket: 'The Socket', spine: 'The Spine', hullside: 'Hullside', meridian: 'Meridian Wreck', helm: 'The Helm', landfall: 'Verdance Landfall' };
 const NAMES = DISTRICT_NAMES;
-const AMBIENT = { aurum_plaza: 'plaza', brightline: 'boulevard', terraces: 'park', arcology: 'interior', arcology_servers: 'interior', portside: 'city', stacks: 'undercity', home: 'interior', spine: 'warehouse', hullside: null, meridian: null, helm: 'interior', landfall: 'park' };
+const AMBIENT = { aurum_plaza: 'plaza', brightline: 'boulevard', terraces: 'park', arcology: 'interior', arcology_servers: 'interior', portside: 'city', stacks: 'undercity', home: 'interior', socket: 'interior', spine: 'warehouse', hullside: null, meridian: null, helm: 'interior', landfall: 'park' };
 const EMITTERS = { aurum_plaza: [['fountain', 0, 0, 1], ['waterfall', -47, -62, 1], ['waterfall', 66, -96, 1.2], ['fountain', -47, -57, 0.6]], brightline: [['traffic', 0, -60, 0.8], ['crowd', 0, 20, 0.7]],
   terraces: [['wind', 0, 0, 0.6], ['fountain', 0, -30, 0.7]], arcology: [['holo', 0, 0, 0.6], ['machine', 0, -30, 0.5]], arcology_servers: [['machine', 0, 0, 0.9]],
-  portside: [['wind', 0, 60, 0.7], ['machine', 32, 68, 0.6]], stacks: [['machine', 0, -84, 0.7], ['machine', 5, 20, 0.4], ['wind', -5, 40, 0.4]], home: [['room', 0, 0, 0.6]],
+  portside: [['wind', 0, 60, 0.7], ['machine', 32, 68, 0.6]], stacks: [['machine', 0, -84, 0.7], ['machine', 5, 20, 0.4], ['wind', -5, 40, 0.4]], home: [['room', 0, 0, 0.6]], socket: [['room', 0, 0, 0.5], ['crowd', 0, -1, 0.25]],
   spine: [['machine', -31, 22, 0.9], ['machine', -31, -18, 0.9], ['machine', -31, -56, 0.9], ['waterfall', 14, 50, 0.6], ['waterfall', -14, 20, 0.6], ['waterfall', 14, -30, 0.6], ['waterfall', -14, -66, 0.6]],
   hullside: [], meridian: [['machine', 0, 0, 0.25]], helm: [['holo', 0, -76, 0.8], ['room', 0, 0, 0.5]], landfall: [['wind', 0, 0, 0.7], ['machine', 34, 40, 0.3]] };
 
@@ -55,6 +55,16 @@ export function createDistricts(G, ctx) {
     meridian: [{ id: 'lyra', site: 'mr_npc_dock', kind: 'seraph', tier: 3, phase: 4, seed: 5, label: 'Lyra Vael · your mother', after: 'a5_m5' }],
     helm: [{ id: 'lyra', site: 'hl_npc_lyra', kind: 'seraph', tier: 3, phase: 4, seed: 5, label: 'Lyra Vael · your mother', after: 'a6_m5' },
       { id: 'mara_helm', site: 'hl_npc_mara', kind: 'civ_worker', seed: 11, label: 'Mara Quill', after: 'a6_m5' }],
+    // S5: The Socket's barkeep and regulars (sandbox only; the district doesn't exist in Story)
+    socket: [
+      { id: 'barkeep', site: 'sk_bartender', kind: 'civ_worker', seed: 21, label: 'Ozzy · barkeep', exact: true, face: 0, anim: 'idle', r: 0, noShadow: true },
+      { id: 'reg_juno', site: 'sk_stool', kind: 'civ_gold', seed: 22, label: 'Juno · regular', exact: true, face: Math.PI, sit: true, y: 0.47, r: 1.2, noShadow: true },
+      { id: 'reg_pim', site: 'sk_table_c', kind: 'civ_chrome', seed: 23, label: 'Pim · regular', exact: true, face: -Math.PI / 2, anim: 'talk', r: 1.2, noShadow: true },
+      { id: 'reg_tess', site: 'sk_table_a', kind: 'civ_black', seed: 24, label: 'Tess · regular', exact: true, face: 1.3, anim: 'phone', r: 1.2, noShadow: true },
+      { kind: 'civ_chrome', site: 'sk_table_b', seed: 25, exact: true, face: -1.9, anim: 'lean', r: 0, lod: 'far', noShadow: true },
+      { kind: 'civ_gold', site: 'sk_booth1', seed: 26, exact: true, face: -Math.PI / 2, sit: true, y: 0.16, r: 0, lod: 'far', noShadow: true },
+      { kind: 'civ_worker', site: 'sk_booth3', seed: 27, exact: true, face: -Math.PI / 2, sit: true, y: 0.16, r: 0, lod: 'far', noShadow: true },
+    ],
   };
   D.residents = [];
   function spawnResidents(id) {
@@ -65,14 +75,15 @@ export function createDistricts(G, ctx) {
       const st = world.sites.find((x) => x.id === def.site);
       if (!st || !ctx.robots?.createRobot) continue;
       let bot;
-      try { bot = ctx.robots.createRobot({ kind: def.kind, tier: def.tier || 0, seed: def.seed, quality: ctx.tier?.name || 'high' }); } catch (e) { continue; }
+      try { bot = ctx.robots.createRobot({ kind: def.kind, tier: def.tier || 0, seed: def.seed, quality: ctx.tier?.name || 'high', ...(def.lod ? { lod: def.lod } : {}) }); } catch (e) { continue; }
+      if (def.noShadow) bot.root.traverse((o) => { o.castShadow = false; });
       if (def.phase) bot.setPhase?.(def.phase);
-      const p = ctx.nav?.nearest(st.x, st.z) || st;
-      bot.root.position.set(p.x, world.groundAt(p.x, p.z), p.z);
-      bot.root.rotation.y = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
-      bot.play(def.sit ? 'sit' : 'idle', { loop: true });
+      const p = def.exact ? st : ctx.nav?.nearest(st.x, st.z) || st;
+      bot.root.position.set(p.x, world.groundAt(p.x, p.z) + (def.y || 0), p.z);
+      bot.root.rotation.y = def.face ?? Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
+      bot.play(def.sit ? 'sit' : def.anim || 'idle', { loop: true });
       world.scene.add(bot.root);
-      D.residents.push({ ...def, bot, x: p.x, z: p.z, r: 2.4 });
+      D.residents.push({ ...def, id: def.id || 'ambient', bot, x: p.x, z: p.z, r: def.r ?? 2.4 });
     }
   }
 
@@ -102,12 +113,27 @@ export function createDistricts(G, ctx) {
     player.frozen = true;
     audio.sfx('contract_accept', { vol: 0.6 });
     arrive = spawn || (via === 'dev' ? 'player' : via === 'door' ? (id === 'home' ? 'player' : 'home') : via);
+    if (via === 'fade') { await fadeSwap(id); player.frozen = false; D.busy = false; return true; }
     try { await ((via === 'lift' || via === 'door' || via === 'passage') && world.liftTransition ? world.liftTransition(id, { onSwap }) : world.relayTransition(id, { onSwap })); }
     catch (e) { console.error('relay failed', e); }
     player.frozen = false;
     D.busy = false;
     if (!quiet) ui?.toast(NAMES[id] || id, 'info', { sub: reason === 'contract' ? 'Contract site' : via === 'lift' ? 'Lift' : via === 'door' ? (id === 'home' ? 'Lullaby Rest · Pod 4471' : 'The Stacks') : via === 'dev' ? 'Dev start point' : 'Transit Relay' });
     return true;
+  }
+
+  // door-slide + fade (S5 venues): a plain black fade, the doors themselves slide in the scene
+  let veil = null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function fadeSwap(id) {
+    if (!veil) { veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:25;background:#04030a;opacity:0;pointer-events:none;transition:opacity .38s ease'; document.body.append(veil); }
+    await wait(260);
+    veil.style.opacity = '1';
+    await wait(400);
+    try { world.loadDistrict(id); onSwap(world, id); } catch (e) { console.error('fade swap failed', e); }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    veil.style.opacity = '0';
+    await wait(380);
   }
 
   // the Stacks hostel door ↔ Home (Pod 4471): {id:'home', to:'home'} / {id:'door', to:'stacks'}
@@ -153,7 +179,7 @@ export function createDistricts(G, ctx) {
   function update(dt) { for (const r of D.residents) r.bot.update(dt); }
 
   function boot() {
-    const want = sandbox() && sim.state.sandbox?.home ? 'home' : sim.state.districts.current;
+    const want = sandbox() && sim.state.sandbox?.home ? 'home' : sandbox() && sim.state.sandbox?.socket ? 'socket' : sim.state.districts.current;
     if (G.keepDistrict && world.district) { cleanup(world, world.district.id); return; }   // dev start point: stay where the world booted
     // the title backdrop is built before the mode is known: rebuild Aurum so the sandbox-only Bot Brokerage appears
     const stale = sandbox() && want === 'aurum_plaza' && world.district?.id === want && !world.interactables?.some((i) => i.id === 'brokerage');

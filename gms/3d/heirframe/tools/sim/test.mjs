@@ -2,6 +2,7 @@
 import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN } from '../../js/sim/game_state.js';
 import { ROOM_TIER, ROOM_ITEMS } from '../../js/data/rooms.js';
 import { BOT_MODEL, BOT_AWAY_CAP } from '../../js/data/bots.js';
+import { FEED, feedPrice, chargePrice, SOCKET_CHARGE } from '../../js/data/socket.js';
 import { runBots as runBotHarness } from './bots.mjs';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
@@ -801,6 +802,67 @@ test('Sandbox bots: buy/upgrade/dock gates, earn on game time, away queue caps U
   const idle = by('idle 5 maxed');
   assert(Math.max(...idle.rows.map((x) => x.botPerMin)) < 260, 'maxed fleet plateau ' + Math.max(...idle.rows.map((x) => x.botPerMin)));
   assert(by('hand only').final.cr > by('hand + bots, bots first').final.cr, 'bots are an investment, not free money in 10 days');
+});
+
+test('Sandbox Socket: taste-feed buffs (buy, hours, effects, game-time expiry, replace/top-up, save/load), booth charging, story untouched', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq(story.socketState(), null, 'no Socket in story');
+  eq(story.buyFeed('citrus').ok, false, 'story cannot buy feeds');
+  eq([story.hud().feed, story.feedFx('xp')], [null, 0], 'story has no buff');
+  const g = createGame({ seed: 12, store, mode: 'sandbox' }); g.noAutosave = true;
+  eq(g.buyFeed('citrus').reason, 'closed', 'bar shut at 08:00');
+  const toMin = (hhmm) => { const now = g.sandboxClock().minute; g.advanceMinutes((hhmm - now + 1440) % 1440); };
+  toMin(17 * 60);
+  assert(g.socketState().open, 'open at 17:00');
+  g.state.credits = 10; eq(g.buyFeed('stew').reason, 'credits', 'too poor'); g.state.credits = 1000;
+  const xp0 = g.giveXp(100, 'test');
+  const r = g.buyFeed('citrus');
+  assert(r.ok && r.price === feedPrice(FEED.citrus, 1), 'bought citrus');
+  eq(g.state.credits, 1000 - r.price, 'paid');
+  eq(g.giveXp(100, 'test'), Math.round(xp0 * 1.1), '+10% xp');
+  assert(/^Citrus Spark · 8h 00m$/.test(g.hud().feed), 'hud chip ' + g.hud().feed);
+  g.tick(120 * GAME_MIN);
+  assert(/· 6h 00m$/.test(g.hud().feed), 'game time counts down ' + g.hud().feed);
+  g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.feedInfo().id, 'citrus', 'feed persists');
+  assert(Math.abs(back.feedInfo().left - 360) < 1, 'time left persists');
+  let ended = null; back.on('feed:end', (p) => { ended = p.id; });
+  back.advanceMinutes(361);
+  eq([back.feedInfo(), ended, back.feedFx('xp')], [null, 'citrus', 0], 'expires on game time (Unlink/sleep jumps count)');
+  toMin(20 * 60);
+  assert(g.buyFeed('stew').ok, 'stew');
+  const top = g.buyFeed('stew'); assert(top.topped, 'same feed tops up');
+  eq(Math.round(g.feedInfo().left), FEED.stew.hours * 60, 'topped to full');
+  const rp = g.buyFeed('rain'); eq(rp.replaced?.id, 'stew', 'one at a time: replaces');
+  eq(g.feedFx('pay'), 0, 'stew gone');
+  const pc = g.playerCombatant();
+  const base = createGame({ seed: 12, mode: 'sandbox', store: createSaveStore(memoryStorage()) }).playerCombatant().stats.energyRegen;
+  assert(base > 0 && Math.abs(pc.stats.energyRegen - base * 1.4) < 1e-6, 'rain: +40% energy regen ' + pc.stats.energyRegen + ' vs ' + base);
+  assert(g.buyFeed('cocoa').ok && g.feedFx('luck') === 0.5, 'cocoa: bot luck');
+  assert(Math.abs(g.playerCombatant().stats.energyRegen - base) < 1e-6, 'rain removed on replace');
+  // contract pay
+  toMin(22 * 60); assert(g.buyFeed('stew').ok, 'stew again');
+  g.state.contract = null; g.refreshBoard();
+  const card = g.board().cards.find((c) => !c.story) || g.state.board.cards[0];
+  assert(g.acceptContract(card.id).ok, 'accept');
+  const done = playThrough(g);
+  assert(done.feedBonus > 0 && done.feedBonus === Math.round((done.credits - done.feedBonus) * 0.1), 'stew +10% contract pay ' + done.feedBonus);
+  // booth charging
+  const f = g.activeFrame(); const c = g.playerCombatant(); c.hp = 1; c.shield = 0; f.hpFrac = 0.3;
+  const m0 = g.sandboxClock().minute, cr0 = g.state.credits;
+  const ch = g.socketCharge();
+  assert(ch.ok, 'charged');
+  eq([g.state.credits, c.hp, f.hpFrac], [cr0 - chargePrice(g.state.player.level), c.stats.hp, 1], 'paid and fully repaired');
+  eq((g.sandboxClock().minute - m0 + 1440) % 1440, SOCKET_CHARGE.minutes, 'charging passes game time');
+  eq(g.socketCharge().reason, 'full', 'no charge when full');
+  g.socketEnter('aurum_plaza'); g.save();
+  eq(loadGame({ store, slot: 'sandbox' }).state.sandbox.socket, { from: 'aurum_plaza' }, 'inside-the-Socket persists');
+  const old = JSON.parse(JSON.stringify(g.state)); delete old.sandbox.feed; delete old.sandbox.socket;
+  eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).feedInfo(), null, 'S4 saves load with no feed');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

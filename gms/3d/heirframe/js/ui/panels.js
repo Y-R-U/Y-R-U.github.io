@@ -6,6 +6,7 @@ import { codexPanel } from './panel_codex.js';
 import { settingsPanel, pausePanel } from './panel_settings.js';
 import { roomPanel } from './panel_room.js';
 import { botsPanel } from './panel_bots.js';
+import { socketPanel } from './panel_socket.js';
 
 const DEFS = {
   contracts: { icon: 'contracts', kicker: 'Halcyon Exchange · Open Board', title: 'Contracts', render: contractsPanel },
@@ -14,6 +15,7 @@ const DEFS = {
   settings: { icon: 'settings', kicker: 'System', title: 'Settings', render: settingsPanel, size: 'md' },
   room: { icon: 'upgrade', kicker: 'Room terminal', title: 'Your room', render: roomPanel },
   bots: { icon: 'drone', kicker: 'Aurum Plaza', title: 'Bot Brokerage', render: botsPanel },
+  socket: { icon: 'energy', kicker: 'The Socket · Aurum Plaza', title: 'Taste-feeds', render: socketPanel },
   pause: { icon: 'pause', kicker: 'Link Suspended', title: 'Paused', render: pausePanel, size: 'sm' },
 };
 

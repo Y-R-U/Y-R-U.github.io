@@ -18,7 +18,7 @@ export function makeBot(B, model) {
 }
 
 // run every bot for `minutes` of game time. credits() reads the wallet, pay(n, why) moves credits.
-export function runBots(B, minutes, { seed, day, credits, pay }) {
+export function runBots(B, minutes, { seed, day, credits, pay, brkMult = 1 }) {
   const out = { jobs: 0, cr: 0, breaks: 0, fixCr: 0, stuck: 0 };
   if (!(minutes > 0) || !B.list.length) return out;
   if (B.today.day !== day) B.today = { day, jobs: 0, cr: 0, breaks: 0 };
@@ -33,7 +33,7 @@ export function runBots(B, minutes, { seed, day, credits, pay }) {
       m -= need; b.prog = 0; b.jobs++; b.earned += m0.pay;
       pay(m0.pay, 'bot');
       out.jobs++; out.cr += m0.pay;
-      if (rngFor(seed, 'bot', b.uid, b.jobs).next() < botBreak(b)) {
+      if (rngFor(seed, 'bot', b.uid, b.jobs).next() < botBreak(b) * brkMult) {
         out.breaks++;
         b.down = m0.fix[1];
         if (credits() >= m0.fix[0]) { pay(-m0.fix[0], 'bot_fix'); out.fixCr += m0.fix[0]; B.total.fixes++; }

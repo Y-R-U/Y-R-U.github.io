@@ -31,6 +31,7 @@ import { ARCOLOGY, ARCOLOGY_SERVERS } from './nexus.js';
 import { PORTSIDE } from './portside.js';
 import { STACKS } from './stacks.js';
 import { HOME } from './home.js';
+import { SOCKET, buildSocketFront } from './socket.js';
 import { SPINE } from './spine.js';
 import { HULLSIDE } from './hullside.js';
 import { MERIDIAN } from './meridian.js';
@@ -55,6 +56,7 @@ function buildAurum(ctx, onProgress) {
   createGround(ctx);
   buildPlaza(ctx);
   if (HOME.sandbox) kiosk(ctx, LAYOUT.brokerage, { ad: ['BOT BROKERAGE', 'WORKER BOTS • BUY • UPGRADE', 3, '#3a2350'], sign: 'BOT BROKERAGE', id: 'brokerage', label: 'Bot Brokerage', ring: [1.0, 0.7, 0.35] });
+  if (HOME.sandbox) buildSocketFront(ctx, HOME.sandbox.clock);
   buildFurnish(ctx);
   onProgress(0.5, 'Raising the Atrium…');
   buildAtrium(ctx);
@@ -77,7 +79,7 @@ const AURUM_AMBIENCE = {
 export const DISTRICT_DEFS = {
   aurum_plaza: {
     id: 'aurum_plaza', name: 'Aurum Plaza', layout: LAYOUT, bounds: LAYOUT.bounds, build: buildAurum, ambience: AURUM_AMBIENCE,
-    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5] }),
+    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5], socket: [20, -64.4] }),
   },
   brightline: BRIGHTLINE,
   terraces: TERRACES,
@@ -86,6 +88,7 @@ export const DISTRICT_DEFS = {
   portside: PORTSIDE,
   stacks: STACKS,
   home: HOME,
+  socket: SOCKET,
   spine: SPINE,
   hullside: HULLSIDE,
   meridian: MERIDIAN,

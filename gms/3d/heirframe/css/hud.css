@@ -272,3 +272,9 @@
 .uc-b { display: flex; gap: 6px; }
 .uc-b .hf-btn { flex: 1; min-width: 0; min-height: 36px; padding: 0 6px; font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
 .uc-x { position: absolute; top: 2px; right: 4px; width: 28px; height: 28px; appearance: none; border: 0; background: none; color: var(--ink-dim); font-size: 20px; line-height: 1; cursor: pointer; }
+
+/* sandbox: taste-feed buff chip (The Socket) */
+.hf-feed { --fc: #ffd23f; height: 22px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px 0 7px; border-radius: 11px; background: rgba(2, 14, 30, .58); border: 1px solid color-mix(in srgb, var(--fc) 55%, transparent); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--ink); white-space: nowrap; box-shadow: 0 0 10px -4px var(--fc); }
+.hf-feed.off { display: none; }
+.hf-feed i { width: 9px; height: 9px; border-radius: 50%; background: var(--fc); box-shadow: 0 0 6px var(--fc); animation: hf-feedp 2.4s ease-in-out infinite; }
+@keyframes hf-feedp { 50% { opacity: .45; } }

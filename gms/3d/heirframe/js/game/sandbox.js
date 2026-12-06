@@ -2,6 +2,8 @@ import { unlinkMinutes } from '../sim/game_state.js';
 import { ROOM_TIER } from '../data/rooms.js';
 import { DISTRICT_NAMES } from './districts.js';
 import { HOME } from '../world/home.js';
+import { SOCKET_LAYOUT } from '../world/socket.js';
+import { socketOpenAt } from '../data/socket.js';
 
 // Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink home, sleep, rent toasts, the room terminal (upgrades + letting), head out.
 export function createSandboxHome(G, { world, ui, audio, player, overlay, rig }) {
@@ -9,12 +11,16 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   let t = 0, shown, preview = null;
   const subs = [];
   const atHome = () => world.district?.id === 'home';
+  const inSocket = () => world.district?.id === 'socket';
+  const socketFrom = () => sb.socket?.from || 'aurum_plaza';
   const tierDef = () => ROOM_TIER[sb.room.tier] || ROOM_TIER.capsule;
   const nightsText = (n) => (n > 0 ? `${n} prepaid night${n === 1 ? '' : 's'} left` : sb.rentDebt ? `Rent owed: ${sb.rentDebt} cr` : `Rent ${sim.roomRent()} cr a night`);
   const syncHome = () => { const r = sim.roomState(); Object.assign(HOME.sandbox, { tier: preview || r.tier, look: r.look }); };
 
   function minutes() {
-    const id = world.district?.id, homeD = sim.homeDistrict();
+    const homeD = sim.homeDistrict();
+    if (inSocket()) return unlinkMinutes(socketFrom(), 0, homeD);
+    const id = world.district?.id;
     if (id === 'stacks' && homeD === 'stacks') { const h = world.spawnPoints.home; return unlinkMinutes(id, h ? Math.hypot(h.x - player.pos.x, h.z - player.pos.z) : 0, homeD); }
     const r = world.spawnPoints.relay || world.spawnPoints.player;
     return unlinkMinutes(id, r ? Math.hypot(r.x - player.pos.x, r.z - player.pos.z) : 0, homeD);
@@ -44,7 +50,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (o.never) sb.unlinkAsk = false;
     if (!canUnlink()) return;
     if (sim.state.factions.heat >= 3) { ui.toast('Not with Wardens on you', 'bad', { sub: 'Lose some Heat first' }); audio.sfx('ui_deny'); return; }
-    const from = world.district.id, min = minutes();
+    const from = inSocket() ? socketFrom() : world.district.id, min = minutes();
     preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', spawn: 'pad', quiet: true })) return;
     const r = sim.unlink(from, min);
@@ -79,6 +85,57 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     wakeToast(`Morning, ${sim.state.player.name}. ${nightsText(sb.nightsPrepaid)}`);
     sim.save();
   }
+
+  // The Socket (S5): door-slide + fade in from Aurum, the bar, the booths, the regulars
+  const hh = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:00`;
+  async function enterSocket() {
+    if (G.runner.active) { ui.toast('Finish your contract first', 'warn'); return; }
+    const c = sim.sandboxClock(), st = sim.socketState();
+    if (!socketOpenAt(c.minute)) { ui.toast('The Socket · closed', 'info', { sub: `Opens at ${hh(st.hours[0])} · it's ${c.hhmm}. The booths need their beauty sleep too.`, ms: 3200 }); audio.sfx('ui_deny'); return; }
+    sim.socketEnter(world.district.id);
+    if (!await G.districts.travel('socket', { via: 'fade', spawn: 'relay', quiet: true })) { sim.socketLeave(); return; }
+    ui.toast('The Socket', 'info', { sub: `Charging lounge · open till ${hh(st.hours[1])}${st.active ? '' : ' · ask Ozzy at the bar for a taste-feed'}`, ms: 3200 });
+    sim.save();
+  }
+  async function leaveSocket() {
+    const to = (world.districts || []).includes(socketFrom()) ? socketFrom() : 'aurum_plaza';
+    if (!await G.districts.travel(to, { via: 'fade', spawn: 'socket', quiet: true })) return;
+    sim.socketLeave();
+    sim.save();
+  }
+  function bar() { ui.panel.open('socket', sim.socketState()); }
+  async function charge() {
+    const r = sim.socketCharge();
+    if (!r.ok) { ui.toast(r.reason === 'full' ? 'Fully charged already' : r.reason === 'credits' ? `Need ${r.need} cr` : 'Can\'t charge', r.reason === 'full' ? 'info' : 'warn', { sub: r.reason === 'full' ? 'Come back after a fight' : '' }); if (r.reason !== 'full') audio.sfx('ui_deny'); return; }
+    dock();
+    audio.sfx('power_down', { vol: 0.35 });
+    await overlay.card(['CHARGING', `${r.minutes} minutes in the booth`, 'Frame repaired · cells full'], 1500);
+    ui.toast(`Charged · −${r.cost} cr`, 'good', { sub: `${r.clock.hhmm} · good as new`, ms: 2400 });
+    sim.save();
+  }
+  const LINES = {
+    reg_juno: ['Rain on Tin. Every night. Don\'t judge me.', 'My body\'s asleep in Brightline. I like to think she\'s dreaming of this view.', 'Tip Ozzy. He remembers.'],
+    reg_pim: ['Booth three hums a B-flat. Nobody believes me.', 'First week out? Get the Stew. Trust me.', 'I used to race couriers. Now I race the charge bar.'],
+    reg_tess: ['Hold on, my bots are filing a complaint.', 'The monorail goes past every twenty-six seconds. I counted. Twice.', 'Citrus Spark before a job. Every time.'],
+  };
+  const said = {};
+  function regular(n) {
+    const lines = LINES[n.id];
+    if (!lines) return;
+    const i = said[n.id] = ((said[n.id] ?? -1) + 1) % lines.length;
+    overlay.subtitle(n.label.split(' · ')[0], lines[i], 3800);
+    n.bot?.play?.('talk', { loop: true });
+    setTimeout(() => n.bot?.play?.(n.sit ? 'sit' : n.anim || 'idle', { loop: true }), 3800);
+  }
+  subs.push(ui.on('socket:buy', ({ id }) => {
+    const r = sim.buyFeed(id);
+    if (!r.ok) { ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'closed' ? 'Last orders were at 04:00' : 'Can\'t do that', 'warn'); audio.sfx('ui_deny'); return; }
+    audio.sfx('credits', { vol: 0.5 });
+    ui.toast(`${r.feed.name} · sent down the Link`, 'gold', { sub: `${r.topped ? 'Topped up · ' : r.replaced ? `Replaces ${r.replaced.name} · ` : ''}${r.feed.tag} for ${r.feed.hours} h`, ms: 3000 });
+    sim.save();
+    if (ui.panel.current === 'socket') ui.panel.update(sim.socketState());
+  }));
+  sim.on('feed:end', (p) => ui.toast(`${p.name} wore off`, 'info', { sub: 'The Socket has more', ms: 2400 }));
 
   // rebuild the room in place (behind the open panel) so a purchase shows up at once
   function rebuild({ spawn = null } = {}) {
@@ -152,10 +209,15 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (id === 'home') {
       const L = HOME.layout;
       Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.5, view: { l: { yaw: 0, pitchBias: -14, distScale: L.dist }, p: { yaw: -0.6, pitchBias: 4, distScale: L.distP } } });
+    } else if (id === 'socket') {
+      const L = SOCKET_LAYOUT;
+      Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.6, view: { l: { yaw: 0, pitchBias: -12, distScale: L.dist }, p: { yaw: -0.22, pitchBias: 6, distScale: L.distP } } });
     } else Object.assign(rig, { bounds: null, anchor: null, lookLift: 0, view: null });
   }
   const off = world.onDistrict?.((w, id) => {
     if (id !== 'home') { sim.leaveHome(); if (preview) { preview = null; syncHome(); } }
+    if (id !== 'socket') sim.socketLeave();
+    else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) b.label = `Charge · ${sim.socketState().charge.cost} cr`; }
     if (id === 'stacks') relabel();
     frame(id);
   });
@@ -168,5 +230,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { request, go, enterDoor, leave, sleep, terminal, brokerage, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
+  return { request, go, enterDoor, leave, sleep, terminal, brokerage, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
 }

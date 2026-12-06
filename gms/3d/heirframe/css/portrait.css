@@ -10,7 +10,7 @@
   .hf-tr { flex-direction: column; align-items: flex-end; gap: 6px; }
   .hf-mapwrap { order: -1; }
   .hf-trcol { gap: 8px; }
-  .hf-credits, .hf-sbrow, .hf-rent, .hf-botinc, .hf-ulcard { order: -1; }
+  .hf-credits, .hf-sbrow, .hf-rent, .hf-botinc, .hf-feed, .hf-ulcard { order: -1; }
   .hf-sbrow { flex-direction: column; align-items: flex-end; gap: 6px; }
   .hf-ulcard { width: min(252px, 62vw); }
   .hf-menu { flex-direction: column; gap: 8px; }
@@ -38,6 +38,9 @@
   .pn-hd { flex-wrap: wrap; row-gap: 8px; }
   .pn-extra { order: 5; flex: 1 0 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .pn-extra::-webkit-scrollbar { display: none; }
+  .pn-extra { flex-wrap: wrap; row-gap: 6px; }
+  .pn-extra > * { flex-shrink: 0; max-width: 100%; }
+  .pn-extra .hf-btn { white-space: nowrap; }
   .pn-body { padding: 0 10px 10px; }
   .hf-cboard { flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; gap: 10px; }
   .hf-ccard { flex: none; }
@@ -121,4 +124,10 @@
 @media (orientation: portrait) {
   .bt-list, .bt-shop { grid-template-columns: minmax(0, 1fr); }
   .bt-model .hf-btn { min-width: 96px; }
+}
+
+/* The Socket bar: one column */
+@media (orientation: portrait) {
+  .sk-list { grid-template-columns: minmax(0, 1fr); }
+  .sk-feed .hf-btn { min-width: 84px; }
 }

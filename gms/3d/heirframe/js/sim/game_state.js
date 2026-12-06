@@ -22,6 +22,7 @@ import { MATERIALS } from '../data/loot.js';
 import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDistrict, voiceById } from './endless.js';
 import { VOICE_HUNT } from '../data/voices.js';
 import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/rooms.js';
+import { FEED, FEEDS, feedPrice, chargePrice, socketOpenAt, SOCKET_CHARGE, SOCKET_OPEN, SOCKET_CLOSE } from '../data/socket.js';
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots } from './bots.js';
 
@@ -109,6 +110,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const hr = heirRank(S.player.legacyEver);
     if (hr) ex.push({ heirPct: hr * HEIR_RANK_PCT });
     if (S.perks.includes('debtFree')) ex.push(DEBT_FREE_PERK);
+    if (feedFx('regen')) ex.push({ shieldRegenPct: FEED.rain.pct, energyRegenPct: FEED.rain.pct });
     return ex;
   }
   function frameItems(f) { return Object.values(f.equipped).map(itemByUid).filter(Boolean); }
@@ -186,7 +188,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   // ---- xp -----------------------------------------------------------------------------------
   function giveXp(amount, source) {
     const f = activeFrame();
-    const mult = (1 + (frameStats(f).xpPct || 0)) * (1 + SUCCESSION.xpPerGen * generationBonus());
+    const mult = (1 + (frameStats(f).xpPct || 0)) * (1 + SUCCESSION.xpPerGen * generationBonus()) * (1 + feedFx('xp'));
     const xp = Math.round(amount * mult);
     const before = S.player.level;
     const res = addXp(S.player, xp);
@@ -775,6 +777,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       if (clue) { out.clue = clue; emit('clue', { id: clue }); }
       else out.credits = Math.round(out.credits * m.twist.fallbackCreditMult);
     }
+    if (feedFx('pay') && out.credits > 0) { out.feedBonus = Math.round(out.credits * feedFx('pay')); out.credits += out.feedBonus; }
     addCredits(out.credits, 'contract');
     S.surchargeTotal += rw.surcharge;
     out.xp = giveXp(rw.xp, 'contract');
@@ -901,7 +904,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const stats = frameStats();
     const drop = rollKillLoot(actRng('kill'), {
       rank: enemy.rank, level: enemy.level, riderLevel: S.player.level, q: lootQuality(), rental: onRental(), lootState: S.loot,
-      overclock: S.overclock.active, powers: stats.powers, killCreditsPct: stats.killCreditsPct, creditsPct: stats.creditsPct,
+      overclock: S.overclock.active, powers: stats.powers, killCreditsPct: stats.killCreditsPct, creditsPct: stats.creditsPct, creditMult: 1 + feedFx('loot'),
     });
     if (drop.credits) { addCredits(drop.credits, 'kill'); out.credits = drop.credits; }
     for (const it of drop.items) { const added = addItem(it, { silent: true }); if (added) out.items.push(added); }
@@ -926,9 +929,9 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
-    if (sandbox) botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx);
+    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); feedActive(); }
     if (S.contract) S.contract.elapsed += dt;
-    const h = tickHeat(S.factions, dt);
+    const h = tickHeat(S.factions, dt * (1 + feedFx('calm')));
     if (h.changed) emit('heat', h);
     if (live.player) {
       const evs = tickCombatant(live.player, dt, { moving: opts.moving });
@@ -1047,10 +1050,68 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
   function leaveHome() { if (sandbox) S.sandbox.home = false; }
 
+  // ---- The Socket: taste-feed buffs on game time, booth charging (S5) ------------------------------
+  function absMin() { return S.shiftIndex * 1440 + S.shiftClock / GAME_MIN; }
+  function feedActive() {
+    const f = S.sandbox?.feed;
+    if (!f) return null;
+    if (absMin() < f.until) return f;
+    S.sandbox.feed = null;
+    if (FEED[f.id]?.effect === 'regen') restatPlayer();
+    emit('feed:end', { id: f.id, name: FEED[f.id]?.name });
+    return null;
+  }
+  function feedFx(effect) {
+    if (!sandbox) return 0;
+    const f = feedActive(), d = f && FEED[f.id];
+    return d && d.effect === effect ? d.pct : 0;
+  }
+  function feedInfo() {
+    const f = sandbox ? feedActive() : null;
+    if (!f) return null;
+    const d = FEED[f.id], left = Math.max(0, f.until - absMin());
+    return { id: f.id, name: d.name, tag: d.tag, color: d.color, left, total: d.hours * 60 };
+  }
+  function socketState() {
+    if (!sandbox) return null;
+    const lv = S.player.level, c = sandboxClock();
+    return {
+      credits: S.credits, open: socketOpenAt(c.minute), hours: [SOCKET_OPEN, SOCKET_CLOSE], clock: c.hhmm, active: feedInfo(),
+      charge: { cost: chargePrice(lv), minutes: SOCKET_CHARGE.minutes },
+      feeds: FEEDS.map((f) => ({ ...f, price: feedPrice(f, lv) })),
+    };
+  }
+  function buyFeed(id) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const d = FEED[id];
+    if (!d) return { ok: false, reason: 'bad' };
+    if (!socketOpenAt(sandboxClock().minute)) return { ok: false, reason: 'closed' };
+    const price = feedPrice(d, S.player.level);
+    if (S.credits < price) return { ok: false, reason: 'credits', need: price };
+    const prev = feedActive();
+    addCredits(-price, 'feed');
+    S.sandbox.feed = { id, until: absMin() + d.hours * 60 };
+    if (d.effect === 'regen' || FEED[prev?.id]?.effect === 'regen') restatPlayer();
+    emit('feed', { id, replaced: prev && prev.id !== id ? prev.id : null });
+    return { ok: true, feed: d, price, replaced: prev && prev.id !== id ? FEED[prev.id] : null, topped: prev?.id === id };
+  }
+  function socketCharge() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const f = activeFrame(), c = playerCombatant(), cost = chargePrice(S.player.level);
+    if ((f.hpFrac ?? 1) >= 1 && c.hp >= c.stats.hp && c.shield >= c.stats.shield && c.energy >= c.stats.energy) return { ok: false, reason: 'full' };
+    if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
+    addCredits(-cost, 'charge');
+    advanceMinutes(SOCKET_CHARGE.minutes);
+    f.hpFrac = 1; c.hp = c.stats.hp; c.shield = c.stats.shield; c.energy = c.stats.energy;
+    return { ok: true, cost, minutes: SOCKET_CHARGE.minutes, clock: sandboxClock() };
+  }
+  function socketEnter(from) { if (sandbox) S.sandbox.socket = { from: from || S.districts.current }; }
+  function socketLeave() { if (sandbox) S.sandbox.socket = null; }
+
   // ---- sandbox worker bots (S4) ----------------------------------------------------------------
   const botCtx = {
     get seed() { return S.seed; }, get day() { return S.shiftIndex - (S.sandbox?.dayBase ?? 0) + 1; },
-    credits: () => S.credits, pay: (n, why) => addCredits(n, why),
+    credits: () => S.credits, pay: (n, why) => addCredits(n, why), get brkMult() { return 1 - feedFx('luck'); },
   };
   const botFind = (uid) => S.sandbox?.bots.list.find((b) => b.uid === uid) || null;
   function botsState() {
@@ -1277,8 +1338,9 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       hp: Math.round(c.hp), hpMax: c.stats.hp, shield: Math.round(c.shield), shieldMax: c.stats.shield, energy: Math.round(c.energy), energyMax: c.stats.energy,
       level: S.player.level, xp: S.player.xp, xpMax: xpNext(S.player.level), credits: S.credits,
       frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
-      heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : DISTRICTS[S.districts.current].name,
+      heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : sandbox && S.sandbox.socket ? 'The Socket' : DISTRICTS[S.districts.current].name,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
+      feed: (() => { const f = feedInfo(); return f ? `${f.name} · ${fmtMin(f.left)}` : null; })(), feedColor: sandbox ? feedInfo()?.color || null : null,
       bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
@@ -1326,9 +1388,12 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
+    socketState, buyFeed, socketCharge, socketEnter, socketLeave, feedInfo, feedFx,
   };
   return game;
 }
+
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.floor(m % 60)).padStart(2, '0')}m` : `${Math.max(1, Math.ceil(m))}m`);
 
 function stepLabel(s) {
   if (!s) return '';
