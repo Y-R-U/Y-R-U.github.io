@@ -157,3 +157,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Open Work, LINKDAY R-1 plate on owned frame, Brightline day contrast, Succession + Voices hidden in Sandbox, S/B minimap
   pins, booth 25×L + 3/day cap, 20h bot day). 37/37 sim. Pushed + deployed. Backlog: couriers walk through player/crowd,
   Heir Core rank name in Sandbox Legacy tab, Socket charging note below fold in landscape. S7 agent launched.
+- 2026-12-07: **S7 DONE** e6b9b30c + 54b94ee6 (Terraces cliff loft L10 6000+280/night with waterfall, Aurum penthouse
+  L16 18000+520/night with gold plaza/statue/sunset, letting agency kiosk in Aurum with live viewings + L pin, couriers
+  give way, "Link Core" in sandbox Legacy, Socket booth note above fold). 38/38 sim. Pushed + deployed. Penthouse night
+  is the best room yet. Backlog: loft/penthouse DAY views hazy/pale (loft worst); no street door to tiers 3–5 (Crown
+  Tower lobby idea); "Look out" window camera → S8 task 0. S8 agent launched.
