@@ -253,8 +253,9 @@ export function createATC(opts = {}) {
         s.flip = !d.g && d.agl > 0.8 ? (s.flip || 0) + dt : 0;
         if (s.flip >= 0.4) { s.air = true; s.flip = 0; d.liftoff = !!s.pv; }
       }
+      if (d.g && d.gs < 1.5) s.rolledOut = true;   // stopped since its touchdown: no longer a lander rolling away
       if (d.touchdown) {
-        s.touchT = S.t;
+        s.touchT = S.t; s.rolledOut = false;
         removeFromSeqs(id);
         const rw = d.paved;
         let cl = s.cmds.clearedLand || s.cmds.clearedTouchAndGo;
@@ -628,7 +629,8 @@ export function createATC(opts = {}) {
     }
     const rank = (id) => {
       const s = S.strips[id], d = D[id];
-      if (s.cmds.clearedTakeoff || s.cmds.lineUpWait || d.linedUp) return [0, 0];
+      // POLISH4: two lined up (the King's DEMAND behind an AI, M10): the one further down the runway goes first
+      if (s.cmds.clearedTakeoff || s.cmds.lineUpWait || d.linedUp) return [0, FALSIFY.linedBehind ? 0 : -Gm.toEnd(inf, d.p2).a];
       if (s.holdT != null) return [1, s.holdT];
       return [2, Gm.dist2(d.p2, dp.hold)];
     };
@@ -640,7 +642,7 @@ export function createATC(opts = {}) {
     for (const id of q) {
       const s = S.strips[id], d = D[id];
       if (!s.cmds.clearedTakeoff || d.gs > (T.committedGs[s.type] ?? 20)) continue;   // a rolling heavy is committed long before 20 m/s
-      const blk = blockersFor(rw.id, id).filter((o) => !(D[o].g && Gm.toEnd(inf, D[o].p2).a < Gm.toEnd(inf, d.p2).a - 30));
+      const blk = blockersFor(rw.id, id).filter((o) => !(D[o].g && Gm.toEnd(inf, D[o].p2).a < Gm.toEnd(inf, d.p2).a - 30) && !holdingShort(o, inf));
       const intr = rw.ends.map((e) => coneIntruder(e, id)).find(Boolean) || (oppositeRem(end, id) < T.oppositeBlock * 0.6 ? 'opposite' : null);
       // an AI cleared while still taxiing to the hold loses it if an arrival closes in first: it waits at the hold
       if (!FALSIFY.staleTakeoff && !s.isPlayer && !s.atHold && !d.linedUp && d.paved?.id !== rw.id && arrivalRem(rw, id) < T.arrivalBlockDep) {
@@ -658,8 +660,14 @@ export function createATC(opts = {}) {
     if (s.cmds.clearedTakeoff) return;
     const ready = s.holdT != null || d.linedUp || (d.gs < 1 && Gm.dist2(d.p2, dp.hold) < 150);
     if (!ready) return;
-    const blk = blockersFor(rw.id, first);
-    const resv = reservations(rw.id, first);
+    // POLISH4: a plane waiting behind us at our own hold (inside runwayMargin of the centreline) is not in our way: the cancel
+    // rule above already said so, the clearance did not (atc-sim jetland: a Tiger lined up on 27 never got its take-off with
+    // a rival at the hold behind it, until the player's 09 DEMAND gave up waiting and rolled at it)
+    // (or lined up behind us on the runway, facing our way: a King's DEMAND behind an AI lined up waited on each other for good, M10)
+    const behind = (o) => D[o].g && Gm.toEnd(inf, D[o].p2).a < Gm.toEnd(inf, d.p2).a - 30
+      && ((D[o].gs < 2 && !D[o].paved) || (!FALSIFY.linedBehind && D[o].paved && Math.abs(Gm.angDiff(D[o].gs > 2 ? D[o].track : D[o].heading, inf.heading)) < 30));
+    const blk = blockersFor(rw.id, first).filter((o) => FALSIFY.holdBehind || (!behind(o) && !holdingShort(o, inf)));
+    const resv = reservations(rw.id, first).filter((o) => FALSIFY.linedBehind || !(D[o] && behind(o)));   // lined up behind us with its own line-up
     let minRem = 1e9, minEta = 1e9;
     for (const e of rw.ends) for (const o of S.seqs[e] || []) {
       const so = S.strips[o];
@@ -684,7 +692,10 @@ export function createATC(opts = {}) {
     // line up only if it can still roll before the next arrival: once landers rolling/vacating along the runway are
     // off it, that arrival must be outside arrivalBlockLinedUp (else both wait and the arrival is sent round)
     const lineUpOk = () => minRem > T.lineUpArrivalClear && minEta - runwayBusyFor(rw.id) > T.arrivalBlockLinedUp / T.finalSpeed + T.lineUpSlack;
-    const behindLander = blk.length && blk.every((o) => D[o].g && Gm.toEnd(inf, D[o].p2).a > T.lineUpBehind && Math.abs(Gm.angDiff(D[o].track, inf.heading)) < 60 && !legitTakeoff(o));
+    // POLISH4: a real lander still in its rollout (the player's wrong-way DEMAND taxiing down the runway after a stop read as
+    // one: the AI jumbo lined up on 27 and the player's 09 roll met it head-on)
+    const lander = (o) => FALSIFY.anyLander || (S.strips[o]?.touchT != null && !S.strips[o].rolledOut);
+    const behindLander = blk.length && blk.every((o) => D[o].g && lander(o) && Gm.toEnd(inf, D[o].p2).a > T.lineUpBehind && Math.abs(Gm.angDiff(D[o].track, inf.heading)) < 60 && !legitTakeoff(o));
     if (goOk && keys.length && !S.mutexWait.includes(first)) S.mutexWait.push(first);
     if (goOk && mutexFree(first, keys)) {
       issue(s, { type: 'clearedTakeoff', runwayEnd: end, at: dp.lineUp, heading: inf.heading, then: s.intent === 'depart' ? 'depart' : 'circuit', circuit: s.intent === 'depart' ? null : { runwayEnd: end, side: circ(end).side, alt: circ(end).alt } });
@@ -695,6 +706,12 @@ export function createATC(opts = {}) {
   }
 
   const legitTakeoff = (id) => !!S.strips[id]?.cmds.clearedTakeoff;
+  // POLISH4: stopped off the pavement, square to the runway: waiting at a hold (inside runwayMargin), not on it. It cost a
+  // departure at the far end its clearance (the player's jumbo DEMAND holding short of 09 cancelled a C172 lining up on 27,
+  // which turned back into a hold someone else sat at)
+  const holdingShort = (o, inf) => !FALSIFY.holdShortOcc && D[o].g && !D[o].paved && (D[o].gs < 2.5 || Math.abs(Gm.toEnd(inf, D[o].p2).c) > 40)
+    && Math.abs(Math.cos(Gm.angDiff(D[o].heading, inf.heading) * Math.PI / 180)) < 0.5
+    && Gm.RUNWAYS.some((r) => r.ends.some((e) => { const h = Gm.departurePoint(e)?.hold; return h && Gm.dist2(D[o].p2, h) < 40; }));   // at a hold, not a stub exit
   function arrivalRem(rw, id) {
     let m = 1e9;
     for (const e of rw.ends) for (const o of S.seqs[e] || []) if (o !== id && S.strips[o]?.rem != null) m = Math.min(m, S.strips[o].rem);

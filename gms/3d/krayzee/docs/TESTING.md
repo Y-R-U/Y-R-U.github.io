@@ -340,3 +340,46 @@ The findings with repro steps and owners are in the LOOPTEST report to the manag
   The update-cost check (< 30 µs/frame) is timing-sensitive: it read 63 µs once with the machine at load 27, 10 µs otherwise.
 - **Online** (`node tools/net/test-interp.mjs [--falsify=trailer]`): see docs/ONLINE.md §19 POLISH3 (STOVL trailer on the traffic batch,
   remote Spitfire gear).
+
+## POLISH4 (2026-11-30): portrait AUTO over LAND, the jumbo field LAND crash
+- **Portrait AUTO on top of LAND** (tools/test-stovl.mjs layoutCheck, now both orientations): portrait AUTO sits beside LAND at
+  `--krz-land-w`, which a 0.5 s timer in updateLand measured. A relabel (VERTICAL TAKEOFF 194 px, LANDING HERE… 175 px) left the
+  old width for up to 0.5 s, and longer when parked (f35-easy-portrait landed: "land 12..206 auto 170..254, w=194/150px"). A
+  ResizeObserver on LAND (js/main.js) now sets the width before the next paint. The check flips the pill both ways after one
+  painted frame (the observer runs before paint, not before the harness's next eval). With HEAD main.js: red at "landed".
+  Layout at 390×844, 360×640 (AUTO 214–298 px beside a 194 px LAND; LAND's max 240 px still fits 360) and 844×390 unchanged.
+- **Jumbo field LAND crash** (results-2026-11-29T01-20-54, jumbo-medium-landscape; reproduced in node): the player stopped on
+  the runway after landing 27, then DEMAND TAKEOFF taxied down it to 09 (wrong way). `node tools/atc-sim.mjs --only=wrongway`
+  (7 checks) and `--only=jetland` (now also red when a DEMAND roll/lift-off passes a plane on the ground within half its span
+  + 5 m below 10 m up). Falsify switches: `--falsify-atc=anyLander|holdBehind|holdShortOcc`, `--falsify-ap=rollBlock|luRetaxi|
+  wingFoul|demandYield` (pass two flags as two arguments).
+  (a) Why the AI was there: ATC's "line up behind a lander rolling away" took the taxiing player for a lander; an AI jumbo
+  lined up on 27 and the 09 roll met it (node: 4/4 head-on collisions with anyLander + rollBlock). A lander is now one still
+  in its rollout (not stopped since touchdown; anyLander: "AI cleared 1× with the King on the runway").
+  (b) Why it stalled: a take-off cancelled mid line-up re-taxied to the hold behind it, a U-turn a jumbo cannot make (0.8 m/s
+  crawl across the runway, or stopped by ground traffic with a wing over it: K-BUNT 27 m off at 272° for 130 s). It now holds
+  where it stopped (HOLDING POSITION) and finishes the line-up when cleared (120 s with no clearance: the old way; luRetaxi:
+  31 m moved, 150 s). If the cancelling plane is a DEMAND waiting or lined up at the other end, ATC will never clear it past
+  the King, so it gives way down the runway to the next exit short of the King and round to its hold (`_demandHeadOn`,
+  `_yieldForward`; demandYield: deadlock or 222 s instead of 113 s).
+  (c) Why the player rolled into it: a DEMAND asks no one. It now never starts its roll (or rolls on under 8 m/s) at a plane on
+  or fouling the runway ahead within 1.3 × its take-off roll + 250 m, or lining up onto it (`_rollBlocked`, `_enteringRw`;
+  LINED UP · RUNWAY BUSY). JETCORE's wait at the hold now also counts a plane lining up at the far end, only applies on the way
+  in (a jumbo turning off onto a stub to taxi round stopped 19 m off the centreline and waited there), and its 40 s "go past a
+  still plane beyond lift-off" uses the same distance. That exposed two ATC holds which JETCORE's escape had
+  papered over with near misses (old jetland passes cleared a lined-up Tiger by ~10 m at 3–4 m up): the take-off clearance
+  counted a plane waiting at our own hold behind us as a runway occupant (holdBehind; the cancel rule already ignored it), and
+  a plane off the pavement, square to the runway, slow, within 40 m of a hold point (inside runwayMargin 15 + 30 m) cancelled
+  departures at the far end (holdShortOcc; a rejected C172 then jammed nose to nose with the next one at its hold). Both now
+  ignore those (only at hold points: counting stopped planes on exit stubs too sent the play-start C172 round 7/16).
+  **Verify follow-up (M10 3/3 red, a320 DEMAND > 360 s):** the King's DEMAND lined up behind a plane lined up ahead on the
+  same end (M10's Rupert, released only once the King rolls; an AI waiting on ATC) waited for good. Now: (1) a plane lined
+  up ahead, facing our way on our own end, never holds the King (it goes first and lifts sooner; `--falsify-ap=sameWay`);
+  (2) ATC ranks two lined-up planes by how far down the runway they are and no longer counts one lined up (or rolling)
+  behind as a blocker or reservation (`--falsify-atc=linedBehind`: atc-sim "M10" check red, the cap rolls the King into
+  the AI); (3) a hard cap: after 20 s blocked, only a plane really in the roll path (centre or wing inside our half-span
+  + 3 m, within take-off roll + 300 m) holds the King, and after 75 s nothing does (`--falsify-ap=rollWaitCap` disables it).
+  JETCORE's wait at the hold gets the same shape: after 40 s a still plane beyond take-off roll + 300 m is passed, after 75 s
+  nothing holds it there (a320 field DEMAND waited 5 min on a C172 jammed at the far hold).
+  (d) Why LAND ignored the tower's go-around: `_touchdownZoneBusy` judged the stopped jumbo by its centre (27 m > 23 m);
+  another plane's wing along the runway now counts against our own half-span + 3 m (`_fouls`; wingFoul: refused, collision).

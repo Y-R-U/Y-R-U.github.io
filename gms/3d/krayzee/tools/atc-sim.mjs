@@ -1031,6 +1031,7 @@ async function jetLand() {
     const rnd = seeded(seed * 7 + jet.length); Math.random = rnd;
     const env = { groundHeightAt: () => 0, surfaceAt: (x, z) => Gm.surfaceAt([x, z]), colliders: [] };
     const tr = new Traffic(env, {}), atc = createATC({ wind: { from: 270, kt: 8 }, detectCollisions: false }), link = linkTraffic(atc, tr, { rnd });
+    if (args.dbgcancel) { atc._debug().S.dbg = true; atc.on('instruction', (ev) => { if (/cancelTakeoff|clearedTakeoff|lineUpWait/.test(ev.cmd.type)) { const { D } = atc._debug(); console.log(`  I ${jet}#${seed} t=${t.toFixed(0)} ${ev.to} ${ev.cmd.type} ${ev.cmd.reason || ''} why=${JSON.stringify(atc._debug().S.why)} ` + Object.values(D).filter((d) => d.g && d.occ.length).map((d) => `${d.s.id}@${d.p2.map(Math.round)} gs${d.gs.toFixed(1)} hdg${Math.round(d.heading)} paved ${d.paved?.id}`).join('; ')); } }); }
     const ai = [];
     const spawn = (kind, o = {}) => {
       const type = TYPES[Math.floor(rnd() * TYPES.length)], ac = new Aircraft({ type });
@@ -1070,7 +1071,11 @@ async function jetLand() {
       const t2 = t;
       const ph = {};
       while (t - t2 < 420 && !pac.crashed && !(up = !pac.onGround && pac.agl > 30 ? t - t2 : null)) {
-        step(); watch(); const pk = P.ap.phase === 'TAXI' ? (pac.speed < 1 ? 'TAXI stopped' : pac.speed < 5 ? 'TAXI slow' : 'TAXI') : P.ap.phase; ph[pk] = (ph[pk] || 0) + 1 / 60; if (P.ap.phase === 'TAXI') ph.dist = (ph.dist || 0) + pac.speed / 60; phT = ph; if (args.dbgstop && P.ap.phase === 'TAXI' && pac.speed < 1 && Math.round((t - t2) * 60) % 120 === 0) console.log(`  STOP t=${(t - t2).toFixed(0)} ${pac.pos.x.toFixed(0)},${pac.pos.z.toFixed(0)} hdg ${pac.heading.toFixed(0)} sub ${P.ap.sub} cmds ${JSON.stringify(atc.instructionsFor(link.idOf(P)))} lbl ${P.ap._holdLbl} wa ${P.ap.waitAhead?.toFixed(1)} hp ${P.ap._holdingPos?.()}`);
+        step(); watch();
+        // POLISH4: the DEMAND roll and lift-off pass nobody on (or within 30 m of) the runway within half our span + 5 m below 10 m up (it used to clear a
+        // Tiger lined up at the far end by 10 m at 4 m up; a rival at the far hold is ~47 m off)
+        if (pac.gs > 20 && pac.agl < 10 && !hits.length) for (const o of tr.list) if (o.ac !== pac && o.ac.onGround && Math.abs(o.ac.pos.z - pac.pos.z) < 30) { const dd = Math.hypot(o.ac.pos.x - pac.pos.x, o.ac.pos.z - pac.pos.z); if (dd < pac.dims.span / 2 + 5) { hits.push(`passed ${o.name} ${dd.toFixed(0)} m off at ${pac.agl.toFixed(0)} m up`); break; } }
+        const pk = P.ap.phase === 'TAXI' ? (pac.speed < 1 ? 'TAXI stopped' : pac.speed < 5 ? 'TAXI slow' : 'TAXI') : P.ap.phase; ph[pk] = (ph[pk] || 0) + 1 / 60; if (P.ap.phase === 'TAXI') ph.dist = (ph.dist || 0) + pac.speed / 60; phT = ph; if (args.dbgstop && P.ap.phase === 'TAXI' && pac.speed < 1 && Math.round((t - t2) * 60) % 120 === 0) console.log(`  STOP t=${(t - t2).toFixed(0)} ${pac.pos.x.toFixed(0)},${pac.pos.z.toFixed(0)} hdg ${pac.heading.toFixed(0)} sub ${P.ap.sub} cmds ${JSON.stringify(atc.instructionsFor(link.idOf(P)))} lbl ${P.ap._holdLbl} wa ${P.ap.waitAhead?.toFixed(1)} hp ${P.ap._holdingPos?.()}`);
         if (args.dbgjet && Math.round((t - t2) * 60) % 1800 === 0) console.log(`  JL ${jet}#${seed} t=${(t - t2).toFixed(0)} P ${P.ap.phase} end ${P.ap.cur?.e?.id} cmds ${atc.instructionsFor(link.idOf(P)).map((c) => c.type)} ${whyHeld(atc).replace(/\n/g, " ")} ${pac.pos.x.toFixed(0)},${pac.pos.z.toFixed(0)} | ` + tr.list.filter((o) => o !== P && o.ac.onGround && R.onRunway(o.ac.pos.x, o.ac.pos.z, 0)).map((o) => `${o.name} ${o.ap?.phase} ${o.ac.pos.x.toFixed(0)},${o.ac.pos.z.toFixed(0)} ${JSON.stringify(atc.strip(link.idOf(o)))?.slice(0, 120)}`).join(' ; '));
       }
     }
@@ -1201,6 +1206,139 @@ async function headOnDep() {
   if (args.dbgjet) for (const r of rows) console.log('  HD', r.ok ? 'ok  ' : 'FAIL', r.d);
   const bad = rows.filter((r) => !r.ok);
   check(`DEMAND TAKEOFF on the reciprocal (09) with AI on final for 27 (${rows.length}): no contact in 240 s, nobody within 90 m (jets) / 50 m + half span on the climb-out, >= 250 m in the circuits after, AI ≤ 3 go-arounds`, !bad.length, (bad.length ? bad : rows.slice(0, 4)).map((r) => r.d).join(' | '));
+}
+
+// POLISH4 (loop jumbo-medium-landscape field LAND, 2026-11-29): an AI jumbo lining up on 27 and the player's jumbo on a
+// wrong-way DEMAND (09) from the runway, where it had stopped. (1) ATC lined the AI up "behind a lander" that was the player
+// taxiing down the runway, and the DEMAND rolled into it head-on: ATC only lines up behind a lander still in its rollout,
+// and a DEMAND never starts its roll at a plane on or fouling the runway ahead (--falsify-atc=anyLander: the DEMAND waits
+// for good; plus --falsify-ap=rollBlock: contact). (2) A take-off cancelled mid line-up holds where it is and finishes the
+// line-up once cleared (--falsify-ap=luRetaxi: the old U-turn crawl). (3) A jumbo stopped 27 m off the centreline, its wing
+// over the runway: a LAND jumbo takes the tower's go-around (--falsify-ap=wingFoul: refused, contact).
+async function wrongWay() {
+  const { Aircraft, Autopilot } = await flightLib();
+  const { planLandAhead } = await import('../js/assist/landahead.js');
+  const layout = await import('../js/world/layout.js');
+  const hitOf = (...acs) => { for (const a of acs) for (const ev of a.events.splice(0)) if (ev.type === 'collision' || ev.type === 'crash') return `${ev.type} ${ev.reason || ev.other || ''}`; return null; };
+  const rows = [];
+  for (const [px, t0] of [[-400, 115], [-400, 140], [-600, 140], [-600, 160]]) {
+    const W = await seqWorld(5);
+    const ai = W.spawn('depart', { type: 'jumbo', wait: 1 });
+    const ac = new Aircraft({ type: 'jumbo' });
+    ac.place({ x: px, z: 0, heading: 270 }, W.env);
+    const P = W.tr.add({ aircraft: ac, ap: new Autopilot(ac), player: true, name: 'player' });
+    P.ap.setRoute({ name: 'park', legs: [{ kind: 'park', seconds: 1e9, label: 'PARKED' }], loop: null });
+    W.step(t0);
+    W.link.demandTakeoff(P);
+    let hit = null, pUp = null, aUp = null, luBad = 0;
+    // no line-up / take-off clearance for the AI while the King is on the runway pavement (taxiing down it, not a lander)
+    W.atc.on('instruction', (ev) => { if (ev.to === W.link.idOf(ai) && /lineUpWait|clearedTakeoff/.test(ev.cmd.type) && W.atc._debug().D[W.link.idOf(P)]?.paved && ac.onGround) luBad++; });
+    W.step(600, () => { hit ??= hitOf(ac, ai.ac); if (pUp == null && ac.agl > 30) pUp = W.t; if (aUp == null && ai.ac.agl > 30) aUp = W.t; return !!hit || (pUp != null && aUp != null); });
+    rows.push({ ok: !hit && pUp != null && aUp != null && !luBad, d: `player from x=${px} at ${t0}s: ${luBad ? `AI cleared ${luBad}× with the King on the runway; ` : ''}${hit || `player up ${pUp?.toFixed(0) ?? 'never'} s, AI up ${aUp?.toFixed(0) ?? 'never'} s (AI ${ai.ap.phase}, player ${P.ap.phase})`}` });
+  }
+  const bad = rows.filter((r) => !r.ok);
+  check(`wrong-way DEMAND (09) from the runway vs an AI jumbo departing 27 (${rows.length}): never cleared past the King on the runway, no contact, both airborne in 600 s`, !bad.length, (bad.length ? bad : rows).map((r) => r.d).join('; '));
+
+  // (2) cancelled mid line-up: early in the turn and deep in it (the record: 27 m off, heading 272)
+  for (const lMax of [40, 30]) {
+    const W = await seqWorld(5);
+    const ai = W.spawn('depart', { type: 'jumbo', wait: 1 });
+    const e27 = R0().runwayEnd('27');
+    let blk = null, tBlk = null, held = null, maxMove = 0, onRwyCrawl = 0, up = null, hit = null;
+    W.step(400, () => {
+      hit ??= hitOf(ai.ac);
+      const p = R0().toRunway(e27, ai.ac.pos.x, ai.ac.pos.z);
+      if (!blk && ai.ap.sub === 'lineup' && Math.abs(p.l) > 12 && Math.abs(p.l) < lMax && W.atc.command(W.link.idOf(ai), 'clearedTakeoff')) {
+        const b = new Aircraft({ type: 'c172' }); b.place({ x: 100, z: 0, heading: 270 }, W.env);
+        blk = W.tr.add({ aircraft: b, ap: null, name: 'blocker' }); tBlk = W.t; held = { x: ai.ac.pos.x, z: ai.ac.pos.z };
+      }
+      if (args.dbgwr) for (const ev of ai.ap.events.splice(0)) if (/reject|phase/.test(ev.type)) console.log(`   t${W.t.toFixed(1)} ${ev.type} ${ev.reason || ev.phase || ''} ${ev.hold ? 'hold' : ''} ${ai.ac.pos.x.toFixed(0)},${ai.ac.pos.z.toFixed(0)}`);
+      if (blk && W.t - tBlk < 40) {
+        maxMove = Math.max(maxMove, Math.hypot(ai.ac.pos.x - held.x, ai.ac.pos.z - held.z));
+        if (W.t - tBlk > 8 && Math.abs(p.l) < 8 && ai.ac.gs > 0.3 && ai.ap.sub !== 'roll') onRwyCrawl += 1 / 60;
+      }
+      if (blk && W.t - tBlk >= 40 && W.tr.list.includes(blk)) { W.atc.remove?.(W.link.idOf(blk)); W.tr.remove(blk); }
+      if (blk && up == null && ai.ac.agl > 30) up = W.t - tBlk - 40;
+      return !!hit || up != null;
+    });
+    check(`a take-off cancelled mid line-up (jumbo, 27, < ${lMax} m off): holds where it stopped (< 15 m), no crawl onto the centreline, airborne < 90 s after the runway clears`,
+      !!blk && !hit && maxMove < 15 && onRwyCrawl < 1 && up != null && up < 90, blk ? `${hit || ''} moved ${maxMove.toFixed(0)} m while held, ${onRwyCrawl.toFixed(0)} s crawling on the centreline, airborne ${up?.toFixed(0) ?? 'never'} s after it cleared (${ai.ap.phase})` : 'never cancelled mid line-up');
+  }
+
+  // (2b) the King lines up on 09 (DEMAND) while an AI jumbo is mid line-up on 27: ATC cancels it, the DEMAND will not roll at
+  // its wing, ATC will not clear it past the King: the AI gives way down the runway to an exit (--falsify-ap=demandYield)
+  for (const lMax of [40, 25]) {
+    const W = await seqWorld(5);
+    const ai = W.spawn('depart', { type: 'jumbo', wait: 1 });
+    const e27 = R0().runwayEnd('27'), e9 = R0().runwayEnd('09');
+    let P = null, tP = null, hit = null, pUp = null, aUp = null, gap = 1e9;
+    W.step(600, () => {
+      const p = R0().toRunway(e27, ai.ac.pos.x, ai.ac.pos.z);
+      if (!P && ai.ap.sub === 'lineup' && Math.abs(p.l) > 12 && Math.abs(p.l) < lMax) {
+        const ac = new Aircraft({ type: 'jumbo' }), [px, pz] = R0().fromRunway(e9, 12, 0);
+        ac.place({ x: px, z: pz, heading: e9.hdg }, W.env);
+        P = W.tr.add({ aircraft: ac, ap: new Autopilot(ac), player: true, name: 'player' });
+        P.ap.setRoute(R0().circuitRoute('09', { type: 'jumbo' })); W.link.placed(P, 1); W.link.demandTakeoff(P); tP = W.t;
+      }
+      if (!P) return false;
+      hit ??= hitOf(P.ac, ai.ac);
+      if (P.ac.onGround && P.ac.gs > 20 && ai.ac.onGround) gap = Math.min(gap, Math.hypot(ai.ac.pos.x - P.ac.pos.x, ai.ac.pos.z - P.ac.pos.z));
+      if (pUp == null && P.ac.agl > 30) pUp = W.t; if (aUp == null && ai.ac.agl > 30) aUp = W.t;
+      return !!hit || (pUp != null && aUp != null);
+    });
+    check(`an AI jumbo mid line-up on 27 (< ${lMax} m off) when the King lines up on 09: it gives way, the King rolls (≥ 70 m clear of it) within 180 s, both airborne`,
+      !!P && !hit && pUp != null && aUp != null && pUp - tP < 180 && gap > 70, P ? `${hit || ''} player up ${pUp == null ? 'never' : (pUp - tP).toFixed(0) + ' s after its DEMAND'}, AI up ${aUp?.toFixed(0) ?? 'never'} (${ai.ap.phase} / ${P.ap.phase}), closest on the roll ${gap > 1e8 ? '-' : gap.toFixed(0) + ' m'}` : 'never mid line-up');
+  }
+
+  // (2c) M10: an AI lined up and waiting on 27 and the King's DEMAND lined up behind it. ATC took the King for a runway
+  // occupant ahead of the AI and the King waited on the AI: both for good. The AI goes, then the King
+  // (--falsify-atc=linedBehind: neither goes until the King's wait cap rolls it into the AI)
+  {
+    const W = await seqWorld(5);
+    const e27 = R0().runwayEnd('27');
+    const ai = W.spawn('holding', { type: 'bathtub' }), [ax, az] = R0().fromRunway(e27, 160, 0);
+    ai.ac.place({ x: ax, z: az, heading: e27.hdg }, W.env); ai.ap.setRoute(ai.ap.route); W.link.placed(ai, 1);
+    const ac = new Aircraft({ type: 'c172' }), [px, pz] = R0().fromRunway(e27, 12, 0);
+    ac.place({ x: px, z: pz, heading: e27.hdg }, W.env);
+    const P = W.tr.add({ aircraft: ac, ap: new Autopilot(ac), player: true, name: 'player' });
+    P.ap.setRoute(R0().circuitRoute('27')); W.link.placed(P, 1);
+    W.step(0.5); W.link.demandTakeoff(P);
+    const tP = W.t;
+    let hit = null, pUp = null, aUp = null;
+    W.atc._debug().S.dbg = !!args.dbgm10;
+    W.step(300, () => {
+      if (args.dbgm10 && Math.round(W.t * 60) % 600 === 0) { const { S, D } = W.atc._debug(); console.log(`  M10 t${W.t.toFixed(0)} why ${JSON.stringify(S.why)} q ${S.depQueue} ai ${Object.keys(S.strips[W.link.idOf(ai)]?.cmds || {})} P ${Object.keys(S.strips[W.link.idOf(P)]?.cmds || {})} linedUp ${D[W.link.idOf(ai)]?.linedUp}/${D[W.link.idOf(P)]?.linedUp}`); }
+      hit ??= hitOf(P.ac, ai.ac);
+      if (pUp == null && P.ac.agl > 30) pUp = W.t; if (aUp == null && ai.ac.agl > 30) aUp = W.t;
+      return !!hit || (pUp != null && aUp != null);
+    });
+    check('M10: the King DEMANDs behind an AI lined up and waiting on 27: the AI goes first, no contact, the King airborne < 150 s',
+      !hit && aUp != null && pUp != null && aUp <= pUp && pUp - tP < 150, `${hit || ''} AI up ${aUp == null ? 'never' : (aUp - tP).toFixed(0)}, King up ${pUp == null ? 'never' : (pUp - tP).toFixed(0)} s after its DEMAND (${ai.ap.phase} / ${P.ap.phase})`);
+  }
+
+  // (3) LAND vs a jumbo wing over the runway
+  {
+    const W = await seqWorld(5);
+    const sx = new Aircraft({ type: 'jumbo' }); sx.place({ x: 674, z: -27, heading: 272 }, W.env);
+    const S = W.tr.add({ aircraft: sx, ap: new Autopilot(sx), name: 'K-BUNT' });
+    S.ap.setRoute({ name: 'park', legs: [{ kind: 'park', seconds: 1e9, label: 'PARKED' }], loop: null });
+    const e27 = R0().runwayEnd('27'), [fx, fz] = R0().fromRunway(e27, -3500, 0);
+    const ac = new Aircraft({ type: 'jumbo' });
+    ac.place({ x: fx, z: fz, alt: 190, heading: e27.hdg, speed: 80, throttle: 0.5 }, W.env);
+    const P = W.tr.add({ aircraft: ac, ap: new Autopilot(ac), player: true, name: 'player' });
+    P.ap.setRoute(R0().circuitRoute('27', { type: 'jumbo' })); W.link.placed(P, 1);
+    W.step(1);
+    const plan = planLandAhead({ pos: ac.pos, vel: ac.vel, heading: ac.heading, altitude: ac.alt, onGround: false, world: W.env, layout, type: 'jumbo' });
+    if (!plan.fail) P.ap.landAt(plan);
+    let hit = null, ga = 0, refused = 0, td = null;
+    W.step(150, () => {
+      for (const ev of P.ap.events.splice(0)) { if (ev.type === 'goaround') ga++; if (ev.type === 'goaroundrefused') refused++; }
+      hit ??= hitOf(ac, sx); if (td == null && ac.onGround) td = `${ac.pos.x.toFixed(0)},${ac.pos.z.toFixed(0)}`;
+      return !!hit || ga > 0;
+    });
+    check('LAND (jumbo) onto 27 with a jumbo stopped 27 m off the centreline at the threshold: goes round, no contact', !plan.fail && !hit && ga > 0 && td == null,
+      plan.fail ? `plan ${plan.fail}` : `${hit || 'no contact'}, GA ${ga}, refused ${refused}, touchdown ${td ?? 'none'} (${P.ap.phase})`);
+  }
 }
 
 // POLISH2: a light AI arrival sent round (tower) flies one more circuit and lands; it used to rejoin its departure legs and
@@ -1437,7 +1575,7 @@ if (!XF) { SCEN.flightcut = flightCutIn; SCEN.gameplay = gameplay; SCEN.avoid = 
 SCEN.flight = flightSoak;
 // after the soaks: aircraft ids are global, and the soaks' see-and-avoid tie-breaks (higher id gives way) depend on them
 if (!XF) Object.assign(SCEN, { landseq: landSeq, placed: placedLineUp, closedx: closedCrossing, uturn, refusedga: refusedGA, jetland: jetLand });   // jetland last: it adds planes (global ids)
-if (!XF) Object.assign(SCEN, { farmland: farmLand, headon: headOn, headondep: headOnDep, edgeflap: edgeFlap, airliners, lightga: lightGA });
+if (!XF) Object.assign(SCEN, { farmland: farmLand, headon: headOn, headondep: headOnDep, edgeflap: edgeFlap, airliners, lightga: lightGA, wrongway: wrongWay });
 for (const [name, fn] of Object.entries(SCEN)) {
   if (args.only && args.only !== name) continue;
   const t0 = Date.now();

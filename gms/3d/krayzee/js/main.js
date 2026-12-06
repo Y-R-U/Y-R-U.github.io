@@ -122,6 +122,8 @@ async function boot() {
   markers = createMarkers({ container: overlay, camera, units: st0.units, traffic: st0.trafficMarkers !== false, getOrigin: () => S.player?.ac.pos ?? camera.position,
     avoid: ['.krz-r-btn', '.krz-r-tower', '.krz-land', '.krz-autobtn', '.krz-top-l', '.krz-top-r', '.krz-prompt', '.krz-finish', '.krz-gbtn'] });
   land = createLandButton({ container: overlay, stickRight: st0.stickRight, onPress: onLandPress, onContext: (k, st) => (S.player?.ac.P.stovl ? onStovlPress(k, st) : onCargoPress(k, st)) }); // STAIRS: + the Herc's drop
+  // portrait AUTO sits beside LAND: its width must follow a relabel before the next paint, not a frame or a timer later
+  new ResizeObserver(() => { const w = land.el.offsetWidth; if (w && w !== S.landW) { S.landW = w; document.documentElement.style.setProperty('--krz-land-w', w + 'px'); } }).observe(land.el);
   boarding = createBoarding(); cargo = createCargoDrops({ scene }); // STAIRS
   markers.setVisible(false); land.setVisible(false);
   autoBtn = createAutoButton({ root: overlay, onTap: onAutoTap }); autoBtn.setSide(!!st0.stickRight); // CONTROLS (D37)
@@ -616,11 +618,6 @@ function updateLand(dt, P) {
   // landscape: the action slot (prompt card) steps clear of LAND (css/game.css html.krz-land-on)
   const lon = !land.el.hidden, de = document.documentElement;
   if (S.landOn !== lon) { S.landOn = lon; de.classList.toggle('krz-land-on', lon); }
-  if (lon && (S.landWT = (S.landWT || 0) - dt) <= 0) {
-    S.landWT = 0.5;
-    const w = land.el.offsetWidth;
-    if (w && w !== S.landW) { S.landW = w; de.style.setProperty('--krz-land-w', w + 'px'); }
-  }
   if (land.state === 'active') {
     if (traffic.modeOf(P) === 'MANUAL') cancelLand();
     else if (P.ac.onGround && P.ac.gs < 2) land.setState('idle');

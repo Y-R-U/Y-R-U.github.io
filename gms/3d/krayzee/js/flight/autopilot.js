@@ -133,7 +133,7 @@ export class Autopilot {
 
   _begin(fromCurrent) {
     const ac = this.ac, leg = this.leg;
-    this.legT = 0; this.sub = ''; this.iGround = 0; this.waitAhead = 0; this._jetWaitT = 0; this._jetGo = false;
+    this.legT = 0; this.sub = ''; this.iGround = 0; this.waitAhead = 0; this._jetWaitT = 0; this._jetGo = false; this._luHold = null; this._rbGo = null;
     const cur = (this.cur = { fromCurrent });
     if (!leg) return;
     if (leg.kind === 'despawn') { this.done = true; this.phase = 'GONE'; return; }
@@ -156,7 +156,7 @@ export class Autopilot {
       else if (e.virtual) { if (Math.abs(p.l) < 5 && herr < 12) this.sub = 'roll'; else this._lineup(e); }   // a field run: turn onto it here
       else if (Math.abs(p.l) < 5 && p.s > -30 && p.s < e.len * 0.45 && herr < 12 && e.len - p.s >= this._minRun()) this.sub = ac.speed > 10 || this._mayEnterRunway(e, true) ? 'roll' : 'ready';
       else if (onRunway(ac.pos.x, ac.pos.z) === e.rw && p.s < e.len * 0.45 && e.len - Math.max(0, p.s) >= this._minRun()) this._lineup(e);   // on THIS runway (a stop on 04 used to "line up" on 27 from 150 m away at line-up speed)
-      else if (Math.hypot(...this._d(this._holdOrThr(e))) < 90 && this._mayEnterRunway(e)) this._lineup(e);
+      else if (Math.hypot(...this._d(this._holdOrThr(e))) < 90 && this._mayEnterRunway(e) && !this._demandHeadOn(e)) this._lineup(e);
       else {
         this.sub = 'taxi';
         cur.path = (this.demand && this.demandDirect && this.demandEntry ? [[ac.pos.x, ac.pos.z], this.demandEntry]
@@ -756,6 +756,11 @@ export class Autopilot {
   rejectTakeoff(reason = 'rejected') {
     if (this.demand || this.cur?.e?.virtual || this.leg?.kind !== 'takeoff' || !this.ac.onGround || !['lineup', 'roll', 'rotate', 'ready'].includes(this.sub)) return false;
     if (this.ac.P.jet && this.ac.speed > 0.35 * this.ac.P.vr) return false;   // a jet past ~50 kt is committed (no 140 kt aborts on 1400 m)
+    // POLISH4: still turning on, short of the centreline: stop where it is and finish the line-up once cleared again. The
+    // re-taxi to the hold from mid-turn (a U-turn a jumbo cannot make) crawled across the runway for ~100 s or sat still
+    // with its wing over it (loop jumbo field LAND: K-BUNT 27 m off RWY 27 for 130 s, hit twice)
+    const p = this.sub === 'lineup' && this.cur?.e ? toRunway(this.cur.e, this.ac.pos.x, this.ac.pos.z) : null;
+    if (p && Math.abs(p.l) > 4 && !FALSIFY.luRetaxi) { this._luHold = this.ac.time; this._emit('reject', { reason, hold: true }); return true; }
     this.sub = 'reject'; this._emit('reject', { reason });
     return true;
   }
@@ -776,7 +781,8 @@ export class Autopilot {
   }
 
   _mayEnterRunway(e, roll = false) {
-    if (this.overridden || this.demand || e.virtual) return true;
+    if (this.overridden || e.virtual) return true;
+    if (this.demand) return !(roll && this._rollBlocked(e));
     if (this.gate) return this.gate({ kind: 'hold', end: e.id, takeoff: true, roll }, this);
     return !this.traffic || this.traffic.runwayClear(e.id, this.ac);
   }
@@ -824,11 +830,16 @@ export class Autopilot {
       // (only someone on the pavement AHEAD of where we join it, or just behind: a plane lined up at the far threshold behind
       // our intersection departure is not in the way)
       const end0 = this.cur.path[this.cur.path.length - 1], sIn = end0 ? toRunway(e, end0.x, end0.z).s : 0;
-      const onRw = P.jet && !e.virtual && (this.traffic?.list || []).some((o) => o.ac !== ac && o.ac.onGround && !o.ac.crashed && onRunway(o.ac.pos.x, o.ac.pos.z, 0) === e.rw && toRunway(e, o.ac.pos.x, o.ac.pos.z).s > sIn - 80
+      // POLISH4: + one lining up onto it (cleared at the far end while we wait: we used to roll as it turned on)
+      const onRw = P.jet && !e.virtual && (this.traffic?.list || []).some((o) => o.ac !== ac && o.ac.onGround && !o.ac.crashed && (onRunway(o.ac.pos.x, o.ac.pos.z, 0) === e.rw || (!FALSIFY.rollBlock && this._enteringRw(o, e))) && toRunway(e, o.ac.pos.x, o.ac.pos.z).s > sIn - 80
         // one that has sat still well beyond our lift-off point is waited for 40 s at most (it waits for us, ATC-wise)
-        && (!this._jetGo || o.ac.gs > 1 || toRunway(e, o.ac.pos.x, o.ac.pos.z).s - sIn < (typeInfo(ac.type).performance?.takeoffRollM ?? 600) + 100));
+        // POLISH4: "beyond lift-off" = take-off roll + 300 m (it was + 100: a jumbo met a lined-up Tiger 10 m off at 4 m up)
+        // (after 75 s nothing holds the King here: the roll gate still checks the path itself)
+        && (!this._jetGo || (o.ac.gs > 1 && this._jetWaitT < 75) || toRunway(e, o.ac.pos.x, o.ac.pos.z).s - sIn < (FALSIFY.rollBlock ? (typeInfo(ac.type).performance?.takeoffRollM ?? 600) + 100 : this._jetWaitT > 75 && !FALSIFY.rollWaitCap ? -1e9 : (typeInfo(ac.type).performance?.takeoffRollM ?? 600) + 300)));
       this._jetWait = false;
-      if (this.demand && onRw && !onRunway(ac.pos.x, ac.pos.z, 2)) {
+      // POLISH4: only on the way in (the path's end is the runway entry): a jumbo turning off onto a stub to taxi round to the
+      // far end stopped there, 19 m off the centreline, and waited on a plane lined up that ATC would not clear past it
+      if (this.demand && onRw && !onRunway(ac.pos.x, ac.pos.z, 2) && (pr.toEnd < 200 || FALSIFY.rollBlock)) {
         // measured square off the centreline (a direct path comes in at an angle): nose behind the hold line, clear of ATC's 30 m
         const d = Math.min(pr.toEnd, Math.abs(toRunway(e, ac.pos.x, ac.pos.z).l)) - (HOLD_OFFSET ?? 50) - ac.dims.length * 0.5;
         if (d < 40) { vt = Math.min(vt, Math.sqrt(2 * 0.7 * Math.max(0, d))); this._jetWait = d < 3; }
@@ -839,7 +850,7 @@ export class Autopilot {
       t.gHeading = pr.hdg; t.gSpeed = this._holdingPos() ? 0 : vt;
       if (this._jetWait) { this._setPhase('HOLD SHORT · RUNWAY BUSY'); return; }
       if (pr.toEnd < (this.demand ? 25 : 4) && (ac.speed < 1 || this.demand)) {
-        if (this._mayEnterRunway(e)) this._lineup(e); else this._setPhase('HOLD SHORT');
+        if (this._mayEnterRunway(e) && !this._demandHeadOn(e)) this._lineup(e); else this._setPhase('HOLD SHORT');
       } else this._setPhase(this._holdLbl || 'TAXI');
       return;
     }
@@ -855,9 +866,20 @@ export class Autopilot {
       return;
     }
     if (this.sub === 'ready') {
-      this._setPhase('LINED UP');
+      this._setPhase(this.demand ? 'LINED UP · RUNWAY BUSY' : 'LINED UP');
       this._groundStop(t);
+      const k = this._demandHeadOn(e);
+      if (k && (this._yieldForward(e, k) || (this.sub = 'reject'))) return;
       if (this._mayEnterRunway(e, true)) { this.sub = 'roll'; this._rollOut(e); }
+      return;
+    }
+    if (this.sub === 'lineup' && this._luHold != null) {
+      this._setPhase('HOLDING POSITION');
+      this._groundStop(t); t.brakeOverride = 1;
+      const k = this._demandHeadOn(e);
+      if (k && this._yieldForward(e, k)) return;
+      if (this._mayEnterRunway(e)) this._luHold = null;
+      else if (ac.time - this._luHold > 120 && ac.speed < 0.5) { this._luHold = null; this.sub = 'reject'; }   // never re-cleared: the old way
       return;
     }
     if (this.sub === 'lineup') {
@@ -868,7 +890,7 @@ export class Autopilot {
       if ((this.demand || e.virtual) && herrL > 20 && ac.speed > tip + 0.5) { t.gHeading = ac.heading; t.thr = 0; t.brakeOverride = 0.8; }   // brake straight (firmly: it once rolled on at 3 m/s for a minute), then turn
       if ((this.demand || e.virtual) && herrL > 20) t.gSpeed = Math.min(t.gSpeed, tip, e.virtual && herrL > 25 ? 4 * this._gnd.turn : 3.5 * Math.max(this._gnd.turn, 0.6));   // field: turn round tight onto the run
       const p = toRunway(e, ac.pos.x, ac.pos.z), k = this.demand ? (ac.time - (this._luT ?? ac.time) > 20 ? 4 : 2.5) : 1;   // DEMAND: a rolling start (looser after 20 s: never fiddle for a minute)
-      if (Math.abs(p.l) < 2.5 * k && Math.abs(wrap180(e.hdg - ac.heading)) < 6 * k) { this.sub = this._mayEnterRunway(e, true) ? 'roll' : 'ready'; this.cur.k = 0; if (this.sub === 'roll') this._rollOut(e); }
+      if (Math.abs(p.l) < 2.5 * k && Math.abs(wrap180(e.hdg - ac.heading)) < 6 * k) { this.sub = this._mayEnterRunway(e, true) && !this._demandHeadOn(e) ? 'roll' : 'ready'; this.cur.k = 0; if (this.sub === 'roll') this._rollOut(e); }
       return;
     }
     const pr = this._pursue(this.cur.line, Math.max(30, ac.speed * 2.6));
@@ -1225,8 +1247,70 @@ export class Autopilot {
       if (o.ac === this.ac || !o.ac.onGround || o.ac.crashed) return false;
       const p = toRunway(e, o.ac.pos.x, o.ac.pos.z), away = o.ac.vel.x * e.u[0] + o.ac.vel.z * e.u[1];
       if (away > 4 && p.s > AIM_DIST - 50) return false;   // rolling away down the runway ahead of us: gone by the time we get there
-      return p.s > -30 && p.s < AIM_DIST + 600 && Math.abs(p.l) < (e.width || 30) / 2 + 8;
+      return p.s > -30 && p.s < AIM_DIST + 600 && (Math.abs(p.l) < (e.width || 30) / 2 + 8 || this._fouls(e, o.ac, p));
     });
+  }
+
+  // POLISH4: another plane's wing reaches inside our own wingtip clearance of the centreline (an AI jumbo stopped 27 m off it
+  // mid line-up: its centre read clear, its wing was over the runway and the player's jumbo hit it twice). Only the wing
+  // along the runway counts: a plane square to it at a hold line is placed by design.
+  _fouls(e, b, p) {
+    if (FALSIFY.wingFoul) return false;
+    const ext = Math.abs(Math.cos((b.heading - e.hdg) * DEG)) * (b.dims?.span ?? 10) / 2;
+    return Math.abs(p.l) - ext < Math.max((e.width || 30) / 2, (this.ac.dims?.span ?? 10) / 2 + 3);
+  }
+
+  // POLISH4: a DEMAND (the King asks no one) waiting at, or lined up on, our runway's other end. A departure lining up (or
+  // holding mid-turn) facing it gives way along the runway to the next exit and round to its hold: ATC will not clear it
+  // past the King, and the King's roll waits on it (_rollBlocked). Turning back to the hold behind it crawled for ~100 s
+  // and could jam behind whoever waits there.
+  _demandHeadOn(e) {
+    if (FALSIFY.demandYield || this.demand || this.isPlayer || e.virtual) return null;
+    for (const o of this.traffic?.list || []) {
+      const b = o.ac, q = o.ap?.cur?.e;
+      if (b === this.ac || !o.ap?.demand || !b.onGround || b.crashed || b.gs > 8 || o.ap.leg?.kind !== 'takeoff' || !q || q.rw !== e.rw || q.id === e.id) continue;
+      const p = toRunway(e, b.pos.x, b.pos.z);
+      if (p.s > -60 && p.s < e.len + 60 && Math.abs(p.l) < (e.width || 30) / 2 + 90) return p;
+    }
+    return null;
+  }
+  _yieldForward(e, k) {
+    const ac = this.ac, me = toRunway(e, ac.pos.x, ac.pos.z), ex = runwayEntries(e.id).find((n) => n.s > me.s + 60 && n.s < k.s - 150);
+    if (!ex) return false;   // no exit short of the King: turn back to the hold as before
+    const [cx, cz] = fromRunway(e, Math.max(0, me.s) + 45, 0);
+    this.sub = 'taxi'; this._luHold = null;
+    this.cur.path = [[ac.pos.x, ac.pos.z], [cx, cz], ...taxiPath(ex.x, ex.z, e.hdg, { hold: e.id })].map(([x, z]) => ({ x, z, a: 0 }));
+    this.cur.k = 0; this._prepCrossings(); this.cur.crossings = [];   // down the runway and off it: nothing to cross
+    this._emit('reject', { reason: 'demand', yield: true });
+    return true;
+  }
+
+  _enteringRw(o, e) { return o.ap?.leg?.kind === 'takeoff' && o.ap.cur?.e?.rw === e.rw && (o.ap.sub === 'lineup' || o.ap.sub === 'ready'); }
+  _rollRun() { return (typeInfo(this.ac.type).performance?.takeoffRollM ?? 300) * 1.3 + 250; }
+  // POLISH4: a DEMAND (ATC not asked) never starts its roll at a plane on or fouling the runway ahead within its run
+  // The King waits briefly: after 20 s only a plane really in the roll path (centre or wing inside our half-span + 3 m, short
+  // of lift-off + 300 m) still holds it, and after 75 s nothing does (the King refuses to wait any longer).
+  _rollBlocked(e) {
+    if (FALSIFY.rollBlock) return false;
+    const ac = this.ac, me = toRunway(e, ac.pos.x, ac.pos.z).s, t = ac.time;
+    if (this._rbGo === e.id) return false;
+    if (this._rbE !== e.id || !(t - this._rbLast < 1)) { this._rbE = e.id; this._rbT = t; }
+    const waited = FALSIFY.rollWaitCap ? 0 : t - this._rbT, late = waited > 20;
+    if (waited > 75) { this._rbGo = e.id; return false; }
+    const run = late ? (typeInfo(ac.type).performance?.takeoffRollM ?? 300) + 300 : this._rollRun(), half = (ac.dims?.span ?? 10) / 2 + 3;
+    const blk = (this.traffic?.list || []).some((o) => {
+      const b = o.ac;
+      if (b === ac || !b.onGround || b.crashed) return false;
+      const p = toRunway(e, b.pos.x, b.pos.z);
+      if (p.s < me + 5 || p.s > me + run || b.vel.x * e.u[0] + b.vel.z * e.u[1] > 15) return false;   // rolling away fast: gone
+      // lined up ahead facing our way, off from our own end: it goes first and faster (a bathtub lifts in 150 m); the King
+      // rolling up behind is what releases it (M10's Rupert, an AI ATC now clears ahead of a King behind it)
+      if (!FALSIFY.sameWay && Math.abs(wrap180(b.heading - e.hdg)) < 30 && Math.abs(p.l) < 8 && o.ap?.leg?.kind === 'takeoff' && o.ap.cur?.e?.id === e.id) return false;
+      if (late) return Math.abs(p.l) - Math.abs(Math.cos((b.heading - e.hdg) * DEG)) * (b.dims?.span ?? 10) / 2 - Math.abs(Math.sin((b.heading - e.hdg) * DEG)) * (b.dims?.length ?? 8) / 2 < half;
+      return Math.abs(p.l) < (e.width || 30) / 2 + 8 || this._fouls(e, b, p) || this._enteringRw(o, e);
+    });
+    if (blk) this._rbLast = t;
+    return blk;
   }
 
   // airborne traffic still to land within 6 km of the field (arrivals before touchdown, circuit planes)

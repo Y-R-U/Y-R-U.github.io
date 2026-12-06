@@ -82,16 +82,16 @@ async function layoutCheck(CASE, s, where) {
     if (st && r.x < st.x + st.w && r.x + r.w > st.x && r.y < st.y + st.h && r.y + r.h > st.y) fail(`${where}: button overlaps the stick zone (${JSON.stringify(r)} vs ${JSON.stringify(st)})`);
     if (r.x + r.w > w + 0.5 || r.y + r.h > h + 0.5 || r.x < 0 || r.y < 0) fail(`${where}: pill off screen`);
   }
-  // AUTO vs LAND in the same JS turn as LAND's pill flips (the html class follows a frame later; a thumb sees that frame)
-  const ov = await D.ev(`(() => { const l = document.querySelector('.krz-land'), a = document.querySelector('.krz-autobtn'); if (!l || !a || l.hidden) return null;
+  // AUTO vs LAND in the same JS turn as LAND's pill flips (the html class follows a frame later; a thumb sees that frame).
+  // Measured after a painted frame: a relabel's width reaches --krz-land-w (ResizeObserver) before that paint, not before the next eval.
+  const ov = await D.ev(`new Promise((r) => requestAnimationFrame(() => setTimeout(r))).then(() => { const l = document.querySelector('.krz-land'), a = document.querySelector('.krz-autobtn'); if (!l || !a || l.hidden) return null;
     const n0 = l.dataset.now, h0 = a.hidden, de = document.documentElement, c0 = de.classList.contains('krz-ab-up'), out = [];
     const hit = (p, q) => p.left < q.right && p.right > q.left && p.top < q.bottom && p.bottom > q.top;
     a.hidden = false;
-    for (const d of ['0', '1']) { l.dataset.now = d; const p = l.getBoundingClientRect(), q = a.getBoundingClientRect(); if (hit(p, q)) out.push('now=' + d + ' land ' + Math.round(p.top) + '-' + Math.round(p.bottom) + ' auto ' + Math.round(q.top) + '-' + Math.round(q.bottom)); }
+    for (const d of ['0', '1']) { l.dataset.now = d; const p = l.getBoundingClientRect(), q = a.getBoundingClientRect(); if (hit(p, q)) out.push('now=' + d + ' land ' + Math.round(p.left) + '..' + Math.round(p.right) + ',' + Math.round(p.top) + '-' + Math.round(p.bottom) + ' auto ' + Math.round(q.left) + '..' + Math.round(q.right) + ',' + Math.round(q.top) + '-' + Math.round(q.bottom) + ' w=' + l.offsetWidth + '/' + de.style.getPropertyValue('--krz-land-w') + ' ' + l.querySelector('b').textContent); }
     if (n0 === undefined) delete l.dataset.now; else l.dataset.now = n0; a.hidden = h0; de.classList.toggle('krz-ab-up', c0);
-    return out; })()`);
-  // portrait still overlaps when AUTO shows on the ground (AUTO OFF) — pre-existing, queued (MANAGER_STATE 2026-11-30); landscape only until fixed
-  if (ov?.length && CASE.orient === 'landscape') fail(`${where}: AUTO overlaps LAND the frame its pill flips (${ov.join('; ')})`);
+    return out; })`);
+  if (ov?.length) fail(`${where}: AUTO overlaps LAND the frame its pill flips (${ov.join('; ')})`);
   CASE.layout.push({ where, btn: b, pill: pill && { x: pill.x, y: pill.y, w: pill.w, h: pill.h } });
 }
 
