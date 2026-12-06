@@ -36,7 +36,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
 
   function dock() { const pc = sim.playerCombatant(); pc.hp = pc.stats.hp; pc.shield = pc.stats.shield; }
-  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); setTimeout(botsSummary, 1500); setTimeout(kioskSummary, 2600); }
+  function wakeToast(sub) { waking = false; ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); setTimeout(botsSummary, 1500); setTimeout(kioskSummary, 2600); setTimeout(propertySummary, 3700); }
   const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}` : `${Math.round(m)}m`);
   function botsSummary() {
     const w = sim.botsWake();
@@ -70,6 +70,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     const from = inSocket() ? socketFrom() : venueFrom() || world.district.id, min = minutes();
     preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', spawn: 'pad', quiet: true })) return;
+    waking = true;
     const r = sim.unlink(from, min);
     dock();
     wakeToast(`${r.clock.label} · ${min} min home · ${nightsText(sb.nightsPrepaid)}`);
@@ -80,6 +81,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (tierDef().district !== 'stacks') { ui.toast('Lullaby Rest', 'info', { sub: `You moved out · home is your ${tierDef().name}` }); return; }
     preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', quiet: true })) return;
+    waking = true;
     sim.unlink('stacks', 0);
     wakeToast(nightsText(sb.nightsPrepaid));
     sim.save();
@@ -110,8 +112,9 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   }
   async function sleep() {
     if (viewing) { ui.toast('Just a viewing', 'info', { sub: 'Move in from the room terminal to sleep here' }); return; }
+    waking = true;
     const r = sim.sleep();
-    if (!r.ok) { ui.toast('Not with a contract open', 'warn'); return; }
+    if (!r.ok) { waking = false; ui.toast('Not with a contract open', 'warn'); return; }
     dock();
     audio.sfx('power_down', { vol: 0.4 });
     await overlay.card([tierDef().label.toUpperCase(), `${r.clock.label}`, nightsText(sb.nightsPrepaid)], 2200);
@@ -128,6 +131,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     sim.socketEnter(world.district.id);
     if (!await G.districts.travel('socket', { via: 'fade', spawn: 'relay', quiet: true })) { sim.socketLeave(); return; }
     ui.toast('The Socket', 'info', { sub: `Charging lounge · open till ${hh(st.hours[1])}${st.active ? '' : ' · ask Ozzy at the bar for a taste-feed'}`, ms: 3200 });
+    ownerNote('socket');
     sim.save();
   }
   async function leaveSocket() {
@@ -183,15 +187,18 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     player.teleport(q.x, q.z, p ? Math.PI : h);
     rig.target.copy(player.pos); rig.snap();
   }
-  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), kiosk: sim.kioskState(), preview, tab, agency: !atHome() || !!viewing, viewing });
+  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), kiosk: sim.kioskState(), prop: sim.propertyState(), ex: sim.exchangeState(), preview, tab, agency: !atHome() || !!viewing, viewing });
+  const exData = () => ({ ex: sim.exchangeState(), prop: sim.propertyState() });
   function terminal(tab) { ui.panel.open('room', panelData(viewing ? 'letting' : tab)); }
   function brokerage() { ui.panel.open('bots', sim.botsState()); }
   function kiosk() { ui.panel.open('kiosk', sim.kioskState()); }
+  function exchange() { ui.panel.open('exchange', exData()); }
   function refreshPanel(live) {
     const cur = ui.panel.current, put = (d) => (live ? ui.panel.refresh(d) : ui.panel.update(d));
     if (cur === 'room') put(panelData());
     else if (cur === 'bots') put(sim.botsState());
     else if (cur === 'kiosk') put(sim.kioskState());
+    else if (cur === 'exchange') put(exData());
   }
   const deny = (r) => {
     ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'slots' ? 'Your dock is full' : r.reason === 'max' ? 'Already maxed' : r.reason === 'rep' ? `Needs Trusted (${r.need}) with a faction` : r.reason === 'tier' ? 'Upgrade the kiosk for that tier' : r.reason === 'running' ? 'A rider is already on it' : 'Can\'t do that', 'warn');
@@ -208,6 +215,30 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   subs.push(ui.on('kiosk:repeat', botAct(({ i }) => sim.kioskSlot(i, 'repeat'))));
   subs.push(ui.on('kiosk:cancel', botAct(({ i }) => sim.kioskSlot(i, 'cancel'), (r) => ui.toast('Job taken down', 'info', { sub: r.refund ? `+${r.refund} cr fee back` : '', ms: 1800 }))));
   subs.push(ui.on('kiosk:pay', botAct(() => sim.payKiosk(), (r) => ui.toast(`Upkeep paid · −${r.paid} cr`, 'info', { sub: 'Riders are picking up again', ms: 2200 }))));
+  // S10 property + the Exchange
+  const pdeny = (r) => { ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'max' ? 'You own the most you can' : r.reason === 'none' ? 'None to sell' : 'Can\'t do that', 'warn'); audio.sfx('ui_deny'); };
+  const pAct = (fn, ok) => (p) => { const r = fn(p); if (!r.ok) { pdeny(r); return; } ok?.(r, p); audio.sfx('credits', { vol: 0.45 }); sim.save(); refreshPanel(); };
+  subs.push(ui.on('prop:trade', pAct(({ id, qty }) => sim.exchangeTrade(id, qty), (r, p) => ui.toast(`${r.qty > 0 ? 'Bought' : 'Sold'} ${Math.abs(r.qty)} ${p.id} @ ${r.price}`, r.qty > 0 ? 'info' : 'gold', { sub: r.qty > 0 ? `−${r.value + r.fee} cr incl. ${r.fee} fee` : `+${r.value - r.fee} cr after ${r.fee} fee · ${r.pl >= 0 ? '+' : '−'}${Math.abs(r.pl)} on the trade`, ms: 2200 }))));
+  subs.push(ui.on('prop:sbuy', pAct(({ id }) => sim.buyShare(id), (r) => ui.toast(`${r.venue.name} · ${Math.round(r.own * 100)}% yours`, 'good', { sub: `−${r.price} cr · dividends every morning · ${Math.round(r.venue.perk * 100)}% off ${r.venue.perkWhat}`, ms: 3200 }))));
+  subs.push(ui.on('prop:ssell', pAct(({ id }) => sim.sellShare(id), (r) => ui.toast(`Sold 10% of ${r.venue.name}`, 'info', { sub: `+${r.credits} cr${r.own ? ` · ${Math.round(r.own * 100)}% left` : ''}`, ms: 2400 }))));
+  subs.push(ui.on('prop:let', pAct(({ id }) => sim.letRoom(id), (r) => ui.toast(`${r.tier.name} · on the market`, 'good', { sub: `−${r.cost} cr to re-lease and furnish · the agency finds tenants overnight`, ms: 3200 }))));
+  subs.push(ui.on('prop:unlet', pAct(({ id }) => sim.unletRoom(id), (r) => ui.toast(`${r.tier.name} · lease given up`, 'info', { sub: 'No more rent or lease on it', ms: 2400 }))));
+  const OWNER = { socket: 'Ozzy waves you past the queue', salon: 'Vee has your swatches ready', showroom: 'Dov nods at the owner\'s plaque' };
+  function ownerNote(id) {
+    const own = sb.prop?.shares[id];
+    if (own) setTimeout(() => ui.toast(`Part-owner · ${Math.round(own * 100)}%`, 'gold', { sub: `${OWNER[id]} · ${Math.round(sim.venuePerk(id) * 100)}% off here`, ms: 3000 }), 1800);
+  }
+  let waking = false;
+  function propertySummary() {
+    const w = sim.propertyWake();
+    if (!w) return;
+    const net = w.rent + w.div - w.bills - w.lease;
+    const bits = [w.rent || w.lease ? `rent ${w.rent - w.lease - w.bills >= 0 ? '+' : '−'}${Math.abs(w.rent - w.lease - w.bills)} cr after the lease${w.bills ? ` and ${w.bills} in repairs` : ''}` : null,
+      w.div ? `dividends +${w.div} cr` : null, w.ex ? `stocks ${w.ex >= 0 ? '+' : '−'}${Math.abs(w.ex)} cr on paper` : null,
+      ...w.moved.slice(0, 2), w.issues[0] || null, w.events[0] || null, w.lapsed.length ? `${w.lapsed.length} lease${w.lapsed.length > 1 ? 's' : ''} lapsed (couldn't pay)` : null].filter(Boolean);
+    ui.toast(w.rent || w.div || w.lease ? `Property: ${net >= 0 ? '+' : '−'}${Math.abs(net)} cr` : 'Property', w.lapsed.length || net < 0 ? 'warn' : 'gold', { sub: bits.join(' · '), ms: 5600 });
+  }
+  sim.on('property', (p) => { if (p.lines && !waking) setTimeout(propertySummary, 400); });
   sim.on('kiosk:upkeep', (k) => { if (k.owed) ui.toast(`Kiosk upkeep owed: ${k.owed} cr`, 'warn', { sub: 'Riders stop picking up until it\'s paid', ms: 3600 }); });
   subs.push(ui.on('bots:name', ({ uid, name }) => { if (sim.renameBot(uid, name).ok) sim.save(); }));
 
@@ -230,7 +261,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   }));
   subs.push(ui.on('room:back', () => { if (viewing) { ui.panel.close(); endViewing(); return; } preview = null; rebuild({ spawn: 'player' }); refreshPanel(); }));
   subs.push(ui.on('room:move', ({ id }) => {
-    const r = sim.moveRoom(id);
+    const prevTier = sb.room.tier, r = sim.moveRoom(id);
     if (!r.ok) {
       ui.toast(r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'credits' ? `Need ${r.need} cr more` : r.reason === 'contract' ? 'Finish your contract first' : 'Can\'t move there', 'warn');
       audio.sfx('ui_deny'); return;
@@ -243,6 +274,8 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     audio.sfx('contract_accept', { vol: 0.6 });
     const bits = [r.deposit ? `Deposit −${r.deposit} cr` : null, r.refund ? `+${r.refund} cr for unused capsule nights` : null, `${r.tier.rent} cr a night`].filter(Boolean);
     ui.sting?.(`Home · ${r.tier.name}`, bits.join(' · '), 'unlock', 3200);
+    if (r.wasLet) setTimeout(() => ui.toast('Your tenant moved out', 'info', { sub: 'You live here again, so the letting ended', ms: 2600 }), 3400);
+    else if (prevTier !== 'capsule' && sim.state.player.level >= 8) setTimeout(() => ui.toast('Keep your old room?', 'info', { sub: 'Let it out from the Property tab at the room terminal or the letting agency', ms: 3600 }), 3400);
     sim.save();
   }));
 
@@ -335,5 +368,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { lookOut, get looking() { return !!look; }, request, go, enterDoor, leave, sleep, terminal, brokerage, kiosk, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); if (look && rig.fixed === look.cur) rig.fixed = null; ui.root?.classList.remove('hf-looking'); ui.hud.lookout?.(null); for (const u of subs) u?.(); } };
+  return { ownerNote, lookOut, get looking() { return !!look; }, request, go, enterDoor, leave, sleep, terminal, brokerage, kiosk, exchange, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); if (look && rig.fixed === look.cur) rig.fixed = null; ui.root?.classList.remove('hf-looking'); ui.hud.lookout?.(null); for (const u of subs) u?.(); } };
 }

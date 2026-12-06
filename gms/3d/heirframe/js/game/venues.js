@@ -23,6 +23,7 @@ export function createVenues(G, { world, ui, audio, player, rig, overlay, robots
     sim.venueEnter(id, here());
     if (!await G.districts.travel(id, { via: 'fade', spawn: 'relay', quiet: true })) { sim.venueLeave(); return; }
     ui.toast(v.name, 'info', { sub: id === 'salon' ? `Open till ${hh(v.close)} · step up to the turntable to style a frame` : `Open till ${hh(v.close)} · frames on the plinths, parts at the counter`, ms: 3400 });
+    G.sandbox?.ownerNote(id);
     sim.save();
   }
   async function leave() {

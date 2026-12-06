@@ -15,7 +15,7 @@ export function salonPanel(body, d, ctx) {
   if (d !== st._data) { st._data = d; st.uid = d.uid; st.draft = { ...(d.frames.find((f) => f.uid === d.uid)?.look || {}) }; }
   st.tab ||= 'paint';
   const f = d.frames.find((x) => x.uid === st.uid) || d.frames[0];
-  const cur = f.look || null, draft = st.draft || {}, cost = lookCost(cur, cleanLook(draft));
+  const cur = f.look || null, draft = st.draft || {}, cost = Math.round(lookCost(cur, cleanLook(draft)) * (1 - (d.perk || 0)));
   const changed = JSON.stringify(cleanLook(draft)) !== JSON.stringify(cur);
   const set = (k, v) => { st.draft = { ...st.draft, [k]: v ?? undefined }; ctx.bus.emit('salon:preview', { uid: st.uid, look: cleanLook(st.draft) }); ctx.rerender(); };
   const C = d.catalog;
@@ -40,7 +40,7 @@ export function salonPanel(body, d, ctx) {
     <div class="sl-tabs">${[['paint', 'Paint'], ['decal', 'Decals'], ['face', 'Face plate']].map(([id, l]) => `<button class="sl-tab hf-live ${st.tab === id ? 'on' : ''}" data-tab="${id}"><span>${l}</span></button>`).join('')}</div>
     <div class="sl-body hf-scroll">${tab}</div>
     <div class="sl-foot">
-      <span class="sl-cost">${changed ? `<b class="hf-num">${fmt(cost)}</b> cr` : 'Current look'}${!d.open ? ' · <em>closed</em>' : ''}</span>
+      <span class="sl-cost">${changed ? `<b class="hf-num">${fmt(cost)}</b> cr${d.perk ? ' · owner' : ''}` : 'Current look'}${!d.open ? ' · <em>closed</em>' : ''}</span>
       <button class="hf-btn ghost hf-live" data-a="reset" ${changed ? '' : 'disabled'}>Reset</button>
       <button class="hf-btn gold hf-live" data-a="buy" ${changed && d.open && d.credits >= cost ? '' : 'disabled'}>${changed && d.credits < cost ? `Need ${fmt(cost)}` : 'Apply'}</button>
     </div></div>`;

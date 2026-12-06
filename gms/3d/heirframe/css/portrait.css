@@ -145,3 +145,10 @@
   .pn-tt h2 { overflow: hidden; text-overflow: ellipsis; }
   .sl-chip { width: 28px; height: 28px; }
 }
+
+/* S10 Exchange: ticker rows stack into two lines */
+@media (orientation: portrait) {
+  .ex-row { grid-template-columns: minmax(0, 1fr) 96px 78px; grid-template-areas: 'id sp px' 'own act act'; row-gap: 6px; }
+  .ex-id { grid-area: id; } .ex-spark { grid-area: sp; width: 96px; } .ex-px { grid-area: px; } .ex-own { grid-area: own; } .ex-act { grid-area: act; justify-self: end; }
+  .ex-lot { margin-left: 0; }
+}

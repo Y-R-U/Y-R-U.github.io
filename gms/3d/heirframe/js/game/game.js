@@ -439,6 +439,7 @@ export async function createGame(api) {
     else if (n.id === 'brokerage') G.sandbox?.brokerage();
     else if (n.id === 'agency') G.sandbox?.agency();
     else if (n.id === 'ckiosk') G.sandbox?.kiosk();
+    else if (n.id === 'exchange') G.sandbox?.exchange();
     else if (n.id === 'socket') G.sandbox?.enterSocket();
     else if (n.id === 'socket_exit') G.sandbox?.leaveSocket();
     else if (n.id === 'bar') G.sandbox?.bar();

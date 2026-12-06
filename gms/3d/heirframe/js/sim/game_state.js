@@ -27,6 +27,8 @@ import { VENUES, COLOURS, ACCENTS, FINISHES, DECALS, FACES, COLOUR_PRICE, lookCo
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
 import { KIOSK_LEVELS, KIOSK_TIERS, KIOSK_MODES, KIOSK_REP, KIOSK_AWAY_CAP } from '../data/kiosk.js';
+import { LET, SHARE, SHARE_VENUES, EX, TICKERS, PROP_AWAY_CAP } from '../data/property.js';
+import { newProp, newEx, propLive, propAway, propDay, exTrade, exFee, exWorth, shareStep, shareResale, tradeDay, letNet } from './property.js';
 import { newKiosk, kioskLevel, kioskPool, postJob, kioskOnline, kioskAway, kioskDay, jobRate, jobFee, jobKeep, kioskWait, kioskFail, kioskPull } from './kiosk.js';
 
 // Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
@@ -48,6 +50,8 @@ function sandboxDefaults(sb, S) {
   sb.bots ??= newBots();
   sb.kiosk ??= newKiosk();
   sb.looks ??= {};
+  sb.prop ??= newProp();
+  sb.ex ??= newEx();
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -92,7 +96,7 @@ export function newState(seed = 1, { mode = 'story', name = mode === 'sandbox' ?
 export function createGame({ seed = 1, state = null, store = null, sites = null, name, mode, pronouns, storyClear } = {}) {
   const S = state ? state : newState(seed, { name, mode, pronouns, storyClear });
   const sandbox = S.mode === 'sandbox';
-  if (sandbox) sandboxDefaults(S.sandbox, S);
+  if (sandbox) { sandboxDefaults(S.sandbox, S); S.sandbox.ex.epoch++; }
   const events = createEmitter();
   const saveStore = store || createSaveStore();
   const live = { player: null, sitesRegistry: sites || {}, combatRng: createRng(`${S.seed}|combat|${S.actCounter}`) };
@@ -141,7 +145,8 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   // ---- vendor pricing by reputation (DESIGN §9: Nexus −2% per tier above Neutral; Concord Friendly = cheap repairs) --
   const VENDOR_MUL = { hated: 1.1, hostile: 1.05, wary: 1, neutral: 1, friendly: 0.98, trusted: 0.96, honored: 0.94 };
   const vendorMul = (faction = 'nexus') => VENDOR_MUL[repTier(S.factions.rep[faction] ?? 0).id] ?? 1;
-  const nexusPrice = (p) => (p == null ? p : Math.round(p * vendorMul('nexus')));
+  const nexusPrice = (p) => (p == null ? p : Math.round(p * vendorMul('nexus') * (1 - venuePerk('showroom'))));
+  const venuePerk = (id) => (sandbox && S.sandbox.prop?.shares[id] ? SHARE_VENUES[id].perk : 0);
   const repairMul = () => (repTier(S.factions.rep.concord ?? 0).min >= 25 ? 0.75 : 1);
 
   // ---- player combatant ------------------------------------------------------------------
@@ -934,7 +939,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
-    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); feedActive(); }
+    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); propLive(S.sandbox.prop, S.sandbox.ex, dt / GAME_MIN, S.seed); feedActive(); }
     if (S.contract) S.contract.elapsed += dt;
     const h = tickHeat(S.factions, dt * (1 + feedFx('calm')));
     if (h.changed) emit('heat', h);
@@ -970,7 +975,11 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       const cur = S.districts.danger[id] ?? floor;
       S.districts.danger[id] = Math.max(floor, cur - 0.5);
     }
-    if (sandbox) { payNight(); const k = kioskDay(S.sandbox.kiosk, botCtx); if (k) emit('kiosk:upkeep', k); }
+    if (sandbox) {
+      payNight(); const k = kioskDay(S.sandbox.kiosk, botCtx); if (k) emit('kiosk:upkeep', k);
+      const p = propDay(S.sandbox.prop, botCtx, letRents()); if (p.lines.length) emit('property', p);
+      S.sandbox.ex.open = { ...S.sandbox.ex.px };
+    }
     voiceShift();
     if (!S.contract) refreshBoard();
     refreshMarket();
@@ -1021,10 +1030,12 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (S.credits + refund < deposit) return { ok: false, reason: 'credits', need: deposit - refund };
     if (refund) { addCredits(refund, 'refund'); sb.nightsPrepaid = 0; }
     if (deposit) addCredits(-deposit, 'deposit');
+    const wasLet = !!sb.prop.lets[id];
+    delete sb.prop.lets[id];
     r.tier = id;
     if (!r.lived.includes(id)) r.lived.push(id);
     emit('room', { moved: id });
-    return { ok: true, tier: t, deposit, refund };
+    return { ok: true, tier: t, deposit, refund, wasLet };
   }
   function sandboxClock() {
     if (!sandbox) return null;
@@ -1033,7 +1044,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return { day, minute: m, hhmm, label: `Day ${day} · ${hhmm}`, nights: sb.nightsPrepaid, debt: sb.rentDebt, home: !!sb.home };
   }
   function advanceMinutes(min) {
-    if (sandbox) { botsAway(S.sandbox.bots, min, botCtx); kioskAway(S.sandbox.kiosk, min, botCtx); }
+    if (sandbox) { botsAway(S.sandbox.bots, min, botCtx); kioskAway(S.sandbox.kiosk, min, botCtx); propAway(S.sandbox.prop, S.sandbox.ex, min, S.seed); }
     S.shiftClock += Math.max(0, min) * GAME_MIN;
     return rollShifts();
   }
@@ -1048,7 +1059,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (!sandbox) return { ok: false };
     if (S.contract) return { ok: false, reason: 'contract' };
     const away = (SHIFT_SECONDS - S.shiftClock) / GAME_MIN + SANDBOX_WAKE_MIN;
-    botsAway(S.sandbox.bots, away, botCtx); kioskAway(S.sandbox.kiosk, away, botCtx);
+    botsAway(S.sandbox.bots, away, botCtx); kioskAway(S.sandbox.kiosk, away, botCtx); propAway(S.sandbox.prop, S.sandbox.ex, away, S.seed);
     S.shiftClock = SHIFT_SECONDS;
     const nights = rollShifts();
     S.shiftClock = SANDBOX_WAKE_MIN * GAME_MIN;
@@ -1078,14 +1089,15 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const d = FEED[f.id], left = Math.max(0, f.until - absMin());
     return { id: f.id, name: d.name, tag: d.tag, color: d.color, left, total: d.hours * 60 };
   }
+  const sockPrice = (p) => Math.round(p * (1 - venuePerk('socket')));
   function chargesLeft() { const ch = S.sandbox?.charges; return SOCKET_CHARGE.perDay - (ch && ch.day === sandboxClock().day ? ch.n : 0); }
   function socketState() {
     if (!sandbox) return null;
     const lv = S.player.level, c = sandboxClock();
     return {
       credits: S.credits, open: socketOpenAt(c.minute), hours: [SOCKET_OPEN, SOCKET_CLOSE], clock: c.hhmm, active: feedInfo(),
-      charge: { cost: chargePrice(lv), minutes: SOCKET_CHARGE.minutes, left: chargesLeft(), perDay: SOCKET_CHARGE.perDay },
-      feeds: FEEDS.map((f) => ({ ...f, price: feedPrice(f, lv) })),
+      charge: { cost: sockPrice(chargePrice(lv)), minutes: SOCKET_CHARGE.minutes, left: chargesLeft(), perDay: SOCKET_CHARGE.perDay },
+      feeds: FEEDS.map((f) => ({ ...f, price: sockPrice(feedPrice(f, lv)) })), perk: venuePerk('socket'),
     };
   }
   function buyFeed(id) {
@@ -1093,7 +1105,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const d = FEED[id];
     if (!d) return { ok: false, reason: 'bad' };
     if (!socketOpenAt(sandboxClock().minute)) return { ok: false, reason: 'closed' };
-    const price = feedPrice(d, S.player.level);
+    const price = sockPrice(feedPrice(d, S.player.level));
     if (S.credits < price) return { ok: false, reason: 'credits', need: price };
     const prev = feedActive();
     addCredits(-price, 'feed');
@@ -1104,7 +1116,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
   function socketCharge() {
     if (!sandbox) return { ok: false, reason: 'mode' };
-    const f = activeFrame(), c = playerCombatant(), cost = chargePrice(S.player.level);
+    const f = activeFrame(), c = playerCombatant(), cost = sockPrice(chargePrice(S.player.level));
     if ((f.hpFrac ?? 1) >= 1 && c.hp >= c.stats.hp && c.shield >= c.stats.shield && c.energy >= c.stats.energy) return { ok: false, reason: 'full' };
     if (chargesLeft() < 1) return { ok: false, reason: 'limit', perDay: SOCKET_CHARGE.perDay };
     if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
@@ -1125,7 +1137,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return {
       credits: S.credits, open: v.openAt(c.minute), hours: [v.open, v.close], clock: c.hhmm, active: S.activeFrame,
       frames: S.frames.filter(canStyle).map((f) => ({ uid: f.uid, name: f.name, kind: f.archetype, base: !!f.base, tier: f.tier || 0, look: frameLook(f.uid) })),
-      rentals: S.frames.some((f) => f.rental && !f.base),
+      rentals: S.frames.some((f) => f.rental && !f.base), perk: venuePerk('salon'),
       catalog: { colours: COLOURS, accents: ACCENTS, finishes: FINISHES, decals: DECALS, faces: FACES, colourPrice: COLOUR_PRICE },
     };
   }
@@ -1135,7 +1147,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (!f) return { ok: false, reason: 'bad' };
     if (!canStyle(f)) return { ok: false, reason: 'rental' };
     if (!venueOpen('salon')) return { ok: false, reason: 'closed' };
-    const next = cleanLook(look), cost = lookCost(frameLook(uid), next);
+    const next = cleanLook(look), cost = Math.round(lookCost(frameLook(uid), next) * (1 - venuePerk('salon')));
     if (JSON.stringify(next) === JSON.stringify(frameLook(uid))) return { ok: false, reason: 'same' };
     if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
     if (cost) addCredits(-cost, 'salon');
@@ -1447,6 +1459,101 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function autosave() { if (!game.noAutosave) save(); }
 
   // ---- UI snapshots ----------------------------------------------------------------------
+  // ---- sandbox property + investing (S10) ----------------------------------------------------------
+  const letRents = () => Object.fromEntries(ROOM_TIERS.map((t) => [t.id, t.rent]));
+  const lettable = (id) => id !== 'capsule' && id !== S.sandbox.room.tier && S.sandbox.room.lived.includes(id);
+  function incomeToday() {
+    const sb = S.sandbox, d = botCtx.day, P = sb.prop;
+    const parts = { bots: sb.bots.list.length ? (sb.bots.today.day === d ? sb.bots.today.cr : 0) : null, kiosk: sb.kiosk.lv >= 0 ? (sb.kiosk.today.day === d ? sb.kiosk.today.cr : 0) : null,
+      rent: Object.keys(P.lets).length || P.total.rent ? (P.today.day === d ? P.today.rent - P.today.bills - (P.today.lease || 0) : 0) : null, div: Object.keys(P.shares).length ? (P.today.day === d ? P.today.div : 0) : null };
+    const on = Object.values(parts).filter((v) => v != null);
+    return on.length ? { total: on.reduce((a, b) => a + b, 0), ...parts } : null;
+  }
+  function propertyState() {
+    if (!sandbox) return null;
+    const P = S.sandbox.prop, lv = S.player.level, day = botCtx.day;
+    return {
+      credits: S.credits, level: lv, letLevel: LET.level, budget: Math.round(P.budget), awayCap: PROP_AWAY_CAP,
+      today: P.today.day === day ? { lease: 0, ...P.today } : { day, rent: 0, div: 0, bills: 0, lease: 0 }, total: { ...P.total }, last: P.last,
+      rooms: ROOM_TIERS.filter((t) => t.id !== 'capsule').map((t) => {
+        const L = P.lets[t.id];
+        return { id: t.id, name: t.name, place: t.place, rent: t.rent, setup: LET.setup[t.id], nightly: Math.round(t.rent * LET.rate), perNight: Math.round(letNet(t.rent)),
+          current: t.id === S.sandbox.room.tier, lived: S.sandbox.room.lived.includes(t.id), can: lettable(t.id), let: !!L,
+          tenant: L?.tenant || null, left: L?.left || 0, earned: L?.earned || 0 };
+      }),
+      venues: Object.entries(SHARE_VENUES).map(([id, V]) => {
+        const own = P.shares[id] || 0, last = tradeDay(S.seed, id, day - 1);
+        return { id, name: V.name, where: V.where, own, level: V.level, locked: lv < V.level, max: own >= SHARE.max - 1e-9,
+          price: shareStep(V, own), resale: own ? shareResale(V, own) : 0, perDay: Math.round(V.profit * SHARE.step), perk: V.perk, perkWhat: V.perkWhat,
+          yesterday: last.mood, yk: last.k };
+      }),
+    };
+  }
+  function letRoom(id) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const P = S.sandbox.prop, cost = LET.setup[id];
+    if (S.player.level < LET.level) return { ok: false, reason: 'level', level: LET.level };
+    if (!lettable(id) || P.lets[id]) return { ok: false, reason: 'bad' };
+    if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
+    addCredits(-cost, 'let_setup'); P.total.setup += cost;
+    P.lets[id] = { since: botCtx.day, tenant: null, left: 0, earned: 0 };
+    emit('property', { let: id });
+    return { ok: true, cost, tier: ROOM_TIER[id] };
+  }
+  function unletRoom(id) {
+    const P = S.sandbox?.prop;
+    if (!P?.lets[id]) return { ok: false, reason: 'bad' };
+    delete P.lets[id];
+    return { ok: true, tier: ROOM_TIER[id] };
+  }
+  function buyShare(id) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const V = SHARE_VENUES[id], P = S.sandbox.prop, own = P.shares[id] || 0;
+    if (!V) return { ok: false, reason: 'bad' };
+    if (S.player.level < V.level) return { ok: false, reason: 'level', level: V.level };
+    if (own >= SHARE.max - 1e-9) return { ok: false, reason: 'max' };
+    const price = shareStep(V, own);
+    if (S.credits < price) return { ok: false, reason: 'credits', need: price };
+    addCredits(-price, 'shares');
+    P.shares[id] = Math.round((own + SHARE.step) * 10) / 10;
+    return { ok: true, price, own: P.shares[id], venue: V };
+  }
+  function sellShare(id) {
+    const P = S.sandbox?.prop, V = SHARE_VENUES[id], own = P?.shares[id] || 0;
+    if (!own) return { ok: false, reason: 'bad' };
+    const v = shareResale(V, own);
+    addCredits(v, 'shares');
+    const left = Math.round((own - SHARE.step) * 10) / 10;
+    if (left > 0) P.shares[id] = left; else delete P.shares[id];
+    return { ok: true, credits: v, own: left, venue: V };
+  }
+  function exchangeState() {
+    if (!sandbox) return null;
+    const X = S.sandbox.ex;
+    return {
+      credits: S.credits, level: S.player.level, gate: EX.level, fee: EX.fee, feeMin: EX.feeMin, clock: sandboxClock().hhmm, worth: Math.round(exWorth(X)),
+      cost: Math.round(Object.values(X.hold).reduce((a, h) => a + h.cost, 0)), realised: X.total.realised, fees: X.total.fees,
+      tickers: TICKERS.map((t) => {
+        const h = X.hold[t.id], p = X.px[t.id];
+        return { id: t.id, name: t.name, sector: t.sector, price: p, open: X.open[t.id], day: (p / X.open[t.id] - 1) * 100, hist: X.hist[t.id].slice(), vol: t.vol,
+          qty: h?.qty || 0, cost: h ? Math.round(h.cost) : 0, value: h ? Math.round(h.qty * p) : 0 };
+      }),
+      news: X.news.slice(0, 5).map((n) => ({ ...n, ago: X.hour - n.hour })),
+    };
+  }
+  function exchangeTrade(id, qty) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    if (S.player.level < EX.level) return { ok: false, reason: 'level', level: EX.level };
+    const r = exTrade(S.sandbox.ex, id, qty, botCtx);
+    if (r.ok) emit('exchange', { id, qty: r.qty });
+    return r;
+  }
+  function propertyWake() {
+    if (!sandbox) return null;
+    const P = S.sandbox.prop, a = P.away;
+    P.away = null;
+    return a && (a.rent || a.div || a.bills || a.lease || a.lapsed.length || a.moved.length || Math.abs(a.ex) >= 1) ? { ...a, ex: Math.round(a.ex) } : null;
+  }
   function hud() {
     const c = playerCombatant();
     const f = activeFrame();
@@ -1461,6 +1568,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       feed: (() => { const f = feedInfo(); return f ? `${f.name} · ${fmtMin(f.left)}` : null; })(), feedColor: sandbox ? feedInfo()?.color || null : null,
       bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
       kiosk: sandbox && S.sandbox.kiosk.lv >= 0 ? (S.sandbox.kiosk.today.day === botCtx.day ? S.sandbox.kiosk.today.cr : 0) : null,
+      ...(() => { const i = sandbox ? incomeToday() : null; return { income: i ? i.total : null, incomeTip: i ? [['Bots', i.bots], ['Kiosk', i.kiosk], ['Rent', i.rent], ['Dividends', i.div]].filter(([, v]) => v != null).map(([k, v]) => `${k} ${v < 0 ? '−' : '+'}${Math.abs(v)}`).join(' · ') : null }; })(),
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
       buffs: c.statuses.filter(s => s.t > 0).map(s => ({ id: s.id, icon: s.id, t: s.t, tMax: s.tMax || s.t, kind: s.dmgTakenMult > 1 || s.stun || s.dot ? 'debuff' : 'buff' })),
@@ -1510,6 +1618,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
     socketState, buyFeed, socketCharge, socketEnter, socketLeave, feedInfo, feedFx,
     frameLook, salonState, buyLook, venueOpen, venueEnter, venueLeave,
+    propertyState, letRoom, unletRoom, buyShare, sellShare, exchangeState, exchangeTrade, propertyWake, venuePerk, incomeToday,
   };
   return game;
 }

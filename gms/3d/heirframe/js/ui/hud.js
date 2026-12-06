@@ -53,8 +53,7 @@ export function createHud(bus) {
         <button class="hf-unlink hf-lookout hf-live off" aria-label="Look out of the window"><i>◫</i><b>Look out</b></button>
       </div>
       <div class="hf-surch hf-rent off"><span>Rent owed</span><b class="hf-num"></b></div>
-      <div class="hf-botinc off">${icon('drone')}<span>Bots</span><b class="hf-num"></b></div>
-      <div class="hf-botinc hf-kioinc off">${icon('contracts')}<span>Kiosk</span><b class="hf-num"></b></div>
+      <div class="hf-botinc off">${icon('credits')}<span>Income</span><b class="hf-num"></b></div>
       <div class="hf-feed off"><i></i><span class="hf-num"></span></div>
       <div class="hf-ulcard hf-glass hf-live off">
         <p><b>Unlink</b>Drop the Link and wake in your capsule. Your frame walks itself home, so the clock moves on.</p>
@@ -85,7 +84,7 @@ export function createHud(bus) {
     heat: $('.hf-heat'), pips: [...el.querySelectorAll('.hf-heat .pips i')], heatLbl: $('.hf-heat .hl'),
     credits: $('.hf-credits'), cv: $('.hf-credits .cv'), map: $('.hf-map'), canvas: $('.hf-map canvas'),
     compass: $('.hf-map .compass'), district: $('.hf-district'), vig: $('.hf-vignette'),
-    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), kioinc: $('.hf-kioinc'), kioincV: $('.hf-kioinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'),
+    sbrow: $('.hf-sbrow'), clock: $('.hf-clock span'), unlink: $('.hf-unlink'), unlinkV: $('.hf-unlink b'), rent: $('.hf-rent'), rentV: $('.hf-rent b'), botinc: $('.hf-botinc'), botincV: $('.hf-botinc b'), feed: $('.hf-feed'), feedV: $('.hf-feed span'),
     ulcard: $('.hf-ulcard'), ulgo: $('.uc-go'), lookout: $('.hf-lookout'), lookoutV: $('.hf-lookout b'),
     recenter: $('.hf-recenter'), goal: $('.hf-goal'), goalT: $('.hf-goal span'), surch: $('.hf-surch'), surchV: $('.hf-surch b'),
   };
@@ -237,8 +236,8 @@ export function createHud(bus) {
       if (pg != null) r.goal.style.setProperty('--gp', pg);
     }
     if (ch('clock')) { r.sbrow.classList.toggle('off', !s.clock); r.clock.textContent = s.clock || ''; }
-    if (ch('kiosk')) { r.kioinc.classList.toggle('off', s.kiosk == null); r.kioincV.textContent = s.kiosk == null ? '' : `${s.kiosk < 0 ? '−' : '+'}${fmt(Math.abs(s.kiosk))} cr today`; }
-    if (ch('bots')) { r.botinc.classList.toggle('off', s.bots == null); r.botincV.textContent = s.bots == null ? '' : `${s.bots < 0 ? '−' : '+'}${fmt(Math.abs(s.bots))} cr today`; }
+    if (ch('income')) { r.botinc.classList.toggle('off', s.income == null); r.botincV.textContent = s.income == null ? '' : `${s.income < 0 ? '−' : '+'}${fmt(Math.abs(s.income))} cr today`; }
+    if (ch('incomeTip')) r.botinc.title = s.incomeTip || '';
     if (ch('feed')) { r.feed.classList.toggle('off', !s.feed); r.feedV.textContent = s.feed || ''; }
     if (ch('feedColor') && s.feedColor) r.feed.style.setProperty('--fc', s.feedColor);
     if (ch('rentDebt')) { r.rent.classList.toggle('off', !s.rentDebt); r.rentV.textContent = `${fmt(s.rentDebt || 0)} cr`; }

@@ -11,7 +11,7 @@ import { adjustRep } from '../../js/sim/factions.js';
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => a.startsWith('--') ? [a.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true] : null).filter(Boolean));
 const CONTRACT_MIN = 390, KILL_BONUS = 1.15, KILL_XP = 1.6, FRAME = 1500, WAKE = 7 * 60, BED = 23 * 60;
 
-function game(seed) { const g = createGame({ seed, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true; return g; }
+export function game(seed) { const g = createGame({ seed, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true; return g; }
 const minute = (g) => g.sandboxClock().minute;
 
 function contract(g, led) {
@@ -55,7 +55,7 @@ function climb(g, led) {
 
 // kiosk policy (S8): lease once Trusted, upgrade when affordable, fill every slot with the best postable lead
 // (sourced when the fee leaves the reserve intact, else commission); repeats keep slots busy between leads
-function kiosk(g, reserve) {
+export function kiosk(g, reserve) {
   for (let guard = 0; guard < 20; guard++) {
     const st = g.kioskState(), cr = g.state.credits - reserve;
     if (st.gate.ok && st.next && !st.next.locked && st.next.cost <= cr) { if (g.leaseKiosk().ok) continue; }
@@ -74,7 +74,8 @@ function playDay(g, opt, led) {
     if (opt.kiosk) kiosk(g, reserve);
     // once Trusted the bot shop leaves the stall lease (then the Contract kiosk upgrade) in the bank
     const k = opt.kiosk && g.kioskState(), kSave = k && k.gate.ok && k.lv < 1 && k.next && !k.next.locked ? k.next.cost : 0;
-    if (opt.bots) shop(g, { ...opt, reserve: reserve + kSave });
+    if (opt.prop) opt.prop(g, led, reserve + kSave);
+    if (opt.bots) shop(g, { ...opt, reserve: reserve + kSave + (opt.propReserve ? opt.propReserve(g) : 0) });
   };
   while (minute(g) + (opt.hand ? CONTRACT_MIN : 60) <= BED || minute(g) < WAKE) {
     if (opt.hand) { contract(g, led); led.real += CONTRACT_MIN; } else { g.tick(60 * GAME_MIN); led.real += 60; }
@@ -84,7 +85,7 @@ function playDay(g, opt, led) {
   buy();
 }
 
-function run(name, opt, days, seed) {
+export function run(name, opt, days, seed) {
   const g = game(seed), rows = [];
   if (opt.setup) opt.setup(g);
   const led = { hand: 0, real: 0, moves: [], day: 0 };

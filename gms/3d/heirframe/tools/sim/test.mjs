@@ -10,6 +10,9 @@ import { consumableCost } from '../../js/sim/economy.js';
 import { FEED, feedPrice, chargePrice, SOCKET_CHARGE } from '../../js/data/socket.js';
 import { lookCost, COLOUR_PRICE, FINISHES, DECALS, FACES, VENUES } from '../../js/data/salon.js';
 import { runBots as runBotHarness } from './bots.mjs';
+import { runProperty } from './property.mjs';
+import { LET, SHARE_VENUES, TICKERS } from '../../js/data/property.js';
+import { newEx, exAdvance } from '../../js/sim/property.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
@@ -1066,6 +1069,90 @@ test('Sandbox S9 venues: salon looks per frame (price, rentals refused, hours, p
   const og = createGame({ state: old, store: createSaveStore(memoryStorage()) });
   eq(og.frameLook(base), null, 'S8 saves load with no looks');
   assert(VENUES.showroom.openAt(9 * 60) && !VENUES.showroom.openAt(21 * 60), 'showroom hours');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('Sandbox S10 property: subletting, venue shares, the Exchange (determinism, persistence, reload reseed), lived-time rule, harness', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  for (const f of ['propertyState', 'exchangeState']) eq(story[f](), null, `no ${f} in story`);
+  for (const r of [story.letRoom('studio'), story.buyShare('socket'), story.exchangeTrade('HLT', 1)]) eq(r.reason, 'mode', 'story refuses');
+  eq(story.hud().income, null, 'no income chip in story');
+  const g = createGame({ seed: 11, store, mode: 'sandbox' }); g.noAutosave = true;
+  const day = (n = 1) => { for (let d = 0; d < n; d++) { for (let h = 0; h < 16; h++) g.tick(60 * GAME_MIN); g.sleep(); } };
+  // lettings
+  g.state.player.level = 7; g.state.credits = 50000;
+  eq(g.letRoom('studio').reason, 'level', 'letting gated by level');
+  g.state.player.level = 18;
+  eq(g.letRoom('capsule').reason, 'bad', 'the capsule cannot be let');
+  eq(g.letRoom('studio').reason, 'bad', 'a room never lived in cannot be let');
+  g.moveRoom('studio'); eq(g.letRoom('studio').reason, 'bad', 'the room you live in cannot be let');
+  g.moveRoom('apartment');
+  const c0 = g.state.credits; assert(g.letRoom('studio').ok && g.state.credits === c0 - LET.setup.studio, 'let the studio for the setup fee');
+  eq(g.letRoom('studio').reason, 'bad', 'no double let');
+  day(30);
+  const P = g.state.sandbox.prop;
+  assert(P.total.lease === ROOM_TIER.studio.rent * 30, `lease paid every night (${P.total.lease})`);
+  assert(P.total.rent > P.total.lease, `tenants pay more than the lease over 30 days (${P.total.rent} vs ${P.total.lease})`);
+  assert(g.propertyState().rooms.find((r) => r.id === 'studio').let, 'shown as let');
+  const w = g.propertyWake(); assert(w && w.rent > 0 && w.moved.length, 'wake summary has rent and tenants');
+  eq(g.propertyWake(), null, 'wake summary cleared once read');
+  assert(g.moveRoom('studio').wasLet && !P.lets.studio, 'moving back in ends the letting');
+  g.moveRoom('apartment'); g.letRoom('studio');
+  assert(g.unletRoom('studio').ok && !P.lets.studio, 'stop letting');
+  // venue shares + owner perks
+  g.state.player.level = 9; eq(g.buyShare('socket').reason, 'level', 'shares gated by level');
+  g.state.player.level = 18; g.state.credits = 200000;
+  const feed0 = g.socketState().feeds[0].price;
+  const b1 = g.buyShare('socket'), b2 = g.buyShare('socket'), b3 = g.buyShare('socket');
+  assert(b1.ok && b2.price > b1.price && b3.ok, 'each 10% step costs a bit more');
+  eq(g.buyShare('socket').reason, 'max', '30% cap');
+  assert(g.socketState().feeds[0].price < feed0, 'owner discount on feeds');
+  const nx0 = g.nexusPrice(1000); g.buyShare('showroom'); assert(g.nexusPrice(1000) < nx0, 'owner discount at the showroom');
+  const d0 = P.total.div; day(5); assert(P.total.div - d0 > 5 * 0.5 * SHARE_VENUES.socket.profit * 0.3, `dividends paid (${P.total.div - d0})`);
+  const s0 = g.state.credits, sr = g.sellShare('socket'); assert(sr.ok && sr.credits < b3.price && g.state.credits === s0 + sr.credits, 'sell back below the price');
+  assert(g.hud().income && /Dividends/.test(g.hud().incomeTip), 'combined income chip');
+  // Exchange: fee, trade, determinism
+  g.state.player.level = 5; eq(g.exchangeTrade('HLT', 1).reason, 'level', 'exchange gated');
+  g.state.player.level = 18;
+  const e0 = g.exchangeState(), p = e0.tickers[0].price, cr0 = g.state.credits;
+  const tb = g.exchangeTrade('HLT', 10); assert(tb.ok && tb.fee >= 2 && g.state.credits === cr0 - tb.value - tb.fee, 'buy with a fee');
+  const ts = g.exchangeTrade('HLT', -10); assert(ts.ok && ts.pl < 0, 'an instant flip loses the fees');
+  eq(g.exchangeTrade('HLT', -1).reason, 'none', 'nothing left to sell');
+  const run = (epoch) => { const X = newEx(); X.epoch = epoch; exAdvance(X, 60 * 50, 60 * 50, 'det'); return JSON.stringify(X.px); };
+  eq(run(1), run(1), 'same seed + epoch = same prices');
+  assert(run(1) !== run(2), 'a new epoch moves differently');
+  assert(g.exchangeState().tickers.every((t) => t.hist.length > 1 && t.hist.length <= 72), 'price history kept, capped at 72 h');
+  // persistence + reload reseeds the future
+  g.exchangeTrade('KSF', 5); g.save();
+  const before = JSON.stringify(g.state.sandbox.ex.px), ep = g.state.sandbox.ex.epoch;
+  const back = loadGame({ store, slot: 'sandbox' }); back.noAutosave = true;
+  eq(JSON.stringify(back.state.sandbox.ex.px), before, 'prices persist');
+  eq(back.exchangeState().tickers.find((t) => t.id === 'KSF').qty, 5, 'holdings persist');
+  eq(back.state.sandbox.ex.epoch, ep + 1, 'reload bumps the epoch');
+  assert(back.propertyState().venues.find((v) => v.id === 'socket').own > 0, 'shares persist');
+  // lived-time rule: sleep-spam earns no rent/dividends and no drift
+  const spam = createGame({ seed: 5, store: createSaveStore(memoryStorage()), mode: 'sandbox' }); spam.noAutosave = true;
+  spam.state.player.level = 20; spam.state.credits = 400000;
+  for (const id of ['studio', 'apartment', 'loft']) spam.moveRoom(id);
+  spam.letRoom('studio'); spam.letRoom('apartment'); for (let i = 0; i < 3; i++) { spam.buyShare('salon'); spam.buyShare('socket'); }
+  for (let i = 0; i < 30; i++) spam.sleep();
+  const SP = spam.state.sandbox.prop;
+  assert(SP.total.rent + SP.total.div < SP.total.lease, `sleep-spam loses money (${SP.total.rent + SP.total.div} in, ${SP.total.lease} lease)`);
+  // older saves get empty property + a fresh market
+  const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.prop; delete old.sandbox.ex;
+  const og = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  assert(og.propertyState().rooms.every((r) => !r.let) && og.exchangeState().tickers.length === TICKERS.length, 'S9 saves load');
+  // harness: modest, no exploit
+  const H = runProperty({ days: 40, seed: 1, seeds: 120 });
+  const avg = H.ceiling.reduce((a, x) => a + x.net, 0) / H.ceiling.length / 16;
+  assert(avg > 40 && avg < 140, `property ceiling ${avg.toFixed(0)} cr per real minute (bots ~170, kiosk ~140)`);
+  for (const [id, v] of Object.entries(H.paper.lets)) assert(v.payback >= 8 && v.payback <= 30, `let ${id} payback ${v.payback} days`);
+  for (const [id, v] of Object.entries(H.paper.shares)) assert(v.payback >= 15 && v.payback <= 45, `share ${id} payback ${v.payback} days`);
+  const X = H.exchange, bh = X['buy & hold (equal weight)'];
+  assert(bh.mean > -3 && bh.mean < 12 && bh.sd > 8, `buy & hold small positive with real variance (${bh.mean} ± ${bh.sd})`);
+  for (const [k, v] of Object.entries(X)) if (!k.startsWith('buy')) assert(v.mean < bh.mean, `${k} doesn't beat buy & hold (${v.mean})`);
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 

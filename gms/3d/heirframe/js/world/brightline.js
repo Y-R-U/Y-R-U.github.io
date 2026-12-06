@@ -32,6 +32,7 @@ export const BL_LAYOUT = {
   relay: { x: 0, z: 93 },
   kiosk: { x: -10.5, z: 80, rot: 0.6 },
   pad: { x: 10.5, z: 78 },
+  exchange: { x: 9.5, z: 64, rot: -1.0 },
 };
 
 function forecourt(ctx, L) {
@@ -189,6 +190,7 @@ function buildBrightline(ctx, onProgress = () => {}) {
   }
   kiosk(ctx);
   if (HOME.sandbox) buildSalonFront(ctx, HOME.sandbox.clock);
+  if (HOME.sandbox) kiosk(ctx, L.exchange, { ad: ['THE EXCHANGE', 'SHARES • VENUES • LIVE PRICES', 2, '#1d3f4a'], sign: 'THE EXCHANGE', id: 'exchange', label: 'The Exchange', ring: [0.5, 1.0, 0.85] });
   warehousePad(ctx);
   relay(ctx, L.relay.x, L.relay.z);
   ctx.gather.push({ x: -6, z: 70, kind: 'talk' }, { x: 6, z: 20, kind: 'talk' }, { x: -6, z: -12, kind: 'talk' }, { x: 5, z: -62, kind: 'talk' },
@@ -251,5 +253,5 @@ export const BRIGHTLINE = {
     fog: [0.50, 0.60, 0.74], fogDensity: 0.0006, env: 0.8,
     gain: [0.97, 1.0, 1.05], lift: [0.0, 0.004, 0.012], sat: 1.12, contrast: 1.16,
   },
-  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8], salon: [SALON_DOOR.x + 1.6, SALON_DOOR.z] }),
+  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8], salon: [SALON_DOOR.x + 1.6, SALON_DOOR.z], exchange: [L.exchange.x - 2.2, L.exchange.z + 1.4] }),
 };

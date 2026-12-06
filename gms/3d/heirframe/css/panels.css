@@ -653,3 +653,27 @@
 .sl-foot { flex: none; display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
 .sl-cost { flex: 1; font-size: 13px; color: var(--ink-dim); } .sl-cost b { color: var(--gold); font-size: 17px; } .sl-cost em { color: #ff8a8a; font-style: normal; }
 .sl-foot .hf-btn { min-height: 40px; padding: 0 14px; }
+
+/* S10 the Exchange + property */
+.ex-up { color: #6ff0a8 !important; } .ex-dn { color: #ff8a78 !important; }
+.ex-lot { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.ex-lot button { height: 28px; min-width: 40px; padding: 0 8px; border-radius: 7px; font-weight: 700; font-size: 12px; color: var(--ink-dim); background: rgba(2, 10, 22, .55); border: 1px solid var(--line-soft); }
+.ex-lot button.on { color: #032018; background: linear-gradient(180deg, #e8fff6, #8affd9); border-color: transparent; }
+.ex-news { display: flex; flex-direction: column; gap: 3px; font-size: 12px; padding: 6px 10px; border-radius: 9px; background: rgba(2, 10, 22, .45); border: 1px solid var(--line-soft); }
+.ex-news b { color: var(--ink); margin-right: 4px; } .ex-news small { color: var(--ink-dim); margin-left: 4px; }
+.ex-list { display: flex; flex-direction: column; gap: 6px; }
+.ex-row { display: grid; grid-template-columns: minmax(130px, 1.3fr) 120px 92px minmax(110px, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(2, 10, 22, .5); border: 1px solid var(--line-soft); }
+.ex-id { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.ex-id b { font-family: var(--font-d); letter-spacing: .12em; color: #8affd9; font-size: 14px; }
+.ex-id span { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-id small, .ex-own small, .ex-px small { font-size: 11px; color: var(--ink-dim); display: block; }
+.ex-spark { width: 120px; height: 30px; overflow: visible; }
+.ex-spark polyline { fill: none; stroke-width: 1.6; stroke: #8affd9; vector-effect: non-scaling-stroke; }
+.ex-spark.dn polyline { stroke: #ff8a78; }
+.ex-px { text-align: right; } .ex-px b { font-size: 16px; color: var(--ink); }
+.ex-own { font-size: 12px; color: var(--ink-dim); } .ex-own b { color: var(--ink); }
+.ex-act { display: flex; gap: 6px; }
+.ex-act .hf-btn { min-height: 34px; padding: 0 10px; font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
+.ex-let.off { opacity: .85; border-color: var(--line-soft); background: rgba(2, 10, 22, .5); }
+.ex-venue .ks-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ex-sum { color: var(--ink-dim); } .ex-sum b { color: var(--ink); }
