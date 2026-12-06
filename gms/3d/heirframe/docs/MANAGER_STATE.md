@@ -149,3 +149,7 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Mule, dock 2/3/5, speed/reliability upgrades, breakdowns, 6h away-queue cap, wake toast, HUD chip, Aurum Brokerage kiosk,
   tools/sim/bots.mjs harness: hand stays ahead, no runaway, sleep/unlink spam = 0). 35/35 sim. Pushed + deployed.
   Backlog: bots have no 3D presence; "≈ cr a day" assumes 24h. S5 agent launched (The Socket).
+- 2026-12-07: **S5 DONE** 09bce3b0 (The Socket in Aurum NE block, door-slide fade interior, 6 taste-feeds one-at-a-time,
+  charging booth, Ozzy + 3 regulars, open 16–04; portrait Contracts "Refresh" clip fix). 36/36 sim. Pushed + deployed.
+  Aaron asked for the later phases: SANDBOX.md §9 now runs S6–S12 + H (H needs Aaron); cron fc318697 continues to S12.
+  Backlog into S6: Socket minimap pin; charging-vs-repair-kit balance. S6 agent launched.
