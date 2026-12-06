@@ -43,27 +43,73 @@ export function createScreens(bus, root) {
   const build = {
     title(d) {
       const letters = 'HEIRFRAME'.split('').map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
+      const saves = typeof d.hasSave === 'object' ? d.hasSave : { story: !!d.hasSave, sandbox: false };
+      let mode = d.mode === 'sandbox' ? 'sandbox' : 'story';
       const s = h('div.hf-scr.hf-title', {
         html: `<div class="ti-vig"></div><div class="ti-rays"></div>
         <div class="ti-center">
           ${emblem('ti-em')}
           <h1 class="ti-logo" aria-label="HEIRFRAME"><span class="ti-ghost">HEIRFRAME</span><span class="ti-fill">${letters}</span></h1>
           <div class="ti-tag"><i></i><span>A brighter future, inherited</span><i></i></div>
-          <div class="ti-menu">
-            ${d.hasSave ? `<button class="hf-btn primary hf-live" data-a="continue">${icon('play')}Continue</button>` : ''}
-            <button class="hf-btn ${d.hasSave ? '' : 'primary'} hf-live" data-a="new">${icon('plus')}New Game</button>
-            <button class="hf-btn ghost hf-live" data-a="settings">${icon('settings')}Settings</button>
+          <div class="ti-mode" role="tablist">
+            <button class="hf-live" role="tab" data-m="story">Story</button><button class="hf-live" role="tab" data-m="sandbox">Sandbox</button>
           </div>
+          <div class="ti-menu"></div>
         </div>
         <div class="ti-ver">${esc(d.version || 'v0.1')}</div>
         <button class="hf-ibtn hf-live ti-fs" aria-label="Fullscreen"></button>`,
       });
       bindFullscreen(s.querySelector('.ti-fs'), bus);
-      s.querySelectorAll('[data-a]').forEach(b => onTap(b, () => {
-        haptic(); bus.emit('sfx', 'confirm');
-        if (b.dataset.a === 'settings') { api.openSettings && api.openSettings(); return; }
-        finish(b.dataset.a); hide();
+      const menu = s.querySelector('.ti-menu');
+      const TAG = { story: 'A brighter future, inherited', sandbox: 'Linkday · free play in Halcyon' };
+      function paint() {
+        const has = saves[mode];
+        s.dataset.mode = mode;
+        s.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+        s.querySelector('.ti-tag span').textContent = TAG[mode];
+        menu.innerHTML = `${has ? `<button class="hf-btn primary hf-live" data-a="continue">${icon('play')}Continue</button>` : ''}
+          <button class="hf-btn ${has ? '' : 'primary'} hf-live" data-a="new">${icon('plus')}${mode === 'sandbox' ? 'New Sandbox' : 'New Game'}</button>
+          <button class="hf-btn ghost hf-live" data-a="settings">${icon('settings')}Settings</button>`;
+        menu.querySelectorAll('[data-a]').forEach(b => onTap(b, () => {
+          haptic(); bus.emit('sfx', 'confirm');
+          if (b.dataset.a === 'settings') { api.openSettings && api.openSettings(); return; }
+          finish(mode === 'sandbox' ? `sandbox:${b.dataset.a}` : b.dataset.a); hide();
+        }));
+      }
+      s.querySelectorAll('[data-m]').forEach(b => onTap(b, () => {
+        if (b.dataset.m === mode) return;
+        haptic(); bus.emit('sfx', 'click');
+        mode = b.dataset.m; paint();
       }));
+      paint();
+      return s;
+    },
+    // Sandbox start: a sheet over the live plaza (no dim, no modal); resolves { name, pronouns }
+    linkday(d) {
+      let pron = d.pronouns || 'they';
+      const s = h('div.hf-scr.hf-linkday', {
+        html: `<form class="lk-card hf-glass hf-brackets" autocomplete="off">
+          <span class="hf-label lk-k">Linkday</span>
+          <p class="lk-f">Your parents' purse, your own base frame, seven prepaid nights at the Lullaby Rest.</p>
+          <label class="lk-row"><span>Name</span><input class="lk-name" maxlength="16" enterkeyhint="done" spellcheck="false" placeholder="Your name" value="${esc(d.name || '')}"></label>
+          <div class="lk-row"><span>Pronouns</span><div class="lk-pr">${['he', 'she', 'they'].map(p => `<button type="button" class="hf-live" data-p="${p}">${p}</button>`).join('')}</div></div>
+          <button type="submit" class="hf-btn gold hf-live lk-go">Link up${icon('chevron')}</button>
+        </form>`,
+      });
+      const inp = s.querySelector('.lk-name'), form = s.querySelector('form');
+      ['pointerdown', 'touchstart', 'keydown', 'keyup'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation(), { passive: ev !== 'keydown' }));
+      const paintP = () => s.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === pron));
+      s.querySelectorAll('[data-p]').forEach(b => onTap(b, () => { pron = b.dataset.p; haptic(); bus.emit('sfx', 'click'); paintP(); }));
+      paintP();
+      const go = () => {
+        const name = inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+        if (!name) { inp.focus(); s.querySelector('.lk-card').classList.remove('shake'); void s.offsetWidth; s.querySelector('.lk-card').classList.add('shake'); bus.emit('sfx', 'deny'); return; }
+        inp.blur(); haptic(); bus.emit('sfx', 'confirm');
+        const r = resolveFn; resolveFn = null;
+        hide();
+        r && r({ name, pronouns: pron });
+      };
+      form.addEventListener('submit', e => { e.preventDefault(); go(); });
       return s;
     },
     loading(d) {

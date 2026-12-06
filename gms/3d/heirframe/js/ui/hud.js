@@ -163,13 +163,13 @@ export function createHud(bus) {
     }
     if (ch('credits')) setCredits(s.credits);
     if ('frame' in p && p.frame) {
-      const f = p.frame, key = `${f.kind}|${f.name}|${f.tier}`;
+      const f = p.frame, key = `${f.kind}|${f.name}|${f.tier}|${f.base}`;
       if (key !== s._fkey) {
         s._fkey = key;
         r.name.textContent = f.name || '\u00a0';
-        const kl = [KIND_LABEL[f.kind] || f.kind || '', f.kind !== 'rental' && f.tierName ? f.tierName : ''].filter(Boolean).join(' · ');
+        const kl = f.base ? 'Owned' : [KIND_LABEL[f.kind] || f.kind || '', f.kind !== 'rental' && f.tierName ? f.tierName : ''].filter(Boolean).join(' · ');
         r.kind.textContent = kl;
-        r.kind.className = `k hf-chip ${f.kind === 'rental' ? 'bad' : 'gold'}${kl ? '' : ' off'}`;
+        r.kind.className = `k hf-chip ${f.kind === 'rental' && !f.base ? 'bad' : 'gold'}${kl ? '' : ' off'}`;
         r.hexIn.innerHTML = framePortrait(f.kind, f.seed || 3);
         el.dataset.frame = f.kind;
       }

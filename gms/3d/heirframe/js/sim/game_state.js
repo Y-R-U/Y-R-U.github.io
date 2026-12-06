@@ -22,7 +22,12 @@ import { MATERIALS } from '../data/loot.js';
 import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDistrict, voiceById } from './endless.js';
 import { VOICE_HUNT } from '../data/voices.js';
 
-export function newState(seed = 1, { name = 'Wren' } = {}) {
+// Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
+export const SANDBOX_PURSE = 500;
+export const SANDBOX_NIGHTS = 7;
+export const CONCORD_RESTRICTED = ['hullside', 'meridian', 'helm', 'landfall'];
+
+export function newState(seed = 1, { mode = 'story', name = mode === 'sandbox' ? 'Rider' : 'Wren', pronouns = 'they', storyClear = false } = {}) {
   const st = {
     v: SAVE_VERSION, seed: String(seed), created: 0, playSeconds: 0, shiftIndex: 0, shiftClock: 0, actCounter: 0,
     player: { name, level: 1, xp: 0, legacyXp: 0, legacyPoints: 0, legacyBoard: {}, legacyEver: 0, legacyGen: 0, generation: 1, heirs: [] },
@@ -43,13 +48,22 @@ export function newState(seed = 1, { name = 'Wren' } = {}) {
     stats: { contractsDone: 0, contractsFailed: 0, kills: 0, wrecks: 0, itemsFound: 0, creditsEarned: 0 },
   };
   const rental = newFrame('rental', 'fr_rental');
+  if (mode === 'sandbox') {
+    Object.assign(rental, { base: true, name: 'Base Frame', model: 'R-1 base chassis' });
+    st.mode = 'sandbox';
+    st.credits = SANDBOX_PURSE;
+    st.rentalReturned = true;
+    st.sandbox = { pronouns, nightsPrepaid: SANDBOX_NIGHTS, storyClear: !!storyClear, linkday: false };
+    Object.assign(st.flags, { introDone: true, kioskDone: true, boardUnlocked: true });
+  }
   st.frames.push(rental);
   st.activeFrame = rental.uid;
   return st;
 }
 
-export function createGame({ seed = 1, state = null, store = null, sites = null, name } = {}) {
-  const S = state ? state : newState(seed, { name });
+export function createGame({ seed = 1, state = null, store = null, sites = null, name, mode, pronouns, storyClear } = {}) {
+  const S = state ? state : newState(seed, { name, mode, pronouns, storyClear });
+  const sandbox = S.mode === 'sandbox';
   const events = createEmitter();
   const saveStore = store || createSaveStore();
   const live = { player: null, sitesRegistry: sites || {}, combatRng: createRng(`${S.seed}|combat|${S.actCounter}`) };
@@ -64,6 +78,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   const ownedFrames = () => S.frames.filter(f => !f.rental);
   const freeStash = () => S.stash.filter(i => !i.equippedOn).length;
   const onRental = () => activeFrame()?.rental;
+  const paysHire = () => onRental() && !activeFrame().base;
   const generationBonus = () => Math.min(S.player.generation - 1, SUCCESSION.maxGen);
 
   function extrasFor() {
@@ -160,6 +175,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       restatPlayer({ heal: true });
       for (const lvl of res.levels) emit('levelUp', { level: lvl, features: newFeatures(lvl - 1, lvl) });
       if (newFeatures(before, S.player.level).some(x => x.id === 'brightline')) unlockDistrict('brightline');
+      if (sandbox) syncSandboxDistricts();
       if (S.player.level >= 60 && !S.overclock.unlocked) { S.overclock.unlocked = 1; emit('overclock:unlock', { n: 1 }); }
     } else if (syncUps.length) restatPlayer();
     if (res.legacy) {
@@ -513,13 +529,33 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
 
   // ---- districts / threat ----------------------------------------------------------------
   function unlockDistrict(id) {
-    if (!DISTRICTS[id] || S.districts.unlocked.includes(id)) return false;
+    if (!DISTRICTS[id] || S.districts.unlocked.includes(id) || districtLock(id)) return false;
     S.districts.unlocked.push(id);
     emit('district:unlock', { id, name: DISTRICTS[id].name });
     return true;
   }
+  // Sandbox: districts open by rider level (DESIGN §8 levels, no story); the Concord-restricted four need a finished Story
+  function districtLock(id) {
+    if (!sandbox || !DISTRICTS[id]) return null;
+    if (CONCORD_RESTRICTED.includes(id) && !S.sandbox?.storyClear) return { concord: true };
+    const need = DISTRICTS[id].unlock?.level ?? 1;
+    return S.player.level < need ? { level: need } : null;
+  }
+  function syncSandboxDistricts() {
+    if (!sandbox) return;
+    const D = S.districts;
+    D.unlocked = D.unlocked.filter(id => !districtLock(id));
+    if (!D.unlocked.includes('aurum_plaza')) D.unlocked.unshift('aurum_plaza');
+    if (!D.unlocked.includes(D.current)) D.current = 'aurum_plaza';
+    for (const id of DISTRICT_ORDER) if (!districtLock(id)) unlockDistrict(id);
+  }
+  function setStoryClear(on) {
+    if (!sandbox) return;
+    S.sandbox.storyClear = !!on;
+    syncSandboxDistricts();
+  }
   function travel(id) {
-    if (!S.districts.unlocked.includes(id)) return { ok: false, reason: 'locked' };
+    if (!S.districts.unlocked.includes(id)) return { ok: false, reason: 'locked', lock: districtLock(id) };
     if (heatEffects(S.factions).relaysLocked) return { ok: false, reason: 'heat' };
     S.districts.current = id;
     emit('travel', { id, name: DISTRICTS[id].name });
@@ -552,6 +588,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     };
   }
   function storyCard() {
+    if (sandbox) return null;
     const def = storyReady(S.story, S.player.level);
     if (!def || def.act > (live.storyActCap ?? Infinity)) return null;
     return buildStoryMission(def.id, boardCtx());
@@ -707,11 +744,11 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const heatMult = heatEffects(S.factions).rewardMult;
     const rw = completionRewards(m, {
       alarm: c.alarm, hpLost: c.hpLost, time: result.time ?? c.elapsed, collateral: c.collateral, captured: c.captured,
-      twistFired: c.twistFired, twistOutcome: c.twistOutcome, raceFirst: result.raceFirst, rental: onRental(), heatMult,
+      twistFired: c.twistFired, twistOutcome: c.twistOutcome, raceFirst: result.raceFirst, rental: paysHire(), heatMult,
     });
     const out = { mission: m, credits: rw.credits, surcharge: rw.surcharge, bonuses: rw.bonuses, xp: 0, items: [], rep: [], clue: null, story: null, levelFrom: S.player.level, stiffed: rw.stiffed };
     if (m.twist?.id === 'T10' && c.twistFired) {
-      const clue = echoAvailable(S.story, m.district) ? rollEcho({ chance: () => true, pick: a => a[0] }, S.story, m.district) : null;
+      const clue = !sandbox && echoAvailable(S.story, m.district) ? rollEcho({ chance: () => true, pick: a => a[0] }, S.story, m.district) : null;
       if (clue) { out.clue = clue; emit('clue', { id: clue }); }
       else out.credits = Math.round(out.credits * m.twist.fallbackCreditMult);
     }
@@ -753,8 +790,8 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
         emit('story', fx);
       }
     } else {
-      tickRenewal(S.story);
-      const echo = rollEcho(actRng('echo'), S.story, m.district);
+      if (!sandbox) tickRenewal(S.story);
+      const echo = sandbox ? null : rollEcho(actRng('echo'), S.story, m.district);
       if (echo) { out.clue = echo; emit('clue', { id: echo }); }
       if (m.faction && m.archetype !== 'pest' && DISTRICTS[m.district]) { S.districts.danger[m.district] = Math.min(10, (S.districts.danger[m.district] ?? DISTRICTS[m.district].danger) + 0.3); checkCrackdown(m.district); }
       if (m.badge === 'Crackdown' && S.districts.crackdown) (S.districts.crackdown.done ||= []).push(m.id);
@@ -885,7 +922,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function newShift() {
     S.shiftIndex++;
     let fee = 0;
-    if (onRental() && !S.rentalReturned) {
+    if (paysHire() && !S.rentalReturned) {
       fee = RENTAL_FEE;
       if (S.credits >= fee) addCredits(-fee, 'rental');
       else { S.rentalDebt += fee - S.credits; addCredits(-S.credits, 'rental'); toast('HireFrame: rental fee added to your account balance!', 'warn'); }
@@ -1034,7 +1071,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
 
   // ---- save ------------------------------------------------------------------------------------
-  function save(slot = 'main') { const r = saveStore.save(S, slot); emit('save', r); return r; }
+  function save(slot = sandbox ? 'sandbox' : 'main') { const r = saveStore.save(S, slot); emit('save', r); return r; }
   function autosave() { if (!game.noAutosave) save(); }
 
   // ---- UI snapshots ----------------------------------------------------------------------
@@ -1046,12 +1083,12 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return {
       hp: Math.round(c.hp), hpMax: c.stats.hp, shield: Math.round(c.shield), shieldMax: c.stats.shield, energy: Math.round(c.energy), energyMax: c.stats.energy,
       level: S.player.level, xp: S.player.xp, xpMax: xpNext(S.player.level), credits: S.credits,
-      frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: tierName(f) },
+      frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
       heat: S.factions.heat, district: DISTRICTS[S.districts.current].name,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
       buffs: c.statuses.filter(s => s.t > 0).map(s => ({ id: s.id, icon: s.id, t: s.t, tMax: s.tMax || s.t, kind: s.dmgTakenMult > 1 || s.stun || s.dot ? 'debuff' : 'buff' })),
-      surcharge: f.rental ? S.surchargeTotal : null, goal: nextGoal(S), renewalDays: S.story.renewalDays,
+      surcharge: f.rental && !f.base ? S.surchargeTotal : null, goal: nextGoal(S), renewalDays: S.story.renewalDays,
     };
   }
   function skillsHud() {
@@ -1063,6 +1100,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
 
   if (S.story.flags.includes('finale') && !S.voices?.open) openVoiceHunts();
+  syncSandboxDistricts();
   if (!S.board) refreshBoard();
 
   const game = {
@@ -1090,6 +1128,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     homes: () => Object.keys(HOMES).map(homeState), paintsList: () => PAINTS.map(p => paintState(p.id)),
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
+    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear,
   };
   return game;
 }

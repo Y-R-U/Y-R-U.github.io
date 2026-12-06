@@ -593,5 +593,42 @@ test('P8: every human speaker has a veil; only Mara\'s closing call unveils; Vei
   assert(at(st).revealed, 'revealed after Walk as Yourself');
 });
 
+test('Sandbox: own slot, no story card, owned base frame without fees, level-gated districts, Concord restriction', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store });
+  story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  const g = createGame({ seed: 4, store, mode: 'sandbox', name: 'Ash', pronouns: 'she' });
+  eq(g.mode, 'sandbox', 'mode');
+  eq(g.board().story, null, 'no story card');
+  eq(g.storyCard(), null, 'storyCard null');
+  const f = g.activeFrame();
+  assert(f.base && f.rental && f.name === 'Base Frame', 'base frame');
+  eq(g.state.credits, 500, 'purse');
+  eq(g.hud().surcharge, null, 'no surcharge chip');
+  g.state.shiftClock = 24 * 60; g.tick(0);
+  eq(g.state.credits, 500, 'no shift fee');
+  eq(g.state.rentalDebt, 0, 'no debt');
+  eq(g.state.districts.unlocked, ['aurum_plaza'], 'level 1: Aurum only');
+  g.giveXp(1e7, 'test');
+  assert(g.state.player.level >= 50, 'levelled');
+  for (const id of ['brightline', 'terraces', 'arcology', 'portside', 'stacks', 'spine']) assert(g.state.districts.unlocked.includes(id), id + ' open by level');
+  for (const id of ['hullside', 'meridian', 'helm', 'landfall']) { assert(!g.state.districts.unlocked.includes(id), id + ' restricted'); assert(g.districtLock(id)?.concord, id + ' concord lock'); eq(g.unlockDistrict(id), false, id + ' unlock refused'); }
+  g.setStoryClear(true);
+  assert(g.state.districts.unlocked.includes('landfall'), 'story finished: restricted open');
+  g.setStoryClear(false);
+  assert(!g.state.districts.unlocked.includes('hullside'), 'relocked');
+  const b = g.board(); g.acceptContract(b.cards[0].id); playThrough(g);
+  eq(g.state.story.renewalDays, newStoryState().renewalDays, 'no renewal countdown');
+  g.save();
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+  assert(store.has('sandbox'), 'sandbox slot written');
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.mode, 'sandbox', 'reloads as sandbox');
+  eq(back.state.sandbox.pronouns, 'she', 'pronouns kept');
+  eq(back.state.player.name, 'Ash', 'name kept');
+  eq(loadGame({ store }).mode, 'story', 'main slot is still story');
+});
+
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);
 process.exit(fail ? 1 : 0);

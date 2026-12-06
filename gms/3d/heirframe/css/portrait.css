@@ -94,6 +94,14 @@
   .ti-ghost { padding-left: .14em; }
   .ti-tag { font-size: 3.1vw; letter-spacing: .3em; gap: 10px; }
   .ti-tag i { width: 28px; }
-  .ti-menu { flex-direction: column; align-items: stretch; width: min(320px, 82vw); margin-top: 22px; }
+  .ti-mode { width: min(320px, 82vw); margin-top: 14px; }
+  .ti-mode button { flex: 1; min-width: 0; min-height: 40px; }
+  .ti-menu { flex-direction: column; align-items: stretch; width: min(320px, 82vw); margin-top: 12px; }
   .ti-menu .hf-btn { min-width: 0; width: 100%; }
+}
+
+/* Linkday start card: bottom sheet in portrait */
+@media (orientation: portrait) {
+  .hf-linkday { align-items: flex-end; justify-content: center; padding: 0 0 calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 8, 20, .6), transparent 50%); }
+  .lk-card { width: min(420px, 92vw); }
 }

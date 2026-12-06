@@ -34,6 +34,9 @@ export const RUN_TWISTS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9',
 // Harmony PA pool: everything except the Renewal countdown lines, which play as milestones after contracts
 const PA_KEYS = () => (audio.voKeys?.() || []).filter((k) => k.startsWith('pa_') && !k.startsWith('pa_renewal_'));
 const UI_SFX = { click: 'ui_click', open: 'ui_open', close: 'ui_close', deny: 'ui_deny', confirm: 'ui_confirm', levelup: null, loot: null, loot_rare: null, toast: 'ui_hover', type: null };
+// Sandbox: no HireFrame assistant (the base frame is owned) and nothing from the story in the city's PA
+const SANDBOX_MUTE = ['b_hira_', 'b_mara_ambush_', 'b_mara_story_', 'pa_journey_', 'pa_unperson_', 'pa_glitch_', 'pa_curfew_', 'pa_renewal_'];
+const MODE_KEY = 'heirframe.mode';
 const EMITTERS = [['fountain', 0, 0, 1], ['waterfall', -47, -62, 1], ['waterfall', 66, -96, 1.2], ['fountain', -47, -57, 0.6]];
 
 // ?noui: the runtime modules still call ui.* freely; hand them an inert stand-in (falsy state, no-op calls)
@@ -83,16 +86,17 @@ export async function createGame(api) {
     const summary = (st) => ({ name: st.player?.name, gen: st.player?.generation || 1, level: st.player?.level, credits: st.credits, story: st.story?.mission, hours: +((st.playSeconds || 0) / 3600).toFixed(1) });
     ui.on('save:export', (p) => {
       if (G.sim && !G.sim.state.contract) G.sim.save();
-      const k = 'main', text = (() => { try { return store.storage.getItem('heirframe.save.' + k); } catch (e) { return null; } })();
+      const k = G.sim?.mode === 'sandbox' ? 'sandbox' : 'main', text = (() => { try { return store.storage.getItem('heirframe.save.' + k); } catch (e) { return null; } })();
       if (!text) { p.cb?.({ ok: false, error: 'No save yet: start a game first.' }); return; }
       try { p.cb?.({ ok: true, text, ...summary(store.importText(text)) }); } catch (e) { p.cb?.({ ok: false, error: String(e.message || e) }); }
     });
     ui.on('save:check', (p) => { try { p.cb?.({ ok: true, ...summary(store.importText(String(p.text || '').trim())) }); } catch (e) { p.cb?.({ ok: false, error: String(e.message || e).replace(/^save: /, '') }); } });
     ui.on('save:import', (p) => {
       const text = String(p.text || '').trim();
-      try { store.importText(text); } catch (e) { p.cb?.({ ok: false, error: String(e.message || e) }); return; }
+      let st;
+      try { st = store.importText(text); } catch (e) { p.cb?.({ ok: false, error: String(e.message || e) }); return; }
       if (G.sim) G.sim.noAutosave = true;
-      const key = 'heirframe.save.main', prev = store.storage.getItem(key);
+      const key = 'heirframe.save.' + (st.mode === 'sandbox' ? 'sandbox' : 'main'), prev = store.storage.getItem(key);
       if (prev) store.storage.setItem(key + '.bak', prev);
       store.storage.setItem(key, text);
       p.cb?.({ ok: true });
@@ -190,8 +194,8 @@ export async function createGame(api) {
     const r = G.sim.playerWrecked();
     ui?.lens.hide(); ui?.detect.clear();
     await wait(1600);
-    const rental = G.sim.activeFrame().rental;
-    const tip = `${rental ? 'Rental warranty: redeploy is free. ' : ''}Dodge through attacks: the roll has invulnerability frames.`;
+    const af = G.sim.activeFrame();
+    const tip = `${af.base ? 'Base frame: redeploy is free. ' : af.rental ? 'Rental warranty: redeploy is free. ' : ''}Dodge through attacks: the roll has invulnerability frames.`;
     const act = ui ? await ui.screen('death', { cause: `Wrecked by ${cause}`, cost: r.cost || 0, tip }) : 'redeploy';
     if (G.runner.active && !G.sim.state.contract) G.runner.failed('wrecked');
     else if (G.runner.active) setTimeout(() => ui?.toast('Back on the job', 'info', { sub: `${G.runner.mission?.title || 'The contract'} is still open` }), 400);
@@ -291,7 +295,7 @@ export async function createGame(api) {
     ui.on('interact', () => { if (!blocked() && G.lastInteract) G.coach?.finish('interact'); interact(); });
     ui.on('contracts', () => { if (G.state === 'free') { G.coach?.finish('board'); openContracts(); } });
     ui.on('warehouse', () => { if (G.state === 'free') openWarehouse(); });
-    ui.on('codex', () => { if (G.state === 'free') ui.panel.open('codex', toUiCodex(G.sim)); });
+    ui.on('codex', () => { if (G.state === 'free' && G.sim.mode !== 'sandbox') ui.panel.open('codex', toUiCodex(G.sim)); });
     ui.on('pause', () => { if (G.state === 'free') ui.panel.open('pause', { mission: G.runner.mission ? { title: G.runner.mission.title } : null }); });
     ui.on('pause:quit', () => { G.sim.save(); window.__reload?.(); });
     ui.on('tap', (s) => tapAt(s.x, s.y));
@@ -431,12 +435,18 @@ export async function createGame(api) {
     "I knew a Quill once. Laughed too loud, ran too slow. Good man.",
     "Mara's board has a way of finding you the jobs you needed. Funny, that.",
   ];
+  const ROOK_SANDBOX = [
+    "Fresh off Linkday? Spend the purse slow, kid. This city doesn't do refunds.",
+    "Gold frames don't sleep, don't eat, don't Link out. Walk like they own the place. They do.",
+    "A good frame pays for itself. A bad one pays for my stall.",
+  ];
   async function rookTalk() {
     const cost = G.sim.state.player ? Math.round(150 * Math.pow(1.09, G.sim.state.player.level - 1)) : 150;
     const heat = G.sim.state.factions.heat > 0;
     const who = { speaker: 'Rook', role: 'Parts & Rumours · the Stacks', portrait: { kind: 'robot', seed: 13, model: 'civ_worker' } };
     const i = await ui?.dialogue.show({ ...who, text: 'Easy, rider. Buying, selling, or listening?', choices: ['Heard anything?', heat ? `Clean Slate: wipe my Heat (${cost} cr)` : 'Clean Slate (no Heat on you)', 'Just passing.'] });
-    if (i === 0) await ui.dialogue.show({ ...who, text: ROOK_RUMOURS[Math.floor(Math.random() * ROOK_RUMOURS.length)] });
+    const pool = G.sim.mode === 'sandbox' ? ROOK_SANDBOX : ROOK_RUMOURS;
+    if (i === 0) await ui.dialogue.show({ ...who, text: pool[Math.floor(Math.random() * pool.length)] });
     else if (i === 1 && heat) { const r = G.sim.cleanSlate(); if (r.ok) { ui.toast('Heat wiped', 'good', { sub: 'Rook knows a man in the records office' }); audio.sfx('credits'); } else ui.toast('Not enough credits', 'warn'); }
   }
 
@@ -686,7 +696,7 @@ export async function createGame(api) {
     if (out.mission.story?.id === 'a4_m5') setTimeout(() => ui?.sting('Act 4 complete', 'Act 5 · HULLSIDE · Jun is waiting at the airlock', 'story', 4600), 600);
     if (out.mission.story?.id === 'a5_m5') setTimeout(() => ui?.sting('Act 5 complete', 'Act 6 · HEIRFRAME · Renewal Day is coming', 'story', 4600), 600);
     const days = G.sim.state.story.renewalDays;
-    if (!out.mission.story && days % 10 === 0 && audio.hasVo(`pa_renewal_${days}`)) setTimeout(() => audio.bark([`pa_renewal_${days}`], { force: true }), 5000);
+    if (!out.mission.story && G.sim.mode !== 'sandbox' && days % 10 === 0 && audio.hasVo(`pa_renewal_${days}`)) setTimeout(() => audio.bark([`pa_renewal_${days}`], { force: true }), 5000);
     if (out.stiffed) ui?.toast('Stiffed!', 'bad', { sub: 'The client won\'t pay. A Collect bounty is on the board' });
     G.sim.save();
   }
@@ -715,6 +725,9 @@ export async function createGame(api) {
   // --- session start (after the title) -----------------------------------------------------------
   function startSession(sim) {
     G.sim = sim;
+    const sandbox = sim.mode === 'sandbox';
+    document.body.classList.toggle('hf-mode-sandbox', sandbox);
+    audio.setBarkFilter?.(sandbox ? (k) => !SANDBOX_MUTE.some((p) => k.startsWith(p)) : null);
     if (api.robots?.ROBOT_KINDS) setSupportedRobotKinds(api.robots.ROBOT_KINDS);   // scrap_rat, boss_kettle… are real kinds now
     sim.noAutosave = false;
     const ctx = {
@@ -759,13 +772,14 @@ export async function createGame(api) {
     sim.on('frame:mk', (p) => { if (p.frame.uid === sim.state.activeFrame) G.frames.deploy(p.frame, { reason: 'mk' }); });
     sim.on('frame:buy', (p) => { if (sim.ownedFrames().length === 1) G.frames.podNext(); log('frame:buy ' + p.frame.archetype); setTimeout(() => audio.bark('b_hira_ownframe_', { cooldown: 60 }), 4000); });
     sim.on('sync', (p) => { if (p.modUnlocked) ui?.sting(`Sync ${p.sync}`, 'Skill mod unlocked · choose it in the Warehouse', 'unlock', 3200); });
-    G.onFrameDeployed = (f, why) => { if (why !== 'mk') ui?.toast(`${f.name} deployed`, 'good', { sub: f.rental ? 'HireFrame R-1 · rented' : `${f.model || ''} · Mk ${['I', 'II', 'III', 'IV', 'V', 'VI'][f.tier || 0]}` }); };
+    G.onFrameDeployed = (f, why) => { if (why !== 'mk') ui?.toast(`${f.name} deployed`, 'good', { sub: f.base ? 'R-1 base chassis · yours' : f.rental ? 'HireFrame R-1 · rented' : `${f.model || ''} · Mk ${['I', 'II', 'III', 'IV', 'V', 'VI'][f.tier || 0]}` }); };
     ctx.hud = G.hud;
     ctx.goalOverride = () => nextGoal(sim);
     G.coach = ui ? createCoach(G, { ui, rig, player }) : null;
     sim.storyActCap = 6;   // the whole story is staged (P5)
     // archetypes/twists the runner implements: all 18 and every twist (P4 added heist, wetwork, T5/T11/T12)
-    sim.setScope({ archetypes: RUN_ARCH, twists: RUN_TWISTS });
+    // T10 is the family-Echo twist: story only
+    sim.setScope({ archetypes: RUN_ARCH, twists: sim.mode === 'sandbox' ? RUN_TWISTS.filter((t) => t !== 'T10') : RUN_TWISTS });
     if (sim.state.board && !sim.state.contract && sim.state.board.cards.some((c) => !RUN_ARCH.includes(c.archetype))) sim.refreshBoard();
     ctx.bossLine = (key, speaker) => story.bark({ speaker, vo: key });
     sim.on('levelUp', (p) => { if (G.quiet) { log('level ' + p.level); return; } ui?.sting(`Level ${p.level}`, (p.features || []).map((f) => f.desc || f.name || f.id).join(' · ') || 'Frame systems upgraded', 'level', 3000); audio.sfx('levelup'); audio.bark('b_hira_levelup_', { cooldown: 10 }); log('level ' + p.level); });
@@ -796,20 +810,49 @@ export async function createGame(api) {
     if (window.__game) window.__game.sim = sim;
   }
 
+  // Sandbox: the four Concord-restricted districts open once the Story save has reached the finale
+  function storyFinished() {
+    try { const r = store.load('main'); return !!(r.ok && r.state.story?.flags?.includes('finale')); } catch (e) { return false; }
+  }
+  async function linkdayStart() {
+    const S = G.sim.state;
+    G.state = 'intro';
+    player.frozen = true;
+    setMusic('explore');
+    const r = await ui.screen('linkday', { pronouns: S.sandbox.pronouns });
+    if (r?.name) { S.player.name = r.name; S.sandbox.pronouns = r.pronouns; }
+    S.sandbox.linkday = true;
+    G.state = 'free';
+    player.frozen = false;
+    ui.toast(`Welcome to Halcyon, ${S.player.name}`, 'gold', { sub: `${S.credits} cr from home · your Base Frame · ${S.sandbox.nightsPrepaid} nights at the Lullaby Rest`, ms: 4600 });
+    G.sim.save();
+    log('linkday ' + S.player.name + ' ' + S.sandbox.pronouns);
+  }
+
   async function titleFlow() {
     G.state = 'title';
     setMusic('menu');
     if (devMod) { G.dev = devMod.createDev(G, { world, ui, player, rig, audio, api, createSim, loadGame, store, sites, startSession, Q }); if (await G.dev.autostart()) { setMusic('explore'); return; } }
     if (!ui) { startSession(createSim({ seed: Q.get('seed') || 1, store, sites })); G.state = 'free'; return; }
-    const hasSave = store.has() && !Q.has('fresh');
-    const act = await ui.screen('title', { hasSave, version: 'P6 · Endless' });
+    const lastMode = flags.auto ? 'story' : Q.get('mode') || (() => { try { return localStorage.getItem(MODE_KEY); } catch (e) { return null; } })();
+    const hasSave = { story: store.has('main') && !Q.has('fresh'), sandbox: store.has('sandbox') && !Q.has('fresh') };
+    const act = String(await ui.screen('title', { hasSave, mode: lastMode, version: 'P6 · Endless' }) || '');
     audio.unlock();
     log('title: ' + act);
+    const sandbox = act.startsWith('sandbox:'), slot = sandbox ? 'sandbox' : 'main';
+    try { localStorage.setItem(MODE_KEY, sandbox ? 'sandbox' : 'story'); } catch (e) { /* storage blocked */ }
+    const storyClear = sandbox && storyFinished();
     let sim = null;
-    if (act === 'continue') { try { sim = loadGame({ store, sites }); } catch (e) { console.warn('load failed', e); } }
+    if (act.endsWith('continue')) { try { sim = loadGame({ store, sites, slot }); } catch (e) { console.warn('load failed', e); } }
     const fresh = !sim;
-    if (fresh) { store.clear(); sim = createSim({ seed: Q.get('seed') || String(Date.now() % 100000), store, sites }); }
+    if (fresh) { store.clear(slot); sim = createSim({ seed: Q.get('seed') || String(Date.now() % 100000), store, sites, ...(sandbox ? { mode: 'sandbox', storyClear } : {}) }); }
+    else if (sandbox) sim.setStoryClear(storyClear);
     startSession(sim);
+    if (sandbox) {
+      if (!sim.state.sandbox.linkday) await linkdayStart();
+      else { G.state = 'free'; setMusic('explore'); ui.toast(`Welcome back, ${sim.state.player.name}`, 'info', { sub: `Level ${sim.state.player.level} · ${sim.state.credits} cr` }); }
+      return;
+    }
     if (Q.has('skipintro') && fresh) { Object.assign(sim.state.flags, { introDone: true, kioskDone: true }); G.state = 'free'; setMusic('explore'); }
     else if (fresh || !sim.state.flags.introDone) await runIntro();
     else { G.state = 'free'; setMusic('explore'); ui.toast(`Welcome back, ${sim.state.player.name}`, 'info', { sub: `Level ${sim.state.player.level} · ${sim.state.credits} cr` }); }

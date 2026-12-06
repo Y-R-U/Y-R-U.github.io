@@ -53,7 +53,7 @@ export function warehousePanel(body, data, ctx) {
   const sl = f.slots || {};
   const bayHtml = frames.map(fr => `<button class="wh-bay hf-live ${fr.id === st.frame ? 'sel' : ''} ${fr.id === data.active ? 'active' : ''} k-${fr.kind}" data-f="${esc(fr.id)}">
       <div class="wb-p">${framePortrait(fr.kind, fr.seed || 3)}</div>
-      <div class="wb-t"><b>${esc(fr.name)}</b><span>${fr.rental ? 'Rental' : `Mk ${ROMAN[fr.mk || 1]}`}${fr.fr != null ? ` · FR ${fr.fr}` : ''}</span></div>
+      <div class="wb-t"><b>${esc(fr.name)}</b><span>${fr.rental ? (fr.base ? 'Base' : 'Rental') : `Mk ${ROMAN[fr.mk || 1]}`}${fr.fr != null ? ` · FR ${fr.fr}` : ''}</span></div>
       ${fr.id === data.active ? '<i class="wb-on">Active</i>' : ''}
     </button>`).join('') + (data.shop?.length ? `<button class="wh-bay empty hf-live" data-go="frames"><div class="wb-p">${icon('plus')}</div><div class="wb-t"><b>Acquire frame</b><span>${data.shop.length} available</span></div></button>` : '');
 
@@ -73,7 +73,7 @@ export function warehousePanel(body, data, ctx) {
     <div class="wh-bays hf-scroll">${bayHtml}</div>
     <div class="wh-doll">
       <div class="wd-hd">
-        <div class="wd-nm"><span class="hf-label">${KIND[f.kind] || ''}${f.model ? ` · ${esc(f.model)}` : ''}</span><h3>${esc(f.name || '')}${f.fr != null ? ` <small class="hf-num">FR ${f.fr}</small>` : ''}</h3></div>
+        <div class="wd-nm"><span class="hf-label">${f.base ? 'Base' : KIND[f.kind] || ''}${f.model ? ` · ${esc(f.model)}` : ''}</span><h3>${esc(f.name || '')}${f.fr != null ? ` <small class="hf-num">FR ${f.fr}</small>` : ''}</h3></div>
         <div class="wd-btns">
           <button class="hf-btn ghost wd-best hf-live" aria-label="Best FR auto-equip">${icon('upgrade')}Best</button>
           ${f.id && f.id !== data.active ? '<button class="hf-btn primary wd-act hf-live">Deploy</button>' : `<span class="hf-chip good wd-live">${icon('check')}Deployed</span>`}
@@ -102,7 +102,7 @@ export function warehousePanel(body, data, ctx) {
 
   const toFab = it => { st.fab = it.id; st.tab = 'fabricator'; ctx.rerender(); };
   body.querySelectorAll('.wh-slot').forEach(b => onTap(b, () => {
-    if (b.classList.contains('locked')) { ctx.bus.emit('sfx', 'deny'); ctx.toast('Rental frames only take a weapon and a chip', 'warn'); return; }
+    if (b.classList.contains('locked')) { ctx.bus.emit('sfx', 'deny'); ctx.toast('This frame only takes a weapon and a chip', 'warn'); return; }
     const it = sl[b.dataset.slot];
     if (!it) { st.filter = b.dataset.slot; ctx.rerender(); return; }
     ctx.itemCard(it, null, {
@@ -133,8 +133,8 @@ function framesTab(body, data, ctx, emit) {
     return `<article class="wf-card k-${f.kind} ${f.id === data.active ? 'active' : ''}">
       <div class="wf-fig">${frameFigure(f.kind)}</div>
       <div class="wf-b">
-        <span class="hf-label">${KIND[f.kind] || ''}</span><h3>${esc(f.name)}</h3><small>${esc(f.model || '')}</small>
-        ${f.rental ? '<div class="wf-mk"><span>Rental · no tiers</span></div>' : `<div class="wf-mk"><span>Mk ${ROMAN[mk]}</span><div class="pips">${Array.from({ length: mkMax }, (_, i) => `<i class="${i < mk ? 'on' : ''}"></i>`).join('')}</div></div>`}
+        <span class="hf-label">${f.base ? 'Base' : KIND[f.kind] || ''}</span><h3>${esc(f.name)}</h3><small>${esc(f.model || '')}</small>
+        ${f.rental ? `<div class="wf-mk"><span>${f.base ? 'Base frame' : 'Rental'} · no tiers</span></div>` : `<div class="wf-mk"><span>Mk ${ROMAN[mk]}</span><div class="pips">${Array.from({ length: mkMax }, (_, i) => `<i class="${i < mk ? 'on' : ''}"></i>`).join('')}</div></div>`}
         <div class="wf-meta">${f.fr != null ? `<span>FR <b class="hf-num">${f.fr}</b></span>` : ''}${f.sync != null ? `<span>Sync <b class="hf-num">${f.sync}</b></span>` : ''}${f.level != null ? `<span>LV <b class="hf-num">${f.level}</b></span>` : ''}</div>
         <div class="wf-btns">
           ${f.id === data.active ? `<span class="hf-chip good">${icon('check')}Deployed</span>` : `<button class="hf-btn primary hf-live" data-deploy="${esc(f.id)}">Deploy</button>`}
@@ -171,7 +171,7 @@ function skillsTab(body, data, ctx, emit) {
   const mods = sv.mods.map(r => `<div class="sk-rank ${r.unlocked ? '' : 'locked'}"><span class="hf-label">Sync ${r.rank}</span>${r.options.map(o => `<button class="sk-mod hf-live ${r.chosen === o.id ? 'on' : ''}" ${r.unlocked ? '' : 'disabled'} data-rank="${r.rank}" data-opt="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.skill)} · ${esc(o.desc)}</small>${r.chosen === o.id ? `<i>${icon('check')}</i>` : ''}</button>`).join('')}${r.unlocked ? '' : `<span class="sk-lock">${icon('lock')} reach sync ${r.rank}</span>`}</div>`).join('');
   body.innerHTML = `<div class="hf-sk">
     <div class="sk-l hf-scroll"><div class="sk-frs">${pick}</div>${sync}${skills}${passive}</div>
-    <div class="sk-r hf-scroll"><span class="hf-label">Skill mods · free to change here</span>${mods || '<div class="hf-empty">The rental has one mod, at sync 5.</div>'}</div>
+    <div class="sk-r hf-scroll"><span class="hf-label">Skill mods · free to change here</span>${mods || '<div class="hf-empty">This frame has one mod, at sync 5.</div>'}</div>
   </div>`;
   body.querySelectorAll('.sk-fr').forEach(b => onTap(b, () => { st.frame = b.dataset.f; ctx.bus.emit('sfx', 'click'); ctx.rerender(); }));
   body.querySelectorAll('.sk-mod:not([disabled])').forEach(b => onTap(b, () => emit('warehouse:mod', { frameId: f.id, rank: +b.dataset.rank, optionId: b.dataset.opt })));

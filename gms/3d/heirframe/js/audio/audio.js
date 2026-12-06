@@ -31,6 +31,7 @@ export function createAudio() {
   let curState = null, curAmbient = null, bed = null, vis = true;
   const rotation = {}, resume = {}, bufCache = new Map(), inflight = new Map();
   const ducks = new Map(), sfxLive = {}, sfxLast = {}, barkLast = {}, emitters = new Set();
+  let barkFilter = null;
   const listener = { x: 0, z: 0, rx: 1, rz: 0 };
   const vo = { main: null, bark: null };
   let manifestP = null, manifest = null, vols = { ...DEFAULTS }, muted = false, readyResolve;
@@ -296,7 +297,7 @@ export function createAudio() {
   function bark(sel, opts = {}) {
     if (!running()) return Promise.resolve({ ok: false, reason: 'locked' });
     return loadManifest().then(() => {
-      const keys = Array.isArray(sel) ? sel : Object.keys(manifest || {}).filter((k) => k.startsWith(sel));
+      const keys = (Array.isArray(sel) ? sel : Object.keys(manifest || {}).filter((k) => k.startsWith(sel))).filter((k) => !barkFilter || barkFilter(k));
       if (!keys.length) return { ok: false, reason: 'missing' };
       const tag = Array.isArray(sel) ? sel.join('|') : sel;
       const cd = (opts.cooldown ?? 4) * 1000, t = now();
@@ -455,6 +456,7 @@ export function createAudio() {
     },
     hasVo: (key) => !!(manifest && manifest[key]),
     voKeys: () => Object.keys(manifest || {}),
+    setBarkFilter: (fn) => { barkFilter = fn || null; },
     voInfo: (key) => (manifest && manifest[key] ? { text: manifest[key].text, duration: manifest[key].duration, voice: manifest[key].voice } : null),
     manifestReady: () => loadManifest(),
     bark,

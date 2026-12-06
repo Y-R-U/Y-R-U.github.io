@@ -1,4 +1,5 @@
 import { createNav } from './nav.js';
+import { DISTRICT_ORDER } from '../data/districts.js';
 
 export const DISTRICT_NAMES = { aurum_plaza: 'Aurum Plaza', brightline: 'Brightline Boulevard', terraces: 'Verdant Terraces', arcology: 'Nexus Arcology', arcology_servers: 'Arcology Server Floor', portside: 'Portside', stacks: 'The Stacks', home: 'Home · Pod 4471', spine: 'The Spine', hullside: 'Hullside', meridian: 'Meridian Wreck', helm: 'The Helm', landfall: 'Verdance Landfall' };
 const NAMES = DISTRICT_NAMES;
@@ -15,6 +16,8 @@ export function createDistricts(G, ctx) {
   const { world, sim, ui, audio, player, rig } = ctx;
   let emitters = [];
   const D = { busy: false };
+  const sandbox = () => sim.mode === 'sandbox';
+  const lockText = (l) => (l?.concord ? 'Restricted by Concord' : l?.level ? `Opens at level ${l.level}` : null);
 
   function ambience(id) {
     for (const e of emitters) e?.stop?.();
@@ -91,7 +94,7 @@ export function createDistricts(G, ctx) {
     // lifts (and the dev start-point list) go even where the sim has no district entry (B4, Home)
     const r = via !== 'relay' ? (sim.travel(id).ok ? { ok: true } : { ok: true, soft: true }) : sim.travel(id);
     if (!r.ok) {
-      ui?.toast(r.reason === 'heat' ? 'Transit Relays locked' : 'District locked', 'bad', { sub: r.reason === 'heat' ? 'Lose some Heat first (4★ locks the relays)' : 'The story opens it' });
+      ui?.toast(r.reason === 'heat' ? 'Transit Relays locked' : 'District locked', 'bad', { sub: r.reason === 'heat' ? 'Lose some Heat first (4★ locks the relays)' : lockText(r.lock) || 'The story opens it' });
       audio.sfx('ui_deny');
       return false;
     }
@@ -111,6 +114,7 @@ export function createDistricts(G, ctx) {
   function door(it) {
     if (!it?.to) return;
     if (G.runner.active) { ui?.toast('Finish your contract first', 'warn'); return; }
+    if (sandbox() && it.to === 'home') { ui?.toast('Lullaby Rest', 'info', { sub: 'Your capsule opens in a later update' }); return; }
     travel(it.to, { via: 'door' });
   }
   // story-gated connectors between the Act 4–6 districts: {id:'passage', to, story?} (P5w)
@@ -118,7 +122,9 @@ export function createDistricts(G, ctx) {
   function passage(it) {
     if (!it?.to) return;
     if (G.runner.active && G.runner.mission?.district !== it.to) { ui?.toast('Finish your contract first', 'warn'); return; }
-    if (it.story && !sim.state.story.done.includes(it.story) && sim.state.story.mission !== it.story) { ui?.toast(it.label || 'Sealed', 'bad', { sub: 'The story opens this way' }); audio.sfx('ui_deny'); return; }
+    const lock = sandbox() ? sim.districtLock(it.to) : null;
+    if (lock) { ui?.toast(it.label || 'Sealed', 'bad', { sub: lockText(lock) }); audio.sfx('ui_deny'); return; }
+    if (!sandbox() && it.story && !sim.state.story.done.includes(it.story) && sim.state.story.mission !== it.story) { ui?.toast(it.label || 'Sealed', 'bad', { sub: 'The story opens this way' }); audio.sfx('ui_deny'); return; }
     sim.unlockDistrict(it.to);
     travel(it.to, { via: 'passage', spawn: PASSAGE_SPAWN[`${world.district?.id}>${it.to}`] || 'relay' });
   }
@@ -135,9 +141,11 @@ export function createDistricts(G, ctx) {
     if (G.runner.active) { ui?.toast('Finish your contract first', 'warn', { sub: 'The relay takes you off the job' }); return; }
     const here = world.district?.id || 'aurum_plaza';
     const opts = sim.state.districts.unlocked.filter((d) => d !== here && (world.districts || []).includes(d));
-    if (!opts.length) { ui?.toast('Transit Relay', 'info', { sub: 'Other districts open as the story unfolds' }); return; }
+    const next = sandbox() ? DISTRICT_ORDER.find((d) => (world.districts || []).includes(d) && sim.districtLock(d)?.level) : null;
+    const note = sandbox() ? `${next ? ` Next: ${NAMES[next]} at level ${sim.districtLock(next).level}.` : ''}${sim.districtLock('hullside')?.concord ? ' Hullside, Meridian, the Helm and Landfall: restricted by Concord.' : ''}` : '';
+    if (!opts.length) { ui?.toast('Transit Relay', 'info', { sub: sandbox() ? `Other districts open as you level up.${next ? ` ${NAMES[next]}: level ${sim.districtLock(next).level}` : ''}` : 'Other districts open as the story unfolds' }); return; }
     const labels = opts.map((d) => NAMES[d] || d).concat('Stay here');
-    const i = await ui.dialogue.show({ speaker: 'Transit Relay', role: 'Nexus Transit', portrait: { kind: 'chrome', seed: 31 }, text: 'Destination?', choices: labels });
+    const i = await ui.dialogue.show({ speaker: 'Transit Relay', role: 'Nexus Transit', portrait: { kind: 'chrome', seed: 31 }, text: 'Destination?' + note, choices: labels });
     if (i >= 0 && i < opts.length) travel(opts[i]);
   }
 
