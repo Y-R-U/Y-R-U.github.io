@@ -6,6 +6,7 @@ import { lightPools, cable } from './p4_props.js';
 import { HOLO_ART, createHoloMaterial, faceCamera } from './holo.js';
 import { createBreakables } from './breakables.js';
 import { REFLECT_LAYER } from '../fx/reflection.js';
+import { buildSandboxHome, roomLayout, sandboxAmbience, sandboxEnv } from './capsule.js';
 
 // Home: Pod 4471, Lullaby Rest (the Stacks). One small room: the coffin pod with Wren's sleeping body, the rig (link chair),
 // a cracked window onto the pipe canyon (a real pod wall 30 m out, neon, fog), the family tree pinned to the wall with red
@@ -224,15 +225,21 @@ function buildHome(ctx) {
   ctx.sites = S.filter(([id]) => !SB || (id !== 'hm_family_tree' && id !== 'hm_codex')).map(([id, tag, x, z, r]) => ({ id, tag, x, z, r, y: 0, district: 'home', indoor: true }));
 }
 
+const STORY_AMBIENCE = {
+  interior: true, background: 0x020203, sunDir: [0.1, 1.0, 0.2],
+  sun: [1.0, 0.78, 0.55], sunI: 0.9, hemiSky: 0x6a88c0, hemiGround: 0x3a2a20, hemiI: 0.55,
+  fog: [0.05, 0.07, 0.1], fogDensity: 0.004, env: 1.0,
+  gain: [1.02, 0.99, 1.0], lift: [0.006, 0.006, 0.012], sat: 1.1, contrast: 1.15,
+};
+// Sandbox (HOME.sandbox = { tier, look, clock }) swaps in the tiered capsule.js rooms; Story keeps Pod 4471 as it was.
+const sbTier = () => HOME.sandbox?.tier || 'capsule';
 export const HOME = {
-  id: 'home', name: 'Pod 4471 — Lullaby Rest', layout: HOME_LAYOUT, bounds: HOME_LAYOUT.bounds, build: buildHome, batchCell: 32,
+  id: 'home', name: 'Pod 4471 — Lullaby Rest', batchCell: 32,
+  get layout() { return HOME.sandbox ? roomLayout(sbTier()) : HOME_LAYOUT; },
+  get bounds() { return HOME.layout.bounds; },
+  build: (ctx, p) => (HOME.sandbox ? buildSandboxHome(ctx, HOME.sandbox) : buildHome(ctx, p)),
   crowd: { loops: [[[0, 0], [1, 1]]], talk: [], count: 0 }, farCrowd: 0, adCount: 0, adOrigins: [],
-  env: (r, tier) => homeEnv(r, tier),
-  ambience: {
-    interior: true, background: 0x020203, sunDir: [0.1, 1.0, 0.2],
-    sun: [1.0, 0.78, 0.55], sunI: 0.9, hemiSky: 0x6a88c0, hemiGround: 0x3a2a20, hemiI: 0.55,
-    fog: [0.05, 0.07, 0.1], fogDensity: 0.004, env: 1.0,
-    gain: [1.02, 0.99, 1.0], lift: [0.006, 0.006, 0.012], sat: 1.1, contrast: 1.15,
-  },
+  env: (r, tier) => (HOME.sandbox ? sandboxEnv(r, { ...tier, room: sbTier() }) : homeEnv(r, tier)),
+  get ambience() { return HOME.sandbox ? sandboxAmbience(sbTier()) : STORY_AMBIENCE; },
   spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z], door: [L.door.x, L.door.z - 0.6] }),
 };

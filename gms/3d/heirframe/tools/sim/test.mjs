@@ -1,5 +1,6 @@
 // Sim test suite. node tools/sim/test.mjs [--quick]
 import { createGame, newState, loadGame, unlinkMinutes, SANDBOX_RENT, GAME_MIN } from '../../js/sim/game_state.js';
+import { ROOM_TIER, ROOM_ITEMS } from '../../js/data/rooms.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
@@ -681,6 +682,52 @@ test('Sandbox clock, rent and Unlink: Day 1 08:00, nights consumed, rent then de
   eq(mig.sandboxClock().label, 'Day 1 · 08:00', 'migrated clock');
   eq([mig.state.sandbox.nightsPrepaid, mig.state.sandbox.rentDebt, mig.state.sandbox.unlinkAsk, mig.state.sandbox.home], [7, 0, true, false], 'migrated fields');
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('Sandbox room: buy upgrades (persist across reload), move tiers (deposit once, refund nights, rent per tier), story has no room', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store });
+  eq(story.roomState(), null, 'no room in story');
+  eq(story.buyRoomItem('rug').ok, false, 'story cannot buy room items');
+  eq(story.moveRoom('studio').ok, false, 'story cannot move');
+  const g = createGame({ seed: 8, store, mode: 'sandbox' }); g.noAutosave = true;
+  assert(ROOM_ITEMS.length >= 8 && new Set(ROOM_ITEMS.map((i) => i.slot)).size >= 6, 'catalogue size');
+  const r0 = g.roomState();
+  eq([r0.tier, r0.rent, r0.items.filter((i) => i.owned).length], ['capsule', SANDBOX_RENT, 0], 'fresh capsule');
+  const c0 = g.state.credits;
+  for (const id of ['rug', 'pothos', 'strings']) assert(g.buyRoomItem(id).ok, 'buy ' + id);
+  eq(g.state.credits, c0 - ['rug', 'pothos', 'strings'].reduce((a, id) => a + ROOM_ITEMS.find((i) => i.id === id).cost, 0), 'paid for items');
+  eq(g.buyRoomItem('rug').reason, 'owned', 'no double buy');
+  g.state.credits = 10; eq(g.buyRoomItem('aquarium').reason, 'credits', 'too poor'); g.state.credits = 5000;
+  assert(g.buyRoomItem('monstera').ok, 'upgrade plant');
+  eq(g.roomState().look.plant, 'monstera', 'higher level shows');
+  eq(g.moveRoom('studio').reason, 'level', 'studio is level gated');
+  g.state.player.level = 6;
+  eq(g.moveRoom('capsule').reason, 'here', 'already here');
+  const nights = g.state.sandbox.nightsPrepaid, before = g.state.credits;
+  const mv = g.moveRoom('studio');
+  assert(mv.ok, 'moved to studio');
+  eq([mv.deposit, mv.refund], [ROOM_TIER.studio.deposit, nights * SANDBOX_RENT], 'deposit + refund');
+  eq(g.state.credits, before - ROOM_TIER.studio.deposit + nights * SANDBOX_RENT, 'credits after move');
+  eq(g.state.sandbox.nightsPrepaid, 0, 'nights refunded');
+  eq(g.roomState().look, { rug: 'rug', plant: 'monstera', lights: 'strings' }, 'upgrades move with you');
+  const c1 = g.state.credits; g.sleep();
+  eq(g.state.credits, c1 - ROOM_TIER.studio.rent, 'studio rent');
+  eq(g.homeDistrict(), 'stacks', 'studio is in the Stacks');
+  assert(g.moveRoom('apartment').ok, 'moved to apartment');
+  eq(g.homeDistrict(), 'brightline', 'apartment is in Brightline');
+  assert(unlinkMinutes('brightline', 20, 'brightline') < unlinkMinutes('brightline', 20, 'stacks'), 'unlink is short from the home district');
+  const c2 = g.state.credits; g.sleep();
+  eq(g.state.credits, c2 - ROOM_TIER.apartment.rent, 'apartment rent');
+  g.unlink('aurum_plaza', 10); eq(g.hud().district, ROOM_TIER.apartment.label, 'hud label per tier');
+  const c3 = g.state.credits; assert(g.moveRoom('studio').ok, 'back to studio');
+  eq(g.state.credits, c3, 'no second deposit');
+  g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.roomState().tier, 'studio', 'tier persists');
+  eq(back.state.sandbox.room.owned.sort(), ['monstera', 'pothos', 'rug', 'strings'], 'items persist');
+  const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.room;
+  eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).roomState().tier, 'capsule', 'S2 saves get a capsule');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

@@ -429,6 +429,7 @@ export async function createGame(api) {
     else if (n.id === 'kettle' || n.id === 'halloran') informantTalk(n.id);
     else if (n.id === 'codex' || n.id === 'family_tree') ui?.panel.open('codex', toUiCodex(G.sim));
     else if (n.id === 'bed') G.sandbox ? G.sandbox.sleep() : sleepShift();
+    else if (n.id === 'terminal') G.sandbox?.terminal();
     else if (n.id === 'trophies') { const t = G.sim.state.stats; ui?.toast('Trophy shelf', 'gold', { sub: `${t.contractsDone} contracts · ${t.kills} kills${G.sandbox ? '' : ` · ${G.sim.state.story.clues.length} clues`}`, ms: 3200 }); }
   }
 
@@ -731,7 +732,7 @@ export async function createGame(api) {
     G.sim = sim;
     const sandbox = sim.mode === 'sandbox';
     document.body.classList.toggle('hf-mode-sandbox', sandbox);
-    HOME.sandbox = sandbox;
+    HOME.sandbox = sandbox ? { tier: sim.roomState().tier, look: sim.roomState().look, clock: () => sim.sandboxClock() } : false;
     audio.setBarkFilter?.(sandbox ? (k) => !SANDBOX_MUTE.some((p) => k.startsWith(p)) : null);
     if (api.robots?.ROBOT_KINDS) setSupportedRobotKinds(api.robots.ROBOT_KINDS);   // scrap_rat, boss_kettle… are real kinds now
     sim.noAutosave = false;
@@ -767,7 +768,8 @@ export async function createGame(api) {
     G.onPlayerHit = (res) => G.runner.playerHit(res);
     G.districts = ctx.districts = createDistricts(G, ctx);
     G.hud = createHudSync(ctx);
-    G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay }) : null;
+    G.sandbox?.dispose?.();
+    G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay, rig }) : null;
     G.setCarrying = setCarrying;
     G.frames = createFrames(G, { world, robots: api.robots, tier: api.tier, player, fx, audio, ui: ui || null, rig });
     G.frames.sync();

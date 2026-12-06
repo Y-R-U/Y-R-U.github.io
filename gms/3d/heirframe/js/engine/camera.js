@@ -20,7 +20,7 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
     // zoom keys: [zoom, dist, pitch°, fov°]
     keys: [[0, 7.5, 26, 50], [0.35, 12.5, 46, 44], [1, 27, 58, 38]],
     target: new THREE.Vector3(), smooth: new THREE.Vector3(), lead: new THREE.Vector3(),
-    fixed: null, shake: 0, portrait: null, zoomBy: [null, null],
+    fixed: null, shake: 0, portrait: null, zoomBy: [null, null], bounds: null, anchor: null, distScale: 1, pitchBias: 0, lookLift: 0,
     setZoom(z) { rig.zoomTarget = Math.min(1, Math.max(0, z)); rig.resetT = 0; },
     addZoom(d) { rig.setZoom(rig.zoomTarget + d); },
     snap() { rig.smooth.copy(rig.target); rig.zoom = rig.zoomTarget; rig.yaw = rig.yawTarget; rig.pitchOff = rig.pitchTarget; rig.update(0); },
@@ -55,7 +55,7 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
       const K = rig.keys, t = rig.zoom;
       let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
       const a = K[i], b = K[i + 1], u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), e = u * u * (3 - 2 * u);
-      const pitch = Math.min(rig.pitchMax, Math.max(rig.pitchMin, a[2] + (b[2] - a[2]) * e + rig.pitchOff));
+      const pitch = Math.min(rig.pitchMax, Math.max(rig.pitchMin, a[2] + (b[2] - a[2]) * e + rig.pitchOff + rig.pitchBias));
       // vista: below 30° lift the look point, pull back and widen a little so the horizon sits in the upper third
       const low = Math.min(1, Math.max(0, (30 - pitch) / 18)), lw = low * low * (3 - 2 * low);
       // portrait: the screen is narrow, so widen the lens and pull back to keep a usable width of street in view
@@ -106,8 +106,13 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
       const { dist, pitch, fov, lift } = rig.params();
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       const up = Math.max(0, ORBIT_FLOOR - pitch), span = Math.max(1, ORBIT_FLOOR - rig.pitchMin);
-      const p = Math.max(pitch, ORBIT_FLOOR) * D2R, d = dist * (1 - 0.45 * Math.min(1, up / span));
-      const look = LOOK.copy(rig.smooth); look.y += 1.1 + Math.max(0, rig.keys[1][0] - rig.zoom) * 1.2 + lift;
+      const p = Math.max(pitch, ORBIT_FLOOR) * D2R, d = dist * rig.distScale * (1 - 0.45 * Math.min(1, up / span));
+      const look = LOOK.copy(rig.smooth);
+      const B = rig.bounds;
+      const A = rig.anchor;
+      if (A) { const k = camera.aspect < 1 ? A.kp ?? A.k : A.k; look.x += (A.x - look.x) * k; look.z += (A.z - look.z) * k; }
+      if (B) { look.x = Math.min(B.x1, Math.max(B.x0, look.x)); look.z = Math.min(B.z1, Math.max(B.z0, look.z)); }
+      look.y += rig.lookLift + 1.1 + Math.max(0, rig.keys[1][0] - rig.zoom) * 1.2 + lift;
       camera.position.set(look.x + Math.sin(rig.yaw) * Math.cos(p) * d, look.y + Math.sin(p) * d, look.z + Math.cos(rig.yaw) * Math.cos(p) * d);
       if (rig.shake > 0) { camera.position.x += (Math.random() - 0.5) * rig.shake; camera.position.y += (Math.random() - 0.5) * rig.shake; rig.shake = Math.max(0, rig.shake - dt * 2); }
       if (up > 0) {

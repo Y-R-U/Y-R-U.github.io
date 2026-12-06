@@ -21,6 +21,7 @@ import { HEAT } from '../data/factions.js';
 import { MATERIALS } from '../data/loot.js';
 import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDistrict, voiceById } from './endless.js';
 import { VOICE_HUNT } from '../data/voices.js';
+import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/rooms.js';
 
 // Sandbox (docs/SANDBOX.md): Linkday start, an owned base frame, no story; these four stay sealed until Story is finished
 export const SANDBOX_PURSE = 500;
@@ -31,12 +32,13 @@ export const GAME_MIN = SHIFT_SECONDS / 1440;
 export const SANDBOX_RENT = 40;
 export const SANDBOX_START_MIN = 120;   // Day 1 starts at 08:00
 export const SANDBOX_WAKE_MIN = 60;     // sleeping wakes you at 07:00
-export function unlinkMinutes(from, dist = 0) {
+export function unlinkMinutes(from, dist = 0, homeDistrict = 'stacks') {
   if (!from || from === 'home') return 0;
-  const a = DISTRICT_ORDER.indexOf(from), hops = a < 0 ? 1 : Math.abs(a - DISTRICT_ORDER.indexOf('stacks'));
+  const a = DISTRICT_ORDER.indexOf(from), hops = a < 0 ? 1 : Math.abs(a - DISTRICT_ORDER.indexOf(homeDistrict));
   return Math.min(90, Math.round((hops ? 8 + hops * 3 : 2) + Math.max(0, dist) / 10));
 }
 function sandboxDefaults(sb, S) {
+  sb.room ??= { tier: 'capsule', owned: [], lived: ['capsule'] };
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -967,10 +969,50 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function payNight() {
     const sb = S.sandbox;
     if (sb.nightsPrepaid > 0) { sb.nightsPrepaid--; emit('rent', { prepaid: true, nights: sb.nightsPrepaid, debt: sb.rentDebt }); return; }
-    const due = SANDBOX_RENT + sb.rentDebt, paid = Math.min(Math.max(0, S.credits), due);
+    const rent = roomRent(), due = rent + sb.rentDebt, paid = Math.min(Math.max(0, S.credits), due);
     if (paid) addCredits(-paid, 'rent');
     sb.rentDebt = due - paid;
-    emit('rent', { rent: SANDBOX_RENT, paid, nights: 0, debt: sb.rentDebt });
+    emit('rent', { rent, paid, nights: 0, debt: sb.rentDebt });
+  }
+  const roomRent = () => (ROOM_TIER[S.sandbox?.room?.tier] || ROOM_TIER.capsule).rent;
+  function homeDistrict() { return sandbox ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).district : 'stacks'; }
+  function roomState() {
+    if (!sandbox) return null;
+    const r = S.sandbox.room, lv = S.player.level;
+    return {
+      tier: r.tier, look: roomLook(r.owned), rent: roomRent(), credits: S.credits, nights: S.sandbox.nightsPrepaid,
+      items: ROOM_ITEMS.map((it) => ({ ...it, owned: r.owned.includes(it.id) })),
+      tiers: ROOM_TIERS.map((t) => ({ ...t, current: t.id === r.tier, lived: r.lived.includes(t.id), locked: lv < t.level, depositDue: r.lived.includes(t.id) ? 0 : t.deposit })),
+    };
+  }
+  function buyRoomItem(id) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const it = ROOM_ITEM[id], r = S.sandbox.room;
+    if (!it) return { ok: false, reason: 'bad' };
+    if (r.owned.includes(id)) return { ok: false, reason: 'owned' };
+    if (S.credits < it.cost) return { ok: false, reason: 'credits', need: it.cost };
+    addCredits(-it.cost, 'room');
+    r.owned.push(id);
+    emit('room', { bought: id });
+    return { ok: true, item: it };
+  }
+  // deposit once per tier ever lived in; leftover prepaid capsule nights come back as credit
+  function moveRoom(id) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const t = ROOM_TIER[id], r = S.sandbox.room, sb = S.sandbox;
+    if (!t) return { ok: false, reason: 'bad' };
+    if (r.tier === id) return { ok: false, reason: 'here' };
+    if (S.contract) return { ok: false, reason: 'contract' };
+    if (S.player.level < t.level) return { ok: false, reason: 'level', level: t.level };
+    const refund = r.tier === 'capsule' ? sb.nightsPrepaid * ROOM_TIER.capsule.rent : 0;
+    const deposit = r.lived.includes(id) ? 0 : t.deposit;
+    if (S.credits + refund < deposit) return { ok: false, reason: 'credits', need: deposit - refund };
+    if (refund) { addCredits(refund, 'refund'); sb.nightsPrepaid = 0; }
+    if (deposit) addCredits(-deposit, 'deposit');
+    r.tier = id;
+    if (!r.lived.includes(id)) r.lived.push(id);
+    emit('room', { moved: id });
+    return { ok: true, tier: t, deposit, refund };
   }
   function sandboxClock() {
     if (!sandbox) return null;
@@ -1140,7 +1182,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       hp: Math.round(c.hp), hpMax: c.stats.hp, shield: Math.round(c.shield), shieldMax: c.stats.shield, energy: Math.round(c.energy), energyMax: c.stats.energy,
       level: S.player.level, xp: S.player.xp, xpMax: xpNext(S.player.level), credits: S.credits,
       frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
-      heat: S.factions.heat, district: sandbox && S.sandbox.home ? 'Lullaby Rest' : DISTRICTS[S.districts.current].name,
+      heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : DISTRICTS[S.districts.current].name,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
       mission: m ? { title: m.title, objective: step?.label || stepLabel(step), progress: S.contract.stepIndex / S.contract.steps.length, count: `${S.contract.stepIndex}/${S.contract.steps.length}`,
         timer: m.timeLimit ? Math.max(0, Math.round(m.timeLimit - S.contract.elapsed)) : null } : null,
@@ -1186,6 +1228,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
     get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
+    roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
   };
   return game;
 }

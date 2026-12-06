@@ -1,24 +1,29 @@
-import { unlinkMinutes, SANDBOX_RENT } from '../sim/game_state.js';
+import { unlinkMinutes } from '../sim/game_state.js';
+import { ROOM_TIER } from '../data/rooms.js';
 import { DISTRICT_NAMES } from './districts.js';
+import { HOME } from '../world/home.js';
 
-// Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink to the Lullaby Rest capsule, sleep, rent toasts, head back out.
-export function createSandboxHome(G, { world, ui, audio, player, overlay }) {
+// Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink home, sleep, rent toasts, the room terminal (upgrades + letting), head out.
+export function createSandboxHome(G, { world, ui, audio, player, overlay, rig }) {
   const sim = G.sim, sb = sim.state.sandbox;
-  let t = 0, shown;
+  let t = 0, shown, preview = null;
+  const subs = [];
   const atHome = () => world.district?.id === 'home';
-  const nightsText = (n) => (n > 0 ? `${n} prepaid night${n === 1 ? '' : 's'} left` : sb.rentDebt ? `Rent owed: ${sb.rentDebt} cr` : `Rent ${SANDBOX_RENT} cr a night`);
+  const tierDef = () => ROOM_TIER[sb.room.tier] || ROOM_TIER.capsule;
+  const nightsText = (n) => (n > 0 ? `${n} prepaid night${n === 1 ? '' : 's'} left` : sb.rentDebt ? `Rent owed: ${sb.rentDebt} cr` : `Rent ${sim.roomRent()} cr a night`);
+  const syncHome = () => { const r = sim.roomState(); Object.assign(HOME.sandbox, { tier: preview || r.tier, look: r.look }); };
 
   function minutes() {
-    const id = world.district?.id;
-    if (id === 'stacks') { const h = world.spawnPoints.home; return unlinkMinutes(id, h ? Math.hypot(h.x - player.pos.x, h.z - player.pos.z) : 0); }
+    const id = world.district?.id, homeD = sim.homeDistrict();
+    if (id === 'stacks' && homeD === 'stacks') { const h = world.spawnPoints.home; return unlinkMinutes(id, h ? Math.hypot(h.x - player.pos.x, h.z - player.pos.z) : 0, homeD); }
     const r = world.spawnPoints.relay || world.spawnPoints.player;
-    return unlinkMinutes(id, r ? Math.hypot(r.x - player.pos.x, r.z - player.pos.z) : 0);
+    return unlinkMinutes(id, r ? Math.hypot(r.x - player.pos.x, r.z - player.pos.z) : 0, homeD);
   }
   const canUnlink = () => G.state === 'free' && !atHome() && !G.runner.active && !G.fighting && !G.districts.busy && !G.frames.busy
     && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
 
   function dock() { const pc = sim.playerCombatant(); pc.hp = pc.stats.hp; pc.shield = pc.stats.shield; }
-  function wakeToast(sub) { ui.toast('Your capsule · Lullaby Rest', 'info', { sub, ms: 3400 }); }
+  function wakeToast(sub) { ui.toast(`Home · ${tierDef().label}`, 'info', { sub, ms: 3400 }); }
 
   function request() {
     if (!canUnlink()) return;
@@ -30,6 +35,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay }) {
     if (!canUnlink()) return;
     if (sim.state.factions.heat >= 3) { ui.toast('Not with Wardens on you', 'bad', { sub: 'Lose some Heat first' }); audio.sfx('ui_deny'); return; }
     const from = world.district.id, min = minutes();
+    preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', spawn: 'pad', quiet: true })) return;
     const r = sim.unlink(from, min);
     dock();
@@ -38,14 +44,18 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay }) {
     G.log.push(`unlink ${from} ${min}m`);
   }
   async function enterDoor() {
+    if (tierDef().district !== 'stacks') { ui.toast('Lullaby Rest', 'info', { sub: `You moved out · home is your ${tierDef().name}` }); return; }
+    preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', quiet: true })) return;
     sim.unlink('stacks', 0);
     wakeToast(nightsText(sb.nightsPrepaid));
     sim.save();
   }
   async function leave() {
-    const want = sb.from && (world.districts || []).includes(sb.from) && sim.state.districts.unlocked.includes(sb.from) ? sb.from : sim.state.districts.unlocked.includes('stacks') ? 'stacks' : 'aurum_plaza';
-    if (!await G.districts.travel(want, { via: 'door', spawn: want === 'stacks' ? 'home' : 'relay', quiet: true })) return;
+    const unlocked = (d) => (world.districts || []).includes(d) && sim.state.districts.unlocked.includes(d);
+    const homeD = sim.homeDistrict();
+    const want = sb.from && unlocked(sb.from) ? sb.from : unlocked(homeD) ? homeD : 'aurum_plaza';
+    if (!await G.districts.travel(want, { via: 'door', spawn: want === 'stacks' && homeD === 'stacks' ? 'home' : 'relay', quiet: true })) return;
     sim.leaveHome();
     ui.toast(DISTRICT_NAMES[want] || want, 'info', { sub: 'Linked back in' });
     sim.save();
@@ -55,19 +65,74 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay }) {
     if (!r.ok) { ui.toast('Not with a contract open', 'warn'); return; }
     dock();
     audio.sfx('power_down', { vol: 0.4 });
-    await overlay.card(['LULLABY REST', `${r.clock.label}`, nightsText(sb.nightsPrepaid)], 2200);
+    await overlay.card([tierDef().label.toUpperCase(), `${r.clock.label}`, nightsText(sb.nightsPrepaid)], 2200);
     wakeToast(`Morning, ${sim.state.player.name}. ${nightsText(sb.nightsPrepaid)}`);
     sim.save();
   }
 
+  // rebuild the room in place (behind the open panel) so a purchase shows up at once
+  function rebuild({ spawn = null } = {}) {
+    if (!atHome()) return;
+    syncHome();
+    const x = player.pos.x, z = player.pos.z, h = player.yaw ?? Math.PI;
+    world.loadDistrict('home');
+    const p = spawn ? world.spawnPoints[spawn] : null;
+    const b = HOME.layout.bounds, nx = p ? p.x : Math.min(b.x1 - 0.3, Math.max(b.x0 + 0.3, x)), nz = p ? p.z : Math.min(b.z1 - 0.3, Math.max(b.z0 + 0.3, z));
+    const q = G.nav?.nearest?.(nx, nz) || { x: nx, z: nz };
+    player.teleport(q.x, q.z, p ? Math.PI : h);
+    rig.target.copy(player.pos); rig.snap();
+  }
+  const panelData = (tab) => ({ ...sim.roomState(), preview, tab });
+  function terminal(tab) { ui.panel.open('room', panelData(tab)); }
+  function refreshPanel() { if (ui.panel.current === 'room') ui.panel.update(panelData()); }
+
+  subs.push(ui.on('room:buy', ({ id }) => {
+    const r = sim.buyRoomItem(id);
+    if (!r.ok) { ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : 'Already yours', 'warn'); audio.sfx('ui_deny'); return; }
+    rebuild();
+    ui.toast(r.item.name, 'good', { sub: 'In your room now · moves with you', ms: 2200 });
+    sim.save();
+    refreshPanel();
+  }));
+  subs.push(ui.on('room:preview', ({ id }) => {
+    if (!atHome() || !ROOM_TIER[id]) return;
+    preview = id === sb.room.tier ? null : id;
+    rebuild({ spawn: 'player' });
+    ui.panel.close();
+    ui.toast(preview ? `Preview · ${ROOM_TIER[id].name}` : 'Your room', 'info', { sub: preview ? 'Look around · the room terminal moves you in or takes you back' : '', ms: 3600 });
+  }));
+  subs.push(ui.on('room:back', () => { preview = null; rebuild({ spawn: 'player' }); refreshPanel(); }));
+  subs.push(ui.on('room:move', ({ id }) => {
+    const r = sim.moveRoom(id);
+    if (!r.ok) {
+      ui.toast(r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'credits' ? `Need ${r.need} cr more` : r.reason === 'contract' ? 'Finish your contract first' : 'Can\'t move there', 'warn');
+      audio.sfx('ui_deny'); return;
+    }
+    preview = null;
+    rebuild({ spawn: 'player' });
+    ui.panel.close();
+    audio.sfx('contract_accept', { vol: 0.6 });
+    const bits = [r.deposit ? `Deposit −${r.deposit} cr` : null, r.refund ? `+${r.refund} cr for unused capsule nights` : null, `${r.tier.rent} cr a night`].filter(Boolean);
+    ui.sting?.(`Home · ${r.tier.name}`, bits.join(' · '), 'unlock', 3200);
+    sim.save();
+  }));
+
   sim.on('rent', (p) => {
     if (p.prepaid) return;
-    if (p.debt) { ui.toast(`Rent owed: ${p.debt} cr`, 'warn', { sub: 'The Lullaby Rest adds it to the next bill', ms: 3600 }); audio.sfx('ui_deny'); }
-    else ui.toast(`Rent −${p.paid} cr`, 'info', { sub: 'A night at the Lullaby Rest' });
+    if (p.debt) { ui.toast(`Rent owed: ${p.debt} cr`, 'warn', { sub: 'Added to the next night\'s bill', ms: 3600 }); audio.sfx('ui_deny'); }
+    else ui.toast(`Rent −${p.paid} cr`, 'info', { sub: `A night at your ${tierDef().name.toLowerCase()}` });
   });
-  const relabel = () => { const d = world.interactables?.find((i) => i.id === 'home'); if (d) d.label = 'Lullaby Rest · your capsule'; };
-  const off = world.onDistrict?.((w, id) => { if (id !== 'home') sim.leaveHome(); if (id === 'stacks') relabel(); });
-  relabel();
+  const relabel = () => { const d = world.interactables?.find((i) => i.id === 'home'); if (d) d.label = tierDef().district === 'stacks' ? `${tierDef().label} · home` : 'Lullaby Rest'; };
+  function frame(id) {
+    if (id === 'home') { const L = HOME.layout; Object.assign(rig, { bounds: L.cam, anchor: L.anchor, distScale: L.dist, pitchBias: -14, lookLift: 0.5 }); }
+    else Object.assign(rig, { bounds: null, anchor: null, distScale: 1, pitchBias: 0, lookLift: 0 });
+  }
+  const off = world.onDistrict?.((w, id) => {
+    if (id !== 'home') { sim.leaveHome(); if (preview) { preview = null; syncHome(); } }
+    if (id === 'stacks') relabel();
+    frame(id);
+  });
+  relabel(); frame(world.district?.id);
 
   function update(dt) {
     if ((t -= dt) > 0) return;
@@ -76,5 +141,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay }) {
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { request, go, enterDoor, leave, sleep, update, minutes, dispose: () => off?.() };
+  return { request, go, enterDoor, leave, sleep, terminal, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
 }

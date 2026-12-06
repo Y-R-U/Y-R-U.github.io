@@ -107,3 +107,12 @@
   .hf-linkday { align-items: flex-end; justify-content: center; padding: 0 0 calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 8, 20, .6), transparent 50%); }
   .lk-card { width: min(420px, 92vw); }
 }
+
+/* sandbox room terminal: one column */
+@media (orientation: portrait) {
+  .rm-grid { grid-template-columns: minmax(0, 1fr); }
+  .rm-tiers { grid-template-columns: minmax(0, 1fr); }
+  .rm-tier { flex-direction: row; }
+  .rm-view { flex: none; width: 84px; height: auto; }
+  .rm-foot .hf-btn { margin: 8px 0 0; }
+}
