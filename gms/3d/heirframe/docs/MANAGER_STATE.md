@@ -141,3 +141,7 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   ⌂ Nm Unlink + one-time card, Pod scene reskinned as POD 2207 capsule home, sleep, head out). 33/33 sim, 19/19 cloudsync.
   Pushed + deployed. Accepted the agent's calls (rent 40, Unlink refused at Heat 3★, going out costs no time).
   Capsule is DARK and cramped at default camera → S3's top priority. S3 agent launched.
+- 2026-12-07: **S3 DONE** ae1193bb (js/world/capsule.js cutaway rooms with shader window views tied to the clock,
+  room terminal panel with 12 upgrades, Stacks studio L3 450+75/night, Brightline apt L6 1400+140/night, letting).
+  34/34 sim. Pushed + deployed. Landscape capsule now looks great. Portrait home framing is weak (room is a thin strip,
+  bed cropped) → folded into S4 as task 0. Backlog: Brightline day-view contrast; optional item perks.
