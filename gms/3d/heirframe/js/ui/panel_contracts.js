@@ -23,7 +23,7 @@ function card(c, i) {
       ${c.difficulty ? `<div class="cc-diff" title="${DIFF[d]}">${Array.from({ length: 5 }, (_, k) => `<i class="${k < d ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     </div>
     <h3 class="cc-title">${esc(c.title)}</h3>
-    ${c.suits ? `<div class="cc-suits">${icon('check')}Suits your ${esc(c.suits)}</div>` : ''}
+    ${c.suits ? `<div class="cc-suits">${icon('check')}Suits your ${esc(c.suits)}</div>` : ''}${c.tag ? `<div class="cc-tag">${esc(c.tag)}</div>` : ''}
     <div class="cc-client">
       <div class="cc-av">${portrait(cl.portrait || { kind: cl.kind || 'human', seed: cl.seed ?? (i * 7 + 3), hue: cl.hue })}</div>
       <div><b>${esc(cl.name || 'Anonymous')}</b><small>${esc(cl.org || '')}</small></div>

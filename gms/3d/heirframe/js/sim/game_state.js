@@ -1231,7 +1231,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const m = generateContract(rngFor(S.seed, 'chipdrop', C.weeks, chipWeek(), rue ? 1 : 0), boardCtx({ contractsDone: 99 }), { grade: 'street', archetype: 'courier', district: d, noTwist: true, slot: 31 });
     if (!m) return null;
     m.id = rue ? `rd_${chipWeek()}` : `qd_${C.weeks}`;
-    m.chipDrop = rue ? 'rue' : 'drop'; m.modifiers = []; m.timeLimit = null;
+    m.chipDrop = rue ? 'rue' : 'drop'; m.badge = rue ? 'Rue' : 'Quietlight'; m.modifiers = []; m.timeLimit = null;
     m.title = rue ? 'Rue\'s drop' : 'Data drop: Quietlight';
     m.blurb = rue ? 'Rue has a copy of the Linger Index for a riders\' noticeboard. Get it there quietly.' : 'A sealed Quietlight data drop needs carrying across Brightline. Don\'t open it. (Nobody said don\'t read the label.)';
     if (rue) m.payout = { ...m.payout, credits: Math.round(m.payout.credits * RUE_PAY) };

@@ -91,10 +91,10 @@
 .hf-choice em { font-style: normal; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(255, 210, 122, .5); padding: 2px 5px; border-radius: 3px; }
 .hf-choice:active { transform: scale(.97); background: linear-gradient(90deg, rgba(60, 150, 220, .8), rgba(20, 60, 100, .9)); border-color: var(--cyan); }
 @media (hover: hover) { .hf-choice:hover { border-color: var(--cyan); background: linear-gradient(90deg, rgba(40, 110, 170, .8), rgba(10, 34, 62, .9)); } }
-/* short landscape phones: three choices fit beside the line (sandbox; Story's layout is left as it was) */
+/* short landscape phones: three choices fit beside the line */
 @media (orientation: landscape) and (max-height: 480px) {
-  .hf-mode-sandbox .hf-dlg .dl-choices { gap: 4px; }
-  .hf-mode-sandbox .hf-choice { min-height: 34px; padding-block: 3px; font-size: 13.5px; }
-  .hf-mode-sandbox .hf-choice i { width: 22px; height: 22px; }
-  .hf-mode-sandbox .hf-choice em { font-size: 9px; padding: 1px 4px; }
+  .hf-dlg .dl-choices { gap: 4px; }
+  .hf-choice { min-height: 34px; padding-block: 3px; font-size: 13.5px; }
+  .hf-choice i { width: 22px; height: 22px; }
+  .hf-choice em { font-size: 9px; padding: 1px 4px; }
 }

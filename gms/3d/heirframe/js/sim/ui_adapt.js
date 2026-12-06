@@ -68,7 +68,7 @@ export function toUiContract(m) {
     id: m.id, title: m.title, type: m.story ? 'story' : m.type, archetype: m.archetype, grade: m.grade,
     client: { name: m.client.name, org: m.client.org, portrait: m.client.portrait },
     location: siteName(m, m.steps.find(s => s.site)?.site), district: m.districtName || m.district, difficulty: m.difficulty, level: m.level,
-    payout: m.payout.credits, xp: m.payout.xp, bonus: null, badge: m.badge || null, suits: m.badge ? m.badge.replace(/^Suits your /, '') : null, timeLimit: m.timeLimit,
+    payout: m.payout.credits, xp: m.payout.xp, bonus: null, badge: m.badge || null, suits: /^Suits your /.test(m.badge || '') ? m.badge.slice(11) : null, tag: m.badge && !/^Suits your /.test(m.badge) ? m.badge : null, timeLimit: m.timeLimit,
     modifiers: m.modifiers.map(id => ({ label: MODIFIERS[id].label, kind: MOD_KIND[MODIFIERS[id].kind] || 'neutral', desc: MODIFIERS[id].desc })),
     desc: m.blurb, story: !!m.story, target: m.target ? `${m.target.name}${m.target.epithet ? ' ' + m.target.epithet : ''}` : null,
   };
