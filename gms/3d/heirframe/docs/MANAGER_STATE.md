@@ -119,10 +119,15 @@ at a time. You can continue automatically after any 5hr/usage reset." Manager de
 preferences (S8 human bodies needs his go-ahead: Blender not installed).
 - Portrait mode shipped first: a2d5a5fc, 764f6567, 80e5d393 (Pages). games.br8t.com NOT redeployed (auto-mode blocks the
   manager's rsync; Aaron has the command).
+- **Deploy (Aaron 2026-12-07: allowed after every milestone, no need to ask; he and his child are the only users):**
+  after review, push to Pages AND deploy to games.br8t.com from a CLEAN export of the committed tree, never the working
+  folder (a running agent's half-edits live there):
+  `D=$(mktemp -d) && git -C ~/cc/yru/site archive HEAD gms/3d/heirframe | tar -x -C $D && rsync -az --delete --exclude='PLAN.md' --exclude='*.md' --exclude=/tools/ --exclude=/refs/ --exclude=/docs/ $D/gms/3d/heirframe/ br8t:/srv/apps/br8tgames/site/gms/3d/heirframe/`
+  Also check `git status --short gms/lib` (new vendored three addons must be committed + rsynced too).
 - **Cap: 1 agent.** Phases S1→S5 in SANDBOX.md §9. Agents commit their heirframe paths only; the MANAGER pushes after review
   (check `git rev-list --left-right --count origin/main...HEAD`, no autostash rebase; other sessions share the tree).
 - **Resume after a limit/compaction:** ListAgents (don't assume an agent is alive) → read docs/notes/sandbox_S<n>.md →
   verify the tree (index.html boots in both orientations, `node tools/sim/test.mjs`) → relaunch "continue from notes" or
   start the next phase → push reviewed commits.
 ### Sandbox log
-- 2026-12-07: SANDBOX.md written; S1 agent launched.
+- 2026-12-07: SANDBOX.md written; S1 agent launched. Portrait build deployed to games.br8t.com (80e5d393).
