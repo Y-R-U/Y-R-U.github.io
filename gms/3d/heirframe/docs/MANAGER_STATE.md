@@ -167,3 +167,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Aurum kiosk with queueing riders + K pin; harness models rep). 39/39 sim. Pushed + deployed. Accepted: rider fails cost
   kiosk standing only. Backlog: close-up window views look flat (low-detail facades) in Look out; kiosk panel not live
   while open; look-out not draggable. S9 agent launched.
+- 2026-12-08: **S9 DONE** 2284b293 (agent hit the 5h limit mid-phase with no notes; resumed via SendMessage after reset
+  and finished). Lacquer frame salon in Brightline (paint/finish/decals/face plates per owned frame, live turntable,
+  pin P, 10–22) + Nexus Frames showroom/parts bazaar in Aurum (reuses Warehouse frames/Mk + market, pin N, 08–20).
+  40/40 sim. Pushed + deployed. Backlog → S10 task 0: portrait salon panel title overlapped by the credits pill
+  ("FRAME SAL◯N"); showroom spot cones weak by day; sofa NPC stands; S8 kiosk-live/look-out-drag still open.
