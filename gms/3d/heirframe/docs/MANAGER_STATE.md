@@ -145,3 +145,7 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   room terminal panel with 12 upgrades, Stacks studio L3 450+75/night, Brightline apt L6 1400+140/night, letting).
   34/34 sim. Pushed + deployed. Landscape capsule now looks great. Portrait home framing is weak (room is a thin strip,
   bed cropped) → folded into S4 as task 0. Backlog: Brightline day-view contrast; optional item perks.
+- 2026-12-07: **S4 DONE** a0db11c2 (portrait home framing, per-orientation rig.view) + 3dfa9b7c (worker bots: Skitter/Dash/
+  Mule, dock 2/3/5, speed/reliability upgrades, breakdowns, 6h away-queue cap, wake toast, HUD chip, Aurum Brokerage kiosk,
+  tools/sim/bots.mjs harness: hand stays ahead, no runaway, sleep/unlink spam = 0). 35/35 sim. Pushed + deployed.
+  Backlog: bots have no 3D presence; "≈ cr a day" assumes 24h. S5 agent launched (The Socket).
