@@ -133,3 +133,11 @@
   .sk-list { grid-template-columns: minmax(0, 1fr); }
   .sk-feed .hf-btn { min-width: 84px; }
 }
+
+/* S9 salon: the sheet rises from the bottom, the turntable sits above it */
+@media (orientation: portrait) {
+  .hf-panel[data-size="side"] .pn-sheet { left: var(--pad-l); right: var(--pad-r); width: auto; top: 50%; bottom: var(--pad-b); }
+  .hf-panel[data-size="side"] .pn-hd { flex-wrap: nowrap; padding-top: 4px; padding-bottom: 4px; }
+  .hf-panel[data-size="side"] .pn-extra { order: 0; flex: none; }
+  .sl-chip { width: 28px; height: 28px; }
+}

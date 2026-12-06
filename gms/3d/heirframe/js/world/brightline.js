@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { box, cyl, lathe } from './geo.js';
 import { createBoulevardGround } from './bl_ground.js';
 import { buildCanyon, COOL, COOL_DARK } from './bl_city.js';
+import { HOME } from './home.js';
+import { buildSalonFront, SALON_DOOR } from './salon.js';
 import { planter, lamp, holoPillar, kiosk, warehousePad, railing } from './plaza.js';
 import { bench, cafe, bollard, totems } from './furnish.js';
 import { locker, stall, relay, dumpster } from './sites.js';
@@ -186,6 +188,7 @@ function buildBrightline(ctx, onProgress = () => {}) {
     batch3(ctx, x, 99.2);
   }
   kiosk(ctx);
+  if (HOME.sandbox) buildSalonFront(ctx, HOME.sandbox.clock);
   warehousePad(ctx);
   relay(ctx, L.relay.x, L.relay.z);
   ctx.gather.push({ x: -6, z: 70, kind: 'talk' }, { x: 6, z: 20, kind: 'talk' }, { x: -6, z: -12, kind: 'talk' }, { x: 5, z: -62, kind: 'talk' },
@@ -248,5 +251,5 @@ export const BRIGHTLINE = {
     fog: [0.50, 0.60, 0.74], fogDensity: 0.0006, env: 0.8,
     gain: [0.97, 1.0, 1.05], lift: [0.0, 0.004, 0.012], sat: 1.12, contrast: 1.16,
   },
-  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8] }),
+  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8], salon: [SALON_DOOR.x + 1.6, SALON_DOOR.z] }),
 };

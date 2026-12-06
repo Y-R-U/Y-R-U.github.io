@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { enableReflect } from '../engine/player.js';
+import { lookPaint, dressRobot } from '../actors/livery.js';
 
 const COLOR = { rental: 0xffa040, brawler: 0xffc860, gunner: 0xbfe6ff, ghost: 0x7ff6ff };
 const STEP = { rental: 'rental', brawler: 'heavy', gunner: 'elegant', ghost: 'light' };
@@ -14,8 +15,9 @@ export function createFrames(G, { world, robots, tier, player, fx, audio, ui, ri
 
   function build(frame) {
     const kind = frame.archetype === 'rental' ? 'rental' : frame.archetype;
+    const look = G.sim.frameLook?.(frame.uid);
     let a;
-    try { a = robots.createRobot({ kind, tier: frame.rental ? 0 : frame.tier || 0, seed: 1, quality: tier.name, owned: !!frame.base }); }
+    try { a = robots.createRobot({ kind, tier: frame.rental ? 0 : frame.tier || 0, seed: 1, quality: tier.name, owned: !!frame.base, paint: lookPaint(kind, look) }); dressRobot(a, look); }
     catch (e) { console.warn('frame robot failed', kind, e); return null; }
     enableReflect(a.root);
     return a;
@@ -34,7 +36,7 @@ export function createFrames(G, { world, robots, tier, player, fx, audio, ui, ri
     if (carry) G.setCarrying?.(carry);
   }
 
-  const keyOf = (f) => `${f.archetype}:${f.rental ? 0 : f.tier || 0}${f.base ? ':base' : ''}`;
+  const keyOf = (f) => { const l = G.sim.frameLook?.(f.uid); return `${f.archetype}:${f.rental ? 0 : f.tier || 0}${f.base ? ':base' : ''}${l ? ':' + JSON.stringify(l) : ''}`; };
 
   // instant (session start / continue): no transition
   function sync(frame = G.sim.activeFrame()) {

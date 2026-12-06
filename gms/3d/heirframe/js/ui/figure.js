@@ -1,5 +1,19 @@
+import { COLOURS, ACCENTS } from '../data/salon.js';
+
 // Full-body frame schematic for the Warehouse "paper doll".
 let uid = 0;
+const shade = (hex, k) => { const c = [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map((v) => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)); return `rgb(${c.join(',')})`; };
+const ramp = (hex) => [shade(hex, 1.55), shade(hex, 1), shade(hex, 0.55), shade(hex, 0.18)];
+// sandbox salon look (S9): colours tint the doll
+function styled(s, kind, look) {
+  if (!look) return s;
+  const o = { ...s }, pri = COLOURS.find((c) => c.id === look.pri)?.hex, sec = COLOURS.find((c) => c.id === look.sec)?.hex, acc = ACCENTS.find((c) => c.id === look.acc)?.hex;
+  if (pri != null) o.m = ramp(pri);
+  if (sec != null) o.t = ramp(sec);
+  else if (pri != null && kind === 'rental') o.t = ['#ffd2a8', '#ff8a3a', '#b84e0e', '#4a1e04'];
+  if (acc != null) { o.acc = shade(acc, 1); o.glow = shade(acc, 1.35); }
+  return o;
+}
 
 const SPEC = {
   rental: { m: ['#e3e6e9', '#a3aab1', '#5d646c', '#2a2f35'], acc: '#ff7a1a', glow: '#ffb36b', sh: 25, ch: 21, wa: 14, arm: 9.5, leg: 11, head: 'box' },
@@ -8,8 +22,8 @@ const SPEC = {
   ghost: { m: ['#56616c', '#1c2127', '#0a0c0f', '#000'], acc: '#46e0ff', glow: '#9ff2ff', sh: 22, ch: 18, wa: 10.5, arm: 7.5, leg: 9, head: 'visor', blade: 1, seams: 1 },
 };
 
-export function frameFigure(kind = 'rental', { base = false } = {}) {
-  const s = SPEC[kind] || SPEC.gunner, id = ++uid, cx = 60;
+export function frameFigure(kind = 'rental', { base = false, look = null } = {}) {
+  const s = styled(SPEC[kind] || SPEC.gunner, kind, look), id = ++uid, cx = 60;
   const limb = (x1, y1, x2, y2, w, g = 'fm') => {
     const a = (t) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
     const [px1, py1] = a(.14), [px2, py2] = a(.86);

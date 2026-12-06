@@ -81,7 +81,7 @@ export function warehousePanel(body, data, ctx) {
       </div>
       <div class="wd-stage">
         <div class="wd-col">${allSlots.slice(0, half).map(s => slotHtml(s, 'l')).join('')}</div>
-        <div class="wd-fig"><div class="wd-plinth"></div>${frameFigure(f.kind, { base: !!f.base })}<p class="wd-blurb">${esc(f.blurb || BLURB[f.kind] || '')}</p></div>
+        <div class="wd-fig"><div class="wd-plinth"></div>${frameFigure(f.kind, { base: !!f.base, look: f.look })}<p class="wd-blurb">${esc(f.blurb || BLURB[f.kind] || '')}</p></div>
         <div class="wd-col">${allSlots.slice(half).map(s => slotHtml(s, 'r')).join('')}</div>
       </div>
       <div class="wd-stats hf-scroll">${stats}</div>
@@ -131,7 +131,7 @@ function framesTab(body, data, ctx, emit) {
   const cards = (data.frames || []).map(f => {
     const mk = f.mk || 0, mkMax = f.mkMax || 6;
     return `<article class="wf-card k-${f.kind} ${f.id === data.active ? 'active' : ''}">
-      <div class="wf-fig">${frameFigure(f.kind, { base: !!f.base })}</div>
+      <div class="wf-fig">${frameFigure(f.kind, { base: !!f.base, look: f.look })}</div>
       <div class="wf-b">
         <span class="hf-label">${f.base ? 'Base' : KIND[f.kind] || ''}</span><h3>${esc(f.name)}</h3><small>${esc(f.model || '')}</small>
         ${f.rental ? `<div class="wf-mk"><span>${f.base ? 'Base frame' : 'Rental'} · no tiers</span></div>` : `<div class="wf-mk"><span>Mk ${ROMAN[mk]}</span><div class="pips">${Array.from({ length: mkMax }, (_, i) => `<i class="${i < mk ? 'on' : ''}"></i>`).join('')}</div></div>`}

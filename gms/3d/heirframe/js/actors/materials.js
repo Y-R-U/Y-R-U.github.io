@@ -242,10 +242,19 @@ export function applyPaint(M, paint) {
   const p = typeof paint === 'string' ? PAINTS[paint] : paint;
   if (!p) return M;
   const out = { ...M };
-  for (const slot of ['body', 'trim', 'mech']) {
+  for (const slot of ['body', 'trim', 'mech', 'paint']) {
     if (p[slot] === undefined || !M[slot]) continue;
-    const def = typeof p[slot] === 'object' ? p[slot] : { color: p[slot], metal: M[slot].metalness, rough: M[slot].roughness, coat: M[slot].clearcoat };
-    out[slot] = mat('paint:' + JSON.stringify(def), def);
+    let def = typeof p[slot] === 'object' ? p[slot] : { color: p[slot], metal: M[slot].metalness, rough: M[slot].roughness, coat: M[slot].clearcoat };
+    // salon looks (S9): unset fields keep the kind's own; a new colour drops the grime map
+    if (def.inherit) {
+      const m = M[slot], d = { ...def };
+      delete d.inherit;
+      d.color ??= m.color.getHex(); d.metal ??= m.metalness; d.rough ??= m.roughness; d.coat ??= m.clearcoat || undefined;
+      if (def.color == null && m.map) { d.map = m.map; d.key = m.name; }
+      for (const k of Object.keys(d)) if (d[k] === undefined) delete d[k];
+      def = d;
+    }
+    out[slot] = mat('paint:' + JSON.stringify(def.map ? { ...def, map: def.key } : def), def);
   }
   for (const slot of ['glow', 'eye']) {
     if (p[slot] === undefined || !M[slot]) continue;

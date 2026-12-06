@@ -20,6 +20,7 @@ import { createAutopilot } from './auto.js';
 import { createNav } from './nav.js';
 import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
+import { createVenues } from './venues.js';
 import { createBotViz } from './botviz.js';
 import { HOME } from '../world/home.js';
 import { createCoach } from './coach.js';
@@ -419,6 +420,7 @@ export async function createGame(api) {
     if (G.runner.interact()) return;
     const n = G.near;
     if (!n) return;
+    if (G.venues?.interact(n)) return;
     if (n.id === 'contracts') {
       if (!G.sim.state.flags.kioskDone) { kioskIntro(); return; }
       openContracts();
@@ -783,6 +785,8 @@ export async function createGame(api) {
     G.sandbox?.dispose?.();
     G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay, rig }) : null;
     ctx.districtOverride = G.sandbox ? () => (G.sandbox.viewing ? `Viewing · ${ROOM_TIER[G.sandbox.viewing]?.label || ''}` : null) : null;
+    G.venues?.dispose?.();
+    G.venues = sandbox && ui ? createVenues(G, { world, ui, audio, player, rig, overlay, robots: api.robots, tier: api.tier, openWarehouse }) : null;
     G.botviz?.dispose?.();
     G.botviz = sandbox && api.robots?.createRobot ? createBotViz(G, { world, robots: api.robots, tier: api.tier, player, crowd }) : null;
     G.setCarrying = setCarrying;
@@ -889,7 +893,7 @@ export async function createGame(api) {
   function objective() {
     const o = G.runner?.objective();
     if (o) return o;
-    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket')) return null;
+    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || G.venues?.inVenue)) return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
     // between contracts the board is always the next place to go
@@ -944,6 +948,7 @@ export async function createGame(api) {
     for (const it of G.districts.residents) if (Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) G.near = it;
     G.districts.update(dt);
     G.sandbox?.update(dt);
+    G.venues?.update(dt);
     G.botviz?.update(dt);
     const lbl = canMove ? (G.runner.interactLabel() || (G.near ? (G.near.id === 'contracts' ? 'Contracts' : G.near.label) : null)) : null;
     if (lbl !== G.lastInteract) { G.lastInteract = lbl; lbl ? ui?.interact.show(lbl) : ui?.interact.hide(); }

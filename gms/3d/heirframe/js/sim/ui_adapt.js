@@ -94,7 +94,7 @@ export function toUiWarehouse(game) {
     for (const s of SLOTS) slots[s] = d.slots.includes(s) ? toUiItem(f.equipped[s] ? game.itemByUid(f.equipped[s]) : null) : undefined;
     return {
       id: f.uid, frameId: f.frameId, name: f.name, model: f.base ? f.model : d.model, kind: f.archetype, tier: f.tier, tierName: tierName(f), level: S.player.level, sync: f.sync,
-      rental: !!f.rental, base: !!f.base, blurb: f.base ? 'Your Linkday frame. Plain, sturdy, no hourly rate, and all yours.' : undefined, fr: game.frameFR(f), hpFrac: f.hpFrac, paint: f.paint,
+      rental: !!f.rental, base: !!f.base, blurb: f.base ? 'Your Linkday frame. Plain, sturdy, no hourly rate, and all yours.' : undefined, fr: game.frameFR(f), hpFrac: f.hpFrac, paint: f.paint, look: game.frameLook?.(f.uid) || null,
       mk: (f.tier || 0) + 1, mkMax: MK_TIERS.length, mkCost: f.rental ? null : mkUpgrade(f, S.player.level)?.cost ?? null, slotsAllowed: d.slots.slice(),
       stats: { hp: st.hp, shield: st.shield, armor: st.armor, energy: st.energy, weaponDamage: st.weaponDamage, critChance: st.critChance, critDmg: st.critDmg, moveSpeed: st.moveSpeed, dodgeCd: st.dodgeCd },
       slots, skills: skillsView(game, f), syncXp: f.syncXp || 0, syncNext: SYNC_NEXT(f.sync), maxSync: d.maxSync,

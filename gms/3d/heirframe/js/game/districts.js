@@ -1,12 +1,12 @@
 import { createNav } from './nav.js';
 import { DISTRICT_ORDER } from '../data/districts.js';
 
-export const DISTRICT_NAMES = { aurum_plaza: 'Aurum Plaza', brightline: 'Brightline Boulevard', terraces: 'Verdant Terraces', arcology: 'Nexus Arcology', arcology_servers: 'Arcology Server Floor', portside: 'Portside', stacks: 'The Stacks', home: 'Home · Pod 4471', socket: 'The Socket', spine: 'The Spine', hullside: 'Hullside', meridian: 'Meridian Wreck', helm: 'The Helm', landfall: 'Verdance Landfall' };
+export const DISTRICT_NAMES = { aurum_plaza: 'Aurum Plaza', brightline: 'Brightline Boulevard', terraces: 'Verdant Terraces', arcology: 'Nexus Arcology', arcology_servers: 'Arcology Server Floor', portside: 'Portside', stacks: 'The Stacks', home: 'Home · Pod 4471', socket: 'The Socket', salon: 'Lacquer · frame salon', showroom: 'Nexus Frames showroom', spine: 'The Spine', hullside: 'Hullside', meridian: 'Meridian Wreck', helm: 'The Helm', landfall: 'Verdance Landfall' };
 const NAMES = DISTRICT_NAMES;
-const AMBIENT = { aurum_plaza: 'plaza', brightline: 'boulevard', terraces: 'park', arcology: 'interior', arcology_servers: 'interior', portside: 'city', stacks: 'undercity', home: 'interior', socket: 'interior', spine: 'warehouse', hullside: null, meridian: null, helm: 'interior', landfall: 'park' };
+const AMBIENT = { aurum_plaza: 'plaza', brightline: 'boulevard', terraces: 'park', arcology: 'interior', arcology_servers: 'interior', portside: 'city', stacks: 'undercity', home: 'interior', socket: 'interior', salon: 'interior', showroom: 'interior', spine: 'warehouse', hullside: null, meridian: null, helm: 'interior', landfall: 'park' };
 const EMITTERS = { aurum_plaza: [['fountain', 0, 0, 1], ['waterfall', -47, -62, 1], ['waterfall', 66, -96, 1.2], ['fountain', -47, -57, 0.6]], brightline: [['traffic', 0, -60, 0.8], ['crowd', 0, 20, 0.7]],
   terraces: [['wind', 0, 0, 0.6], ['fountain', 0, -30, 0.7]], arcology: [['holo', 0, 0, 0.6], ['machine', 0, -30, 0.5]], arcology_servers: [['machine', 0, 0, 0.9]],
-  portside: [['wind', 0, 60, 0.7], ['machine', 32, 68, 0.6]], stacks: [['machine', 0, -84, 0.7], ['machine', 5, 20, 0.4], ['wind', -5, 40, 0.4]], home: [['room', 0, 0, 0.6]], socket: [['room', 0, 0, 0.5], ['crowd', 0, -1, 0.25]],
+  portside: [['wind', 0, 60, 0.7], ['machine', 32, 68, 0.6]], stacks: [['machine', 0, -84, 0.7], ['machine', 5, 20, 0.4], ['wind', -5, 40, 0.4]], home: [['room', 0, 0, 0.6]], socket: [['room', 0, 0, 0.5], ['crowd', 0, -1, 0.25]], salon: [['room', 0, 0, 0.5]], showroom: [['room', 0, 0, 0.5], ['holo', 3, -1, 0.3]],
   spine: [['machine', -31, 22, 0.9], ['machine', -31, -18, 0.9], ['machine', -31, -56, 0.9], ['waterfall', 14, 50, 0.6], ['waterfall', -14, 20, 0.6], ['waterfall', 14, -30, 0.6], ['waterfall', -14, -66, 0.6]],
   hullside: [], meridian: [['machine', 0, 0, 0.25]], helm: [['holo', 0, -76, 0.8], ['room', 0, 0, 0.5]], landfall: [['wind', 0, 0, 0.7], ['machine', 34, 40, 0.3]] };
 
@@ -64,6 +64,20 @@ export function createDistricts(G, ctx) {
       { kind: 'civ_chrome', site: 'sk_table_b', seed: 25, exact: true, face: -1.9, anim: 'lean', r: 0, lod: 'far', noShadow: true },
       { kind: 'civ_gold', site: 'sk_booth1', seed: 26, exact: true, face: -Math.PI / 2, sit: true, y: 0.16, r: 0, lod: 'far', noShadow: true },
       { kind: 'civ_worker', site: 'sk_booth3', seed: 27, exact: true, face: -Math.PI / 2, sit: true, y: 0.16, r: 0, lod: 'far', noShadow: true },
+    ],
+    // S9: Lacquer's stylist + clients, the showroom's clerk, browsers and the three plinth frames
+    salon: [
+      { id: 'stylist_vee', site: 'sl_stylist', kind: 'civ_gold', seed: 31, label: 'Vee · stylist', exact: true, face: -Math.PI / 2, anim: 'idle', r: 1.3, noShadow: true },
+      { id: 'reg_kit', site: 'sl_bench', kind: 'civ_chrome', seed: 32, label: 'Kit · waiting for a respray', exact: true, face: -Math.PI / 2, sit: true, y: 0.42, r: 1.2, noShadow: true },
+      { kind: 'civ_black', site: 'sl_browse', seed: 33, exact: true, face: Math.PI / 2 + 0.3, anim: 'phone', r: 0, lod: 'far', noShadow: true },
+    ],
+    showroom: [
+      { id: 'clerk_dov', site: 'sr_clerk', kind: 'civ_chrome', seed: 41, label: 'Dov · parts counter', exact: true, face: 0, anim: 'idle', r: 0, noShadow: true },
+      { id: 'reg_ash', site: 'sr_browse', kind: 'civ_worker', seed: 42, label: 'Ash · window shopping', exact: true, face: Math.PI - 0.4, anim: 'idle', r: 1.2, noShadow: true },
+      { kind: 'civ_gold', site: 'sr_sofa', seed: 43, exact: true, face: 0.2, sit: true, y: 0.42, r: 0, lod: 'far', noShadow: true },
+      { kind: 'brawler', site: 'sr_plinth_brawler', seed: 1, exact: true, face: 0.25, anim: 'idle', y: 0.34, r: 0, noShadow: true },
+      { kind: 'gunner', site: 'sr_plinth_gunner', seed: 1, exact: true, face: 0, anim: 'idle', y: 0.34, r: 0, noShadow: true },
+      { kind: 'ghost', site: 'sr_plinth_ghost', seed: 1, exact: true, face: -0.25, anim: 'idle', y: 0.34, r: 0, noShadow: true },
     ],
   };
   D.residents = [];
@@ -179,7 +193,8 @@ export function createDistricts(G, ctx) {
   function update(dt) { for (const r of D.residents) r.bot.update(dt); }
 
   function boot() {
-    const want = sandbox() && sim.state.sandbox?.home ? 'home' : sandbox() && sim.state.sandbox?.socket ? 'socket' : sim.state.districts.current;
+    const sb = sandbox() ? sim.state.sandbox : null;
+    const want = sb?.home ? 'home' : sb?.socket ? 'socket' : sb?.venue?.id && (world.districts || []).includes(sb.venue.id) ? sb.venue.id : sim.state.districts.current;
     if (G.keepDistrict && world.district) { cleanup(world, world.district.id); return; }   // dev start point: stay where the world booted
     // the title backdrop is built before the mode is known: rebuild Aurum so the sandbox-only Bot Brokerage appears
     const stale = sandbox() && want === 'aurum_plaza' && world.district?.id === want && !world.interactables?.some((i) => i.id === 'brokerage');

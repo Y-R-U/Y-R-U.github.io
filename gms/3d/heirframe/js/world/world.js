@@ -32,6 +32,8 @@ import { PORTSIDE } from './portside.js';
 import { STACKS } from './stacks.js';
 import { HOME } from './home.js';
 import { SOCKET, buildSocketFront } from './socket.js';
+import { SALON } from './salon.js';
+import { SHOWROOM, buildShowroomFront } from './showroom.js';
 import { SPINE } from './spine.js';
 import { HULLSIDE } from './hullside.js';
 import { MERIDIAN } from './meridian.js';
@@ -61,6 +63,7 @@ function buildAurum(ctx, onProgress) {
   if (HOME.sandbox) kiosk(ctx, LAYOUT.agency, { ad: ['LETTING AGENCY', 'HOMES • VIEWINGS • MOVE IN', 7, '#1d4a3c'], sign: 'LETTING AGENCY', id: 'agency', label: 'Letting agency', ring: [0.45, 1.0, 0.7] });
   if (HOME.sandbox) kiosk(ctx, LAYOUT.ckiosk, { ad: ['RIDER JOBS', 'POST • PICK UP • GET PAID', 5, '#4a1d42'], sign: 'CONTRACT KIOSK', id: 'ckiosk', label: 'Contract kiosk', ring: [0.8, 0.55, 1.0] });
   if (HOME.sandbox) buildSocketFront(ctx, HOME.sandbox.clock);
+  if (HOME.sandbox) buildShowroomFront(ctx, HOME.sandbox.clock);
   buildFurnish(ctx);
   onProgress(0.5, 'Raising the Atrium…');
   buildAtrium(ctx);
@@ -83,7 +86,7 @@ const AURUM_AMBIENCE = {
 export const DISTRICT_DEFS = {
   aurum_plaza: {
     id: 'aurum_plaza', name: 'Aurum Plaza', layout: LAYOUT, bounds: LAYOUT.bounds, build: buildAurum, ambience: AURUM_AMBIENCE,
-    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5], socket: [20, -64.4], agency: [L.agency.x - 1.6, L.agency.z + 2.4], ckiosk: [L.ckiosk.x + 2.2, L.ckiosk.z + 1.2] }),
+    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5], socket: [20, -64.4], showroom: [-22.5, -64.4], agency: [L.agency.x - 1.6, L.agency.z + 2.4], ckiosk: [L.ckiosk.x + 2.2, L.ckiosk.z + 1.2] }),
   },
   brightline: BRIGHTLINE,
   terraces: TERRACES,
@@ -93,6 +96,8 @@ export const DISTRICT_DEFS = {
   stacks: STACKS,
   home: HOME,
   socket: SOCKET,
+  salon: SALON,
+  showroom: SHOWROOM,
   spine: SPINE,
   hullside: HULLSIDE,
   meridian: MERIDIAN,

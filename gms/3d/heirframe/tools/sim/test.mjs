@@ -8,6 +8,7 @@ import { L as levelL } from '../../js/data/balance.js';
 import { CONSUMABLES } from '../../js/data/economy.js';
 import { consumableCost } from '../../js/sim/economy.js';
 import { FEED, feedPrice, chargePrice, SOCKET_CHARGE } from '../../js/data/socket.js';
+import { lookCost, COLOUR_PRICE, FINISHES, DECALS, FACES, VENUES } from '../../js/data/salon.js';
 import { runBots as runBotHarness } from './bots.mjs';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
@@ -1011,6 +1012,61 @@ test('Sandbox kiosk S8: Trusted gate, lease/upgrade, post commission + sourced, 
   eq(by('EXPLOIT sleep-spam, Rider hub').final.kiosk.net <= 0, true, 'kiosk sleep-spam earns nothing');
   const cap = by('idle Rider hub');
   assert(Math.max(...cap.rows.map((x) => x.kPerMin)) < 220, 'hub plateau ' + Math.max(...cap.rows.map((x) => x.kPerMin)));
+});
+
+test('Sandbox S9 venues: salon looks per frame (price, rentals refused, hours, persistence, reset), venue resume, story untouched', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.save();
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq(story.salonState(), null, 'no salon in story');
+  eq(story.frameLook(story.state.activeFrame), null, 'story frames have no look');
+  eq(story.buyLook(story.state.activeFrame, { pri: 'teal' }).reason, 'mode', 'story cannot buy');
+  const g = createGame({ seed: 9, store, mode: 'sandbox' }); g.noAutosave = true;
+  const toMin = (hhmm) => { const now = g.sandboxClock().minute; g.advanceMinutes((hhmm - now + 1440) % 1440); };
+  const base = g.state.activeFrame;
+  eq(g.salonState().frames.map((f) => f.uid), [base], 'the owned base frame can be styled');
+  toMin(8 * 60);
+  eq(g.buyLook(base, { pri: 'teal' }).reason, 'closed', 'salon shut at 08:00');
+  toMin(12 * 60);
+  g.state.credits = 100;
+  const want = { pri: 'teal', sec: 'white', acc: 'amber', finish: 'gloss', decal: 'num07', face: 'twin' };
+  const price = COLOUR_PRICE.pri + COLOUR_PRICE.sec + COLOUR_PRICE.acc + FINISHES.find((f) => f.id === 'gloss').price + DECALS.find((d) => d.id === 'num07').price + FACES.find((f) => f.id === 'twin').price;
+  eq(lookCost(null, want), price, 'cost is the sum of the new parts');
+  eq(g.buyLook(base, want).reason, 'credits', 'too poor');
+  g.state.credits = 2000;
+  const r = g.buyLook(base, { ...want, bogus: 'x', face: 'nope' });
+  assert(r.ok, 'bought'); eq(r.look, { pri: 'teal', sec: 'white', acc: 'amber', finish: 'gloss', decal: 'num07' }, 'unknown parts dropped');
+  eq(g.state.credits, 2000 - r.cost, 'paid');
+  eq(g.buyLook(base, r.look).reason, 'same', 'no charge for the same look');
+  const before = g.state.credits;
+  assert(g.buyLook(base, { ...r.look, pri: 'crimson' }).ok, 'repaint primary');
+  eq(before - g.state.credits, COLOUR_PRICE.pri, 'only the changed part is charged');
+  // a second, rented frame cannot be styled; a bought frame keeps its own look
+  g.state.credits = 50000; g.state.player.level = 12;
+  assert(g.buyFrame('gunner').ok, 'own a gunner');
+  const gun = g.state.frames.find((f) => f.frameId === 'gunner').uid;
+  assert(g.buyLook(gun, { pri: 'cobalt', face: 'visor' }).ok, 'gunner styled');
+  eq(g.frameLook(base).pri, 'crimson', 'base frame keeps its own look');
+  eq(g.frameLook(gun), { pri: 'cobalt', face: 'visor' }, 'per-frame looks');
+  const rental = { ...g.state.frames.find((f) => f.uid === base), uid: 'rent1', base: false, rental: true };
+  g.state.frames.push(rental);
+  eq(g.buyLook('rent1', { pri: 'teal' }).reason, 'rental', 'rentals refused');
+  assert(!g.salonState().frames.some((f) => f.uid === 'rent1') && g.salonState().rentals, 'rentals listed as not stylable');
+  g.state.frames.pop();
+  // venue resume + save/load
+  g.venueEnter('salon', 'brightline'); g.save();
+  const back = loadGame({ store, slot: 'sandbox' });
+  eq(back.state.sandbox.venue, { id: 'salon', from: 'brightline' }, 'inside-a-venue persists');
+  eq(back.frameLook(gun), { pri: 'cobalt', face: 'visor' }, 'looks persist');
+  eq(back.hud().district, VENUES.salon.name, 'hud names the venue');
+  back.venueLeave(); eq(back.state.sandbox.venue, null, 'leave clears it');
+  assert(back.buyLook(gun, null).ok && back.frameLook(gun) === null, 'back to factory, free');
+  // older sandbox saves get an empty looks book
+  const old = JSON.parse(JSON.stringify(back.state)); delete old.sandbox.looks; delete old.sandbox.venue;
+  const og = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  eq(og.frameLook(base), null, 'S8 saves load with no looks');
+  assert(VENUES.showroom.openAt(9 * 60) && !VENUES.showroom.openAt(21 * 60), 'showroom hours');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

@@ -3,6 +3,8 @@ import { ROOM_TIER } from '../data/rooms.js';
 import { DISTRICT_NAMES } from './districts.js';
 import { HOME } from '../world/home.js';
 import { SOCKET_LAYOUT } from '../world/socket.js';
+import { SALON_LAYOUT } from '../world/salon.js';
+import { SHOWROOM_LAYOUT } from '../world/showroom.js';
 import { socketOpenAt } from '../data/socket.js';
 import { ROOM_SPECS } from '../world/capsule.js';
 import * as THREE from 'three';
@@ -15,6 +17,8 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   const atHome = () => world.district?.id === 'home';
   const inSocket = () => world.district?.id === 'socket';
   const socketFrom = () => sb.socket?.from || 'aurum_plaza';
+  const VENUE_LAYOUT = { salon: SALON_LAYOUT, showroom: SHOWROOM_LAYOUT };
+  const venueFrom = () => (VENUE_LAYOUT[world.district?.id] ? sb.venue?.from || (world.district.id === 'salon' ? 'brightline' : 'aurum_plaza') : null);
   const tierDef = () => ROOM_TIER[sb.room.tier] || ROOM_TIER.capsule;
   const nightsText = (n) => (n > 0 ? `${n} prepaid night${n === 1 ? '' : 's'} left` : sb.rentDebt ? `Rent owed: ${sb.rentDebt} cr` : `Rent ${sim.roomRent()} cr a night`);
   const syncHome = () => { const r = sim.roomState(); Object.assign(HOME.sandbox, { tier: preview || r.tier, look: r.look }); };
@@ -22,6 +26,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   function minutes() {
     const homeD = sim.homeDistrict();
     if (inSocket()) return unlinkMinutes(socketFrom(), 0, homeD);
+    if (venueFrom()) return unlinkMinutes(venueFrom(), 0, homeD);
     const id = world.district?.id;
     if (id === 'stacks' && homeD === 'stacks') { const h = world.spawnPoints.home; return unlinkMinutes(id, h ? Math.hypot(h.x - player.pos.x, h.z - player.pos.z) : 0, homeD); }
     const r = world.spawnPoints.relay || world.spawnPoints.player;
@@ -62,7 +67,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (o.never) sb.unlinkAsk = false;
     if (!canUnlink()) return;
     if (sim.state.factions.heat >= 3) { ui.toast('Not with Wardens on you', 'bad', { sub: 'Lose some Heat first' }); audio.sfx('ui_deny'); return; }
-    const from = inSocket() ? socketFrom() : world.district.id, min = minutes();
+    const from = inSocket() ? socketFrom() : venueFrom() || world.district.id, min = minutes();
     preview = null; syncHome();
     if (!await G.districts.travel('home', { via: 'door', spawn: 'pad', quiet: true })) return;
     const r = sim.unlink(from, min);
@@ -253,6 +258,9 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
       Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.5, view: { l: { yaw: 0, pitchBias: -14, distScale: L.dist }, p: { yaw: -0.6, pitchBias: 4, distScale: L.distP } } });
     } else if (id === 'socket') {
       const L = SOCKET_LAYOUT;
+      Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.6, view: { l: { yaw: 0, pitchBias: -12, distScale: L.dist }, p: { yaw: -0.22, pitchBias: 6, distScale: L.distP } } });
+    } else if (VENUE_LAYOUT[id]) {
+      const L = VENUE_LAYOUT[id];
       Object.assign(rig, { bounds: L.cam, anchor: L.anchor, lookLift: 0.6, view: { l: { yaw: 0, pitchBias: -12, distScale: L.dist }, p: { yaw: -0.22, pitchBias: 6, distScale: L.distP } } });
     } else Object.assign(rig, { bounds: null, anchor: null, lookLift: 0, view: null });
   }

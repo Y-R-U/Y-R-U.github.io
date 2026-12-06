@@ -23,6 +23,7 @@ import { heirRank, HEIR_RANK_PCT, HANDED_DOWN_MAX, growItem, nextVoice, huntDist
 import { VOICE_HUNT } from '../data/voices.js';
 import { ROOM_TIER, ROOM_TIERS, ROOM_ITEM, ROOM_ITEMS, roomLook } from '../data/rooms.js';
 import { FEED, FEEDS, feedPrice, chargePrice, socketOpenAt, SOCKET_CHARGE, SOCKET_OPEN, SOCKET_CLOSE } from '../data/socket.js';
+import { VENUES, COLOURS, ACCENTS, FINISHES, DECALS, FACES, COLOUR_PRICE, lookCost, cleanLook } from '../data/salon.js';
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
 import { KIOSK_LEVELS, KIOSK_TIERS, KIOSK_MODES, KIOSK_REP, KIOSK_AWAY_CAP } from '../data/kiosk.js';
@@ -46,6 +47,7 @@ function sandboxDefaults(sb, S) {
   sb.room ??= { tier: 'capsule', owned: [], lived: ['capsule'] };
   sb.bots ??= newBots();
   sb.kiosk ??= newKiosk();
+  sb.looks ??= {};
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -1113,6 +1115,37 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     f.hpFrac = 1; c.hp = c.stats.hp; c.shield = c.stats.shield; c.energy = c.stats.energy;
     return { ok: true, cost, minutes: SOCKET_CHARGE.minutes, clock: sandboxClock(), left: chargesLeft() };
   }
+  // ---- S9 venues: Lacquer salon (per-frame looks) + Nexus showroom ----------------------------
+  const canStyle = (f) => !!f && (!f.rental || !!f.base);
+  function frameLook(uid) { return sandbox ? S.sandbox.looks?.[uid] || null : null; }
+  function venueOpen(id) { const v = VENUES[id]; return !!v && v.openAt(sandboxClock().minute); }
+  function salonState() {
+    if (!sandbox) return null;
+    const c = sandboxClock(), v = VENUES.salon;
+    return {
+      credits: S.credits, open: v.openAt(c.minute), hours: [v.open, v.close], clock: c.hhmm, active: S.activeFrame,
+      frames: S.frames.filter(canStyle).map((f) => ({ uid: f.uid, name: f.name, kind: f.archetype, base: !!f.base, tier: f.tier || 0, look: frameLook(f.uid) })),
+      rentals: S.frames.some((f) => f.rental && !f.base),
+      catalog: { colours: COLOURS, accents: ACCENTS, finishes: FINISHES, decals: DECALS, faces: FACES, colourPrice: COLOUR_PRICE },
+    };
+  }
+  function buyLook(uid, look) {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const f = frameByUid(uid);
+    if (!f) return { ok: false, reason: 'bad' };
+    if (!canStyle(f)) return { ok: false, reason: 'rental' };
+    if (!venueOpen('salon')) return { ok: false, reason: 'closed' };
+    const next = cleanLook(look), cost = lookCost(frameLook(uid), next);
+    if (JSON.stringify(next) === JSON.stringify(frameLook(uid))) return { ok: false, reason: 'same' };
+    if (S.credits < cost) return { ok: false, reason: 'credits', need: cost };
+    if (cost) addCredits(-cost, 'salon');
+    if (next) S.sandbox.looks[uid] = next; else delete S.sandbox.looks[uid];
+    emit('look', { frame: uid, look: next });
+    return { ok: true, cost, look: next };
+  }
+  function venueEnter(id, from) { if (sandbox && VENUES[id]) S.sandbox.venue = { id, from: from || S.districts.current }; }
+  function venueLeave() { if (sandbox) S.sandbox.venue = null; }
+
   function socketEnter(from) { if (sandbox) S.sandbox.socket = { from: from || S.districts.current }; }
   function socketLeave() { if (sandbox) S.sandbox.socket = null; }
 
@@ -1423,7 +1456,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
       hp: Math.round(c.hp), hpMax: c.stats.hp, shield: Math.round(c.shield), shieldMax: c.stats.shield, energy: Math.round(c.energy), energyMax: c.stats.energy,
       level: S.player.level, xp: S.player.xp, xpMax: xpNext(S.player.level), credits: S.credits,
       frame: { name: f.name, kind: f.archetype, tier: f.tier, tierName: f.base ? 'Owned' : tierName(f), base: !!f.base },
-      heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : sandbox && S.sandbox.socket ? 'The Socket' : DISTRICTS[S.districts.current].name,
+      heat: S.factions.heat, district: sandbox && S.sandbox.home ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).label : sandbox && S.sandbox.socket ? 'The Socket' : sandbox && VENUES[S.sandbox.venue?.id] ? VENUES[S.sandbox.venue.id].name : DISTRICTS[S.districts.current].name,
       clock: sandbox ? sandboxClock().label : null, rentDebt: sandbox ? S.sandbox.rentDebt : null,
       feed: (() => { const f = feedInfo(); return f ? `${f.name} · ${fmtMin(f.left)}` : null; })(), feedColor: sandbox ? feedInfo()?.color || null : null,
       bots: sandbox && S.sandbox.bots.list.length ? (S.sandbox.bots.today.day === botCtx.day ? S.sandbox.bots.today.cr : 0) : null,
@@ -1476,6 +1509,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
     socketState, buyFeed, socketCharge, socketEnter, socketLeave, feedInfo, feedFx,
+    frameLook, salonState, buyLook, venueOpen, venueEnter, venueLeave,
   };
   return game;
 }

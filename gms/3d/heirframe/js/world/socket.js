@@ -65,7 +65,7 @@ function plateCanvas(text, sub) {
 }
 
 // sliding glass door pair; returns an updater driven by distance to the player
-function slidingDoor(ctx, { x, y = 0, z, w = 1.5, h = 2.5, ry = 0, tint = [0.35, 0.85, 1.2], open = () => true }) {
+export function slidingDoor(ctx, { x, y = 0, z, w = 1.5, h = 2.5, ry = 0, tint = [0.35, 0.85, 1.2], open = () => true }) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; ctx.scene.add(g);
   const glass = new THREE.MeshStandardMaterial({ color: 0x10202c, roughness: 0.12, metalness: 0.6, transparent: true, opacity: 0.78, envMapIntensity: 1.4 });
   const edge = new THREE.MeshBasicMaterial({ color: C(...tint) });

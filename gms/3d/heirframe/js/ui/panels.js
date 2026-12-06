@@ -8,6 +8,7 @@ import { roomPanel } from './panel_room.js';
 import { botsPanel } from './panel_bots.js';
 import { socketPanel } from './panel_socket.js';
 import { kioskPanel } from './panel_kiosk.js';
+import { salonPanel } from './panel_salon.js';
 
 const DEFS = {
   contracts: { icon: 'contracts', kicker: 'Halcyon Exchange · Open Board', title: 'Contracts', render: contractsPanel },
@@ -18,6 +19,7 @@ const DEFS = {
   bots: { icon: 'drone', kicker: 'Aurum Plaza', title: 'Bot Brokerage', render: botsPanel },
   kiosk: { icon: 'contracts', kicker: 'Aurum Plaza · your kiosk', title: 'Contract kiosk', render: kioskPanel },
   socket: { icon: 'energy', kicker: 'The Socket · Aurum Plaza', title: 'Taste-feeds', render: socketPanel },
+  salon: { icon: 'sparkle', kicker: 'Lacquer · Brightline', title: 'Frame salon', render: salonPanel, size: 'side' },
   pause: { icon: 'pause', kicker: 'Link Suspended', title: 'Paused', render: pausePanel, size: 'sm' },
 };
 
