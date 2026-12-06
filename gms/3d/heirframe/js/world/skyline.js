@@ -49,7 +49,7 @@ export function archetypes() {
   return A.map((a) => ({ glass: merge(a.glass), stone: merge(a.stone), gold: merge(a.gold), height: a.height }));
 }
 
-function statue() {
+export function statue() {
   // Serene standing figure, stylised: legs, hips, torso, arms, head, halo.
   const parts = [];
   const cap = (r, len, x, y, z, rz = 0, rx = 0) => { const g = new THREE.CapsuleGeometry(r, len, 6, 12); g.rotateZ(rz); g.rotateX(rx); g.translate(x, y, z); parts.push(g); };

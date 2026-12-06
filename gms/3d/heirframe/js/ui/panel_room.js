@@ -8,9 +8,14 @@ const SWATCH = { bed: '#c9776a', lights: '#ffc46b', cradle: '#7fd8ff', shelves: 
 // data: sim.roomState() + { tab, preview }
 export function roomPanel(body, d, ctx) {
   const st = ctx.state;
-  st.tab = d.tab || st.tab || 'upgrades';
+  st.tab = d.agency ? 'letting' : d.tab || st.tab || 'upgrades';
   d.tab = null;
-  const tabs = [['upgrades', 'Upgrades', 'upgrade'], ['letting', 'Letting', 'map'], ['bots', 'Bots', 'drone']];
+  const tt = body.closest('[data-panel]')?.querySelector('.pn-tt');
+  if (tt) {
+    tt.querySelector('.hf-label').textContent = d.viewing ? 'Letting agency · viewing' : d.agency ? 'Aurum Plaza' : 'Room terminal';
+    tt.querySelector('h2').textContent = d.agency && !d.viewing ? 'Letting agency' : 'Your room';
+  }
+  const tabs = d.agency ? [['letting', d.viewing ? 'Viewing' : 'Letting agency', 'map']] : [['upgrades', 'Upgrades', 'upgrade'], ['letting', 'Letting', 'map'], ['bots', 'Bots', 'drone']];
   ctx.extra.innerHTML = `<div class="wh-tabs">${tabs.map(([id, l, ic]) => `<button class="wh-tab hf-live ${st.tab === id ? 'on' : ''}" data-tab="${id}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>`;
   ctx.extra.querySelectorAll('.wh-tab').forEach((b) => onTap(b, () => { st.tab = b.dataset.tab; ctx.bus.emit('sfx', 'click'); ctx.rerender(); }));
   const cur = (d.tiers || []).find((t) => t.current) || {};
@@ -19,11 +24,12 @@ export function roomPanel(body, d, ctx) {
   if (st.tab === 'bots') { body.innerHTML = botsHtml(d.bots); bindBots(body, ctx.bus); return; }
   let html;
   if (st.tab === 'letting') {
-    html = `${d.preview ? `<div class="rm-note">Previewing <b>${esc(d.tiers.find((t) => t.id === d.preview)?.name)}</b>. Look out of the window, then move in or go back.</div>` : ''}
-    <div class="rm-tiers">${d.tiers.map((t) => {
+    const pvLabel = d.agency && !d.viewing ? 'View' : 'Preview';
+    html = `${d.agency && !d.viewing ? `<div class="rm-note">Book a viewing to stand in the room and look out of the window. Move in here or from the viewing.</div>` : ''}${d.preview ? `<div class="rm-note">${d.viewing ? 'Viewing' : 'Previewing'} <b>${esc(d.tiers.find((t) => t.id === d.preview)?.name)}</b>. Look out of the window, then move in or go back.</div>` : ''}
+    <div class="rm-tiers">${(d.viewing ? [...d.tiers].sort((a, b) => (b.id === d.viewing) - (a.id === d.viewing)) : d.tiers).map((t) => {
       const cost = t.depositDue - (cur.id === 'capsule' && !t.current ? (d.nights || 0) * 40 : 0);
       const btns = t.current ? `<span class="rm-tag">You live here</span>`
-        : `${t.id !== d.preview ? `<button class="hf-btn hf-live" data-a="preview" data-id="${t.id}">${icon('eye')}Preview</button>` : ''}
+        : `${t.id !== d.preview ? `<button class="hf-btn hf-live" data-a="preview" data-id="${t.id}">${icon('eye')}${pvLabel}</button>` : ''}
            <button class="hf-btn gold hf-live" data-a="move" data-id="${t.id}" ${t.locked || cost > d.credits ? 'disabled' : ''}>${t.locked ? `${icon('lock')}Level ${t.level}` : `Move in${cost > 0 ? ` · ${fmt(cost)} cr` : ''}`}</button>`;
       return `<div class="rm-tier ${t.current ? 'cur' : ''} ${t.id === d.preview ? 'pv' : ''}" data-t="${t.id}">
         <div class="rm-view rm-v-${t.id}"><i></i><i></i><i></i></div>
@@ -31,7 +37,7 @@ export function roomPanel(body, d, ctx) {
           <div class="rm-terms"><span><b class="hf-num">${t.rent}</b> cr / night</span><span>${t.depositDue ? `Deposit <b class="hf-num">${fmt(t.depositDue)}</b> cr` : t.current ? 'Paid up' : 'No deposit (lived here)'}</span></div>
           <div class="rm-act">${btns}</div></div></div>`;
     }).join('')}</div>
-    <div class="rm-foot">Moving keeps everything you own. Unused prepaid capsule nights come back as credit (40 cr each).${d.preview ? ` <button class="hf-btn ghost hf-live" data-a="back">Back to my room</button>` : ''}</div>`;
+    <div class="rm-foot">Moving keeps everything you own. Unused prepaid capsule nights come back as credit (40 cr each).${d.preview ? ` <button class="hf-btn ghost hf-live" data-a="back">${d.viewing ? 'Back to the agency' : 'Back to my room'}</button>` : ''}</div>`;
   } else {
     const groups = {};
     for (const it of d.items || []) (groups[it.slot] ||= []).push(it);

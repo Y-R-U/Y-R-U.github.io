@@ -8,6 +8,7 @@ import { affixLabel as affixText } from '../sim/loot.js';
 import { toUiBoard, toUiWarehouse, toUiComplete, toUiItem, toUiCodex, uiConfig } from '../sim/ui_adapt.js';
 import { createFx, RARITY_COLOR } from './fx.js';
 import { CLUES } from '../data/codex.js';
+import { ROOM_TIER } from '../data/rooms.js';
 import { createOverlay } from './overlay.js';
 import { createStoryPlayer } from './story.js';
 import { createEnemies } from './enemies.js';
@@ -432,6 +433,7 @@ export async function createGame(api) {
     else if (n.id === 'bed') G.sandbox ? G.sandbox.sleep() : sleepShift();
     else if (n.id === 'terminal') G.sandbox?.terminal();
     else if (n.id === 'brokerage') G.sandbox?.brokerage();
+    else if (n.id === 'agency') G.sandbox?.agency();
     else if (n.id === 'socket') G.sandbox?.enterSocket();
     else if (n.id === 'socket_exit') G.sandbox?.leaveSocket();
     else if (n.id === 'bar') G.sandbox?.bar();
@@ -777,6 +779,7 @@ export async function createGame(api) {
     G.hud = createHudSync(ctx);
     G.sandbox?.dispose?.();
     G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay, rig }) : null;
+    ctx.districtOverride = G.sandbox ? () => (G.sandbox.viewing ? `Viewing · ${ROOM_TIER[G.sandbox.viewing]?.label || ''}` : null) : null;
     G.botviz?.dispose?.();
     G.botviz = sandbox && api.robots?.createRobot ? createBotViz(G, { world, robots: api.robots, tier: api.tier }) : null;
     G.setCarrying = setCarrying;

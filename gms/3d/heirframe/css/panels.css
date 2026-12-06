@@ -552,6 +552,11 @@
 .rm-v-studio i { background: repeating-linear-gradient(180deg, #0b0e15 0 6px, #4fe0ff 6px 8px, #0b0e15 8px 13px); box-shadow: 0 0 12px #ff3fa0; }
 .rm-v-apartment { background: linear-gradient(180deg, #5d8fd8, #cfe2f5); }
 .rm-v-apartment i { background: repeating-linear-gradient(90deg, #9fbad8 0 9px, #e8f1fb 9px 11px); }
+.rm-v-loft { background: linear-gradient(180deg, #7fb3d9, #cfe3d6 60%, #4f7a3a 61%, #2c4a22); }
+.rm-v-loft i { background: repeating-linear-gradient(180deg, #9a8466 0 8px, #4f7f35 8px 12px); }
+.rm-v-loft i:nth-child(2) { background: linear-gradient(90deg, transparent 38%, #eef6fa 40% 60%, transparent 62%), repeating-linear-gradient(180deg, #9a8466 0 8px, #4f7f35 8px 12px); }
+.rm-v-penthouse { background: radial-gradient(circle at 70% 38%, #fff0c0 0 6%, #ffb060 14%, transparent 40%), linear-gradient(180deg, #5d4a8a, #ff9a5a 70%, #d8b070 71%, #8a6a3a); }
+.rm-v-penthouse i { background: repeating-linear-gradient(180deg, #3a2a20 0 6px, #ffc870 6px 8px); }
 .rm-note, .rm-foot { font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
 .rm-note { color: var(--gold); }
 .rm-foot .hf-btn { margin-left: 8px; min-height: 36px; }

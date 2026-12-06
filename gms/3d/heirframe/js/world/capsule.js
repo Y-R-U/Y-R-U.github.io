@@ -4,6 +4,7 @@ import { makeCanvas, canvasTexture, rng } from './textures.js';
 import { lightPools, cable } from './p4_props.js';
 import { HOLO_ART, createHoloMaterial } from './holo.js';
 import { createBreakables } from './breakables.js';
+import { buildVistaView, sunOf } from './capsule_views.js';
 
 // Sandbox homes (docs/SANDBOX.md §4): one builder, three tiers. Cutaway room (no south wall) hanging in its canyon;
 // the window view is real geometry behind the back wall, so it parallaxes as the camera moves.
@@ -26,7 +27,18 @@ export const ROOM_SPECS = {
     wall: ['#ebe6dc', '#ddd6c8', 'plaster'], floor: ['#b48a5c', 0.15], trim: C(0.75, 0.6, 0.38), shell: C(0.16, 0.18, 0.22),
     haze: [0.07, 0.1, 0.2], hazeDay: [0.3, 0.42, 0.62],
   },
+  loft: {
+    RX: 7.0, RZ: 4.4, RH: 3.7, win: [-5.0, 4.4, 0.05, 3.35], view: 'terraces', rain: 0, door: 'CLIFF WALK 4', mull: 4, dais: 0.3, balcony: true,
+    wall: ['#d9ccb4', '#c6b698', 'plaster'], floor: ['#a5774c', 0.14], trim: C(0.42, 0.3, 0.19), shell: C(0.3, 0.27, 0.22),
+    haze: [0.04, 0.06, 0.1], hazeDay: [0.4, 0.52, 0.6], spill: [[1.0, 0.95, 0.82], [1.0, 0.55, 0.3], [0.5, 0.6, 1.0], 13],
+  },
+  penthouse: {
+    RX: 7.8, RZ: 4.8, RH: 4.1, win: [-6.4, 6.0, 0.05, 3.85], view: 'aurum', rain: 0, door: 'CROWN PH', mull: 6, dais: 0.36, lux: true,
+    wall: ['#2d2620', '#4a3a28', 'lux'], floor: ['marble'], trim: C(0.95, 0.72, 0.36), shell: C(0.12, 0.1, 0.09),
+    haze: [0.05, 0.04, 0.08], hazeDay: [0.62, 0.68, 0.78], spill: [[1.0, 0.94, 0.85], [1.0, 0.5, 0.24], [0.6, 0.55, 0.9], 15],
+  },
 };
+const VISTA = { terraces: 1, aurum: 1 };
 
 export function roomLayout(tier) {
   const s = ROOM_SPECS[tier] || ROOM_SPECS.capsule, { RX, RZ } = s;
@@ -34,8 +46,8 @@ export function roomLayout(tier) {
     bounds: { x0: -RX + 0.35, x1: RX - 0.35, z0: -RZ + 0.35, z1: RZ - 0.25 },
     spawn: { x: RX - 1.7, z: RZ - 1.0 }, door: { x: RX - 0.9, z: RZ - 1.0 },
     kiosk: { x: -RX + 1.4, z: RZ - 1.4 }, pad: { x: -RX + 1.5, z: -RZ + 1.6 }, relay: { x: RX - 1.7, z: RZ - 1.0 },
-    cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36 }[tier] || 1.05,
-    distP: { capsule: 1.6, studio: 1.8, apartment: 2.0 }[tier] || 1.6,
+    cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36, loft: 1.5, penthouse: 1.62 }[tier] || 1.05,
+    distP: { capsule: 1.6, studio: 1.8, apartment: 2.0, loft: 2.2, penthouse: 2.35 }[tier] || 1.6,
   };
 }
 
@@ -53,9 +65,9 @@ export function nightOf(min) {
 export function sandboxAmbience(tier) {
   const s = ROOM_SPECS[tier] || ROOM_SPECS.capsule;
   return {
-    interior: true, background: new THREE.Color(...s.haze).getHex(), sunDir: [0.25, 0.85, -0.6],
-    sun: tier === 'apartment' ? [0.95, 0.9, 0.85] : [0.7, 0.78, 1.0], sunI: tier === 'apartment' ? 1.1 : 0.7,
-    hemiSky: 0x8a96b8, hemiGround: 0x6a4a34, hemiI: tier === 'apartment' ? 1.1 : 0.95,
+    interior: true, background: new THREE.Color(...s.haze).getHex(), sunDir: s.spill ? [0.35, 0.8, 0.45] : [0.25, 0.85, -0.6],
+    sun: s.spill || tier === 'apartment' ? [0.95, 0.9, 0.85] : [0.7, 0.78, 1.0], sunI: s.spill ? 1.2 : tier === 'apartment' ? 1.1 : 0.7,
+    hemiSky: 0x8a96b8, hemiGround: 0x6a4a34, hemiI: s.spill ? 1.15 : tier === 'apartment' ? 1.1 : 0.95,
     fog: s.haze, fogDensity: 0.002, env: 0.8, exposure: 1.0,
     gain: [1.03, 1.0, 0.98], lift: [0.01, 0.008, 0.014], sat: 1.12, contrast: 1.08,
   };
@@ -66,7 +78,7 @@ export function sandboxEnv(renderer, tier) {
   const room = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 9), new THREE.MeshBasicMaterial({ color: C(0.16, 0.12, 0.09), side: THREE.BackSide }));
   room.position.y = 1.5; s.add(room);
   const add = (w, h, c, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; s.add(m); };
-  add(6, 2.4, sp.view === 'brightline' ? C(1.2, 1.4, 1.8) : C(0.5, 0.6, 1.3), 0, 1.6, -4.4);
+  add(sp.spill ? 9 : 6, 2.4, sp.view === 'aurum' ? C(1.8, 1.4, 1.0) : sp.view === 'terraces' ? C(1.3, 1.5, 1.4) : sp.view === 'brightline' ? C(1.2, 1.4, 1.8) : C(0.5, 0.6, 1.3), 0, 1.6, -4.4);
   add(2.5, 0.4, C(2.4, 1.5, 0.8), 0, 3.9, 0);
   add(1.2, 1.0, C(1.6, 0.9, 0.5), 5.8, 1.6, -2, Math.PI / 2);
   add(10, 8, C(0.25, 0.18, 0.12), 0, -0.9, 0);
@@ -87,6 +99,14 @@ export function wallCanvas([base, seam, kind], seed) {
     for (let x = 0; x <= 512; x += 256) for (let y = 0; y <= 512; y += 256) { g.beginPath(); g.roundRect(x + 8, y + 8, 240, 240, 26); g.stroke(); }
     g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2;
     for (let x = 0; x <= 512; x += 256) for (let y = 0; y <= 512; y += 256) { g.beginPath(); g.roundRect(x + 13, y + 13, 230, 230, 22); g.stroke(); }
+  } else if (kind === 'lux') {
+    for (let x = 0; x < 512; x += 128) {
+      const gr = g.createLinearGradient(x, 0, x + 128, 0); gr.addColorStop(0, 'rgba(0,0,0,0.18)'); gr.addColorStop(0.5, 'rgba(255,220,170,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0.18)');
+      g.fillStyle = gr; g.fillRect(x, 0, 128, 512);
+      for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${R() < 0.5 ? '20,12,6' : '120,90,55'},0.25)`; g.lineWidth = 1 + R() * 2; g.beginPath(); const gx = x + R() * 128; g.moveTo(gx, 0); g.bezierCurveTo(gx + (R() - 0.5) * 20, 170, gx + (R() - 0.5) * 20, 340, gx + (R() - 0.5) * 14, 512); g.stroke(); }
+      g.fillStyle = seam; g.fillRect(x, 0, 3, 512);
+      g.fillStyle = '#d8a850'; g.fillRect(x + 1, 0, 1, 512);
+    }
   } else {
     const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0.08)');
     g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
@@ -94,7 +114,23 @@ export function wallCanvas([base, seam, kind], seed) {
   return c;
 }
 
+function marbleCanvas(seed) {
+  const c = makeCanvas(512, 512), g = c.getContext('2d'), R = rng(seed);
+  for (let x = 0; x < 512; x += 256) for (let y = 0; y < 512; y += 256) {
+    const k = R() * 14; g.fillStyle = `rgb(${232 - k},${226 - k},${214 - k})`; g.fillRect(x, y, 256, 256);
+    for (let i = 0; i < 22; i++) {
+      g.strokeStyle = `rgba(${R() < 0.75 ? '120,110,100' : '190,150,90'},${0.08 + R() * 0.2})`; g.lineWidth = 0.6 + R() * 2.2;
+      g.beginPath(); let px = x + R() * 256, py = y + R() * 256; g.moveTo(px, py);
+      for (let s = 0; s < 6; s++) { px += (R() - 0.3) * 70; py += (R() - 0.5) * 50; g.lineTo(px, py); }
+      g.stroke();
+    }
+  }
+  g.fillStyle = '#b68a3e'; for (const v of [0, 256]) { g.fillRect(v, 0, 3, 512); g.fillRect(0, v, 512, 3); }
+  return c;
+}
+
 export function floorCanvas([col, jitter], seed) {
+  if (col === 'marble') return marbleCanvas(seed);
   const c = makeCanvas(512, 512), g = c.getContext('2d'), R = rng(seed), base = new THREE.Color(col);
   const pw = 64;
   for (let x = 0; x < 512; x += pw) {
@@ -171,7 +207,7 @@ function terminalCanvas(tier) {
   const gr = g.createLinearGradient(0, 0, 512, 320); gr.addColorStop(0, '#0b2140'); gr.addColorStop(1, '#2a1240');
   g.fillStyle = gr; g.fillRect(0, 0, 512, 320);
   g.fillStyle = '#8fe8ff'; g.font = 'bold 34px sans-serif'; g.fillText('ROOM', 30, 64);
-  g.fillStyle = '#ffd36b'; g.font = '22px sans-serif'; g.fillText(tier === 'capsule' ? 'Lullaby Rest' : tier === 'studio' ? 'Kessler Walk' : 'Brightline 31F', 30, 98);
+  g.fillStyle = '#ffd36b'; g.font = '22px sans-serif'; g.fillText({ capsule: 'Lullaby Rest', studio: 'Kessler Walk', apartment: 'Brightline 31F', loft: 'Cliff Walk loft', penthouse: 'Crown penthouse' }[tier] || '', 30, 98);
   const rows = ['◆ Upgrades', '◆ Letting', '◆ Rent'];
   g.fillStyle = '#e8f4ff'; g.font = '24px sans-serif'; rows.forEach((r, i) => g.fillText(r, 40, 160 + i * 44));
   g.strokeStyle = 'rgba(143,232,255,0.5)'; g.lineWidth = 3; g.strokeRect(14, 14, 484, 292);
@@ -412,12 +448,113 @@ export function wallSegs(a0, a1, y0, y1, holes) {
   return out;
 }
 
+// split level: the bed sits on a raised dais with a lit step edge
+function dais(ctx, s, bx, bz, bl, by, wood) {
+  const { batch, M, col } = ctx, w = 2.3, d = bl + 0.9, x = s.RX - w / 2, z = bz + 0.2;
+  batch.put(box(w, by, d), wood, V(x, by / 2, z), 0, null, { color: s.lux ? C(0.16, 0.12, 0.1) : s.trim.clone().multiplyScalar(1.5) });
+  batch.put(box(w, by / 2, 0.42), wood, V(x, by / 4, z + d / 2 + 0.21), 0, null, { color: s.lux ? C(0.2, 0.15, 0.12) : s.trim.clone().multiplyScalar(1.3) });
+  batch.put(box(0.04, 0.03, d), s.lux ? M.gold : M.warmGlow, V(s.RX - w + 0.02, by + 0.01, z), 0, null, { cast: false, color: s.lux ? undefined : C(1.0, 0.62, 0.32) });
+  batch.put(box(w, 0.03, 0.04), M.warmGlow, V(x, by / 2 - 0.02, z + d / 2 + 0.43), 0, null, { cast: false, color: C(1.0, 0.62, 0.32) });
+  col.box(x, z, w / 2, d / 2 + 0.2, 0, 'dais');
+}
+
+// the loft's terrace balcony past the glass doors: deck, glass rail, planters
+function balcony(ctx, s, wood, ceramic) {
+  const { batch, M } = ctx, { RZ } = s, [w0, w1] = s.win, bw = (w1 - w0) * 0.78, bx = w0 + bw / 2 + 0.2, bd = 2.4, bz = -RZ - 0.11 - bd / 2;
+  batch.put(box(bw, 0.24, bd), M.stone, V(bx, -0.12, bz), 0, null, { cast: false, color: C(0.62, 0.56, 0.48) });
+  for (let x = bx - bw / 2 + 0.3; x < bx + bw / 2; x += 0.3) batch.put(box(0.26, 0.03, bd - 0.1), wood, V(x, 0.015, bz), 0, null, { cast: false, color: C(0.5, 0.36, 0.24) });
+  batch.put(box(bw, 0.4, 0.3), M.stone, V(bx, -0.4, bz), 0, null, { cast: false, color: C(0.42, 0.38, 0.33) });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xbfd8e0, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.2, depthWrite: false });
+  const rg = new THREE.PlaneGeometry(bw, 0.95); rg.translate(bx, 0.5, bz - bd / 2 + 0.05);
+  const rm = new THREE.Mesh(rg, rail); rm.renderOrder = 2; ctx.scene.add(rm);
+  batch.put(box(bw, 0.05, 0.08), M.chrome, V(bx, 1.0, bz - bd / 2 + 0.05), 0, null, { cast: false });
+  const R = rng(57);
+  for (const [px, pz] of [[bx - bw / 2 + 0.45, bz - 0.4], [bx + bw / 2 - 0.45, bz - 0.5], [bx - 0.6, bz - bd / 2 + 0.35]]) {
+    batch.put(box(0.7, 0.5, 0.5), ceramic, V(px, 0.25, pz), 0, null, { cast: false, color: C(0.84, 0.8, 0.74) });
+    for (let i = 0; i < 7; i++) {
+      const leaf = new THREE.SphereGeometry(0.22 + R() * 0.12, 7, 5); leaf.scale(1, 0.7, 1);
+      batch.put(leaf, M.foliage, V(px + (R() - 0.5) * 0.6, 0.6 + R() * 0.35, pz + (R() - 0.5) * 0.35), R() * 6, null, { cast: false, color: C(0.4 + R() * 0.2, 0.68 + R() * 0.2, 0.3) });
+    }
+  }
+  batch.put(box(1.6, 0.08, 0.6), wood, V(bx + 0.8, 0.35, bz + 0.1), -0.2, null, { cast: false, color: C(0.55, 0.4, 0.27) });
+  batch.put(box(1.5, 0.14, 0.55), M.foliage, V(bx + 0.8, 0.45, bz + 0.1), -0.2, null, { cast: false, color: C(0.9, 0.86, 0.78) });
+}
+
+// tiers 4–5: a sofa facing the view, a low table and a floor lamp (penthouse: gold legs, a bar cart and a palm)
+function lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx }) {
+  const { batch, M, col } = ctx, sx = -0.6, sz = 1.2, lux = s.lux;
+  const sofa = lux ? C(0.82, 0.76, 0.66) : C(0.36, 0.46, 0.42);
+  batch.put(box(2.6, 0.38, 0.95), fabric, V(sx, 0.24, sz), 0, null, { color: sofa });
+  batch.put(box(2.6, 0.55, 0.22), fabric, V(sx, 0.6, sz + 0.38), 0, null, { color: sofa.clone().multiplyScalar(0.92) });
+  for (const k of [-1, 1]) batch.put(box(0.22, 0.52, 0.95), fabric, V(sx + k * 1.3, 0.34, sz), 0, null, { color: sofa.clone().multiplyScalar(0.9) });
+  for (let i = 0; i < 3; i++) batch.put(box(0.78, 0.14, 0.72), fabric, V(sx - 0.82 + i * 0.82, 0.48, sz - 0.05), 0, null, { color: sofa.clone().multiplyScalar(1.06) });
+  batch.put(box(0.42, 0.36, 0.12), fabric, V(sx - 0.9, 0.7, sz + 0.2), 0.2, null, { color: lux ? C(0.75, 0.5, 0.2) : C(0.85, 0.6, 0.35) });
+  batch.put(box(0.42, 0.36, 0.12), fabric, V(sx + 0.95, 0.7, sz + 0.2), -0.25, null, { color: lux ? C(0.2, 0.22, 0.3) : C(0.9, 0.85, 0.75) });
+  col.box(sx, sz, 1.42, 0.5, 0, 'sofa');
+  const tz = sz - 1.25;
+  batch.put(box(1.3, 0.05, 0.7), lux ? ceramic : wood, V(sx, 0.4, tz), 0, null, { color: lux ? C(0.12, 0.12, 0.13) : s.trim.clone().multiplyScalar(1.4) });
+  for (const [ax, az] of [[-0.58, -0.28], [0.58, -0.28], [-0.58, 0.28], [0.58, 0.28]]) batch.put(box(0.04, 0.38, 0.04), lux ? M.gold : wood, V(sx + ax, 0.19, tz + az), 0, null, { cast: false, color: lux ? undefined : s.trim });
+  batch.put(cyl(0.06, 0.05, 0.16, sx + 0.3, 0.43, tz, 10), ceramic, V(0, 0, 0), 0, null, { color: C(0.9, 0.88, 0.84) });
+  batch.put(box(0.3, 0.05, 0.22), fabric, V(sx - 0.25, 0.45, tz + 0.05), 0.3, null, { color: C(0.7, 0.25, 0.25) });
+  col.box(sx, tz, 0.66, 0.36, 0, 'table');
+  const lx = sx + 1.75, lz = sz + 0.2;
+  batch.put(cyl(0.16, 0.18, 0.04, lx, 0, lz, 14), M.darkMetal, V(0, 0, 0), 0, null, { cast: false });
+  batch.put(box(0.03, 1.55, 0.03), lux ? M.gold : M.darkMetal, V(lx, 0.8, lz), 0, null, { cast: false });
+  batch.put(cyl(0.2, 0.26, 0.28, lx, 1.5, lz, 14), fabric, V(0, 0, 0), 0, null, { cast: false, color: C(1.4, 1.1, 0.75) });
+  pools.push([sx, sz - 0.3, 2.6, lux ? [0.75, 0.5, 0.25] : [0.6, 0.45, 0.28]], [lx, lz, 1.5, [0.9, 0.6, 0.35]]);
+  const dx = 2.7, dz = 2.0;
+  batch.put(box(1.8, 0.06, 0.95), lux ? ceramic : wood, V(dx, 0.76, dz), 0, null, { color: lux ? C(0.92, 0.9, 0.86) : s.trim.clone().multiplyScalar(1.5) });
+  batch.put(box(0.12, 0.74, 0.5), lux ? M.gold : wood, V(dx - 0.6, 0.37, dz), 0, null, { cast: false, color: lux ? undefined : s.trim });
+  batch.put(box(0.12, 0.74, 0.5), lux ? M.gold : wood, V(dx + 0.6, 0.37, dz), 0, null, { cast: false, color: lux ? undefined : s.trim });
+  for (const [cx, cz, r] of [[dx - 0.45, dz - 0.72, 0], [dx + 0.45, dz - 0.72, 0], [dx - 0.45, dz + 0.72, Math.PI], [dx + 0.45, dz + 0.72, Math.PI]]) {
+    batch.put(box(0.44, 0.07, 0.44), fabric, V(cx, 0.46, cz), r, null, { color: lux ? C(0.24, 0.2, 0.18) : C(0.75, 0.62, 0.45) });
+    batch.put(box(0.44, 0.5, 0.06), fabric, V(cx, 0.72, cz + (r ? 0.2 : -0.2)), r, null, { color: lux ? C(0.24, 0.2, 0.18) : C(0.75, 0.62, 0.45) });
+    batch.put(box(0.04, 0.44, 0.04), M.darkMetal, V(cx, 0.22, cz), 0, null, { cast: false });
+  }
+  batch.put(cyl(0.12, 0.08, 0.1, dx, 0.84, dz, 12), ceramic, V(0, 0, 0), 0, null, { color: lux ? C(0.95, 0.75, 0.35) : C(0.85, 0.85, 0.8) });
+  for (const k of [-0.45, 0.45]) {
+    batch.put(box(0.01, s.RH - 2.1, 0.01), M.darkMetal, V(dx + k, 2.1 + (s.RH - 2.1) / 2, dz), 0, null, { cast: false });
+    batch.put(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lux ? M.gold : M.darkMetal, V(dx + k, 2.12, dz), 0, null, { cast: false, color: lux ? undefined : C(0.2, 0.2, 0.22) });
+    batch.put(new THREE.SphereGeometry(0.06, 8, 6), M.warmGlow, V(dx + k, 2.07, dz), 0, null, { cast: false, color: C(1.4, 0.95, 0.55) });
+  }
+  col.box(dx, dz, 0.95, 0.85, 0, 'dining');
+  pools.push([dx, dz, 1.7, [0.85, 0.58, 0.32]]);
+  if (lux) {
+    const c = makeCanvas(512, 320), g = c.getContext('2d');
+    g.fillStyle = '#1c1a22'; g.fillRect(0, 0, 512, 320);
+    g.strokeStyle = '#c8973e'; g.lineWidth = 10; g.strokeRect(18, 18, 476, 284); g.lineWidth = 3; g.strokeRect(38, 38, 436, 244);
+    g.strokeStyle = 'rgba(200,151,62,0.5)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(256, 160, 30 + i * 22, 14 + i * 13, 0, 0, 7); g.stroke(); }
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.8), new THREE.MeshStandardMaterial({ map: canvasTexture(c), roughness: 0.95 }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(sx, 0.011, sz - 0.6); rug.receiveShadow = true; ctx.scene.add(rug);
+  }
+  if (lux) {
+    const cx = bx - 1.9, cz = -s.RZ + 3.6;
+    batch.put(box(0.8, 0.04, 0.42), M.gold, V(cx, 0.85, cz), 0, null, { cast: false });
+    batch.put(box(0.8, 0.04, 0.42), M.gold, V(cx, 0.35, cz), 0, null, { cast: false });
+    for (const [ax, az] of [[-0.38, -0.19], [0.38, -0.19], [-0.38, 0.19], [0.38, 0.19]]) batch.put(box(0.03, 0.85, 0.03), M.gold, V(cx + ax, 0.43, cz + az), 0, null, { cast: false });
+    const R = rng(8);
+    for (let i = 0; i < 6; i++) batch.put(cyl(0.035, 0.045, 0.24 + R() * 0.1, cx - 0.3 + i * 0.12, 0.87, cz + (R() - 0.5) * 0.2, 8), M.warmGlow, V(0, 0, 0), 0, null, { cast: false, color: C(...[[1.0, 0.6, 0.2], [0.4, 0.9, 0.5], [0.9, 0.3, 0.5], [1.0, 0.85, 0.5]][i % 4]) });
+    col.box(cx, cz, 0.45, 0.26, 0, 'cart');
+    const px = s.RX - 0.6, pz = -s.RZ + 4.3;
+    batch.put(cyl(0.3, 0.24, 0.6, px, 0, pz, 16), ceramic, V(0, 0, 0), 0, null, { color: C(0.15, 0.14, 0.13) });
+    batch.put(box(0.62, 0.03, 0.62), M.gold, V(px, 0.6, pz), Math.PI / 4, null, { cast: false });
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2, f = new THREE.ConeGeometry(0.16, 1.2, 4); f.rotateZ(Math.PI / 2 - 0.5); f.translate(0.5, 0, 0); f.rotateY(a);
+      batch.put(f, M.foliage, V(px, 1.6 + R() * 0.4, pz), 0, null, { cast: false, color: C(0.35, 0.6 + R() * 0.2, 0.3) });
+    }
+    batch.put(cyl(0.05, 0.07, 1.6, px, 0.6, pz, 8), wood, V(0, 0, 0), 0, null, { cast: false, color: C(0.45, 0.35, 0.22) });
+    col.circle(px, pz, 0.4, 'palm');
+  }
+}
+
 export function buildSandboxHome(ctx, sb) {
   const tier = ROOM_SPECS[sb.tier] ? sb.tier : 'capsule', s = ROOM_SPECS[tier], look = sb.look || {};
   const { batch, M, col, scene } = ctx;
   const { RX, RZ, RH } = s, [w0, w1, wy0, wy1] = s.win;
   const L = roomLayout(tier);
-  const night = { value: nightOf(sb.clock?.()?.minute) };
+  const min0 = sb.clock?.()?.minute, sun0 = sunOf(min0);
+  const night = { value: nightOf(min0) }, dusk = { value: sun0.dusk }, sunY = { value: sun0.sunY };
   ctx.gather ||= [];
   const fabric = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 }); fabric.userData.uber = true;
   const wood = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }); wood.userData.uber = true;
@@ -460,43 +597,46 @@ export function buildSandboxHome(ctx, sb) {
   for (const x of [w0, w1]) batch.put(box(0.1, wh + 0.1, T + 0.06), wood, V(x, wyc, -RZ - T / 2), 0, null, { cast: false, color: s.trim });
   batch.put(box(ww + 0.2, 0.1, T + 0.06), wood, V(wc, wy1, -RZ - T / 2), 0, null, { cast: false, color: s.trim });
   batch.put(box(ww + 0.3, 0.07, T + 0.3), wood, V(wc, wy0 - 0.03, -RZ + 0.02), 0, null, { cast: false, color: s.trim.clone().multiplyScalar(1.4) });
-  const mull = tier === 'capsule' ? 2 : tier === 'studio' ? 3 : 4;
-  for (let i = 1; i < mull; i++) batch.put(box(0.05, wh, 0.06), wood, V(w0 + ww * i / mull, wyc, -RZ - 0.04), 0, null, { cast: false, color: s.trim });
-  if (tier !== 'apartment') batch.put(box(ww, 0.04, 0.05), wood, V(wc, wy0 + wh * 0.62, -RZ - 0.04), 0, null, { cast: false, color: s.trim });
+  const mull = s.mull || (tier === 'capsule' ? 2 : tier === 'studio' ? 3 : 4);
+  for (let i = 1; i < mull; i++) batch.put(box(s.lux ? 0.07 : 0.05, wh, 0.06), s.lux ? M.gold : wood, V(w0 + ww * i / mull, wyc, -RZ - 0.04), 0, null, { cast: false, color: s.lux ? undefined : s.trim });
+  if (tier !== 'apartment' && !s.spill) batch.put(box(ww, 0.04, 0.05), wood, V(wc, wy0 + wh * 0.62, -RZ - 0.04), 0, null, { cast: false, color: s.trim });
   const glass = addPlane(ctx, glassMaterial(ctx, s.rain, night), ww, wh, wc, wyc, -RZ - 0.06);
   glass.renderOrder = 2;
-  const movers = buildView(ctx, s, night);
+  const vista = VISTA[s.view] ? buildVistaView(ctx, s, { night, dusk, sunY }) : null;
+  const movers = vista ? vista.movers : buildView(ctx, s, night);
+  if (s.balcony) balcony(ctx, s, wood, ceramic);
 
   // bed: the body lies in its rig
-  const bx = RX - 0.85, bz = -RZ + 1.35, bed = look.bed, bl = 2.3;
+  const bx = RX - 0.85, bz = -RZ + 1.35, bed = look.bed, bl = 2.3, by = s.dais || 0;
+  if (by) dais(ctx, s, bx, bz, bl, by, wood);
   if (tier === 'capsule' && bed !== 'rigbed') {
-    batch.put(box(1.4, 0.55, bl + 0.1), ceramic, V(bx, 0.28, bz), 0, null, { color: C(0.88, 0.86, 0.82) });
-    batch.put(box(1.4, 1.2, 0.12), ceramic, V(bx, 0.9, bz - bl / 2), 0, null, { color: C(0.88, 0.86, 0.82) });
+    batch.put(box(1.4, 0.55, bl + 0.1), ceramic, V(bx, 0.28 + by, bz), 0, null, { color: C(0.88, 0.86, 0.82) });
+    batch.put(box(1.4, 1.2, 0.12), ceramic, V(bx, 0.9 + by, bz - bl / 2), 0, null, { color: C(0.88, 0.86, 0.82) });
     const hood = new THREE.CylinderGeometry(0.7, 0.7, 0.9, 16, 1, true, Math.PI / 2, Math.PI); hood.rotateX(Math.PI / 2);
-    batch.put(hood, ceramic, V(bx, 0.55, bz - bl / 2 + 0.5), 0, null, { color: C(0.85, 0.83, 0.8) });
-    batch.put(box(1.36, 0.04, 0.04), M.warmGlow, V(bx, 1.22, bz - bl / 2 + 0.95), 0, null, { cast: false, color: C(1.1, 0.7, 0.4) });
+    batch.put(hood, ceramic, V(bx, 0.55 + by, bz - bl / 2 + 0.5), 0, null, { color: C(0.85, 0.83, 0.8) });
+    batch.put(box(1.36, 0.04, 0.04), M.warmGlow, V(bx, 1.22 + by, bz - bl / 2 + 0.95), 0, null, { cast: false, color: C(1.1, 0.7, 0.4) });
   } else {
-    batch.put(box(1.5, 0.3, bl + 0.1), wood, V(bx, 0.15, bz), 0, null, { color: s.trim.clone().multiplyScalar(1.2) });
-    batch.put(box(1.6, 1.0, 0.1), bed === 'rigbed' ? fabric : wood, V(bx, 0.7, bz - bl / 2 - 0.02), 0, null, { color: bed === 'rigbed' ? C(0.26, 0.3, 0.42) : s.trim });
+    batch.put(box(1.5, 0.3, bl + 0.1), wood, V(bx, 0.15 + by, bz), 0, null, { color: s.trim.clone().multiplyScalar(1.2) });
+    batch.put(box(1.6, 1.0, 0.1), bed === 'rigbed' ? fabric : wood, V(bx, 0.7 + by, bz - bl / 2 - 0.02), 0, null, { color: bed === 'rigbed' ? C(0.26, 0.3, 0.42) : s.trim });
   }
   const mattress = bed ? C(0.93, 0.9, 0.84) : C(0.55, 0.57, 0.6);
-  batch.put(box(1.25, bed ? 0.24 : 0.12, bl - 0.15), fabric, V(bx, 0.62 - (tier === 'capsule' && bed !== 'rigbed' ? 0 : 0.22), bz), 0, null, { color: mattress });
+  batch.put(box(1.25, bed ? 0.24 : 0.12, bl - 0.15), fabric, V(bx, 0.62 - (tier === 'capsule' && bed !== 'rigbed' ? 0 : 0.22) + by, bz), 0, null, { color: mattress });
   const top = tier === 'capsule' && bed !== 'rigbed' ? 0.75 : 0.55;
-  batch.put(new THREE.CapsuleGeometry(0.2, 0.3, 4, 10).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), fabric, V(bx, top + 0.08, bz - bl / 2 + 0.35), 0, null, { color: C(0.96, 0.94, 0.9) });
-  batch.put(new THREE.SphereGeometry(0.13, 12, 10), ceramic, V(bx, top + 0.18, bz - bl / 2 + 0.55), 0, null, { color: C(0.78, 0.6, 0.5) });
-  batch.put(new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fabric, V(bx, top + 0.2, bz - bl / 2 + 0.52), 0, null, { color: C(0.14, 0.09, 0.07) });
+  batch.put(new THREE.CapsuleGeometry(0.2, 0.3, 4, 10).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), fabric, V(bx, top + 0.08 + by, bz - bl / 2 + 0.35), 0, null, { color: C(0.96, 0.94, 0.9) });
+  batch.put(new THREE.SphereGeometry(0.13, 12, 10), ceramic, V(bx, top + 0.18 + by, bz - bl / 2 + 0.55), 0, null, { color: C(0.78, 0.6, 0.5) });
+  batch.put(new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fabric, V(bx, top + 0.2 + by, bz - bl / 2 + 0.52), 0, null, { color: C(0.14, 0.09, 0.07) });
   const blanket = new THREE.CapsuleGeometry(0.34, 1.0, 4, 12); blanket.rotateX(Math.PI / 2); blanket.scale(1.45, 0.45, 1);
-  batch.put(blanket, fabric, V(bx, top + 0.1, bz + 0.25), 0, null, { color: bed ? C(0.62, 0.32, 0.3) : C(0.35, 0.42, 0.55) });
-  batch.put(new THREE.TorusGeometry(0.17, 0.03, 6, 20, Math.PI), M.chrome, V(bx, top + 0.3, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
-  batch.put(box(0.18, 0.04, 0.04), M.blueGlow, V(bx, top + 0.44, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
-  for (const k of [0, 1]) cable(ctx, [bx - 0.1 + k * 0.2, top + 0.35, bz - bl / 2 + 0.5], [bx - 0.3 + k * 0.5, RH - 0.3, -RZ + 0.05], 0.3, 0.02, M.darkMetal);
+  batch.put(blanket, fabric, V(bx, top + 0.1 + by, bz + 0.25), 0, null, { color: bed ? C(0.62, 0.32, 0.3) : C(0.35, 0.42, 0.55) });
+  batch.put(new THREE.TorusGeometry(0.17, 0.03, 6, 20, Math.PI), M.chrome, V(bx, top + 0.3 + by, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
+  batch.put(box(0.18, 0.04, 0.04), M.blueGlow, V(bx, top + 0.44 + by, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
+  for (const k of [0, 1]) cable(ctx, [bx - 0.1 + k * 0.2, top + 0.35 + by, bz - bl / 2 + 0.5], [bx - 0.3 + k * 0.5, RH - 0.3, -RZ + 0.05], 0.3, 0.02, M.darkMetal);
   if (bed === 'rigbed') {
-    batch.put(box(0.06, 1.2, 0.06), M.chrome, V(bx - 0.65, 1.1, bz - bl / 2 + 0.2), 0, null, { cast: false });
-    batch.put(new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.warmGlow, V(bx - 0.5, 1.68, bz - bl / 2 + 0.3), 0, null, { cast: false, color: C(1.2, 0.8, 0.45) });
-    for (const sx of [-1, 1]) batch.put(box(0.12, 0.5, bl), fabric, V(bx + sx * 0.72, 0.42, bz), 0, null, { color: C(0.26, 0.3, 0.42) });
+    batch.put(box(0.06, 1.2, 0.06), M.chrome, V(bx - 0.65, 1.1 + by, bz - bl / 2 + 0.2), 0, null, { cast: false });
+    batch.put(new THREE.SphereGeometry(0.12, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.warmGlow, V(bx - 0.5, 1.68 + by, bz - bl / 2 + 0.3), 0, null, { cast: false, color: C(1.2, 0.8, 0.45) });
+    for (const sx of [-1, 1]) batch.put(box(0.12, 0.5, bl), fabric, V(bx + sx * 0.72, 0.42 + by, bz), 0, null, { color: C(0.26, 0.3, 0.42) });
   }
   const vit = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), createHoloMaterial(HOLO_ART.sign('HR 58 • LINK OK', 1024, 300), { bright: 2.2, alpha: 0.9, time: ctx.time, tint: [0.6, 1.1, 0.8] }));
-  vit.position.set(RX - 0.02, 1.5, bz + 0.2); vit.rotation.y = -Math.PI / 2; scene.add(vit);
+  vit.position.set(RX - 0.02, 1.5 + by, bz + 0.2); vit.rotation.y = -Math.PI / 2; scene.add(vit);
   col.box(bx, bz, 0.78, bl / 2 + 0.05, 0, 'bed');
   ctx.interactables.push({ id: 'bed', label: 'Sleep till morning', x: bx - 1.1, z: bz + 0.4, r: 1.3 });
 
@@ -522,8 +662,10 @@ export function buildSandboxHome(ctx, sb) {
     batch.put(cyl(0.24, 0.26, 0.04, 0, 0, 0, 18), M.darkMetal, V(d.x, 0, d.z), 0, null, { cast: false, color: C(0.24, 0.26, 0.3) });
     const ring = new THREE.TorusGeometry(0.2, 0.012, 4, 24); ring.rotateX(Math.PI / 2);
     batch.put(ring, M.blueGlow, V(d.x, 0.045, d.z), 0, null, { cast: false });
-    batch.put(box(0.07, 0.55, 0.05), M.darkMetal, V(d.x, 0.3, -RZ + 0.05), 0, null, { cast: false, color: C(0.3, 0.32, 0.36) });
-    batch.put(box(0.035, 0.06, 0.03), M.blueGlow, V(d.x, 0.52, -RZ + 0.085), 0, null, { cast: false });
+    if (!s.spill) {
+      batch.put(box(0.07, 0.55, 0.05), M.darkMetal, V(d.x, 0.3, -RZ + 0.05), 0, null, { cast: false, color: C(0.3, 0.32, 0.36) });
+      batch.put(box(0.035, 0.06, 0.03), M.blueGlow, V(d.x, 0.52, -RZ + 0.085), 0, null, { cast: false });
+    } else batch.put(box(0.3, 0.05, 0.05), M.blueGlow, V(d.x, 0.06, -RZ + 0.22), 0, null, { cast: false });
   }
   if (slots.length) col.box((slots[0].x + slots[slots.length - 1].x) / 2, slots[0].z - 0.05, (slots.length - 1) * 0.31 + 0.26, 0.3, 0, 'dock');
 
@@ -636,7 +778,21 @@ export function buildSandboxHome(ctx, sb) {
   if (look.plant === 'monstera') pools.push([w0 + 0.15, -RZ + 0.9, 1.3, [0.5, 0.2, 0.8]]);
   if (look.art === 'aquarium') pools.push([-RX + 0.9, artZ, 1.4, [0.15, 0.45, 0.8]]);
   if (look.cradle) pools.push([fx, fz, 1.8, [0.3, 0.7, 1.2]]);
+  if (s.spill) lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx });
   const poolMesh = lightPools(ctx, pools);
+  let sunPatch = null;
+  if (s.spill) {
+    const sm = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color(1.0, 0.55, 0.25) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uA; uniform vec3 uC; varying vec2 vUv;
+        void main(){ float a = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * smoothstep(1.0, 0.0, vUv.y) * (0.75 + 0.25 * step(0.5, fract(vUv.x * ${s.mull || 4}.0))); gl_FragColor = vec4(uC * a * uA, 1.0); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    sunPatch = new THREE.Mesh(new THREE.PlaneGeometry(ww * 0.8, RZ * 1.3), sm);
+    sunPatch.rotation.x = -Math.PI / 2; sunPatch.position.set(wc - ww * 0.12, 0.02, -RZ + RZ * 0.65); sunPatch.renderOrder = 1;
+    sunPatch.geometry.translate(0, 0, 0); scene.add(sunPatch);
+  }
 
   const lamp = new THREE.PointLight(0xffb070, look.bed === 'rigbed' ? 7 : 5, 7, 2);
   lamp.position.set(bx - 0.6, 1.9, bz + 0.2); scene.add(lamp);
@@ -644,11 +800,15 @@ export function buildSandboxHome(ctx, sb) {
   spill.position.set(wc, wyc + 0.2, -RZ + 1.2); scene.add(spill);
   const desk = new THREE.PointLight(0xffc890, look.lights ? 4.5 : 3.5, 5, 2);
   desk.position.set(tx + 0.5, 1.6, tz - 0.2); scene.add(desk);
-  const DAY = s.view === 'brightline' ? C(1.0, 0.96, 0.9) : C(0.75, 0.82, 1.0), NITE = s.view === 'brightline' ? C(0.55, 0.6, 1.0) : C(0.95, 0.45, 0.9);
+  const DAY = s.spill ? C(...s.spill[0]) : s.view === 'brightline' ? C(1.0, 0.96, 0.9) : C(0.75, 0.82, 1.0), NITE = s.spill ? C(...s.spill[2]) : s.view === 'brightline' ? C(0.55, 0.6, 1.0) : C(0.95, 0.45, 0.9);
+  const DUSK = s.spill ? C(...s.spill[1]) : null;
   let clockT = 0;
   const applyNight = () => {
-    const n = night.value;
-    spill.color.copy(DAY).lerp(NITE, n); spill.intensity = (s.view === 'brightline' ? 14 : 8) * (1 - n) + 6 * n;
+    const n = night.value, d = dusk.value;
+    spill.color.copy(DAY); if (DUSK) spill.color.lerp(DUSK, d * 0.85); spill.color.lerp(NITE, n);
+    spill.intensity = (s.spill ? s.spill[3] * (1 + 0.25 * d) : s.view === 'brightline' ? 14 : 8) * (1 - n) + 6 * n;
+    if (sunPatch) sunPatch.material.uniforms.uA.value = Math.max(0.12 * (1 - n), d * (1 - n) * 1.7);
+    vista?.onClock(n, d);
     lamp.intensity = (look.bed === 'rigbed' ? 7 : 5) * (0.55 + 0.45 * n);
     if (poolMesh) poolMesh.material.opacity = 1;
   };
@@ -659,10 +819,11 @@ export function buildSandboxHome(ctx, sb) {
     clockT = 0.5;
     const m = sb.clock?.()?.minute;
     if (m == null) return;
-    const n = nightOf(m);
-    if (Math.abs(n - night.value) > 0.002) { night.value = n; applyNight(); }
+    const n = nightOf(m), su = sunOf(m);
+    sunY.value = su.sunY;
+    if (Math.abs(n - night.value) > 0.002 || Math.abs(su.dusk - dusk.value) > 0.002) { night.value = n; dusk.value = su.dusk; applyNight(); }
   });
-  ctx.homeLights = { lamp, spill, desk, night };
+  ctx.homeLights = { lamp, spill, desk, night, dusk };
 
   ctx.breakables = createBreakables(ctx, []);
   ctx.sites = [

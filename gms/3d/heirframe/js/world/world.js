@@ -46,6 +46,7 @@ export const LAYOUT = {
   fountain: { x: 0, z: 0 },
   kiosk: { x: -15, z: 13, rot: 0.6 },
   brokerage: { x: -16, z: 24, rot: 0.9 },
+  agency: { x: 17, z: 25, rot: -0.9 },
   pad: { x: 15, z: 15 },
   spawn: { x: 0, z: 24 },
 };
@@ -56,6 +57,7 @@ function buildAurum(ctx, onProgress) {
   createGround(ctx);
   buildPlaza(ctx);
   if (HOME.sandbox) kiosk(ctx, LAYOUT.brokerage, { ad: ['BOT BROKERAGE', 'WORKER BOTS • BUY • UPGRADE', 3, '#3a2350'], sign: 'BOT BROKERAGE', id: 'brokerage', label: 'Bot Brokerage', ring: [1.0, 0.7, 0.35] });
+  if (HOME.sandbox) kiosk(ctx, LAYOUT.agency, { ad: ['LETTING AGENCY', 'HOMES • VIEWINGS • MOVE IN', 7, '#1d4a3c'], sign: 'LETTING AGENCY', id: 'agency', label: 'Letting agency', ring: [0.45, 1.0, 0.7] });
   if (HOME.sandbox) buildSocketFront(ctx, HOME.sandbox.clock);
   buildFurnish(ctx);
   onProgress(0.5, 'Raising the Atrium…');
@@ -79,7 +81,7 @@ const AURUM_AMBIENCE = {
 export const DISTRICT_DEFS = {
   aurum_plaza: {
     id: 'aurum_plaza', name: 'Aurum Plaza', layout: LAYOUT, bounds: LAYOUT.bounds, build: buildAurum, ambience: AURUM_AMBIENCE,
-    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5], socket: [20, -64.4] }),
+    spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [27, 31.5], socket: [20, -64.4], agency: [L.agency.x - 1.6, L.agency.z + 2.4] }),
   },
   brightline: BRIGHTLINE,
   terraces: TERRACES,

@@ -8,7 +8,7 @@ import { socketOpenAt } from '../data/socket.js';
 // Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink home, sleep, rent toasts, the room terminal (upgrades + letting), head out.
 export function createSandboxHome(G, { world, ui, audio, player, overlay, rig }) {
   const sim = G.sim, sb = sim.state.sandbox;
-  let t = 0, shown, preview = null;
+  let t = 0, shown, preview = null, viewing = null;
   const subs = [];
   const atHome = () => world.district?.id === 'home';
   const inSocket = () => world.district?.id === 'socket';
@@ -67,7 +67,22 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     wakeToast(nightsText(sb.nightsPrepaid));
     sim.save();
   }
+  // letting agency (S7): a viewing is the home built as that tier, entered by fade from Aurum; nothing in the sim changes
+  function agency() { ui.panel.open('room', panelData('letting')); }
+  async function view(id) {
+    if (G.runner.active) { ui.toast('Finish your contract first', 'warn'); return; }
+    preview = id; viewing = id; syncHome();
+    ui.panel.close();
+    if (!await G.districts.travel('home', { via: 'fade', spawn: 'player', quiet: true })) { preview = viewing = null; syncHome(); return; }
+    viewing = id; preview = id;
+    ui.toast(`Viewing · ${ROOM_TIER[id].name}`, 'info', { sub: 'The room terminal moves you in · the door takes you back to the agency', ms: 3800 });
+  }
+  async function endViewing() {
+    if (!await G.districts.travel('aurum_plaza', { via: 'fade', spawn: 'agency', quiet: true })) return;
+    ui.toast('Letting agency', 'info', { sub: 'Back in Aurum Plaza' });
+  }
   async function leave() {
+    if (viewing) { endViewing(); return; }
     const unlocked = (d) => (world.districts || []).includes(d) && sim.state.districts.unlocked.includes(d);
     const homeD = sim.homeDistrict();
     const want = sb.from && unlocked(sb.from) ? sb.from : unlocked(homeD) ? homeD : 'aurum_plaza';
@@ -77,6 +92,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     sim.save();
   }
   async function sleep() {
+    if (viewing) { ui.toast('Just a viewing', 'info', { sub: 'Move in from the room terminal to sleep here' }); return; }
     const r = sim.sleep();
     if (!r.ok) { ui.toast('Not with a contract open', 'warn'); return; }
     dock();
@@ -150,8 +166,8 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     player.teleport(q.x, q.z, p ? Math.PI : h);
     rig.target.copy(player.pos); rig.snap();
   }
-  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), preview, tab });
-  function terminal(tab) { ui.panel.open('room', panelData(tab)); }
+  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), preview, tab, agency: !atHome() || !!viewing, viewing });
+  function terminal(tab) { ui.panel.open('room', panelData(viewing ? 'letting' : tab)); }
   function brokerage() { ui.panel.open('bots', sim.botsState()); }
   function refreshPanel() {
     if (ui.panel.current === 'room') ui.panel.update(panelData());
@@ -178,21 +194,25 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     refreshPanel();
   }));
   subs.push(ui.on('room:preview', ({ id }) => {
-    if (!atHome() || !ROOM_TIER[id]) return;
+    if (!ROOM_TIER[id]) return;
+    if (!atHome()) { if (world.district?.id === 'aurum_plaza') view(id); return; }
+    if (viewing) { preview = viewing = id; rebuild({ spawn: 'player' }); ui.panel.close(); ui.toast(`Viewing · ${ROOM_TIER[id].name}`, 'info', { ms: 2400 }); return; }
     preview = id === sb.room.tier ? null : id;
     rebuild({ spawn: 'player' });
     ui.panel.close();
     ui.toast(preview ? `Preview · ${ROOM_TIER[id].name}` : 'Your room', 'info', { sub: preview ? 'Look around · the room terminal moves you in or takes you back' : '', ms: 3600 });
   }));
-  subs.push(ui.on('room:back', () => { preview = null; rebuild({ spawn: 'player' }); refreshPanel(); }));
+  subs.push(ui.on('room:back', () => { if (viewing) { ui.panel.close(); endViewing(); return; } preview = null; rebuild({ spawn: 'player' }); refreshPanel(); }));
   subs.push(ui.on('room:move', ({ id }) => {
     const r = sim.moveRoom(id);
     if (!r.ok) {
       ui.toast(r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'credits' ? `Need ${r.need} cr more` : r.reason === 'contract' ? 'Finish your contract first' : 'Can\'t move there', 'warn');
       audio.sfx('ui_deny'); return;
     }
-    preview = null;
-    rebuild({ spawn: 'player' });
+    const wasViewing = viewing;
+    preview = viewing = null;
+    if (wasViewing) sim.unlink('aurum_plaza', 0);
+    if (atHome()) rebuild({ spawn: 'player' });
     ui.panel.close();
     audio.sfx('contract_accept', { vol: 0.6 });
     const bits = [r.deposit ? `Deposit −${r.deposit} cr` : null, r.refund ? `+${r.refund} cr for unused capsule nights` : null, `${r.tier.rent} cr a night`].filter(Boolean);
@@ -216,7 +236,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     } else Object.assign(rig, { bounds: null, anchor: null, lookLift: 0, view: null });
   }
   const off = world.onDistrict?.((w, id) => {
-    if (id !== 'home') { sim.leaveHome(); if (preview) { preview = null; syncHome(); } }
+    if (id !== 'home') { sim.leaveHome(); viewing = null; if (preview) { preview = null; syncHome(); } }
     if (id !== 'socket') sim.socketLeave();
     else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) { const c = sim.socketState().charge; b.label = c.left > 0 ? `Charge · ${c.cost} cr` : 'Booths cooling down'; } }
     if (id === 'stacks') relabel();
@@ -231,5 +251,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { request, go, enterDoor, leave, sleep, terminal, brokerage, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
+  return { request, go, enterDoor, leave, sleep, terminal, brokerage, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); for (const u of subs) u?.(); } };
 }

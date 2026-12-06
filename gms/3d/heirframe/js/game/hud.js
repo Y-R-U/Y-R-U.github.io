@@ -3,7 +3,7 @@ import { RARITY_COLOR } from './fx.js';
 
 // HUD sync (throttled), minimap, objective marker and screen projection.
 // sandbox venues get an edge-clamped lettered pin (they only exist in sandbox, so Story never draws one)
-const PINS = { socket: ['#ff7ad0', 'S'], brokerage: ['#ffcf6a', 'B'] };
+const PINS = { socket: ['#ff7ad0', 'S'], brokerage: ['#ffcf6a', 'B'], agency: ['#7fe0a8', 'L'] };
 export function createHudSync(ctx) {
   const { ui, sim, world, player } = ctx;
   const cam = world.camera;
@@ -75,6 +75,7 @@ export function createHudSync(ctx) {
       t = 0.1;
       const h = sim.hud();
       if (ctx.goalOverride) h.goal = ctx.goalOverride();
+      if (ctx.districtOverride) h.district = ctx.districtOverride() || h.district;
       ui.hud.set(h);
       ui.skills.set(sim.skillsHud());
     }

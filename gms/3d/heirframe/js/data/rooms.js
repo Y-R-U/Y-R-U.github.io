@@ -6,6 +6,10 @@ export const ROOM_TIERS = [
     view: 'Neon pipe canyon, rain on the glass' },
   { id: 'apartment', tier: 3, name: 'Brightline apartment', label: 'Brightline apartment', place: 'Brightline Boulevard', district: 'brightline', rent: 140, deposit: 1400, level: 6,
     view: 'Glass canyon, the monorail past the window' },
+  { id: 'loft', tier: 4, name: 'Terraces cliff loft', label: 'Terraces loft', place: 'Cliff Walk · Verdant Terraces', district: 'terraces', rent: 280, deposit: 6000, level: 10,
+    view: 'Green cliff terraces, a waterfall past the balcony' },
+  { id: 'penthouse', tier: 5, name: 'Aurum penthouse', label: 'Aurum penthouse', place: 'Crown Tower · Aurum Plaza', district: 'aurum_plaza', rent: 520, deposit: 18000, level: 16,
+    view: 'The gold plaza and the statue far below, sunsets' },
 ];
 export const ROOM_TIER = Object.fromEntries(ROOM_TIERS.map((t) => [t.id, t]));
 

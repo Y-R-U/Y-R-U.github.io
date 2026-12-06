@@ -737,6 +737,40 @@ test('Sandbox room: buy upgrades (persist across reload), move tiers (deposit on
   eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).roomState().tier, 'capsule', 'S2 saves get a capsule');
 });
 
+test('Sandbox rooms S7: loft + penthouse gates, deposits, rent, home districts; story untouched; harness puts them mid/late', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store });
+  eq(story.moveRoom('loft').ok, false, 'story cannot move to the loft');
+  const g = createGame({ seed: 9, store, mode: 'sandbox' }); g.noAutosave = true;
+  eq(g.roomState().tiers.map((t) => t.tier), [1, 2, 3, 4, 5], 'five tiers');
+  const L = ROOM_TIER.loft, P = ROOM_TIER.penthouse;
+  assert(L.level > ROOM_TIER.apartment.level && P.level > L.level, 'gates climb');
+  assert(L.deposit > ROOM_TIER.apartment.deposit * 3 && P.deposit > L.deposit * 2, 'deposits climb');
+  assert(L.rent > ROOM_TIER.apartment.rent && P.rent > L.rent, 'rents climb');
+  g.state.credits = 100000; g.state.player.level = L.level - 1;
+  eq(g.moveRoom('loft').reason, 'level', 'loft level gate');
+  g.state.player.level = L.level;
+  eq(g.roomState().tiers.find((t) => t.id === 'penthouse').locked, true, 'penthouse locked at loft level');
+  eq(g.moveRoom('penthouse').reason, 'level', 'penthouse level gate');
+  g.state.credits = L.deposit - 1; g.state.sandbox.nightsPrepaid = 0;
+  eq(g.moveRoom('loft').reason, 'credits', 'loft deposit needed');
+  g.state.credits = L.deposit + 500;
+  const m = g.moveRoom('loft');
+  eq([m.ok, m.deposit, g.state.credits, g.homeDistrict()], [true, L.deposit, 500, 'terraces'], 'moved to the loft');
+  const c = g.state.credits; g.sleep(); eq(g.state.credits, c - L.rent, 'loft rent');
+  g.state.player.level = P.level; g.state.credits = P.deposit;
+  assert(g.moveRoom('penthouse').ok, 'moved to the penthouse');
+  eq([g.state.credits, g.homeDistrict()], [0, 'aurum_plaza'], 'penthouse deposit + Aurum home');
+  eq(unlinkMinutes('aurum_plaza', 0, g.homeDistrict()), 2, 'unlink from Aurum is a short hop');
+  g.unlink('aurum_plaza', 0); eq(g.hud().district, P.label, 'hud label');
+  g.state.credits = 0; g.sleep(); eq(g.state.sandbox.rentDebt, P.rent, 'unpaid penthouse rent becomes debt');
+  assert(g.moveRoom('loft').ok && g.state.credits === 0, 'moving back costs no second deposit');
+  const climb = runBotHarness({ days: 30 }).find((r) => r.name.includes('climbs homes (typical)'));
+  const day = (id) => climb.moves.find((x) => x.id === id)?.day;
+  assert(day('loft') >= 8 && day('loft') <= 16, 'loft is a mid-game goal (day ' + day('loft') + ')');
+  assert(day('penthouse') >= 16 && day('penthouse') <= 28, 'penthouse is a late goal (day ' + day('penthouse') + ')');
+});
+
 test('Sandbox bots: buy/upgrade/dock gates, earn on game time, away queue caps Unlink/sleep, breakdowns, no exploit, harness has no runaway', () => {
   const store = createSaveStore(memoryStorage());
   const story = createGame({ seed: 3, store }); story.save();
