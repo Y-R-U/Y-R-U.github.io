@@ -85,3 +85,15 @@
   }
   .hf-panel[data-size="md"] .pn-body, .hf-panel[data-size="sm"] .pn-body { overflow-y: auto; }
 }
+
+/* title: stacked menu so the row never outgrows the screen and drags the logo off-centre */
+@media (orientation: portrait) {
+  .ti-center { width: 100vw; max-width: 100vw; gap: 16px; margin-top: 0; }
+  .ti-em { width: min(30vw, 130px); height: min(30vw, 130px); }
+  .ti-logo { font-size: 9.4vw; letter-spacing: .14em; padding-left: .14em; }
+  .ti-ghost { padding-left: .14em; }
+  .ti-tag { font-size: 3.1vw; letter-spacing: .3em; gap: 10px; }
+  .ti-tag i { width: 28px; }
+  .ti-menu { flex-direction: column; align-items: stretch; width: min(320px, 82vw); margin-top: 22px; }
+  .ti-menu .hf-btn { min-width: 0; width: 100%; }
+}
