@@ -27,7 +27,7 @@
   .hf-joyzone { width: 50%; top: 56%; }
 
   /* barks and the interact pill sit above the thumb controls */
-  .hf-subline { bottom: calc(232px * var(--hs, 1) + env(safe-area-inset-bottom)) !important; max-width: 88vw !important; }
+  .hf-subline { bottom: calc(300px * var(--hs, 1) + env(safe-area-inset-bottom)) !important; max-width: 88vw !important; }
   .hf-interact { bottom: calc(var(--pad-b) + 226px * var(--hs, 1)); }
 }
 
