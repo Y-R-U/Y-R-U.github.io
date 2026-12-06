@@ -32,6 +32,7 @@ export function settingsPanel(body, data, ctx) {
     <section><span class="hf-label">Display &amp; Controls</span>
       ${row('quality', 'Graphics', seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['med', 'Med'], ['high', 'High']], s.quality), `running: ${booted}${want && want !== booted ? ` · ${want} after a restart` : ''}`)}
       ${restart}
+      ${row('orient', 'Screen', seg('orient', [['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait']], s.orient || 'auto'), 'auto plays whichever way you hold the phone')}
       ${row('joystick', 'Layout', seg('joystick', [['left', 'Standard'], ['right', 'Left-handed']], s.joystick), 'left-handed mirrors the stick and the buttons')}
       ${row('joystick', 'Button size', seg('buttons', [['s', 'S'], ['m', 'M'], ['l', 'L']], s.buttons || 'm'))}
       ${row('subtitles', 'Subtitles', tog('subtitles', s.subtitles))}

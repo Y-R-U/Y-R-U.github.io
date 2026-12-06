@@ -20,7 +20,7 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
     // zoom keys: [zoom, dist, pitch°, fov°]
     keys: [[0, 7.5, 26, 50], [0.35, 12.5, 46, 44], [1, 27, 58, 38]],
     target: new THREE.Vector3(), smooth: new THREE.Vector3(), lead: new THREE.Vector3(),
-    fixed: null, shake: 0,
+    fixed: null, shake: 0, portrait: null, zoomBy: [null, null],
     setZoom(z) { rig.zoomTarget = Math.min(1, Math.max(0, z)); rig.resetT = 0; },
     addZoom(d) { rig.setZoom(rig.zoomTarget + d); },
     snap() { rig.smooth.copy(rig.target); rig.zoom = rig.zoomTarget; rig.yaw = rig.yawTarget; rig.pitchOff = rig.pitchTarget; rig.update(0); },
@@ -58,9 +58,20 @@ export function createCameraRig(camera, { zoom = 0.5 } = {}) {
       const pitch = Math.min(rig.pitchMax, Math.max(rig.pitchMin, a[2] + (b[2] - a[2]) * e + rig.pitchOff));
       // vista: below 30° lift the look point, pull back and widen a little so the horizon sits in the upper third
       const low = Math.min(1, Math.max(0, (30 - pitch) / 18)), lw = low * low * (3 - 2 * low);
-      return { dist: (a[1] + (b[1] - a[1]) * u) * (1 + lw * 0.2), pitch, fov: a[3] + (b[3] - a[3]) * u + lw * 6, lift: lw * 1.8 };
+      // portrait: the screen is narrow, so widen the lens and pull back to keep a usable width of street in view
+      const pf = Math.min(1, Math.max(0, (1 - camera.aspect) / 0.5));
+      return {
+        dist: (a[1] + (b[1] - a[1]) * u) * (1 + lw * 0.2) * (1 + pf * (0.3 + 0.45 * t)),
+        pitch, fov: a[3] + (b[3] - a[3]) * u + lw * 6 + pf * 14, lift: lw * 1.8,
+      };
     },
     update(dt) {
+      const portrait = camera.aspect < 1;
+      if (portrait !== rig.portrait) {
+        // each orientation remembers its own zoom
+        if (rig.portrait != null) { rig.zoomBy[rig.portrait ? 1 : 0] = rig.zoomTarget; rig.zoom = rig.zoomTarget = rig.zoomBy[portrait ? 1 : 0] ?? rig.defaultZoom; }
+        rig.portrait = portrait;
+      }
       if (rig.fixed) {
         camera.position.copy(rig.fixed.pos); camera.lookAt(rig.fixed.look);
         if (rig.fixed.fov && camera.fov !== rig.fixed.fov) { camera.fov = rig.fixed.fov; camera.updateProjectionMatrix(); }

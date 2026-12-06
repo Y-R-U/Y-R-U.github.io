@@ -56,6 +56,7 @@ export function createHud(bus) {
         <div class="me"></div>
       </div>
       <div class="hf-district"></div>
+      <div class="hf-zoom"><button class="hf-ibtn hf-live" data-evt="zoomIn" aria-label="Zoom in">${icon('plus')}</button><button class="hf-ibtn hf-live" data-evt="zoomOut" aria-label="Zoom out">${icon('minus')}</button></div>
       <button class="hf-ibtn hf-live hf-recenter" data-evt="recenter" aria-label="Reset view">${icon('recenter')}</button>
     </div>
   </div>`;

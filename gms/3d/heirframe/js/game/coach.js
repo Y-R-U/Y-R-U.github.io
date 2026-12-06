@@ -5,7 +5,10 @@ const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in windo
 
 const LESSONS = {
   move: { t: touch ? 'Drag the LEFT side to walk' : 'WASD to walk', s: 'or tap the ground to move there', pulse: touch ? '.hf-joyzone' : null },
-  look: { t: touch ? 'Drag the RIGHT side to look around' : 'Right-drag or Q / E to look around', s: touch ? 'pinch to zoom · ⟲ resets the view' : 'mouse wheel zooms · ⟲ resets the view' },
+  look: {
+    get t() { return !touch ? 'Right-drag or Q / E to look around' : innerHeight > innerWidth ? 'Drag above the controls to look around' : 'Drag the RIGHT side to look around'; },
+    get s() { return !touch ? 'mouse wheel zooms · ⟲ resets the view' : innerHeight > innerWidth ? 'pinch or + / − to zoom · ⟲ resets the view' : 'pinch to zoom · ⟲ resets the view'; },
+  },
   interact: { t: 'Tap the glowing button to interact', s: 'pick up, deliver, talk', pulse: '.hf-interact' },
   attack: { t: 'Tap ATTACK', s: 'the baton locks on to the nearest enemy · hold to keep swinging', pulse: '.hf-attack' },
   dodge: { t: 'Tap DODGE to roll', s: 'you can\'t be hit mid-roll', pulse: '.hf-dodge' },

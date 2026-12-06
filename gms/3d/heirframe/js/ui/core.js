@@ -87,7 +87,7 @@ export function haptic(ms = 8) {
 }
 
 const SETTINGS_KEY = 'heirframe:settings';
-const DEFAULT_SETTINGS = { quality: 'auto', buttons: 'm', master: 1, music: 0.7, sfx: 0.8, voice: 0.9, ambient: 0.7, subtitles: true, joystick: 'left', haptics: true };
+const DEFAULT_SETTINGS = { quality: 'auto', buttons: 'm', master: 1, music: 0.7, sfx: 0.8, voice: 0.9, ambient: 0.7, subtitles: true, joystick: 'left', haptics: true, orient: 'auto' };
 
 function loadSettings() {
   try {

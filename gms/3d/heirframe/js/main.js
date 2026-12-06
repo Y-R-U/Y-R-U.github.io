@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { detectQuality, createGovernor } from './engine/quality.js';
 import { createWorld } from './world/world.js';
 import { createCameraRig } from './engine/camera.js';
+import { rotBlocked, applyOrient } from './ui/orient.js';
 import { createInput } from './engine/input.js';
 import { createDevpad } from './engine/devpad.js';
 import { createPlayerController, placeholderBody, enableReflect } from './engine/player.js';
@@ -112,6 +113,8 @@ async function start() {
   const stats = { fps: 0, ms: 0, calls: 0, tris: 0, frames: 0 };
   let last = performance.now(), acc = 0, accN = 0, perfT = 0, runtimeErr = false, recenterOn = false;
   ui?.on?.('recenter', () => rig.reset(0.4));
+  ui?.on?.('zoomIn', () => { if (!rig.fixed) rig.addZoom(-0.2); });
+  ui?.on?.('zoomOut', () => { if (!rig.fixed) rig.addZoom(0.2); });
 
   const game = window.__game = {
     THREE, world, rig, input, player, crowd, flags, tier, governor, stats, ui, get runtime() { return runtime; },
@@ -123,8 +126,6 @@ async function start() {
     info: () => ({ ...stats, dpr: governor.dpr, tier: tier.name, gpu: tier.gpu, static: world.ctx.stats, programs: world.renderer.info.programs?.length }),
   };
 
-  // phone held upright: the rotate prompt covers everything, so the world neither simulates nor draws
-  const rot = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const errSeen = new Set();
   const reportErr = (where, e) => {
     if (errSeen.has(where)) return;
@@ -138,7 +139,7 @@ async function start() {
   }
   function frameBody(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (rot.matches && !flags.shot) { stats.calls = 0; stats.tris = 0; return; }
+    if (rotBlocked() && !flags.shot) { stats.calls = 0; stats.tris = 0; return; }
     let stick = { x: 0, y: 0 };
     if (ui?.controls?.move) stick = { x: ui.controls.move.x, y: -ui.controls.move.y };
     else if (pad?.active) stick = pad.move;

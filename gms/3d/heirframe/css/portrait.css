@@ -1,0 +1,87 @@
+/* Portrait phone layout. Landscape is untouched: everything here sits inside the media query. */
+.hf-zoom { display: none; }
+
+@media (orientation: portrait) {
+  /* top-left: vitals + tracker, a little narrower */
+  .hf-tl { width: 236px; }
+  .hf-tracker, .hf-goal, .hf-autowalk { width: 222px; max-width: 222px; }
+
+  /* top-right: minimap first, then credits, then the menu as a column down the edge */
+  .hf-tr { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .hf-mapwrap { order: -1; }
+  .hf-trcol { gap: 8px; }
+  .hf-credits { order: -1; }
+  .hf-menu { flex-direction: column; gap: 8px; }
+  .hf-tl::before, .hf-tr::before { height: 300px; }
+
+  /* one-thumb zoom beside the minimap (pinch still works) */
+  .hf-zoom { display: flex; gap: 6px; margin-top: 2px; }
+  .hf-zoom .hf-ibtn { font-size: 20px; }
+
+  /* boss bar joins the stack below the corners */
+  .hf-boss { top: calc(var(--pad-t) + var(--y-base, 0px)); width: calc(100vw - 28px); min-width: 0; }
+  .hf-toasts { width: min(360px, 88vw); }
+  .hf-band, .hf-meter { width: min(320px, 80vw); }
+
+  /* thumbs: the stick owns the lower-left, the action arc the lower-right */
+  .hf-joyzone { width: 50%; top: 56%; }
+
+  /* barks and the interact pill sit above the thumb controls */
+  .hf-subline { bottom: calc(232px * var(--hs, 1) + env(safe-area-inset-bottom)) !important; max-width: 88vw !important; }
+  .hf-interact { bottom: calc(var(--pad-b) + 226px * var(--hs, 1)); }
+}
+
+/* panels: header wraps (title row, then tabs/filters), contract cards stack and scroll vertically */
+@media (orientation: portrait) {
+  .pn-hd { flex-wrap: wrap; row-gap: 8px; }
+  .pn-extra { order: 5; flex: 1 0 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .pn-extra::-webkit-scrollbar { display: none; }
+  .pn-body { padding: 0 10px 10px; }
+  .hf-cboard { flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; gap: 10px; }
+  .hf-ccard { flex: none; }
+  .hf-ccard .cc-desc { -webkit-line-clamp: 3; }
+  .cc-mods { flex: none; }
+}
+
+/* two/three-column panels become one scrolling column */
+@media (orientation: portrait) {
+  .hf-wh, .hf-fab, .hf-sk, .hf-mk {
+    grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: start;
+    height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .wh-bays { flex-direction: row; overflow-x: auto; overflow-y: hidden; min-height: 70px; }
+  .wd-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wh-bays .wh-bay { flex: none; }
+  .wh-doll { height: min(430px, 62vh); }
+  .wh-inv { min-height: 320px; }
+  .hf-fab > *, .hf-sk > *, .hf-mk > * { min-height: 0; }
+
+  .cx-main { flex-direction: column; }
+  .cx-tree { flex: 1 1 60%; min-height: 0; }
+  .cx-dt { flex: 0 0 auto; max-height: 38%; }
+  .cx-count { display: none; }
+
+  .hf-settings { grid-template-columns: minmax(0, 1fr); overflow-y: auto; max-height: 100%; }
+  .hf-settings section { max-height: none; overflow: visible; }
+  .hf-pause { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* story dialogue: a small speaker window beside the text, choices full width underneath */
+@media (orientation: portrait) {
+  .hf-dlg { --dlh: max(300px, 46vh); --ph: 150px; --pw: 118px; }
+  .hf-dlg .dl-box {
+    grid-template-columns: var(--pw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'p b' 'c c'; gap: 12px 14px; top: calc(100% - var(--dlh) + 14px); height: auto;
+  }
+  .hf-dlg.right .dl-box { grid-template-columns: minmax(0, 1fr) var(--pw); grid-template-areas: 'b p' 'c c'; }
+  .hf-dlg .lb.bot { height: var(--dlh); }
+  .hf-dlg .dl-portrait { margin-top: 0; height: var(--ph); }
+  .hf-dlg .dl-body { padding-top: 0; }
+  .hf-dlg .dl-choices, .hf-dlg.has-choices .dl-choices { width: auto; justify-content: flex-start; overflow-y: auto; }
+
+  /* small sheets (pause, settings) rise from the bottom within thumb reach and scroll */
+  .hf-panel[data-size="md"] .pn-sheet, .hf-panel[data-size="sm"] .pn-sheet {
+    top: auto; bottom: var(--pad-b); max-height: calc(100% - var(--pad-t) - var(--pad-b));
+  }
+  .hf-panel[data-size="md"] .pn-body, .hf-panel[data-size="sm"] .pn-body { overflow-y: auto; }
+}

@@ -11,6 +11,7 @@ export function createOverlay() {
   sub.style.cssText = `position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;max-width:min(560px,52vw);
     padding:8px 16px 9px;border-radius:6px;background:linear-gradient(180deg,rgba(8,16,28,.82),rgba(4,10,20,.9));border:1px solid rgba(143,232,255,.35);
     box-shadow:0 0 24px rgba(0,0,0,.4);color:#eaf6ff;font:600 14px/1.3 ${FONT};letter-spacing:.02em;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;`;
+  sub.className = 'hf-subline';
   document.body.append(card, sub);
   let subT = 0;
 

@@ -27,6 +27,7 @@ import { createDayNight } from './daynight.js';
 import { createFinale, EPILOGUE_LINE } from './finale.js';
 import { createEndless } from './endless.js';
 import { createBust } from './bust.js';
+import { rotBlocked } from '../ui/orient.js';
 
 export const RUN_ARCH = ['courier', 'pest', 'retrieve', 'surveil', 'bounty', 'escort', 'sabotage', 'hack', 'tail', 'infiltrate', 'transport', 'defend', 'repo', 'race', 'assassinate', 'rescue', 'heist', 'wetwork'];
 export const RUN_TWISTS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
@@ -829,7 +830,6 @@ export async function createGame(api) {
     return null;
   }
 
-  const rot = matchMedia('(orientation: portrait) and (pointer: coarse)');
   function update(rawDt, stick) {
     const dt = rawDt * speedK;
     G.devTick?.(dt);
@@ -845,7 +845,7 @@ export async function createGame(api) {
       return;
     }
     const sim = G.sim;
-    const paused = panelOpen() || G.state === 'results' || rot.matches;
+    const paused = panelOpen() || G.state === 'results' || rotBlocked();
     const pc = sim.playerCombatant();
     if (!paused) {
       if (shiftLen) sim.state.shiftClock += dt * (SHIFT_SECONDS / shiftLen - 1);

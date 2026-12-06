@@ -87,6 +87,7 @@ const P = {
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   star: '<path d="M12 2 9.5 8.5 3 9.3l5 4.6L6.6 21 12 17.6 17.4 21 16 13.9l5-4.6-6.5-.8z"/>',
   xp: '<path d="M12 2 4 7v10l8 5 8-5V7z"/><path d="M9 9l6 6M15 9l-6 6"/>',
   energy: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',

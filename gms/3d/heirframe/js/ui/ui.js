@@ -1,5 +1,6 @@
 import { h, createBus, cssUrl, store, RARITY, STAT_LABELS, SLOTS, volumesOf } from './core.js';
 import { createHud } from './hud.js';
+import { applyOrient, lockOrientation } from './orient.js';
 import { createControls } from './controls.js';
 import { createFeedback } from './feedback.js';
 import { createDialogue } from './dialogue.js';
@@ -7,7 +8,7 @@ import { createPanels } from './panels.js';
 import { createScreens } from './screens.js';
 import { createCombat } from './combat.js';
 
-const CSS = ['ui', 'hud', 'controls', 'combat', 'feedback', 'dialogue', 'panels', 'screens'];
+const CSS = ['ui', 'hud', 'controls', 'combat', 'feedback', 'dialogue', 'panels', 'screens', 'portrait'];
 const FONTS = 'https://fonts.googleapis.com/css2?family=Michroma&family=Rajdhani:wght@500;600;700&display=swap';
 
 const bus = createBus();
@@ -25,7 +26,8 @@ function addLink(href) {
 
 function fitScale() {
   if (!root) return;
-  const r = Math.min(innerWidth / 915, innerHeight / 412);
+  // portrait sizes the HUD against a 412x915 phone instead of 915x412
+  const r = innerHeight > innerWidth ? Math.min(innerWidth / 412, innerHeight / 915) : Math.min(innerWidth / 915, innerHeight / 412);
   const s = Math.max(.82, Math.min(1.7, r >= 1 ? 1 + (r - 1) * .55 : r)) * ({ s: 0.88, m: 1, l: 1.12 }[store.settings.buttons] || 1);
   root.style.setProperty('--hs', s.toFixed(3));
   // panels / results / death render on a virtual ~960x460 page scaled up on big screens (never down)
@@ -38,7 +40,10 @@ function restack() {
   if (!root) return;
   const hs = parseFloat(root.style.getPropertyValue('--hs')) || 1;
   const on = sel => !!root.querySelector(`${sel}.on`);
-  let y = on('.hf-boss') ? 62 : 0;
+  // portrait: the top-centre stack starts below the vitals/tracker and minimap corners
+  const base = innerHeight > innerWidth ? Math.round(218 * hs) : 0;
+  root.style.setProperty('--y-base', `${base}px`);
+  let y = base + (on('.hf-boss') ? 62 : 0);
   root.style.setProperty('--y-heat', `${y}px`);
   if (on('.hf-heat')) y += 36 * hs;
   root.style.setProperty('--y-det', `${y}px`);
@@ -58,6 +63,7 @@ function applySettings(s) {
   store.saveSettings();
   ui.quality(store.settings.quality);
   controls?.setSide(store.settings.joystick);
+  applyOrient(); lockOrientation();
   fitScale();
   bus.emit('settings', { ...store.settings });
 }
@@ -104,6 +110,7 @@ export const ui = {
     ui.controls.move = controls.move;
     ui.quality(store.settings.quality);
     fitScale();
+    applyOrient();
     addEventListener('resize', fitScale);
     if (keys) {
       addEventListener('keydown', e => onKey(e, true));

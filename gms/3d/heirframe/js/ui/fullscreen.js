@@ -1,5 +1,6 @@
 import { onTap, haptic } from './core.js';
 import { icon } from './icons.js';
+import { lockOrientation } from './orient.js';
 
 const docEl = document.documentElement;
 const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
@@ -11,7 +12,7 @@ export async function toggleFullscreen() {
     if (current()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else {
       await req.call(docEl, { navigationUI: 'hide' });
-      screen.orientation?.lock?.('landscape').catch(() => {});
+      lockOrientation();
     }
   } catch {}
 }

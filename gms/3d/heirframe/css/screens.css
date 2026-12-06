@@ -57,7 +57,6 @@
 /* rotate */
 .hf-rotate { position: absolute; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; pointer-events: auto; background: radial-gradient(ellipse at 50% 40%, #0d2a4a, #02070f 75%); }
 .hf-rotate.force { display: flex; }
-@media (orientation: portrait) and (pointer: coarse) { .hf-rotate { display: flex; } }
 .hf-rotate h2 { margin: 16px 0 0; font-size: 16px; color: #fff; text-shadow: 0 0 12px rgba(var(--cyan-rgb), .7); }
 .hf-rotate p { margin: 0; font-size: 15px; color: var(--ink-dim); }
 .rt-phone { width: 58px; height: 100px; border-radius: 12px; border: 2px solid var(--ice); box-shadow: 0 0 20px rgba(var(--cyan-rgb), .6), inset 0 0 12px rgba(var(--cyan-rgb), .4); position: relative; animation: hf-rot 2.4s var(--ease-out) infinite; }
