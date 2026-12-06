@@ -66,7 +66,14 @@ phase without Aaron's go-ahead.
 | S3 | **Room upgrades + tiers 1–3**: in-room upgrade catalogue (buy/place, persistent), capsule polish pass so tier 1 looks great, Stacks studio + Brightline apartment with real window views, letting kiosk to move. | Buy 3+ upgrades, move to tier 2 and 3, views look great in both orientations |
 | S4 | **Worker bots**: Bot Brokerage kiosk, buy/upgrade bots, they earn from low-tier contracts over game time (and while away, capped), can break; earnings summary on waking. | Bot income visible and balanced (node harness), no runaway economy |
 | S5 | **First interior venue: The Socket** (door-slide fade interior with a city view, social/charging, taste-feed buffs). | Walk in/out, buff works, looks great |
-| S6+ | Tiers 4–7, kiosk/commission, Exchange, telemetry-chip thread, more venues, human bodies (§8, Aaron's go-ahead). | — |
+| S6 | **Polish pass**: bots visible (on the home dock + a few walking in Aurum), neutral fixer instead of Mara in Sandbox dialogues, owned Base Frame without the HIRE decal, Brightline day-view contrast, decide Legacy "Pass the Frame" in Sandbox. | All backlog items in MANAGER_STATE log closed |
+| S7 | **Room tiers 4–5**: Terraces cliff loft (waterfall) + Aurum penthouse (gold plaza, sunset), letting agency kiosk with view previews. | Both look great both orientations; prices fit the bot-era economy |
+| S8 | **Contract kiosk (commission)**: reputation-gated; post jobs, riders take them for a cut; kiosk upgrades. | Harness shows it as the next rung after bots, no runaway |
+| S9 | **More venues**: frame salon (paint, decals, face plate) + parts bazaar / Nexus showroom. | Walk in/out, cosmetics persist |
+| S10 | **Property + investing**: let out your old rooms, buy a share of a venue, the Exchange. | Late-game money sink/earner balanced in harness |
+| S11 | **Telemetry-chip thread**: weekly stipend + the optional "who is watching" side story. | Ignorable; pays; thread completes |
+| S12 | **Tier 6–7 + arena / frame racing** (Portside sky suite, Starwell observatory after Story). | — |
+| H | **Human bodies + character creator** (§8). Needs Aaron's go-ahead (Blender + MPFB licence). | — |
 
 ## 10. Rules for every phase agent
 - Read this file, then `docs/MANAGER_STATE.md` (Sandbox section), `docs/DECISIONS.md`, and the code you touch.
