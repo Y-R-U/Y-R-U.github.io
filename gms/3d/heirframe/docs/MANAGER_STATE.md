@@ -153,3 +153,7 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   charging booth, Ozzy + 3 regulars, open 16–04; portrait Contracts "Refresh" clip fix). 36/36 sim. Pushed + deployed.
   Aaron asked for the later phases: SANDBOX.md §9 now runs S6–S12 + H (H needs Aaron); cron fc318697 continues to S12.
   Backlog into S6: Socket minimap pin; charging-vs-repair-kit balance. S6 agent launched.
+- 2026-12-07: **S6 DONE** 754ba429 (bots on home dock + Aurum couriers via js/game/botviz.js, neutral fixer Ines Ferro ·
+  Open Work, LINKDAY R-1 plate on owned frame, Brightline day contrast, Succession + Voices hidden in Sandbox, S/B minimap
+  pins, booth 25×L + 3/day cap, 20h bot day). 37/37 sim. Pushed + deployed. Backlog: couriers walk through player/crowd,
+  Heir Core rank name in Sandbox Legacy tab, Socket charging note below fold in landscape. S7 agent launched.
