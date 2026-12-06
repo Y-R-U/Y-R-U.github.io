@@ -70,6 +70,11 @@ export function createInput(canvas, camera, world, rig) {
       if (!rig.fixed) rig.setZoom(zoom0 - (d / pinch0 - 1) * 0.9);
       return;
     }
+    if (rig.fixed?.drag && pointers.size === 1) {
+      if (!p.fd && Math.hypot(p.x - p.x0, p.y - p.y0) > TAP_PX) { p.fd = true; rig.fixed.drag(p.x - p.x0 - dx, p.y - p.y0 - dy); }
+      if (p.fd) rig.fixed.drag(dx, dy);
+      return;
+    }
     if (looker == null && pointers.size === 1 && input.lookEnabled && !rig.fixed && e.pointerType !== 'mouse' && Math.hypot(p.x - p.x0, p.y - p.y0) > TAP_PX) {
       looker = e.pointerId; rig.grab();
       rig.orbit(p.x - p.x0 - dx, p.y - p.y0 - dy);   // catch up the slop so the drag doesn't lag the finger

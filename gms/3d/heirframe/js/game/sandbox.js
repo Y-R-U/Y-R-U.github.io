@@ -187,10 +187,11 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   function terminal(tab) { ui.panel.open('room', panelData(viewing ? 'letting' : tab)); }
   function brokerage() { ui.panel.open('bots', sim.botsState()); }
   function kiosk() { ui.panel.open('kiosk', sim.kioskState()); }
-  function refreshPanel() {
-    if (ui.panel.current === 'room') ui.panel.update(panelData());
-    else if (ui.panel.current === 'bots') ui.panel.update(sim.botsState());
-    else if (ui.panel.current === 'kiosk') ui.panel.update(sim.kioskState());
+  function refreshPanel(live) {
+    const cur = ui.panel.current, put = (d) => (live ? ui.panel.refresh(d) : ui.panel.update(d));
+    if (cur === 'room') put(panelData());
+    else if (cur === 'bots') put(sim.botsState());
+    else if (cur === 'kiosk') put(sim.kioskState());
   }
   const deny = (r) => {
     ui.toast(r.reason === 'credits' ? `Need ${r.need} cr` : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'slots' ? 'Your dock is full' : r.reason === 'max' ? 'Already maxed' : r.reason === 'rep' ? `Needs Trusted (${r.need}) with a faction` : r.reason === 'tier' ? 'Upgrade the kiosk for that tier' : r.reason === 'running' ? 'A rider is already on it' : 'Can\'t do that', 'warn');
@@ -279,6 +280,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   // "Look out" (S8): ease the camera to a low pose facing the window and back
   let look = null;
   const ease = (u) => u * u * (3 - 2 * u);
+  const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
   function windowPose() {
     const tier = ROOM_SPECS[HOME.sandbox?.tier] ? HOME.sandbox.tier : 'capsule', s = ROOM_SPECS[tier], [w0, w1, wy0, wy1] = s.win, cam = world.camera;
     const portrait = cam.aspect < 1, fov = portrait ? 74 : 50, vt = Math.tan(fov * Math.PI / 360), ht = vt * cam.aspect;
@@ -299,7 +301,9 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (look && look.dir > 0) { lookBack(); return; }
     if (G.state !== 'free' || ui.panel.current) return;
     player.setTarget(null);
-    look = { dir: 1, u: look ? look.u : 0, from: look?.from || camPose(), to: windowPose(), cur: { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 } };
+    look = { dir: 1, u: look ? look.u : 0, from: look?.from || camPose(), to: windowPose(), cur: { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 }, yaw: 0, pitch: 0, ty: 0, tp: 0 };
+    const L = look;
+    look.cur.drag = (dx, dy) => { const k = 0.0032 * L.cur.fov / 60; L.ty = clampN(L.ty + dx * k, -0.32, 0.32); L.tp = clampN(L.tp + dy * k, -0.16, 0.2); };
     rig.fixed = look.cur;
     setLooking(true);
   }
@@ -311,11 +315,20 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (look.dir > 0 && look.u < 1) look.to = windowPose();
     const e = ease(look.u), c = look.cur;
     c.pos.lerpVectors(look.from.pos, look.to.pos, e); c.look.lerpVectors(look.from.look, look.to.look, e); c.fov = look.from.fov + (look.to.fov - look.from.fov) * e;
+    const a = 1 - Math.exp(-dt * 8);
+    look.yaw += (look.ty - look.yaw) * a; look.pitch += (look.tp - look.pitch) * a;
+    if (look.yaw || look.pitch) {
+      const v = c.look.clone().sub(c.pos), r = v.length(), h = Math.hypot(v.x, v.z);
+      const yaw = Math.atan2(v.x, v.z) + look.yaw * e, pit = Math.atan2(v.y, h) + look.pitch * e;
+      c.look.set(c.pos.x + Math.sin(yaw) * Math.cos(pit) * r, c.pos.y + Math.sin(pit) * r, c.pos.z + Math.cos(yaw) * Math.cos(pit) * r);
+    }
     if (look.dir < 0 && look.u <= 0) { if (rig.fixed === c) rig.fixed = null; look = null; setLooking(false); }
   }
 
+  let liveT = 1;
   function update(dt) {
     lookStep(dt);
+    if ((liveT -= dt) <= 0) { liveT = 1; if (G.state === 'free' && !sim.state.contract && !viewing && !preview) refreshPanel(true); }
     if ((t -= dt) > 0) return;
     t = 0.25;
     const m = canUnlink() ? minutes() : null;

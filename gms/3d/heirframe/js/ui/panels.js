@@ -42,6 +42,9 @@ export function createPanels(bus, ctxBase) {
   const state = {};
   const stack = [];
 
+  let held = 0;
+  el.addEventListener('pointerdown', () => { held++; });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { held = 0; });
   onTap($('.pn-x'), () => api.close());
   $('.pn-back').addEventListener('click', () => api.close());
 
@@ -78,6 +81,14 @@ export function createPanels(bus, ctxBase) {
       }
     },
     update(d) { if (cur) { data = { ...(data || {}), ...d }; render(); } },
+    // live refresh: keeps scroll positions, skipped while a finger is down so taps aren't swallowed
+    refresh(d) {
+      if (!cur || held || el.querySelector('input:focus')) return false;
+      const sc = [...el.querySelectorAll('.hf-scroll, .hf-room, .pn-body')].map((e) => e.scrollTop);
+      api.update(d);
+      el.querySelectorAll('.hf-scroll, .hf-room, .pn-body').forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; });
+      return true;
+    },
     back() {
       const prev = stack.pop();
       if (!prev) return api.close();

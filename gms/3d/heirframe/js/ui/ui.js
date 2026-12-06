@@ -221,6 +221,7 @@ export const ui = {
   panel: {
     open: (name, data) => (name === 'results' ? screens.show('complete', data) : panels.open(name, data)),
     update: data => panels.update(data),
+    refresh: data => panels.refresh(data),
     close: () => panels.close(),
     get current() { return panels?.current || null; },
   },

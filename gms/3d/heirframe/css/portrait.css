@@ -139,5 +139,9 @@
   .hf-panel[data-size="side"] .pn-sheet { left: var(--pad-l); right: var(--pad-r); width: auto; top: 50%; bottom: var(--pad-b); }
   .hf-panel[data-size="side"] .pn-hd { flex-wrap: nowrap; padding-top: 4px; padding-bottom: 4px; }
   .hf-panel[data-size="side"] .pn-extra { order: 0; flex: none; }
+  .hf-panel[data-size="side"] .pn-tt h2 { font-size: 14px; letter-spacing: .05em; }
+  .hf-panel[data-size="side"] .pn-cred { padding: 2px 8px 2px 3px; gap: 4px; }
+  .hf-panel[data-size="side"] .pn-cred .cv { font-size: 14px; }
+  .pn-tt h2 { overflow: hidden; text-overflow: ellipsis; }
   .sl-chip { width: 28px; height: 28px; }
 }

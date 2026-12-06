@@ -74,7 +74,7 @@ export function createDistricts(G, ctx) {
     showroom: [
       { id: 'clerk_dov', site: 'sr_clerk', kind: 'civ_chrome', seed: 41, label: 'Dov · parts counter', exact: true, face: 0, anim: 'idle', r: 0, noShadow: true },
       { id: 'reg_ash', site: 'sr_browse', kind: 'civ_worker', seed: 42, label: 'Ash · window shopping', exact: true, face: Math.PI - 0.4, anim: 'idle', r: 1.2, noShadow: true },
-      { kind: 'civ_gold', site: 'sr_sofa', seed: 43, exact: true, face: 0.2, sit: true, y: 0.42, r: 0, lod: 'far', noShadow: true },
+      { kind: 'civ_gold', site: 'sr_sofa', seed: 43, exact: true, face: Math.PI - 0.2, sit: true, y: 0.02, r: 0, lod: 'far', noShadow: true },
       { kind: 'brawler', site: 'sr_plinth_brawler', seed: 1, exact: true, face: 0.25, anim: 'idle', y: 0.34, r: 0, noShadow: true },
       { kind: 'gunner', site: 'sr_plinth_gunner', seed: 1, exact: true, face: 0, anim: 'idle', y: 0.34, r: 0, noShadow: true },
       { kind: 'ghost', site: 'sr_plinth_ghost', seed: 1, exact: true, face: -0.25, anim: 'idle', y: 0.34, r: 0, noShadow: true },

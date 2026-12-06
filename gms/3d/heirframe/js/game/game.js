@@ -125,6 +125,7 @@ export async function createGame(api) {
 
   function setMusic(state) { if (G.music !== state) { G.music = state; audio.music(state); } }
   const panelOpen = () => !!ui?.panel.current;
+  const LIVE_PANELS = new Set(['bots', 'kiosk', 'room', 'exchange', 'property']);
   const blocked = () => G.state !== 'free' || panelOpen() || ui?.dialogue.open || overlay.cardOpen || !!G.frames?.busy || !!G.districts?.busy;
 
   function project(p) { return G.hud.project(p); }
@@ -918,7 +919,9 @@ export async function createGame(api) {
     const sim = G.sim;
     const paused = panelOpen() || G.state === 'results' || rotBlocked();
     const pc = sim.playerCombatant();
-    if (!paused) {
+    // sandbox management panels keep the clock running so jobs and prices move while you watch
+    const livePanel = paused && sim.mode === 'sandbox' && LIVE_PANELS.has(ui?.panel.current) && G.state === 'free' && !sim.state.contract && !G.fighting;
+    if (!paused || livePanel) {
       if (shiftLen) sim.state.shiftClock += dt * (SHIFT_SECONDS / shiftLen - 1);
       sim.tick(dt, { moving: player.moving });
     }
@@ -928,7 +931,7 @@ export async function createGame(api) {
     const canMove = G.state === 'free' && !panelOpen() && !ui?.dialogue.open && !overlay.cardOpen && !G.frames.busy;
     G.frames.update(dt);
     if (G.finale.human && !G.runner.active && G.state === 'free') G.finale.humanOff();
-    if (!paused) G.dayNight.update(dt);
+    if (!paused || livePanel) G.dayNight.update(dt);
     if (kitCd > 0) kitCd -= dt;
     ui?.skills.kit(sim.state.consumables.repairKit || 0, { cooling: kitCd > 0 });
     let hs = 1;
