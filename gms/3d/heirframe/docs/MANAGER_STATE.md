@@ -131,3 +131,9 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   start the next phase → push reviewed commits.
 ### Sandbox log
 - 2026-12-07: SANDBOX.md written; S1 agent launched. Portrait build deployed to games.br8t.com (80e5d393).
+- 2026-12-07: **S1 DONE** 511868ca (title Story/Sandbox, `heirframe.save.sandbox`, Linkday card, owned Base Frame, 500 cr,
+  level-gated districts, Concord-restricted story districts). Reviewed (32/32 sim, 19/19 cloudsync, screenshots both
+  orientations), pushed + deployed. Manager calls on the agent's open points: Stacks hostel door toast is replaced by S2's
+  capsule home; restricted districts keep their §8 levels after Story (fine); BACKLOG for a later polish phase: neutral
+  fixer instead of "Mara Quill" in Sandbox twist dialogues, remove HIRE decal from the owned Base Frame, decide whether
+  Legacy "Pass the Frame" belongs in Sandbox. S2 agent launched.
