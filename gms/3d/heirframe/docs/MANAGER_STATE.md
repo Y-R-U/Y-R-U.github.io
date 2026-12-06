@@ -172,3 +172,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   pin P, 10–22) + Nexus Frames showroom/parts bazaar in Aurum (reuses Warehouse frames/Mk + market, pin N, 08–20).
   40/40 sim. Pushed + deployed. Backlog → S10 task 0: portrait salon panel title overlapped by the credits pill
   ("FRAME SAL◯N"); showroom spot cones weak by day; sofa NPC stands; S8 kiosk-live/look-out-drag still open.
+- 2026-12-08: **S10 DONE** a525ec74 (salon header fit, live bots/kiosk/room/exchange panels with clock running,
+  draggable Look out, sofa sitter) + 6f04597f (let out old rooms L8+, venue shares 10–30% with dividends + owner
+  discounts, the Exchange on Brightline pin X with 6 tickers, played-time rule so sleep-spam loses, reload reseeds prices,
+  combined Income chip, property wake toast, tools/sim/property.mjs). 41/41 sim. Pushed + deployed. Accepted all 6
+  agent decisions. Backlog: 3D owner's plaque; icon-only inactive tabs hide "Venue shares". S11 agent launched.
