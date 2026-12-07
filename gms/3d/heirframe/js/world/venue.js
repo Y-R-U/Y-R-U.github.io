@@ -158,3 +158,33 @@ export function venueAmbience(haze, o = {}) {
     gain: [1.03, 1.0, 1.0], lift: [0.012, 0.008, 0.014], sat: 1.14, contrast: 1.1, ...o,
   };
 }
+
+// S14: a brass owner's plaque on a stand beside the door, only in venues you hold shares in (Sandbox)
+const PLAQUE_NAME = { socket: 'The Socket', salon: 'Lacquer', showroom: 'Nexus Frames' };
+export function ownerPlaque(ctx, id, RX, RZ) {
+  const own = HOME.sandbox?.shares?.()?.[id];
+  if (!own) return;
+  const { batch, M, col, scene } = ctx, x = -RX + 0.6, z = RZ - 2.45;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 320); bg.addColorStop(0, '#3a2a14'); bg.addColorStop(1, '#1c140a');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 320);
+  g.strokeStyle = '#e9b960'; g.lineWidth = 10; g.strokeRect(12, 12, 488, 296); g.lineWidth = 2; g.strokeRect(28, 28, 456, 264);
+  g.textAlign = 'center'; g.fillStyle = '#e9b960';
+  g.font = 'bold 34px sans-serif'; g.fillText(own >= 0.3 ? 'PRINCIPAL OWNER' : 'PART-OWNER', 256, 82);
+  const name = String(HOME.sandbox?.owner?.() || 'You').slice(0, 18);
+  g.font = `bold ${name.length > 12 ? 52 : 66}px sans-serif`; g.fillStyle = '#ffe2a0'; g.fillText(name, 256, 168);
+  g.font = '34px sans-serif'; g.fillStyle = '#e9b960'; g.fillText(`${Math.round(own * 100)}% · ${PLAQUE_NAME[id] || ''}`, 256, 236);
+  g.font = '22px sans-serif'; g.fillStyle = 'rgba(233,185,96,0.7)'; g.fillText('HALCYON VENUE REGISTER', 256, 276);
+  const tex = canvasTexture(c);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0.85, 0.66, 0.4), roughness: 0.35, metalness: 0.6, envMapIntensity: 1.2 }));
+  plaque.position.set(x + 0.03, 1.27, z + 0.03); plaque.rotation.set(-0.85, Math.PI / 4.5, 0, 'YXZ'); scene.add(plaque);
+  const nrm = new THREE.Vector3(0, 0, 1).applyEuler(plaque.rotation).multiplyScalar(-0.026);
+  const back = box(0.96, 0.62, 0.04); back.rotateX(-0.85); back.rotateY(Math.PI / 4.5); back.translate(plaque.position.x + nrm.x, plaque.position.y + nrm.y, plaque.position.z + nrm.z);
+  batch.add(back, M.gold, { cast: false });
+  batch.put(box(0.3, 1.0, 0.3), M.darkMetal, V(x, 0.5, z), Math.PI / 4.5, null, { color: new THREE.Color(0.14, 0.12, 0.1) });
+  batch.put(box(0.36, 0.05, 0.36), M.gold, V(x, 1.0, z), Math.PI / 4.5, null, { cast: false });
+  batch.put(box(0.36, 0.04, 0.36), M.gold, V(x, 0.02, z), Math.PI / 4.5, null, { cast: false });
+  batch.put(box(0.31, 0.03, 0.31), M.warmGlow, V(x, 0.08, z), Math.PI / 4.5, null, { cast: false, color: new THREE.Color(1.2, 0.8, 0.35) });
+  col.circle(x, z, 0.3, 'plaque');
+}

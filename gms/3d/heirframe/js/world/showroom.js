@@ -4,7 +4,7 @@ import { lightPools, cable } from './p4_props.js';
 import { createHoloMaterial } from './holo.js';
 import { createBreakables } from './breakables.js';
 import { sandboxEnv } from './capsule.js';
-import { venueFront, venueShell, venueAmbience, neonSign, plateCanvas } from './venue.js';
+import { venueFront, venueShell, venueAmbience, neonSign, plateCanvas, ownerPlaque } from './venue.js';
 import { showroomOpenAt } from '../data/salon.js';
 
 // Nexus Frames showroom + parts bazaar (S9), Aurum Plaza north-west block. Right half: three frames on lit plinths
@@ -127,6 +127,7 @@ function buildShowroom(ctx) {
   S.onNight((n) => { coneM.opacity = 0.05 + n * 0.07; spot.intensity = 10 + n * 4; });
   ctx.homeLights = { spot, warm, spill: S.spill, night: S.night, poolMesh };
   ctx.breakables = createBreakables(ctx, []);
+  ownerPlaque(ctx, 'showroom', RX, RZ);
   ctx.sites = [
     ['sr_clerk', 'interior', cx + 0.2, cz - 0.75, 0.5], ['sr_browse', 'interior', 2.1, -0.4, 0.5], ['sr_sofa', 'interior', -1.4, 2.25, 0.5],
     ...PLINTHS.map(([x, z, k]) => ['sr_plinth_' + k, 'interior', x, z, 0.5]),

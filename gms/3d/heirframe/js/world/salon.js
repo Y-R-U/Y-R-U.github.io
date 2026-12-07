@@ -4,7 +4,7 @@ import { lightPools, cable } from './p4_props.js';
 import { createHoloMaterial } from './holo.js';
 import { createBreakables } from './breakables.js';
 import { sandboxEnv } from './capsule.js';
-import { venueFront, venueShell, venueAmbience, neonSign, plateCanvas } from './venue.js';
+import { venueFront, venueShell, venueAmbience, neonSign, plateCanvas, ownerPlaque } from './venue.js';
 import { COLOURS, DECALS, salonOpenAt } from '../data/salon.js';
 import { decalCanvas } from '../actors/livery.js';
 
@@ -148,6 +148,7 @@ function buildSalon(ctx) {
   ctx.breakables = createBreakables(ctx, []);
   ctx.turntable = { x: T.x, z: T.z, y: 0.2, stand };
   ctx.updaters.push((dt) => { stand.rotation.y += dt * 0.35; });
+  ownerPlaque(ctx, 'salon', RX, RZ);
   ctx.sites = [
     ['sl_stylist', 'interior', dx - 0.25, dz, 0.5], ['sl_bench', 'interior', RX - 0.62, -2.3, 0.5],
     ['sl_browse', 'interior', -RX + 1.0, -2.2, 0.5], ['sl_worktop', 'interior', -4.4, -RZ + 1.05, 0.5],

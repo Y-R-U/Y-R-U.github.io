@@ -754,7 +754,7 @@ export async function createGame(api) {
     G.sim = sim;
     const sandbox = sim.mode === 'sandbox';
     document.body.classList.toggle('hf-mode-sandbox', sandbox);
-    HOME.sandbox = sandbox ? { tier: sim.roomState().tier, look: sim.roomState().look, clock: () => sim.sandboxClock(), dock: () => sim.botsState()?.slots || 2 } : false;
+    HOME.sandbox = sandbox ? { tier: sim.roomState().tier, look: sim.roomState().look, clock: () => sim.sandboxClock(), dock: () => sim.botsState()?.slots || 2, shares: () => sim.state.sandbox?.prop?.shares || {}, owner: () => sim.state.player?.name } : false;
     audio.setBarkFilter?.(sandbox ? (k) => !SANDBOX_MUTE.some((p) => k.startsWith(p)) : null);
     if (api.robots?.ROBOT_KINDS) setSupportedRobotKinds(api.robots.ROBOT_KINDS);   // scrap_rat, boss_kettle… are real kinds now
     sim.noAutosave = false;

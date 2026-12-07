@@ -7,6 +7,7 @@ import { createBreakables } from './breakables.js';
 import { buildView, glassMaterial, wallSegs, wallCanvas, floorCanvas, addPlane, nightOf, sandboxEnv } from './capsule.js';
 import { FEEDS, socketOpenAt } from '../data/socket.js';
 import { HOME } from './home.js';
+import { ownerPlaque } from './venue.js';
 
 // The Socket (docs/SANDBOX.md §7, S5): a charging lounge forty floors over Aurum. Cutaway room like capsule.js,
 // window view from buildView (glass towers + monorail) tied to the sandbox clock. Sandbox only.
@@ -286,6 +287,7 @@ function buildSocket(ctx) {
   ctx.homeLights = { barLight, boothLight, spill, night, poolMesh };
   ctx.breakables = createBreakables(ctx, []);
   const [s0, s1, s2, s3] = stools;
+  ownerPlaque(ctx, 'socket', RX, RZ);
   ctx.sites = [
     ['sk_lounge', 'interior', 0, 0, 3], ['sk_bartender', 'interior', bcx + 0.3, -RZ + 0.95, 0.5], ['sk_stool', 'interior', s3[0], s3[1], 0.5],
     ['sk_stool2', 'interior', s1[0], s1[1], 0.5], ['sk_booth1', 'interior', RX - 0.5, BOOTHS[0], 0.5], ['sk_booth3', 'interior', RX - 0.5, BOOTHS[2], 0.5],
