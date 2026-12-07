@@ -440,6 +440,7 @@ async function applyAll() {
   root.position.y = lift;
   view(curView);
   applyHide();
+  if (chair.visible) measureSeat();
   mats.skin.map = tex(manifest.skins.find(s => s.id === state.skin.tex).tex);
   mats.skin.color.set(state.skin.tone);
   mats.skin.userData.pallor.value = state.skin.pallor || 0;
@@ -806,7 +807,7 @@ function playClip(name, now = false) {
   props();
   buildAnimUI();
 }
-window.__anim = anim;
+window.__ms = () => { measureSeat(); return anim.seat; }; window.__cp = i => contactPos(i, new THREE.Vector3()).toArray(); window.__anim = anim; window.__bones = () => bones; window.__dbgC = () => ({ c: contactIdx, rest: Object.fromEntries(["thigh_l","calf_l","foot_l","spine_02","head"].map(n => [n, rest[n].head.toArray().map(x => +x.toFixed(3))])), seat: anim.seat, butt: contactIdx.butt.map(i => bodyMesh.geometry.attributes.position.array.slice(i*3, i*3+3)), knee: contactIdx.knee.map(i => contactPos(i, new THREE.Vector3()).toArray()) });
 window.__play = (n, t) => { playClip(n, true); if (t != null) anim.t = t; };
 
 let contactIdx = null;
@@ -932,21 +933,23 @@ const chair = new THREE.Group();
 const mat = new THREE.Mesh(new THREE.BoxGeometry(0.95, MAT_H, 2.05), new THREE.MeshStandardMaterial({ color: 0x6d7f8f, roughness: 0.95 }));
 mat.position.set(0, MAT_H / 2, -0.25); mat.receiveShadow = true; mat.visible = false; root.add(mat);
 function placeChair() {
-  const { y, zb, zf } = anim.seat, d = Math.max(0.3, zf - zb), w = 0.46;
+  const lift = root.position.y, y = anim.seat.y - lift, { zb, zf } = anim.seat, d = Math.max(0.3, zf - zb), w = 0.46;
   const { seatM, legs, back } = chair.userData;
   seatM.scale.set(w, 0.04, d); seatM.position.set(0, y - 0.02, (zb + zf) / 2);
-  legs.forEach((l, i) => { l.scale.y = y - 0.04; l.position.set((i & 1 ? 1 : -1) * (w / 2 - 0.03), (y - 0.04) / 2, (i & 2 ? zb + 0.03 : zf - 0.03)); });
-  back.scale.set(w, 0.42, 1); back.position.set(0, y + 0.25, zb - 0.02);
+  legs.forEach((l, i) => { l.scale.y = y - 0.04 + lift; l.position.set((i & 1 ? 1 : -1) * (w / 2 - 0.03), (y - 0.04 - lift) / 2, (i & 2 ? zb + 0.03 : zf - 0.03)); });
+  back.scale.set(w, 0.44, 1); back.position.set(0, y + 0.2, zb - 0.02);
 }
 function measureSeat() {
   // pose the seated clip once to find where the thighs rest -> chair height/depth follow the body
   const c = anim.clips.clips.sit_idle, Q = sampleClip(c, 0, {});
   atOrigin(() => {
+    applyPose({}); scene0().position.set(0, 0, 0); root.updateMatrixWorld(true);
+    anim.footRef = footMid(new THREE.Vector3());
     applyPose(Q); postureLayer(c.posture ?? 1);
     ground(c, 1);
     let y = Infinity, zb = Infinity, zf = -Infinity;
-    for (const i of contactIdx.butt) { const p = contactPos(i, _cp).add(scene0().position); y = Math.min(y, p.y); zb = Math.min(zb, p.z); }
-    for (const i of contactIdx.knee) zf = Math.max(zf, contactPos(i, _cp).add(scene0().position).z - 0.06);
+    for (const i of contactIdx.butt) { const p = contactPos(i, _cp); y = Math.min(y, p.y); zb = Math.min(zb, p.z); }
+    for (const i of contactIdx.knee) zf = Math.max(zf, contactPos(i, _cp).z - 0.06);
     anim.seat = { y: y - 0.004, zb: zb - 0.02, zf };
   });
 }

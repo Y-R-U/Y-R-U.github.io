@@ -249,7 +249,7 @@ const LIE = () => {
   sym(P, 'foot', [25, 0, 0]);
   add(P, 'spine_02', [-3, 0, 0]);
   add(P, 'neck_01', [10, 0, 0]); add(P, 'head', [6, 0, 0]);
-  sym(P, 'upperarm', [0, 0, 10]);
+  sym(P, 'upperarm', [0, 0, 3]);
   sym(P, 'lowerarm', [12, 0, 0]);
   sym(P, 'hand', [8, 0, 0]);
   return P;
