@@ -25,12 +25,23 @@ No game integration. Commit heirframe paths only; never push.
   skeleton re-rest from boneDeltas, outfit-based body triangle hiding, relaxed-arm pose + idle, face/body views.
 - Commit d19c9d7f = scripts checkpoint.
 
-## IN PROGRESS
-- Size: (a) body decimation to ≤20k tris via barycentric re-projection, (b) own GLB repack (int16 morph deltas,
-  KHR_mesh_quantization), (c) drop noise keys.
+- Commit 0c394e68 = assets + creator. Verified via CDP: portrait/landscape, touch drag rotates, hair None, Save JSON
+  (~540 B, also localStorage "heirframe.human"), 6-seed contact sheet docs/notes/humans_H1_contact.jpg, morph
+  extremes (no joint tearing, feet stay on the floor).
+- H1 COMPLETE.
 
-## NEXT
-- textures (sips → 1k JPG / cwebp), manifest humans.json, creator page, CDP screenshots, credits note, commit.
+## Known limits
+- Morphs are additive deltas measured from a 0.5-everything base, so macro combos (female+heavy) are approximate.
+- Clothes/hair follow morphs via per-asset keys (MPFB refit per state), small clipping at extremes; pant hems show a
+  little of the shoe collar on some shoes; body under clothes is hidden per outfit by the `_hide` bitmask.
+- Rest pose is MPFB A-pose; the page aims upper/lower arms down at load (procedural), no authored animations yet.
+- Clothes tint multiplies the whole texture (multi-colour outfits tint together). Hair is greyscale + tint.
+
+## NEXT (H2)
+- Move creator logic into a module (js/actors/human.js): load body + items, applyState(json), rebind skeleton,
+  hide mask, materials. Reuse it in the capsule room and a Linkday card (Sandbox only).
+- Retarget or author a few clips (idle/walk/sit) for the 35-bone game_engine skeleton.
+- Lazy-load per character (≈3.4 MB) and cache; consider a lower LOD (proxy female1605/male1591) for crowds.
 
 ## Rebuild commands
     blender -b --python tools/humans/textures.py     # after build_humans.py
