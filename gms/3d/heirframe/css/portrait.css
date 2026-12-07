@@ -25,7 +25,9 @@
   /* boss bar joins the stack below the corners */
   .hf-boss { top: calc(var(--pad-t) + var(--y-base, 0px)); width: calc(100vw - 28px); min-width: 0; }
   .hf-toasts { width: min(360px, 88vw); }
-  .hf-band, .hf-meter { width: min(320px, 80vw); }
+  .hf-band { width: min(320px, 80vw); }
+  /* the meter keeps clear of the right-hand column (credits, clock, rent) instead of running under it */
+  .hf-meter { left: calc(var(--pad-l) + 4px); translate: none; width: min(320px, calc(100vw - var(--pad-l) - var(--pad-r) - 4px - 128px * var(--hs, 1))); }
 
   /* thumbs: the stick owns the lower-left, the action arc the lower-right */
   .hf-joyzone { width: 50%; top: 56%; }
