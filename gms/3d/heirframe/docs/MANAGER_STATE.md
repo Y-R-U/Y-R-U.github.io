@@ -192,3 +192,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
 - 2026-12-08: **H1 launched** (Aaron's go-ahead): human body pipeline in tools/humans/ + tools/character_creator.html,
   no game integration. Notes: docs/notes/humans_H1.md. **Aaron: when the 5h limit hits, do NOT auto-resume — wait for
   his prompt.** (No cron running.)
+- 2026-12-08: **H1 DONE** (d19c9d7f, 0c394e68, 7fe176db; reviewed and pushed). The MPFB → GLB pipeline is in
+  tools/humans/build_humans.py, run headless in Blender in about 15 s. The body has 35 bones, 12 body and 17 face
+  morphs, refitted clothes and hair, and hide masks. The creator page is at tools/character_creator.html.
+  assets/humans/ is 9.7 MB in total and one dressed character is about 3.4 MB. Body: 18.7k triangles, CC0 only,
+  no genitals. Added js/lib/GLTFLoader.js (r180). Contact sheet: docs/notes/humans_H1_contact.jpg.
+  Known gaps: the skin looks a bit plastic, long hair looks low-poly, there's slight clipping at extreme
+  settings, and two T-shirts show the MakeHuman logo.
+  H2 (game integration: js/actors/human.js, room body, Sandbox creator card, idle/walk clips) waits for Aaron.
