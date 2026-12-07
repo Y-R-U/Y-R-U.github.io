@@ -182,3 +182,10 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   42/42 sim. Pushed + deployed. → S12 task 0: "Suits your X" badge bug on special contract cards (shows on the Data drop
   card; agent believes Story Voice Hunt/Crackdown too) and extend the short-landscape 3-choice dialogue fix to Story
   (pre-existing clipping, noted 2026-12-07). S12 agent launched (final planned phase before H).
+- 2026-12-08: **S12 DONE** c08dbd2a (special-card gold tags instead of "Suits your X"; compact 3-choice dialogue on
+  short landscape in BOTH modes — Story Rook verified) + fec5b59d (Portside sky suite L24 48k+950, Starwell observatory
+  L28 90k+1600 gated on Story finale, Portside cargo-lane runs kiosk pin R with ghost + NPC records, race ≤0.6× contracts).
+  43/43 sim. Pushed + deployed. **S1–S12 COMPLETE; program paused, cron stopped. Phase H needs Aaron.**
+  Polish backlog for a future pass: tiers 6–7 default room camera reads like the penthouse (views shine only in Look out);
+  daytime haze on loft/sky suite; Milky Way blocky up close; portrait timer meter overlaps credits pill; 3D owner's
+  plaque; icon-only inactive tabs hide "Venue shares"; arena variant / more circuits.
