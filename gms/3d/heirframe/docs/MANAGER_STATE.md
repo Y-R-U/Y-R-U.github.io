@@ -224,3 +224,23 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     fuzzy jackets read as fur. These went into H1c as task 0.
 - 2026-12-08: **H1c launched**: task 0 fixes, then the animation clip list above and mouth shapes for talking.
   Notes: docs/notes/humans_H1c.md.
+- 2026-12-08: **S13 "window life" queued** (Aaron), to run after H1c. Affects Story and Sandbox.
+  - **The problem:** js/world/backdrop.js:26 fills every upper-floor window slot on stone tiers with M.shopGlow.
+    That uses makeInteriorTexture() (js/world/textures.js:129): a static strip of 26 shopper silhouettes. Whole
+    floors therefore read as rows of still robots.
+  - **Aaron's direction:** real offices rarely show people.
+  - **Default window states, the common case:**
+    - dark;
+    - lit and empty;
+    - blinds closed or part-closed;
+    - a picture on the wall;
+    - a flickering TV or screen wall.
+  - **Rare deliberate events:**
+    - a figure walks past the window, from one room to the next;
+    - a light flicks on, then the blinds close;
+    - very rarely, 2 figures at a table with occasional talk gestures and drinking.
+    - At most 1–2 events visible at a time.
+  - **Constraints:**
+    - Keep it cheap: a time-uniform shader or a small sprite atlas, per-cell hash states, no per-window meshes.
+    - Ground-level shopfronts can keep shoppers, but should probably get subtle motion too.
+    - Also check the facadeGlass lit cells (js/world/materials.js:92) for the same variety.
