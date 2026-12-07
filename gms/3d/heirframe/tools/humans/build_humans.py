@@ -1,0 +1,448 @@
+# HEIRFRAME human pipeline. Run from the heirframe folder:
+#   blender -b --python tools/humans/build_humans.py -- [--quick]
+# Writes assets/humans/*.glb + humans.json (textures: tools/humans/textures.sh).
+import bpy, bmesh, os, sys, json, math, time
+from mathutils import Vector
+
+from bl_ext.blender_org.mpfb.services.humanservice import HumanService
+from bl_ext.blender_org.mpfb.services.targetservice import TargetService
+from bl_ext.blender_org.mpfb.entities.objectproperties import HumanObjectProperties
+from bl_ext.blender_org.mpfb.entities.clothes.mhclo import Mhclo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(GAME, "assets", "humans")
+DATA = os.path.expanduser("~/Library/Application Support/Blender/5.3/extensions/.user/blender_org/mpfb/data")
+SYS = os.path.expanduser("~/Library/Application Support/Blender/5.3/extensions/blender_org/mpfb/data")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+QUICK = "--quick" in ARGS
+
+HAIR = ["short02", "short04", "bob02", "ponytail01", "long01", "afro01"]
+OUTFITS = ["female_casualsuit01", "female_sportsuit01", "female_elegantsuit01",
+           "male_casualsuit02", "male_worksuit01", "male_elegantsuit01"]
+SHOES = ["shoes01", "shoes03", "shoes06"]
+EYEBROWS, EYELASHES, EYES = "eyebrow001", "eyelashes01", "low-poly"
+
+MACRO_BASE = dict(gender=0.5, age=0.5, muscle=0.5, weight=0.5, proportions=0.5, height=0.5, cupsize=0.5, firmness=0.5)
+MACROS = [
+    ("female", {"gender": 0.0}), ("male", {"gender": 1.0}),
+    ("young", {"age": 0.375}), ("old", {"age": 0.875}),
+    ("muscle_lo", {"muscle": 0.0}), ("muscle_hi", {"muscle": 1.0}),
+    ("weight_lo", {"weight": 0.0}), ("weight_hi", {"weight": 1.0}),
+    ("height_lo", {"height": 0.0}), ("height_hi", {"height": 1.0}),
+    ("proportions", {"proportions": 1.0}),
+    ("bust_lo", {"cupsize": 0.0}), ("bust_hi", {"cupsize": 1.0}),
+]
+LR = lambda s: ["l-" + s, "r-" + s]
+FACE = [
+    ("nose_width", ["nose-scale-horiz-%s"], ("decr", "incr")),
+    ("nose_length", ["nose-scale-vert-%s"], ("decr", "incr")),
+    ("nose_bridge", ["nose-hump-%s"], ("decr", "incr")),
+    ("nose_tip", ["nose-point-%s"], ("down", "up")),
+    ("eye_size", LR("eye-scale-%s"), ("decr", "incr")),
+    ("eye_spacing", LR("eye-trans-%s"), ("in", "out")),
+    ("brow_height", ["eyebrows-trans-%s"], ("down", "up")),
+    ("brow_angle", ["eyebrows-angle-%s"], ("down", "up")),
+    ("jaw_width", ["chin-bones-%s"], ("decr", "incr")),
+    ("chin_length", ["chin-height-%s"], ("decr", "incr")),
+    ("chin_out", ["chin-prominent-%s"], ("decr", "incr")),
+    ("cheekbones", LR("cheek-bones-%s"), ("decr", "incr")),
+    ("cheeks", LR("cheek-volume-%s"), ("decr", "incr")),
+    ("lips", ["mouth-upperlip-volume-%s", "mouth-lowerlip-volume-%s"], ("decr", "incr")),
+    ("mouth_width", ["mouth-scale-horiz-%s"], ("decr", "incr")),
+    ("ears", LR("ear-scale-%s"), ("decr", "incr")),
+    ("ears_out", LR("ear-wing-%s"), ("decr", "incr")),
+]
+if QUICK:
+    HAIR, OUTFITS, SHOES, FACE = HAIR[:1], OUTFITS[:1], SHOES[:1], FACE[:2]
+    MACROS = MACROS[:2]
+
+KEEP_FINGERS = {"thumb_01", "thumb_02", "index_01", "middle_01", "ring_01", "pinky_01"}
+EPS = 0.0004
+
+
+def log(*a):
+    print("[humans]", *a, flush=True)
+
+
+def find_target(name):
+    for root, _, files in os.walk(os.path.join(SYS, "targets")):
+        if name + ".target.gz" in files:
+            return os.path.join(root, name + ".target.gz")
+    raise IOError(name)
+
+
+def act(o):
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+
+
+t0 = time.time()
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o)
+body = HumanService.create_human(macro_detail_dict=dict(MACRO_BASE, race={"asian": 0.33, "caucasian": 0.33, "african": 0.33}))
+body.name = "body"
+rig = HumanService.add_builtin_rig(body, "game_engine")
+rig.name = "rig"
+
+assets = {}
+
+
+def add(kind, name, path, atype):
+    o = HumanService.add_mhclo_asset(path, body, asset_type=atype, subdiv_levels=0, material_type="MAKESKIN")
+    o.name = f"{kind}_{name}"
+    m = Mhclo(); m.load(path)
+    assets[o.name] = dict(obj=o, kind=kind, id=name, delverts=set(m.delverts or []), mhclo=path)
+    return o
+
+
+add("eyes", "eyes", f"{DATA}/eyes/{EYES}/{EYES}.mhclo", "eyes")
+add("brows", "brows", f"{DATA}/eyebrows/{EYEBROWS}/{EYEBROWS}.mhclo", "eyebrows")
+add("lashes", "lashes", f"{DATA}/eyelashes/{EYELASHES}/{EYELASHES}.mhclo", "eyelashes")
+for h in HAIR:
+    add("hair", h, f"{DATA}/hair/{h}/{h}.mhclo", "hair")
+for c in OUTFITS + SHOES:
+    add("outfit" if c in OUTFITS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
+log("loaded", len(assets), "assets in", round(time.time() - t0, 1), "s")
+
+face_keys = {}
+for slider, pats, ends in FACE:
+    for side, end in zip(("-", "+"), ends):
+        ks = []
+        for p in pats:
+            tn = p % end
+            k = TargetService.load_target(body, find_target(tn), weight=0.0, name="x_" + tn)
+            ks.append(k.name)
+        face_keys[slider + side] = ks
+
+
+def body_coords():
+    k = body.shape_key_add(name="tmpmix", from_mix=True)
+    co = [v.co.copy() for v in k.data]
+    body.shape_key_remove(k)
+    return co
+
+
+def set_state(macro, face):
+    for k, v in MACRO_BASE.items():
+        HumanObjectProperties.set_value(k, macro.get(k, v), entity_reference=body)
+    TargetService.reapply_macro_details(body)
+    on = set(face_keys.get(face, []))
+    for ks in face_keys.values():
+        for kn in ks:
+            body.data.shape_keys.key_blocks[kn].value = 1.0 if kn in on else 0.0
+    HumanService.refit(body)
+
+
+def capture():
+    return dict(
+        body=body_coords(),
+        assets={n: [v.co.copy() for v in a["obj"].data.vertices] for n, a in assets.items()},
+        bones={b.name: b.head_local.copy() for b in rig.data.bones},
+    )
+
+
+states = [(name, m, None) for name, m in MACROS] + [(k, {}, k) for k in face_keys]
+set_state({}, None)
+base = capture()
+deltas = {}
+for name, m, f in states:
+    set_state(m, f)
+    c = capture()
+    deltas[name] = dict(
+        body=[a - b for a, b in zip(c["body"], base["body"])],
+        assets={n: [a - b for a, b in zip(c["assets"][n], base["assets"][n])] for n in assets},
+        bones={n: c["bones"][n] - base["bones"][n] for n in c["bones"]},
+    )
+    log("state", name, round(time.time() - t0, 1), "s")
+set_state({}, None)
+
+TargetService.bake_targets(body)
+for m in list(body.modifiers):
+    if m.type != 'ARMATURE':
+        body.modifiers.remove(m)
+for a in assets.values():
+    for m in list(a["obj"].modifiers):
+        if m.type != 'ARMATURE':
+            a["obj"].modifiers.remove(m)
+
+keys_used = {}
+
+
+def add_keys(obj, getter):
+    names = []
+    obj.shape_key_add(name="Basis", from_mix=False)
+    for name in deltas:
+        d = getter(deltas[name])
+        if max((v.length for v in d), default=0) < EPS:
+            continue
+        k = obj.shape_key_add(name=name, from_mix=False)
+        for i, v in enumerate(d):
+            if v.length >= EPS * 0.25:
+                k.data[i].co = k.data[i].co + v
+        names.append(name)
+    keys_used[obj.name] = names
+
+
+add_keys(body, lambda d: d["body"])
+for n, a in assets.items():
+    add_keys(a["obj"], lambda d, n=n: d["assets"][n])
+
+slots = [n for n, a in assets.items() if a["kind"] in ("outfit", "shoes")]
+hide = [0.0] * len(body.data.vertices)
+for bit, n in enumerate(slots):
+    for vi in assets[n]["delverts"]:
+        if vi < len(hide):
+            hide[vi] += float(1 << bit)
+attr = body.data.attributes.new("_hide", 'FLOAT', 'POINT')
+attr.data.foreach_set("value", hide)
+
+meshes = [body] + [a["obj"] for a in assets.values()]
+
+
+def merge_bones():
+    dropped = {}
+    for b in rig.data.bones:
+        n = b.name
+        for f in ("thumb", "index", "middle", "ring", "pinky"):
+            if n.startswith(f + "_"):
+                if n[:-2] not in KEEP_FINGERS:
+                    p = b.parent
+                    while p.name[:-2] not in KEEP_FINGERS and not p.name.startswith("hand"):
+                        p = p.parent
+                    dropped[n] = p.name
+    for o in meshes:
+        for src, dst in dropped.items():
+            g = o.vertex_groups.get(src)
+            if not g:
+                continue
+            gd = o.vertex_groups.get(dst) or o.vertex_groups.new(name=dst)
+            for v in o.data.vertices:
+                for e in v.groups:
+                    if e.group == g.index and e.weight > 0:
+                        gd.add([v.index], e.weight, 'ADD')
+            o.vertex_groups.remove(g)
+    act(rig)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for n in dropped:
+        eb = rig.data.edit_bones.get(n)
+        if eb:
+            rig.data.edit_bones.remove(eb)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return dropped
+
+
+dropped = merge_bones()
+
+
+def strip_helpers():
+    act(body)
+    gi = body.vertex_groups["body"].index
+    keep = set(v.index for v in body.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups))
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context='VERTS')
+    bm.to_mesh(body.data)
+    bm.free()
+    for g in list(body.vertex_groups):
+        if g.name not in rig.data.bones:
+            body.vertex_groups.remove(g)
+    for a in assets.values():
+        o = a["obj"]
+        for g in list(o.vertex_groups):
+            if g.name not in rig.data.bones:
+                o.vertex_groups.remove(g)
+
+
+strip_helpers()
+
+
+def decimate_body(target_tris):
+    """Decimate a key-less copy, then rebuild keys/weights/_hide by barycentric projection onto the full body."""
+    global body
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+    full = body
+    me = full.data
+    kb = me.shape_keys.key_blocks
+    basis = [v.co.copy() for v in kb[0].data]
+    keyco = {k.name: [d.co - b for d, b in zip(k.data, basis)] for k in kb[1:]}
+    nv = len(me.vertices)
+    wts = [dict() for _ in range(nv)]
+    gname = {g.index: g.name for g in full.vertex_groups}
+    for v in me.vertices:
+        for e in v.groups:
+            wts[v.index][gname[e.group]] = e.weight
+    hidev = [0] * nv
+    me.attributes["_hide"].data.foreach_get("value", hidev)
+    hidev = [int(h) for h in hidev]
+
+    dec = full.copy()
+    dec.data = me.copy()
+    bpy.context.collection.objects.link(dec)
+    act(dec)
+    bpy.ops.object.shape_key_remove(all=True)
+    for m in list(dec.modifiers):
+        dec.modifiers.remove(m)
+    head = dec.vertex_groups.new(name="_keep")
+    hi = full.vertex_groups["head"].index if "head" in full.vertex_groups else -1
+    nk = full.vertex_groups["neck_01"].index if "neck_01" in full.vertex_groups else -1
+    for v in me.vertices:
+        w = sum(e.weight for e in v.groups if e.group in (hi, nk))
+        head.add([v.index], min(1.0, w), 'REPLACE')
+    tri0 = sum(len(p.vertices) - 2 for p in me.polygons)
+    mod = dec.modifiers.new("dec", 'DECIMATE')
+    mod.decimate_type = 'COLLAPSE'
+    mod.ratio = target_tris / tri0
+    mod.use_symmetry = True
+    mod.symmetry_axis = 'X'
+    mod.vertex_group = "_keep"
+    mod.invert_vertex_group = True
+    mod.vertex_group_factor = 4.0
+    bpy.ops.object.modifier_apply(modifier="dec")
+    dec.vertex_groups.remove(dec.vertex_groups["_keep"])
+
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    tri = bmesh.ops.triangulate(bm, faces=bm.faces[:])["faces"]
+    bm.faces.ensure_lookup_table()
+    for i, v in enumerate(bm.verts):
+        v.co = basis[i]
+    tris_idx = [[v.index for v in f.verts] for f in bm.faces]
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+
+    dm = dec.data
+    for g in list(dec.vertex_groups):
+        dec.vertex_groups.remove(g)
+    groups = {}
+    out_keys = {n: [] for n in keyco}
+    hide_out = []
+    for v in dm.vertices:
+        loc, _, fi, _ = tree.find_nearest(v.co)
+        a, b, c = tris_idx[fi]
+        pa, pb, pc = basis[a], basis[b], basis[c]
+        bc = barycentric_transform(loc, pa, pb, pc, Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        w = [max(0.0, x) for x in bc]
+        s = sum(w) or 1.0
+        w = [x / s for x in w]
+        for n, d in keyco.items():
+            out_keys[n].append(d[a] * w[0] + d[b] * w[1] + d[c] * w[2])
+        acc = {}
+        for idx, ww in zip((a, b, c), w):
+            for g, gw in wts[idx].items():
+                acc[g] = acc.get(g, 0.0) + gw * ww
+        top = sorted(acc.items(), key=lambda t: -t[1])[:4]
+        ts = sum(t[1] for t in top) or 1.0
+        for g, gw in top:
+            if g not in groups:
+                groups[g] = dec.vertex_groups.new(name=g)
+            groups[g].add([v.index], gw / ts, 'REPLACE')
+        hide_out.append(float(hidev[a] & hidev[b] & hidev[c]))
+    dec.shape_key_add(name="Basis", from_mix=False)
+    for n, ds in out_keys.items():
+        k = dec.shape_key_add(name=n, from_mix=False)
+        for i, d in enumerate(ds):
+            k.data[i].co = k.data[i].co + d
+    if "_hide" in dm.attributes:
+        dm.attributes.remove(dm.attributes["_hide"])
+    dm.attributes.new("_hide", 'FLOAT', 'POINT').data.foreach_set("value", hide_out)
+    am = dec.modifiers.new("Armature", 'ARMATURE')
+    am.object = rig
+    bpy.data.objects.remove(full)
+    dec.name = "body"
+    body = dec
+    return tri0, sum(len(p.vertices) - 2 for p in dm.polygons)
+
+
+BODY_TRIS = 18000
+log("decimate body", decimate_body(BODY_TRIS))
+
+
+def tris(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+os.makedirs(OUT, exist_ok=True)
+
+
+def export(objs, fn, normals=False):
+    bpy.ops.object.select_all(action='DESELECT')
+    rig.select_set(True)
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    path = os.path.join(OUT, fn)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False,
+                              export_skins=True, export_morph=True, export_morph_normal=normals,
+                              export_morph_tangent=False, export_tangents=False, export_animations=False,
+                              export_materials='PLACEHOLDER', export_image_format='NONE', export_attributes=True,
+                              export_yup=True, export_def_bones=False, export_try_sparse_sk=True,
+                              export_extras=False, export_cameras=False, export_lights=False)
+    sys.path.insert(0, HERE)
+    import pack_glb
+    return pack_glb.pack(path, path)
+
+
+report = {}
+core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes")]
+report["body.glb"] = dict(bytes=export(core, "body.glb", True), tris={o.name: tris(o) for o in core})
+for n, a in assets.items():
+    if a["kind"] in ("hair", "outfit", "shoes"):
+        report[n + ".glb"] = dict(bytes=export([a["obj"]], n + ".glb"), tris={n: tris(a["obj"])})
+
+yup = lambda v: [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
+bone_deltas = {}
+for name, d in deltas.items():
+    bd = {b: yup(v) for b, v in d["bones"].items() if b in rig.data.bones and v.length >= EPS}
+    if bd:
+        bone_deltas[name] = bd
+
+LABELS = {
+    "short02": "Crop", "short04": "Buzz", "bob02": "Bob", "ponytail01": "Ponytail", "long01": "Long", "afro01": "Afro",
+    "female_casualsuit01": "Tee & shorts", "female_sportsuit01": "Sport", "female_elegantsuit01": "Dress",
+    "male_casualsuit02": "Shirt & jeans", "male_worksuit01": "Workwear", "male_elegantsuit01": "Suit",
+    "shoes01": "Sneakers", "shoes03": "Boots", "shoes06": "Flats",
+}
+items = []
+for n, a in assets.items():
+    if a["kind"] in ("hair", "outfit", "shoes"):
+        items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], a["id"]), glb=n + ".glb",
+                          tex="tex/" + n + (".webp" if a["kind"] == "hair" else ".jpg"),
+                          hide=(1 << slots.index(n)) if n in slots else 0))
+size = lambda fn: os.path.getsize(os.path.join(OUT, fn))
+humans = dict(
+    version=1,
+    body="body.glb",
+    skins=[dict(id="skin_light", tex="tex/skin_light.jpg"), dict(id="skin_medium", tex="tex/skin_medium.jpg"),
+           dict(id="skin_dark", tex="tex/skin_dark.jpg")],
+    body_sliders=[["gender", "female", "male"], ["age", "young", "old"], ["muscle", "muscle_lo", "muscle_hi"],
+                  ["weight", "weight_lo", "weight_hi"], ["height", "height_lo", "height_hi"],
+                  ["proportions", None, "proportions"], ["bust", "bust_lo", "bust_hi"]],
+    face_sliders=[[s, s + "-", s + "+"] for s, _, _ in FACE],
+    items=items,
+    boneDeltas=bone_deltas,
+    tris={k: sum(v["tris"].values()) for k, v in report.items()},
+    bytes={k: v["bytes"] for k, v in report.items()},
+)
+with open(os.path.join(OUT, "humans.json"), "w") as f:
+    json.dump(humans, f, separators=(",", ":"))
+manifest = dict(
+    version=1,
+    macros=[n for n, _ in MACROS],
+    face=[[s, list(e)] for s, _, e in FACE],
+    keys=keys_used,
+    boneDeltas=bone_deltas,
+    hideSlots=slots,
+    droppedBones=dropped,
+    bones=[b.name for b in rig.data.bones],
+    report=report,
+)
+with open(os.path.join(OUT, "build_report.json"), "w") as f:
+    json.dump(manifest, f, indent=1)
+for k, v in report.items():
+    log(k, v)
+log("done in", round(time.time() - t0, 1), "s")
