@@ -14,7 +14,7 @@ await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisa
 async function shot(name, w, h, q = '', prep = '') {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: URL0 + '?shot' + q });
-  for (let i = 0; i < 80 && !(await ev('!!window.__ready')); i++) await sleep(250);
+  for (let i = 0; i < 120 && !(await ev('!!window.__ready')); i++) await sleep(250);
   if (prep) await ev(prep);
   await sleep(1500);
   const r = await send('Page.captureScreenshot', { format: 'png' });
@@ -28,7 +28,8 @@ if (mode === 'basic') {
 } else if (mode === 'face') {
   await shot('face', 412, 915, '&seed=3', "document.querySelector('[data-v=face]').click()");
 } else if (mode === 'sheet') {
-  for (let s = 1; s <= 6; s++) await shot('seed' + s, 412, 915, '&seed=' + s);
+  const ty = process.argv[5] || 'any', n0 = +(process.argv[6] || 1);
+  for (let s = n0; s < n0 + 6; s++) await shot(ty + s, 412, 915, '&seed=' + s + '&type=' + ty);
 } else if (mode === 'prep') {
   await shot(process.argv[5], +process.argv[6] || 412, +process.argv[7] || 915, '', process.argv[8]);
 } else {

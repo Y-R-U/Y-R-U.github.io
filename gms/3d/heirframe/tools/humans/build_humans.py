@@ -1,7 +1,7 @@
 # HEIRFRAME human pipeline. Run from the heirframe folder:
 #   blender -b --python tools/humans/build_humans.py -- [--quick]
 # Writes assets/humans/*.glb + humans.json (textures: tools/humans/textures.sh).
-import bpy, bmesh, os, sys, json, math, time
+import bpy, bmesh, os, sys, json, math, time, tempfile
 from mathutils import Vector
 
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService
@@ -16,6 +16,9 @@ DATA = os.path.expanduser("~/Library/Application Support/Blender/5.3/extensions/
 SYS = os.path.expanduser("~/Library/Application Support/Blender/5.3/extensions/blender_org/mpfb/data")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 QUICK = "--quick" in ARGS
+REUSE_GARMENTS = "--reuse-garments" in ARGS
+GEN = os.path.join(tempfile.gettempdir(), "heirframe_garments")
+sys.path.insert(0, HERE)
 
 HAIR = ["short02", "short04", "bob02", "ponytail01", "long01", "afro01"]
 OUTFITS = ["female_casualsuit01", "female_sportsuit01", "female_elegantsuit01",
@@ -32,6 +35,7 @@ MACROS = [
     ("height_lo", {"height": 0.0}), ("height_hi", {"height": 1.0}),
     ("proportions", {"proportions": 1.0}),
     ("bust_lo", {"cupsize": 0.0}), ("bust_hi", {"cupsize": 1.0}),
+    ("firm_lo", {"firmness": 0.0}), ("firm_hi", {"firmness": 1.0}),
 ]
 LR = lambda s: ["l-" + s, "r-" + s]
 FACE = [
@@ -52,9 +56,21 @@ FACE = [
     ("mouth_width", ["mouth-scale-horiz-%s"], ("decr", "incr")),
     ("ears", LR("ear-scale-%s"), ("decr", "incr")),
     ("ears_out", LR("ear-wing-%s"), ("decr", "incr")),
+    ("eye_bags", LR("eye-bag-%s"), ("decr", "incr")),
+    ("cheek_hollow", LR("cheek-inner-%s"), ("decr", "incr")),
+]
+BODYX = [
+    ("belly", ["stomach-pregnant-%s"], ("decr", "incr")),
+    ("butt", ["buttocks-volume-%s"], ("decr", "incr")),
+    ("breast_lift", ["breast-trans-%s"], ("down", "up")),
+    ("double_chin", ["neck-double-%s"], ("decr", "incr")),
+    ("pecs", ["torso-muscle-pectoral-%s"], ("decr", "incr")),
+    ("vshape", ["torso-vshape-%s"], ("decr", "incr")),
+    ("waist", ["measure-waist-circ-%s"], ("decr", "incr")),
+    ("hips", ["hip-scale-horiz-%s"], ("decr", "incr")),
 ]
 if QUICK:
-    HAIR, OUTFITS, SHOES, FACE = HAIR[:1], OUTFITS[:1], SHOES[:1], FACE[:2]
+    HAIR, OUTFITS, SHOES, FACE, BODYX = HAIR[:1], OUTFITS[:1], SHOES[:1], FACE[:2], BODYX[:1]
     MACROS = MACROS[:2]
 
 KEEP_FINGERS = {"thumb_01", "thumb_02", "index_01", "middle_01", "ring_01", "pinky_01"}
@@ -87,11 +103,38 @@ rig = HumanService.add_builtin_rig(body, "game_engine")
 rig.name = "rig"
 
 assets = {}
+import garments
+from bl_ext.blender_org.mpfb.services.assetservice import AssetService
+_find = AssetService.find_asset_absolute_path
+
+
+def _find_gen(frag, sub="clothes"):
+    p = os.path.join(GEN, os.path.basename(os.path.dirname(frag)) or "", os.path.basename(frag))
+    return p if os.path.exists(p) else _find(frag, sub)
+
+
+AssetService.find_asset_absolute_path = staticmethod(_find_gen)
+if not (REUSE_GARMENTS and os.path.isdir(GEN)):
+    garments.ONLY = ["under_bra_briefs", "gown_ward"] if QUICK else []
+    GARMENTS = garments.build_all(body, GEN)
+else:
+    GARMENTS = [dict(id=d, label=None, mhclo=os.path.join(GEN, d, d + ".mhclo")) for d in sorted(os.listdir(GEN)) if os.path.isdir(os.path.join(GEN, d))]
+with open(os.path.join(GEN, "labels.json"), "a+") as f:
+    f.seek(0)
+    try:
+        GLABELS = json.load(f)
+    except ValueError:
+        GLABELS = {}
+for g in GARMENTS:
+    if g["label"]:
+        GLABELS[g["id"]] = g["label"]
+json.dump(GLABELS, open(os.path.join(GEN, "labels.json"), "w"))
+log("garments", [g["id"] for g in GARMENTS], round(time.time() - t0, 1), "s")
 
 
 def add(kind, name, path, atype):
     o = HumanService.add_mhclo_asset(path, body, asset_type=atype, subdiv_levels=0, material_type="MAKESKIN")
-    o.name = f"{kind}_{name}"
+    o.name = name if name.startswith(kind + "_") or name.startswith("gown_") else f"{kind}_{name}"
     m = Mhclo(); m.load(path)
     assets[o.name] = dict(obj=o, kind=kind, id=name, delverts=set(m.delverts or []), mhclo=path)
     return o
@@ -104,10 +147,13 @@ for h in HAIR:
     add("hair", h, f"{DATA}/hair/{h}/{h}.mhclo", "hair")
 for c in OUTFITS + SHOES:
     add("outfit" if c in OUTFITS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
+for g in GARMENTS:
+    kind = "under" if g["id"].startswith("under_") else "outfit"
+    add(kind, g["id"], g["mhclo"], "Clothes")
 log("loaded", len(assets), "assets in", round(time.time() - t0, 1), "s")
 
 face_keys = {}
-for slider, pats, ends in FACE:
+for slider, pats, ends in FACE + BODYX:
     for side, end in zip(("-", "+"), ends):
         ks = []
         for p in pats:
@@ -189,7 +235,7 @@ add_keys(body, lambda d: d["body"])
 for n, a in assets.items():
     add_keys(a["obj"], lambda d, n=n: d["assets"][n])
 
-slots = [n for n, a in assets.items() if a["kind"] in ("outfit", "shoes")]
+slots = [n for n, a in assets.items() if a["kind"] in ("outfit", "shoes", "under") and a["delverts"]]
 hide = [0.0] * len(body.data.vertices)
 for bit, n in enumerate(slots):
     for vi in assets[n]["delverts"]:
@@ -391,7 +437,7 @@ report = {}
 core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes")]
 report["body.glb"] = dict(bytes=export(core, "body.glb", True), tris={o.name: tris(o) for o in core})
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes"):
+    if a["kind"] in ("hair", "outfit", "shoes", "under"):
         report[n + ".glb"] = dict(bytes=export([a["obj"]], n + ".glb"), tris={n: tris(a["obj"])})
 
 yup = lambda v: [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
@@ -409,9 +455,12 @@ LABELS = {
 }
 items = []
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes"):
-        items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], a["id"]), glb=n + ".glb",
-                          tex="tex/" + n + (".webp" if a["kind"] == "hair" else ".jpg"),
+    if a["kind"] in ("hair", "outfit", "shoes", "under"):
+        tx = "tex/" + n + (".webp" if a["kind"] == "hair" else ".jpg")
+        if a["kind"] == "under":
+            tx = "tex/fabric_knit.jpg"
+        items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], GLABELS.get(a["id"], a["id"])), glb=n + ".glb",
+                          tex=tx, sheer=n.startswith("gown_"), covers=a["kind"] == "outfit" and not n.startswith("gown_"),
                           hide=(1 << slots.index(n)) if n in slots else 0))
 size = lambda fn: os.path.getsize(os.path.join(OUT, fn))
 humans = dict(
@@ -421,7 +470,8 @@ humans = dict(
            dict(id="skin_dark", tex="tex/skin_dark.jpg")],
     body_sliders=[["gender", "female", "male"], ["age", None, "old"], ["muscle", "muscle_lo", "muscle_hi"],
                   ["weight", "weight_lo", "weight_hi"], ["height", "height_lo", "height_hi"],
-                  ["proportions", None, "proportions"], ["bust", "bust_lo", "bust_hi"]],
+                  ["proportions", None, "proportions"], ["bust", "bust_lo", "bust_hi"], ["firmness", "firm_lo", "firm_hi"]]
+                 + [[s, s + "-", s + "+"] for s, _, _ in BODYX],
     face_sliders=[[s, s + "-", s + "+"] for s, _, _ in FACE],
     items=items,
     boneDeltas=bone_deltas,
@@ -433,7 +483,7 @@ with open(os.path.join(OUT, "humans.json"), "w") as f:
 manifest = dict(
     version=1,
     macros=[n for n, _ in MACROS],
-    face=[[s, list(e)] for s, _, e in FACE],
+    face=[[s, list(e)] for s, _, e in FACE + BODYX],
     keys=keys_used,
     boneDeltas=bone_deltas,
     hideSlots=slots,
