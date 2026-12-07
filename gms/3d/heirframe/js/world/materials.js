@@ -144,12 +144,15 @@ ${WIN === 'old' ? `  totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * lit * 0.35
   return m;
 }
 
+// ?walkrate=1 forces a shop walker event every period (testing)
+const WALKRATE = typeof location !== 'undefined' ? /[?&]walkrate=([\d.]+)/.exec(location.search)?.[1] : null;
 // Lit interiors behind glass, mapped in world space so every shopfront gets the same scale.
 function interiorMaterial(tex, time) {
   const m = new THREE.MeshStandardMaterial({ color: 0x14100c, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.6, emissiveMap: tex, vertexColors: true, roughness: 0.7 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWinT = time;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+${WALKRATE ? '#define WALK_RATE ' + (+WALKRATE).toFixed(3) : ''}
 ${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `
 #ifdef USE_FOG
 {
@@ -157,11 +160,15 @@ ${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `
   float u = (an.x > an.z ? vFogWorldPos.z : vFogWorldPos.x) / 14.0;
   float v = fract(vFogWorldPos.y / 5.6 + 0.02);
   totalEmissiveRadiance *= texture2D(emissiveMap, vec2(u, v)).rgb;
-  float vis = 0.0, sc = wShoppers(vec2(u * 14.0, v * 5.6), max(fwidth(u * 14.0), 0.004) * 1.5, vis);
+  // storey id from the strip's own bottom edge (world y minus uv.y scaled by dy/duv), so stacked floors differ
+  float dv = abs(dFdx(vEmissiveMapUv.y)) + abs(dFdy(vEmissiveMapUv.y)), dy = abs(dFdx(vFogWorldPos.y)) + abs(dFdy(vFogWorldPos.y));
+  float hy = dv > 1e-6 ? vEmissiveMapUv.y * dy / dv : v * 5.6;
+  float fl = dv > 1e-6 ? floor((vFogWorldPos.y - hy) * 2.0 + 0.5) : floor(vFogWorldPos.y / 5.6 + 0.02);
+  float vis = 0.0, sc = wShoppers(vec2(u * 14.0, hy), fl, max(fwidth(u * 14.0), 0.004) * 1.5, vis);
   totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.05, 0.032, 0.02), sc * 0.92) + vec3(0.3, 0.85, 1.0) * vis * sc * 0.8;
 }
 #endif`);
   };
-  m.customProgramCacheKey = () => 'interior2';
+  m.customProgramCacheKey = () => 'interior3' + WALKRATE;
   return m;
 }

@@ -125,13 +125,17 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
 }
 // Shoppers over a shop interior: m = (metres along the frontage, metres within the 5.6 m tile). Most browse in place
 // (sway, shuffle, the odd bob); one in two tiles has someone walking the length of the shop.
-float wShoppers( vec2 m, float aa, inout float vis ) {
+#ifndef WALK_RATE
+#define WALK_RATE 0.07
+#endif
+// fl: storey index, so each floor gets its own shoppers and its own (rare) walkers.
+float wShoppers( vec2 m, float fl, float aa, inout float vis ) {
   if ( m.y < 0.2 || m.y > 2.5 ) return 0.0;
-  float t = uWinT, cv = 0.0, c0 = floor( m.x / 1.3 ), ty = floor( m.y / 5.6 );
+  float t = uWinT, cv = 0.0, c0 = floor( m.x / 1.3 ), fk = fl * 17.13;
   for ( int i = -1; i <= 1; i++ ) {
-    float c = c0 + float( i ), h = wh( vec2( c, 3.7 ) );
-    if ( h > 0.55 ) continue;
-    float h2 = wh( vec2( c, 9.1 ) ), h3 = wh( vec2( c, 17.3 ) );
+    float c = c0 + float( i ), h = wh( vec2( c, 3.7 + fk ) );
+    if ( h > 0.3 ) continue;
+    float h2 = wh( vec2( c, 9.1 + fk ) ), h3 = wh( vec2( c, 17.3 + fk ) );
     float x = ( c + 0.5 ) * 1.3 + ( h2 - 0.5 ) * 0.4 + sin( t * ( 0.12 + 0.2 * h3 ) + h * 40.0 ) * 0.35;
     float sc = 0.78 + 0.3 * h3;
     float bob = max( 0.0, sin( t * 2.2 + h * 30.0 ) ) * 0.03 * step( 0.7, h2 );
@@ -139,11 +143,33 @@ float wShoppers( vec2 m, float aa, inout float vis ) {
     float dir = h2 < 0.5 ? 1.0 : -1.0;
     cv = max( cv, wFig( q, vec2( 0.0 ), dir, sin( t * 0.9 + h * 7.0 ) * 0.35, 0.0, step( 0.85, h3 ) * ( 0.5 + 0.5 * sin( t * 0.7 + h ) ), aa / sc, vis ) );
   }
-  float tile = floor( m.x / 14.0 ), hw = wh( vec2( tile, 41.0 ) );
-  if ( hw < 0.5 ) {
-    float dir = hw < 0.25 ? 1.0 : -1.0, x = fract( t * 0.06 * dir + hw * 5.0 ) * 14.0;
-    vec2 q = ( vec2( mod( m.x, 14.0 ), m.y ) - vec2( x, 0.6 ) ) / 0.85;
-    cv = max( cv, 0.85 * wFig( q, vec2( 0.0 ), dir, x * 4.4, 0.0, 0.0, aa / 0.85, vis ) );
+  // Rare walkers: each 14 m stretch of each storey rolls once per 24 s period (offset per stretch and storey) and
+  // runs an event about one period in fourteen: roughly one walker per 28 m of storey every 3 minutes. Walkers start and end well beyond the
+  // stretch so they come in from behind the wall/mullions instead of appearing; a short fade covers any edge.
+  float P = 24.0, tile0 = floor( m.x / 14.0 );
+  for ( int k = -1; k <= 1; k++ ) {
+    float tile = tile0 + float( k );
+    float off = wh( vec2( tile, fk + 41.0 ) ) * P;
+    float slot = floor( ( t + off ) / P ), lt = t + off - slot * P;
+    float e = wh( vec2( tile * 3.1 + slot * 0.731, fk + 59.0 ) );
+    if ( e > WALK_RATE ) continue;
+    float r1 = wh( vec2( slot, tile + fk ) ), r2 = wh( vec2( slot + 5.0, tile - fk ) );
+    float dir = r1 < 0.5 ? 1.0 : -1.0, sp = 1.0 + 0.4 * r2, d = dir, arm = 0.0;
+    float x0 = tile * 14.0 + ( dir > 0.0 ? -2.5 : 16.5 ), x, life;
+    if ( e < WALK_RATE * 0.6 ) {
+      // straight through, from one room to the next
+      float s = lt * sp; if ( s > 19.0 ) continue;
+      x = x0 + dir * s; life = min( lt, ( 19.0 - s ) / sp );
+    } else {
+      // walks in, stops a few seconds (lifts an arm now and then), walks back out
+      float din = 4.5 + 6.0 * r2, tin = din / sp, tst = 2.5 + 3.0 * r1;
+      if ( lt < tin ) { x = x0 + dir * lt * sp; life = lt; }
+      else if ( lt < tin + tst ) { x = x0 + dir * din; life = 9.0; arm = step( 0.5, r2 ) * smoothstep( 0.6, 1.2, lt - tin ) * smoothstep( 0.0, 0.6, tin + tst - 0.4 - lt ); }
+      else { float o = ( lt - tin - tst ) * sp; if ( o > din ) continue; x = x0 + dir * ( din - o ); d = -dir; life = ( din - o ) / sp; }
+    }
+    float walk = ( arm > 0.0 || life == 9.0 ) ? 0.0 : x * 4.4;
+    vec2 q = ( m - vec2( x, 0.6 ) ) / 0.85;
+    cv = max( cv, 0.85 * smoothstep( 0.0, 0.5, life ) * wFig( q, vec2( 0.0 ), d, walk, 0.0, arm, aa / 0.85, vis ) );
   }
   return cv;
 }`;
