@@ -252,3 +252,8 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     collar-like flap. Skirts don't follow the legs.
   - Next human pass (H1d, if Aaron wants it): garment quality, teeth/tongue, a run flight phase.
 - 2026-12-08: **S13 launched** (window life). Notes: docs/notes/S13_window_life.md.
+- 2026-12-08: **S13 DONE** (d94889a5; pushed + DEPLOYED). Commit d94889a5 only, which predates this log entry.
+  - New js/world/windows.js holds the shader office rooms: dark 50%, lit 20%, blinds 17%, art 7%, TV 6%.
+  - Rare events: walkers, light and blind changes, two robots at a table.
+  - Shop shoppers now move, and the old static silhouettes are removed. FPS is unchanged, within ±2%.
+  - Backlog: night windows look too much like day; warmer and more lit at night would fix it.
