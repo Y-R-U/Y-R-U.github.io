@@ -257,3 +257,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   - Rare events: walkers, light and blind changes, two robots at a table.
   - Shop shoppers now move, and the old static silhouettes are removed. FPS is unchanged, within ±2%.
   - Backlog: night windows look too much like day; warmer and more lit at night would fix it.
+- 2026-12-08: **S13b** (48bd832a; deployed): shop shoppers now differ by storey and are thinned out. Walkers are rare
+  events, about one per 28 m of storey every 3 minutes, entering from beyond the edges. ?walkrate=1 forces them, for
+  testing. Fixes Aaron's report: "same people on all 4 levels, synced walkers".
+- 2026-12-08: **S14 polish launched** (Aaron: "continue for any other improvements"). Items: night windows, portrait
+  timer overlap, Venue shares tab, tier 6–7 identity, loft haze, Milky Way, owner's plaque. Notes:
+  docs/notes/S14_polish.md.
+  Queued next: **H1d**, human clothing tidy-up (tee holes, shorts notch, scarf, skirts following the legs, teeth,
+  a run flight phase).
