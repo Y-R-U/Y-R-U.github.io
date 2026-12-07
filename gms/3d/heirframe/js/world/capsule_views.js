@@ -479,6 +479,7 @@ function starSkyMat(ctx, s, u, o = {}) {
     uniforms: { ...uniforms(ctx, s, u), uPlanet: { value: o.planet ?? 1 }, uStars: { value: o.stars ?? 1 }, uSunX: { value: o.sunX ?? -90 } }, vertexShader: VERT, side: THREE.DoubleSide, depthWrite: false,
     fragmentShader: COMMON + `
       uniform float uPlanet, uStars, uSunX;
+      float fbm(vec2 p, int o){ float a = 0.5, t = 0.0, w = 0.0; for (int i = 0; i < 4; i++) { if (i >= o) break; t += a * vh(p); w += a; p = mat2(1.6, -1.2, 1.2, 1.6) * p + 11.7; a *= 0.5; } return t / w; }
       float star(vec2 q, float k, float r){ vec2 i = floor(q), f = fract(q) - 0.5 - 0.35 * (vec2(hh(i + 1.7), hh(i + 4.1)) - 0.5); return step(k, hh(i)) * smoothstep(r, 0.0, length(f)); }
       void main(){
         float t = clamp((vW.y + 10.0) / 170.0, 0.0, 1.0), n = uNight, d = uDusk, day = 1.0 - n;
@@ -489,9 +490,17 @@ function starSkyMat(ctx, s, u, o = {}) {
         float sd = length(vW.xy - vec2(uSunX, uSunY)); c += vec3(1.0, 0.7, 0.4) * exp(-sd * 0.025) * (0.3 + d) * day;
         c += mix(vec3(1.2, 1.15, 1.0), vec3(1.7, 0.9, 0.45), d) * smoothstep(7.0, 6.0, sd) * day * step(-6.0, uSunY);
         vec2 q = vW.xy * 0.5;
-        float band = exp(-pow((vW.y - 0.45 * vW.x - 70.0) / 46.0, 2.0));
-        float neb = vh(q * 0.05) * 0.6 + vh(q * 0.13) * 0.4;
-        c += (vec3(0.25, 0.2, 0.42) * neb + vec3(0.12, 0.18, 0.3) * vh(q * 0.3)) * band * n * 1.1 * uStars;
+        // Milky Way: rotated-octave fbm (no value-noise grid), a wandering edge, a dark dust rift down the middle
+        float off = vW.y - 0.45 * vW.x - 70.0;
+        float band = exp(-pow((off + 22.0 * (vh(q * 0.018) - 0.5)) / 46.0, 2.0));
+        float neb = 0.0, rift = 0.0, grain = 0.0;
+        if (band * n * uStars > 0.01) {
+          neb = fbm(q * 0.035, 4);
+          rift = smoothstep(0.5, 0.68, fbm(q * 0.06 + 5.3, 3)) * exp(-pow((off + 6.0) / 16.0, 2.0));
+          grain = fbm(q * 0.4 + 2.1, 2);
+        }
+        vec3 mw = vec3(0.25, 0.2, 0.42) * (0.35 + 1.1 * neb * neb) + vec3(0.12, 0.18, 0.3) * grain * 0.9;
+        c += mw * band * (1.0 - 0.75 * rift) * n * 1.1 * uStars;
         float s1 = star(q * 0.9, 0.93 - band * 0.06, 0.12) * (0.4 + 0.6 * hh(floor(q * 0.9) + 7.0));
         float s2 = star(q * 0.35 + 3.0, 0.93, 0.07);
         float tw = 0.75 + 0.25 * sin(uTime * 2.0 + hh(floor(q * 0.9)) * 40.0);
