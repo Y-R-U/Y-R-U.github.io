@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeStoneSet, makeNoiseTexture, makeInteriorTexture } from './textures.js';
 import { addPlanarReflection } from '../fx/reflection.js';
+import { WINDOW_GLSL, officeMaterial } from './windows.js';
 
 // Darkens surfaces near their foot (fake contact AO) using the fog world-position varying.
 export function contactAO(material, { y0 = 0, range = 1.6, min = 0.55 } = {}) {
@@ -17,7 +18,7 @@ export function contactAO(material, { y0 = 0, range = 1.6, min = 0.55 } = {}) {
   return material;
 }
 
-export function createMaterials(reflection, tier) {
+export function createMaterials(reflection, tier, time = { value: 0 }) {
   const M = {};
   const cream = makeStoneSet({ tiles: 4, base: [236, 229, 216], vary: 9, vein: [168, 150, 122], veinAlpha: 0.16, grout: [196, 184, 164], rough: [0.05, 0.14], seed: 11 });
   const slate = makeStoneSet({ tiles: 4, base: [86, 92, 102], vary: 7, vein: [140, 150, 165], veinAlpha: 0.1, grout: [44, 48, 54], rough: [0.03, 0.1], seed: 5 });
@@ -44,14 +45,15 @@ export function createMaterials(reflection, tier) {
   M.glassRail = new THREE.MeshPhysicalMaterial({ color: 0xcfe6ff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.22,
     envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide, vertexColors: true });
   M.warmGlow = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(1.0, 0.72, 0.42), emissiveIntensity: 3.2, vertexColors: true });
-  M.shopGlow = interiorMaterial(makeInteriorTexture());
+  M.shopGlow = interiorMaterial(makeInteriorTexture(), time);
+  M.officeGlow = officeMaterial(time);
   M.blueGlow = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0.35, 0.78, 1.0), emissiveIntensity: 4.0, vertexColors: true });
   M.foliage = new THREE.MeshStandardMaterial({ color: 0x557f30, roughness: 0.85, metalness: 0, vertexColors: true, envMapIntensity: 0.9, emissive: new THREE.Color(0.012, 0.02, 0.004) });
   M.bark = new THREE.MeshStandardMaterial({ color: 0x7a6450, roughness: 0.85, vertexColors: true });
   M.soil = new THREE.MeshStandardMaterial({ color: 0x3b3024, roughness: 1, vertexColors: true });
-  M.facade = facadeGlass(new THREE.MeshStandardMaterial({ color: 0x8a9aae, roughness: 0.06, metalness: 0.95, vertexColors: true, envMapIntensity: 1.35 }), 1.0);
-  M.facadeWarm = facadeGlass(new THREE.MeshStandardMaterial({ color: 0xa08a68, roughness: 0.1, metalness: 0.9, vertexColors: true, envMapIntensity: 1.3 }), 0.0);
-  M.facadeSky = facadeGlass(new THREE.MeshStandardMaterial({ color: 0x8098b4, roughness: 0.07, metalness: 0.9, envMapIntensity: 1.35 }), 1.0);
+  M.facade = facadeGlass(new THREE.MeshStandardMaterial({ color: 0x8a9aae, roughness: 0.06, metalness: 0.95, vertexColors: true, envMapIntensity: 1.35 }), 1.0, time);
+  M.facadeWarm = facadeGlass(new THREE.MeshStandardMaterial({ color: 0xa08a68, roughness: 0.1, metalness: 0.9, vertexColors: true, envMapIntensity: 1.3 }), 0.0, time);
+  M.facadeSky = facadeGlass(new THREE.MeshStandardMaterial({ color: 0x8098b4, roughness: 0.07, metalness: 0.9, envMapIntensity: 1.35 }), 1.0, time);
   M.skyStone = new THREE.MeshStandardMaterial({ color: 0xebe3d3, roughness: 0.4, metalness: 0.05, envMapIntensity: 0.9 });
   M.statue = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.22, metalness: 0.75, envMapIntensity: 1.1 });
   M.canopyA = new THREE.MeshStandardMaterial({ color: 0xf3ede2, roughness: 0.6, side: THREE.DoubleSide, vertexColors: true });
@@ -90,10 +92,12 @@ function uberMaterial() {
 
 const WIN = typeof location !== 'undefined' ? /[?&]win=(\w+)/.exec(location.search)?.[1] : null;
 // Curtain-wall glass: floor spandrels + mullions + a scatter of warm lit windows, from world position.
-function facadeGlass(m, cool = 1) {
+function facadeGlass(m, cool = 1, time = { value: 0 }) {
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWinT = time;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-float fh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }`)
+float fh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+${WIN === 'old' || WIN === 'p2b' ? 'uniform float uWinT;' : WINDOW_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 #ifdef USE_FOG
 {
@@ -123,28 +127,41 @@ ${WIN === 'old' ? `  totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * lit * 0.35
   vec3 rc = mix(vec3(1.0, 0.7, 0.4), vec3(0.45, 0.72, 1.0), step(litN, 0.0)) * (0.7 + 0.5 * fh(cell + 11.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.045, 0.05), room * 0.85);
   metalnessFactor = mix(metalnessFactor, 0.25, room);
-  totalEmissiveRadiance += rc * room * ceil * pane * 0.8;`}
+  if (room > 0.0) {
+    // S13: most lit rooms are empty; some have blinds, a picture or a TV, and rarely someone walks through
+    float s2 = fh(cell + 19.0);
+    float st = s2 < 0.42 ? 1.0 : s2 < 0.68 ? 2.0 : s2 < 0.84 ? 4.0 : 3.0;
+    vec4 alb = vec4(0.0);
+    vec2 q = vec2(fract(u / 1.6) * 1.6, fy * 4.2);
+    vec3 em = wRoom(cell, q, 1.6, 3.6, 0.0, st, 0.05, max(fwidth(u), 0.004) * 1.5, alb);
+    float lum = 0.7 + 0.5 * fh(cell + 11.0);
+    totalEmissiveRadiance += em * lum * room * step(fy, 0.86) * pane * 1.1;
+  }`}
 }
 #endif`);
   };
-  m.customProgramCacheKey = () => 'facade' + cool + WIN;
+  m.customProgramCacheKey = () => 'facade2' + cool + WIN;
   return m;
 }
 
 // Lit interiors behind glass, mapped in world space so every shopfront gets the same scale.
-function interiorMaterial(tex) {
+function interiorMaterial(tex, time) {
   const m = new THREE.MeshStandardMaterial({ color: 0x14100c, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.6, emissiveMap: tex, vertexColors: true, roughness: 0.7 });
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+    sh.uniforms.uWinT = time;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `
 #ifdef USE_FOG
 {
   vec3 an = abs(inverseTransformDirection(normalize(vNormal), viewMatrix));
   float u = (an.x > an.z ? vFogWorldPos.z : vFogWorldPos.x) / 14.0;
   float v = fract(vFogWorldPos.y / 5.6 + 0.02);
   totalEmissiveRadiance *= texture2D(emissiveMap, vec2(u, v)).rgb;
+  float vis = 0.0, sc = wShoppers(vec2(u * 14.0, v * 5.6), max(fwidth(u * 14.0), 0.004) * 1.5, vis);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.05, 0.032, 0.02), sc * 0.92) + vec3(0.3, 0.85, 1.0) * vis * sc * 0.8;
 }
 #endif`);
   };
-  m.customProgramCacheKey = () => 'interior';
+  m.customProgramCacheKey = () => 'interior2';
   return m;
 }

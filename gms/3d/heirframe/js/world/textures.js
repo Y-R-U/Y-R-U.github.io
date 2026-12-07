@@ -126,7 +126,7 @@ export function makeWaterNormal(size = 256, seed = 9) {
   return tex(normalFromHeight(h, size, 6), false);
 }
 
-// Warm shop/atrium interiors: ceiling light, shelves, silhouettes of shoppers.
+// Warm shop/atrium interiors: ceiling light, shelves (shoppers come from the shader).
 export function makeInteriorTexture() {
   const w = 512, h = 128, R = rng(21), c = canvas(w, h), x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, h);
@@ -134,7 +134,7 @@ export function makeInteriorTexture() {
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 14; i++) { const px = R() * w; const lg = x.createRadialGradient(px, 22, 2, px, 22, 60); lg.addColorStop(0, 'rgba(255,240,210,0.8)'); lg.addColorStop(1, 'rgba(255,200,140,0)'); x.fillStyle = lg; x.fillRect(px - 60, 0, 120, 90); }
   for (let i = 0; i < 10; i++) { x.fillStyle = `rgba(40,24,12,${0.5 + R() * 0.4})`; const sx = R() * w; x.fillRect(sx, 40, 30 + R() * 50, 50); x.fillStyle = 'rgba(255,210,150,0.55)'; for (let k = 0; k < 3; k++) x.fillRect(sx + 2, 46 + k * 15, 26 + R() * 40, 2); }
-  for (let i = 0; i < 26; i++) { const px = R() * w, ph = 26 + R() * 18; x.fillStyle = `rgba(${20 + R() * 30},${14 + R() * 20},${10},0.9)`; x.beginPath(); x.ellipse(px, h - 12 - ph + 5, 4, 5, 0, 0, 7); x.fill(); x.fillRect(px - 5, h - 12 - ph + 10, 10, ph - 6); }
+  // shoppers are drawn (and moved) in the shader: windows.js wShoppers
   x.fillStyle = 'rgba(255,230,190,0.9)'; x.fillRect(0, 8, w, 3);
   x.fillStyle = 'rgba(20,12,6,0.9)'; x.fillRect(0, 0, w, 6); x.fillRect(0, h - 6, w, 6);
   return tex(c, true);

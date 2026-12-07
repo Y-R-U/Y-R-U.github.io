@@ -20,10 +20,10 @@ export function tiered(ctx, x, y0, z, w, d, rot, tiers, seed = 1) {
     const [fx, fz] = at(0, td / 2 + 0.26);
     batch.put(box(tw + 0.5, 0.1, 0.06), i % 2 ? M.gold : M.warmGlow, V(fx, y + t.h + 0.5, fz), rot, null, { cast: false });
     if (!t.glass) {
-      // stone tiers get rows of lit balcony slots
+      // stone tiers get a strip of office windows per storey (windows.js: rooms, blinds, TVs, rare passers-by)
       for (let k = 1; k < t.h / 4.2; k++) {
         const [bx, bz] = at(0, td / 2 + 0.02);
-        batch.put(box(tw * 0.86, 1.6, 0.1), M.shopGlow, V(bx, y + k * 4.2 - 1.2, bz), rot, null, { cast: false });
+        batch.put(box(tw * 0.86, 1.6, 0.1), M.officeGlow, V(bx, y + k * 4.2 - 1.2, bz), rot, null, { cast: false });
         batch.put(box(tw * 0.9, 0.16, 1.2), M.stoneUpper, V(...at3(at(0, td / 2 + 0.5), y + k * 4.2 - 2.1)), rot, null, { cast: false });
       }
     }

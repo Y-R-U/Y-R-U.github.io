@@ -156,14 +156,14 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
   hemi.layers.enable(REFLECT_LAYER);
   scene.add(hemi);
 
-  const M = createMaterials(reflection, tier);
+  const M = createMaterials(reflection, tier, time);
   const fade = { uFadeA: { value: new THREE.Vector3() }, uFadeB: { value: new THREE.Vector3() }, uFadeOn: { value: 0 } };
   let fadeSet = false;
   swayFoliage(M.foliage, time, fade);
   M.leaves = createLeafMaterial(makeLeafAtlas(), time, fade);
   M.leaves.name = 'leaves';
   // anything tall enough to stand between the camera and the player dithers away around them
-  for (const k of ['bark', 'chrome', 'darkMetal', 'gold', 'stone', 'stoneUpper', 'glassRail', 'canopyA', 'warmGlow', 'blueGlow', 'facade', 'facadeWarm', 'shopGlow', 'uber']) fadeMaterial(M[k], fade, { a2c: tier.msaa > 0 });
+  for (const k of ['bark', 'chrome', 'darkMetal', 'gold', 'stone', 'stoneUpper', 'glassRail', 'canopyA', 'warmGlow', 'blueGlow', 'facade', 'facadeWarm', 'shopGlow', 'officeGlow', 'uber']) fadeMaterial(M[k], fade, { a2c: tier.msaa > 0 });
   const farN = /[?&]nofar/.test(location.search) ? 0 : tier.farCrowd || 0;
   const farAtlas = farN ? bakeCrowdAtlas(renderer, scene.environment) : null;
   if (farAtlas) { M.farCrowd = createFarCrowdMaterial(farAtlas.texture, time, { a2c: tier.msaa > 0 }); M.farCrowd.userData.atlas = farAtlas; if (M.farCrowd.userData.mirror) M.farCrowdMirror = M.farCrowd.userData.mirror; }
