@@ -10,6 +10,10 @@ export const ROOM_TIERS = [
     view: 'Green cliff terraces, a waterfall past the balcony' },
   { id: 'penthouse', tier: 5, name: 'Aurum penthouse', label: 'Aurum penthouse', place: 'Crown Tower · Aurum Plaza', district: 'aurum_plaza', rent: 520, deposit: 18000, level: 16,
     view: 'The gold plaza and the statue far below, sunsets' },
+  { id: 'skysuite', tier: 6, name: 'Portside sky suite', label: 'Portside sky suite', place: 'Launch Tower 9 · Portside', district: 'portside', rent: 950, deposit: 48000, level: 24,
+    view: 'Shuttles launching past the glass, cargo lanes far below' },
+  { id: 'observatory', tier: 7, name: 'Starwell observatory', label: 'Starwell observatory', place: 'Starwell Spire · above the clouds', district: 'aurum_plaza', rent: 1600, deposit: 90000, level: 28, needs: 'story',
+    view: 'A domed room above the clouds, a telescope, the whole night sky' },
 ];
 export const ROOM_TIER = Object.fromEntries(ROOM_TIERS.map((t) => [t.id, t]));
 

@@ -27,6 +27,7 @@ import { VENUES, COLOURS, ACCENTS, FINISHES, DECALS, FACES, COLOUR_PRICE, lookCo
 import { BOT_MODEL, BOT_MODELS, BOT_UPGRADES, BOT_DOCK, BOT_AWAY_CAP, BOT_DAY_HOURS } from '../data/bots.js';
 import { newBots, makeBot, botsOnline, botsAway, botRate, botJobMin, botBreak, botUpgradeCost, botSlots, botWhere } from './bots.js';
 import { newChip, chipLive, chipMorning, chipEstimate, chipRate, offerDue } from './chip.js';
+import { RACE, RIVALS, raceFee } from '../data/race.js';
 import { CHIP_ENDINGS, CHIP_WEEK_CAP, LEADS, NOTES, RUE_PAY, BOOTH, FIRM } from '../data/chip.js';
 import { KIOSK_LEVELS, KIOSK_TIERS, KIOSK_MODES, KIOSK_REP, KIOSK_AWAY_CAP } from '../data/kiosk.js';
 import { LET, SHARE, SHARE_VENUES, EX, TICKERS, PROP_AWAY_CAP } from '../data/property.js';
@@ -55,6 +56,7 @@ function sandboxDefaults(sb, S) {
   sb.prop ??= newProp();
   sb.ex ??= newEx();
   sb.chip ??= newChip();
+  sb.race ??= { best: null, ghost: null, runs: 0, wins: 0, earned: 0, spent: 0, entered: null };
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -1006,13 +1008,14 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
   const roomRent = () => (ROOM_TIER[S.sandbox?.room?.tier] || ROOM_TIER.capsule).rent;
   function homeDistrict() { return sandbox ? (ROOM_TIER[S.sandbox.room.tier] || ROOM_TIER.capsule).district : 'stacks'; }
+  const storyLocked = (t) => t.needs === 'story' && !S.sandbox?.storyClear;
   function roomState() {
     if (!sandbox) return null;
     const r = S.sandbox.room, lv = S.player.level;
     return {
       tier: r.tier, look: roomLook(r.owned), rent: roomRent(), credits: S.credits, nights: S.sandbox.nightsPrepaid,
       items: ROOM_ITEMS.map((it) => ({ ...it, owned: r.owned.includes(it.id) })),
-      tiers: ROOM_TIERS.map((t) => ({ ...t, current: t.id === r.tier, lived: r.lived.includes(t.id), locked: lv < t.level, depositDue: r.lived.includes(t.id) ? 0 : t.deposit })),
+      tiers: ROOM_TIERS.map((t) => ({ ...t, current: t.id === r.tier, lived: r.lived.includes(t.id), locked: lv < t.level || storyLocked(t), storyLock: storyLocked(t), depositDue: r.lived.includes(t.id) ? 0 : t.deposit })),
     };
   }
   function buyRoomItem(id) {
@@ -1033,6 +1036,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (!t) return { ok: false, reason: 'bad' };
     if (r.tier === id) return { ok: false, reason: 'here' };
     if (S.contract) return { ok: false, reason: 'contract' };
+    if (storyLocked(t)) return { ok: false, reason: 'story' };
     if (S.player.level < t.level) return { ok: false, reason: 'level', level: t.level };
     const refund = r.tier === 'capsule' ? sb.nightsPrepaid * ROOM_TIER.capsule.rent : 0;
     const deposit = r.lived.includes(id) ? 0 : t.deposit;
@@ -1169,6 +1173,48 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
 
   function socketEnter(from) { if (sandbox) S.sandbox.socket = { from: from || S.districts.current }; }
   function socketLeave() { if (sandbox) S.sandbox.socket = null; }
+
+  // ---- S12 Portside cargo-lane time trial ----------------------------------------------------------
+  function raceField() { return RIVALS.map((r) => ({ name: r.name, frame: r.frame, time: Math.round(RACE.ref * r.k * 10) / 10 })); }
+  function raceState() {
+    if (!sandbox) return null;
+    const Rc = S.sandbox.race, lv = S.player.level, fee = raceFee(lv);
+    const field = raceField(), you = Rc.best != null ? { name: S.player.name || 'You', you: true, time: Rc.best } : null;
+    const board = [...field, ...(you ? [you] : [])].sort((a, b) => a.time - b.time);
+    return {
+      level: RACE.level, locked: lv < RACE.level, portside: S.districts.unlocked.includes(RACE.district), fee, credits: S.credits,
+      purse: RACE.purse.map((m, i) => ({ place: i + 1, pay: Math.round(fee * m) })), board, best: Rc.best, runs: Rc.runs, wins: Rc.wins,
+      net: Rc.earned - Rc.spent, entered: !!Rc.entered, ghost: !!Rc.ghost, contract: !!S.contract,
+    };
+  }
+  function raceEnter() {
+    if (!sandbox) return { ok: false, reason: 'mode' };
+    const Rc = S.sandbox.race, fee = raceFee(S.player.level);
+    if (S.player.level < RACE.level) return { ok: false, reason: 'level', level: RACE.level };
+    if (S.contract) return { ok: false, reason: 'contract' };
+    if (S.districts.current !== RACE.district) return { ok: false, reason: 'where' };
+    if (S.credits < fee) return { ok: false, reason: 'credits', need: fee };
+    addCredits(-fee, 'race');
+    Rc.spent += fee; Rc.runs++;
+    Rc.entered = { fee, lv: S.player.level };
+    return { ok: true, fee };
+  }
+  function raceFinish(time, ghost = null) {
+    const Rc = S.sandbox?.race;
+    if (!Rc?.entered) return { ok: false, reason: 'entry' };
+    const E = Rc.entered; Rc.entered = null;
+    if (!(time >= RACE.ref * RACE.minLap)) return { ok: false, reason: 'time' };
+    const t = Math.round(time * 10) / 10, field = raceField(), place = 1 + field.filter((r) => r.time < t).length;
+    const pay = Math.round(E.fee * (RACE.purse[place - 1] || 0)), prev = Rc.best, pb = prev == null || t < prev;
+    if (pay) addCredits(pay, 'race');
+    Rc.earned += pay;
+    if (place === 1) Rc.wins++;
+    if (pb) { Rc.best = t; if (ghost?.length) Rc.ghost = { t, hz: RACE.ghostHz, pts: ghost.slice(0, 4000).map((v) => Math.round(v * 10)) }; }
+    emit('race', { place, pay, time: t, pb });
+    return { ok: true, place, pay, fee: E.fee, time: t, pb, prev, field: field.length + 1, beat: field.filter((r) => r.time > t).map((r) => r.name) };
+  }
+  function raceAbort() { const Rc = S.sandbox?.race; if (!Rc?.entered) return false; Rc.entered = null; return true; }
+  function raceGhost() { const g = S.sandbox?.race?.ghost; return g ? { t: g.t, hz: g.hz, pts: g.pts.map((v) => v / 10) } : null; }
 
   // ---- S11 telemetry chip: weekly stipend + the optional "who is watching" thread ----------------------
   const chipDay = () => S.shiftIndex - S.sandbox.dayBase + 1;
@@ -1715,6 +1761,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     frameLook, salonState, buyLook, venueOpen, venueEnter, venueLeave,
     chipState, chipFit, chipRemove, chipDecline, chipOffer, chipTalk, chipChoose, chipTrack, chipLead, chipFeedPerk, chipSeen,
     propertyState, letRoom, unletRoom, buyShare, sellShare, exchangeState, exchangeTrade, propertyWake, venuePerk, incomeToday,
+    raceState, raceEnter, raceFinish, raceAbort, raceGhost,
   };
   return game;
 }

@@ -11,6 +11,8 @@ import { FEED, feedPrice, chargePrice, SOCKET_CHARGE } from '../../js/data/socke
 import { lookCost, COLOUR_PRICE, FINISHES, DECALS, FACES, VENUES } from '../../js/data/salon.js';
 import { runBots as runBotHarness } from './bots.mjs';
 import { runProperty } from './property.mjs';
+import { runRace } from './race.mjs';
+import { RACE, RIVALS, raceFee } from '../../js/data/race.js';
 import { LET, SHARE_VENUES, TICKERS } from '../../js/data/property.js';
 import { newEx, exAdvance } from '../../js/sim/property.js';
 import { CHIP_WEEK_CAP, CHIP_ENDINGS, LEADS, NOTES } from '../../js/data/chip.js';
@@ -749,7 +751,7 @@ test('Sandbox rooms S7: loft + penthouse gates, deposits, rent, home districts; 
   const story = createGame({ seed: 3, store });
   eq(story.moveRoom('loft').ok, false, 'story cannot move to the loft');
   const g = createGame({ seed: 9, store, mode: 'sandbox' }); g.noAutosave = true;
-  eq(g.roomState().tiers.map((t) => t.tier), [1, 2, 3, 4, 5], 'five tiers');
+  eq(g.roomState().tiers.map((t) => t.tier), [1, 2, 3, 4, 5, 6, 7], 'seven tiers');
   const L = ROOM_TIER.loft, P = ROOM_TIER.penthouse;
   assert(L.level > ROOM_TIER.apartment.level && P.level > L.level, 'gates climb');
   assert(L.deposit > ROOM_TIER.apartment.deposit * 3 && P.deposit > L.deposit * 2, 'deposits climb');
@@ -1231,6 +1233,64 @@ test('Sandbox S11 telemetry chip: offer gate, decline, stipend timing + lived-ti
   const og = createGame({ state: old, store: createSaveStore(memoryStorage()) });
   assert(!og.chipState().offered && !og.chipState().on && og.chipState().beat === 0, 'S10 saves: offer not yet made');
   eq(LEADS.length + 1, NOTES.length, 'a note per beat');
+  eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('Sandbox S12: sky suite + observatory gates (finale flag), letable; lane runs (gates, fee, purse, ghost, scratch), below hand pay', () => {
+  const store = createSaveStore(memoryStorage());
+  const story = createGame({ seed: 3, store }); story.noAutosave = true;
+  const storyText = store.storage.getItem(SAVE_PREFIX + 'main');
+  eq([story.moveRoom('skysuite').ok, story.raceEnter().ok], [false, false], 'story: no sky suite, no lane runs');
+  const g = createGame({ seed: 12, store, mode: 'sandbox' }); g.noAutosave = true;
+  const K = ROOM_TIER.skysuite, O = ROOM_TIER.observatory, P = ROOM_TIER.penthouse;
+  assert(K.level > P.level && O.level > K.level && K.deposit > P.deposit * 1.5 && O.deposit > K.deposit * 1.5 && O.rent > K.rent && K.rent > P.rent, 'tiers 6–7 climb past the penthouse');
+  g.state.credits = 500000; g.state.player.level = 40;
+  const tier = (id) => g.roomState().tiers.find((t) => t.id === id);
+  eq([tier('observatory').locked, tier('observatory').storyLock, tier('skysuite').storyLock], [true, true, false], 'observatory story-locked');
+  eq(g.moveRoom('observatory').reason, 'story', 'refused without the finale flag');
+  g.state.player.level = K.level - 1; eq(g.moveRoom('skysuite').reason, 'level', 'sky suite level gate');
+  g.state.player.level = K.level; g.state.sandbox.nightsPrepaid = 0; const c0 = g.state.credits;
+  assert(g.moveRoom('skysuite').ok && c0 - g.state.credits === K.deposit && g.homeDistrict() === 'portside', 'sky suite: deposit + Portside home');
+  g.setStoryClear(true);
+  eq([tier('observatory').storyLock, g.moveRoom('observatory').reason], [false, 'level'], 'finale flag lifts the lock, level still gates');
+  g.state.player.level = O.level; assert(g.moveRoom('observatory').ok, 'observatory once Story is finished');
+  const sk = g.propertyState().rooms.find((r) => r.id === 'skysuite');
+  assert(sk && sk.can && sk.setup === LET.setup.skysuite, 'the sky suite can be let out');
+  assert(g.letRoom('skysuite').ok, 'let the sky suite');
+  // lane runs
+  const r = createGame({ seed: 13, store: createSaveStore(memoryStorage()), mode: 'sandbox' }); r.noAutosave = true;
+  r.state.player.level = RACE.level - 1; r.state.credits = 5000;
+  eq(r.raceEnter().reason, 'level', 'race level gate');
+  r.state.player.level = 20; eq(r.raceEnter().reason, 'where', 'only at Portside');
+  r.state.districts.current = RACE.district;
+  eq(r.raceFinish(50).ok, false, 'no finish without entering');
+  const fee = raceFee(20); assert(raceFee(30) > fee * 2 && fee > 30, 'fee scales with level');
+  r.state.credits = fee - 1; eq(r.raceEnter().reason, 'credits', 'fee needed');
+  r.state.credits = 5000; const e = r.raceEnter(); eq([e.ok, e.fee, r.state.credits], [true, fee, 5000 - fee], 'fee paid');
+  eq([r.raceFinish(RACE.ref * RACE.minLap - 1).ok, r.raceState().entered], [false, false], 'impossible laps refused (entry spent)');
+  r.raceEnter();
+  const pts = [8, -41, 0, -41, -10, -41];
+  const w = r.raceFinish(RACE.ref * RIVALS[0].k - 0.5, pts);
+  eq([w.ok, w.place, w.pay, w.pb], [true, 1, Math.round(fee * RACE.purse[0]), true], 'record lap wins the top purse');
+  eq(r.raceState().board[0].you, true, 'you top the board');
+  eq(r.raceGhost().pts, pts, 'best lap kept as ghost');
+  r.raceEnter(); const s = r.raceFinish(RACE.ref * 1.5, [1, 1]);
+  eq([s.place, s.pay, s.pb, r.raceGhost().pts], [RIVALS.length + 1, 0, false, pts], 'slow lap: no purse, ghost kept');
+  r.raceEnter(); r.raceAbort(); eq([r.raceState().entered, r.raceFinish(40).ok], [false, false], 'scratch forfeits the fee');
+  const back = createGame({ state: JSON.parse(JSON.stringify(r.state)), store: createSaveStore(memoryStorage()) });
+  eq([back.raceState().best, back.raceState().runs], [r.raceState().best, 4], 'race record persists');
+  const old = JSON.parse(JSON.stringify(r.state)); delete old.sandbox.race;
+  eq(createGame({ state: old, store: createSaveStore(memoryStorage()) }).raceState().runs, 0, 'older saves get a fresh record');
+  const rows = runRace({ days: 40, seed: 1 }), worst = Math.max(...rows.map((x) => x.ratio));
+  assert(rows.length > 10 && worst < 0.6, `winning every lane run pays under 0.6× hand contracts per minute (${worst.toFixed(2)})`);
+  if (!QUICK) {
+    const H = runBotHarness({ days: 60 }), by = (n) => H.find((x) => x.name.includes(n)).moves;
+    const ks = by('climbs homes (typical)').find((x) => x.id === 'skysuite')?.day;
+    assert(ks >= 28 && ks <= 45, `sky suite is late-game (day ${ks})`);
+    assert(!by('climbs homes (typical)').some((x) => x.id === 'observatory'), 'no observatory without Story');
+    const ob = by('Story finished').find((x) => x.id === 'observatory')?.day;
+    assert(ob >= 42, `observatory is the last goal (day ${ob})`);
+  }
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
 });
 

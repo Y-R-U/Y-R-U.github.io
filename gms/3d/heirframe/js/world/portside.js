@@ -16,6 +16,8 @@ import { addFlyingCars } from './traffic.js';
 import { buildEnvironment } from '../engine/atmosphere.js';
 import { rng } from './textures.js';
 import { REFLECT_LAYER } from '../fx/reflection.js';
+import { HOME } from './home.js';
+import { RACE } from '../data/race.js';
 
 // Portside: the spaceport and docks at sunset. North (-Z, the default view) is the harbour: a quay with two ship-to-shore
 // cranes working a moored freighter, the sea and a breakwater with the sun going down over it. The middle is the
@@ -411,6 +413,7 @@ function buildPortside(ctx, onProgress = () => {}) {
   for (const [x, z] of [[-18, 60], [18, 60], [-40, -58], [40, 58]]) bollard(ctx, x, z);
   locker(ctx, -42.6, 60, Math.PI / 2); locker(ctx, 20.6, -26, -Math.PI / 2); locker(ctx, 48, 84, Math.PI);
   kiosk(ctx);
+  if (HOME.sandbox) kiosk(ctx, RACE.kiosk, { ad: ['LANE RUNS', 'CARGO LANES • TIME TRIALS • PURSES', 5, '#4a2a10'], sign: 'CARGO LANE RUNS', id: 'race', label: 'Cargo lane runs', ring: [1.0, 0.6, 0.25] });
   warehousePad(ctx);
   relay(ctx, L.relay.x, L.relay.z);
   ctx.gather.push({ x: -8, z: -56, kind: 'talk' }, { x: 12, z: -56, kind: 'talk' }, { x: -22, z: -40, kind: 'talk' }, { x: 16, z: 40, kind: 'talk' },
@@ -465,5 +468,5 @@ export const PORTSIDE = {
     fog: [0.72, 0.52, 0.5], fogDensity: 0.0009, env: 0.85,
     gain: [1.06, 0.99, 0.92], lift: [0.012, 0.004, 0.012], sat: 1.14, contrast: 1.14,
   },
-  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8] }),
+  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], kiosk: [L.kiosk.x, L.kiosk.z + 2.5], pad: [L.pad.x, L.pad.z], relay: [L.relay.x, L.relay.z - 2.8], race: [RACE.kiosk.x + 1.8, RACE.kiosk.z + 2.0] }),
 };

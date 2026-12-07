@@ -47,7 +47,7 @@ function shop(g, { frameFirst, reserve = 150 }) {
 // while within 2 levels of the next gate the bot shop keeps that much in reserve
 function climb(g, led) {
   const st = g.roomState(), next = st.tiers.find((t) => t.tier === ROOM_TIER[st.tier].tier + 1);
-  if (!next) return 0;
+  if (!next || next.storyLock) return 0;
   const need = next.depositDue + next.rent * 2;
   if (g.state.player.level >= next.level && g.state.credits >= need && g.moveRoom(next.id).ok) { led.moves.push({ id: next.id, day: led.day, lv: g.state.player.level, realMin: Math.round(led.real / 60) }); return climb(g, led); }
   return g.state.player.level >= next.level - 2 ? need : 0;
@@ -124,6 +124,7 @@ export function runBots({ days = +(args.days || 10), seed = args.seed || 1 } = {
     run('hand + bots, climbs homes (typical)', { hand: true, bots: true, frameFirst: false, rooms: true }, days, seed),
     run('hand + bots + kiosk, climbs homes (S8 typical)', { hand: true, bots: true, frameFirst: false, rooms: true, kiosk: true }, days, seed),
     run('hand + kiosk, no bots, climbs homes', { hand: true, rooms: true, kiosk: true }, days, seed),
+    run('hand + bots + kiosk, climbs homes, Story finished', { hand: true, bots: true, frameFirst: false, rooms: true, kiosk: true, setup: (g) => g.setStoryClear(true) }, days, seed),
     run('idle at home (L5, 3000 cr, game left open)', { hand: false, bots: true, setup: (g) => { g.state.player.level = 5; g.state.credits = 3000; } }, days, seed),
     run('EXPLOIT sleep-spam, 5 maxed Mules', { setup: maxFleet, spam: (g, led) => { g.sleep(); led.real += 3; } }, days * 3, seed),
     run('EXPLOIT unlink-spam 30m ×32 then sleep, 5 maxed Mules', { setup: maxFleet, spam: (g, led) => { for (let i = 0; i < 32; i++) g.advanceMinutes(30); g.sleep(); led.real += 32 * 8 + 3; } }, days, seed),

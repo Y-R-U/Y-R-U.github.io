@@ -22,6 +22,7 @@ import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
 import { createVenues } from './venues.js';
 import { createChip } from './chip.js';
+import { createRace } from './race.js';
 import { createBotViz } from './botviz.js';
 import { HOME } from '../world/home.js';
 import { createCoach } from './coach.js';
@@ -126,7 +127,7 @@ export async function createGame(api) {
 
   function setMusic(state) { if (G.music !== state) { G.music = state; audio.music(state); } }
   const panelOpen = () => !!ui?.panel.current;
-  const LIVE_PANELS = new Set(['bots', 'kiosk', 'room', 'exchange', 'property']);
+  const LIVE_PANELS = new Set(['bots', 'kiosk', 'room', 'exchange', 'property', 'race']);
   const blocked = () => G.state !== 'free' || panelOpen() || ui?.dialogue.open || overlay.cardOpen || !!G.frames?.busy || !!G.districts?.busy;
 
   function project(p) { return G.hud.project(p); }
@@ -424,6 +425,7 @@ export async function createGame(api) {
     const n = G.near;
     if (!n) return;
     if (G.chip?.interact(n)) return;
+    if (G.race?.interact(n)) return;
     if (G.venues?.interact(n)) return;
     if (n.id === 'contracts') {
       if (!G.sim.state.flags.kioskDone) { kioskIntro(); return; }
@@ -796,6 +798,8 @@ export async function createGame(api) {
     G.chip?.dispose?.();
     G.chip = sandbox && ui ? createChip(G, { world, ui, audio, player, overlay }) : null;
     ctx.pinOn = G.chip ? G.chip.pinOn : null;
+    G.race?.dispose?.();
+    G.race = sandbox && ui ? createRace(G, { world, ui, audio, player, robots: api.robots, tier: api.tier, fx, rig }) : null;
     G.botviz?.dispose?.();
     G.botviz = sandbox && api.robots?.createRobot ? createBotViz(G, { world, robots: api.robots, tier: api.tier, player, crowd }) : null;
     G.setCarrying = setCarrying;
@@ -902,6 +906,8 @@ export async function createGame(api) {
   function objective() {
     const o = G.runner?.objective();
     if (o) return o;
+    const ro = G.race?.objective();
+    if (ro) return ro;
     const co = !G.runner?.active && G.chip?.objective();
     if (co) return co;
     if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || G.venues?.inVenue)) return null;
@@ -963,6 +969,7 @@ export async function createGame(api) {
     G.sandbox?.update(dt);
     G.venues?.update(dt);
     G.chip?.update(dt);
+    G.race?.update(dt);
     G.botviz?.update(dt);
     const lbl = canMove ? (G.runner.interactLabel() || (G.near ? (G.near.id === 'contracts' ? 'Contracts' : G.near.label) : null)) : null;
     if (lbl !== G.lastInteract) { G.lastInteract = lbl; lbl ? ui?.interact.show(lbl) : ui?.interact.hide(); }

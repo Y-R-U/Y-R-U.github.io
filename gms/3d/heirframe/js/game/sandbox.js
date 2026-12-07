@@ -263,7 +263,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
   subs.push(ui.on('room:move', ({ id }) => {
     const prevTier = sb.room.tier, r = sim.moveRoom(id);
     if (!r.ok) {
-      ui.toast(r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'credits' ? `Need ${r.need} cr more` : r.reason === 'contract' ? 'Finish your contract first' : 'Can\'t move there', 'warn');
+      ui.toast(r.reason === 'story' ? 'Opens once you have finished Story mode' : r.reason === 'level' ? `Opens at level ${r.level}` : r.reason === 'credits' ? `Need ${r.need} cr more` : r.reason === 'contract' ? 'Finish your contract first' : 'Can\'t move there', 'warn');
       audio.sfx('ui_deny'); return;
     }
     const wasViewing = viewing;

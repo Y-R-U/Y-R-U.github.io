@@ -4,7 +4,7 @@
 // less the agency fee. setup = re-lease + furnish for letting, paid once each time you list it.
 export const LET = {
   rate: 2.7, fee: 0.15, find: 0.5, stay: [4, 10], issue: 0.07, bill: [1, 3], skip: 0.03, level: 8,
-  setup: { studio: 600, apartment: 1300, loft: 2800, penthouse: 5600 },
+  setup: { studio: 600, apartment: 1300, loft: 2800, penthouse: 5600, skysuite: 10000, observatory: 17000 },
 };
 export const LET_TENANTS = ['Mira Sund', 'the Okafor twins', 'Dex Halloway', 'a night-shift medic', 'Juno Kask', 'a visiting courier crew', 'Priya Lenz',
   'Old Tamsin', 'a student from the Terraces', 'Rafe Corvin', 'the Ng family', 'a touring band', 'Lio Varga', 'a frame racer', 'Wen Ito'];

@@ -5,6 +5,7 @@ import { lightPools, cable } from './p4_props.js';
 import { HOLO_ART, createHoloMaterial } from './holo.js';
 import { createBreakables } from './breakables.js';
 import { buildVistaView, sunOf } from './capsule_views.js';
+import { shuttle } from './p4_props.js';
 
 // Sandbox homes (docs/SANDBOX.md §4): one builder, three tiers. Cutaway room (no south wall) hanging in its canyon;
 // the window view is real geometry behind the back wall, so it parallaxes as the camera moves.
@@ -37,8 +38,18 @@ export const ROOM_SPECS = {
     wall: ['#2d2620', '#4a3a28', 'lux'], floor: ['marble'], trim: C(0.95, 0.72, 0.36), shell: C(0.12, 0.1, 0.09),
     haze: [0.05, 0.04, 0.08], hazeDay: [0.62, 0.68, 0.78], spill: [[1.0, 0.94, 0.85], [1.0, 0.5, 0.24], [0.6, 0.55, 0.9], 15],
   },
+  skysuite: {
+    RX: 8.4, RZ: 5.0, RH: 4.4, win: [-7.0, 6.6, 0.05, 4.15], view: 'portside', rain: 0, door: 'TOWER 9 · SKY', mull: 5, dais: 0.36, lux: true, steel: true,
+    wall: ['#6b6763', '#4a4744', 'concrete'], floor: ['#4a4846', 0.06], trim: C(0.78, 0.52, 0.26), shell: C(0.12, 0.12, 0.13), sofa: C(0.5, 0.27, 0.13),
+    haze: [0.05, 0.04, 0.07], hazeDay: [0.6, 0.66, 0.76], spill: [[1.0, 0.9, 0.78], [1.0, 0.46, 0.2], [0.55, 0.55, 0.95], 16],
+  },
+  observatory: {
+    RX: 7.6, RZ: 5.0, RH: 4.4, win: [-6.2, 6.2, 0.05, 4.15], view: 'starwell', rain: 0, door: 'STARWELL', mull: 5, dais: 0.3, lux: true, dome: true,
+    wall: ['#1e2433', '#2e3850', 'lux'], floor: ['#2a2f3c', 0.08], trim: C(0.85, 0.66, 0.34), shell: C(0.07, 0.08, 0.11), sofa: C(0.17, 0.21, 0.4),
+    haze: [0.02, 0.03, 0.07], hazeDay: [0.62, 0.72, 0.9], spill: [[0.95, 0.97, 1.0], [1.0, 0.55, 0.32], [0.45, 0.52, 1.0], 14],
+  },
 };
-const VISTA = { terraces: 1, aurum: 1 };
+const VISTA = { terraces: 1, aurum: 1, portside: 1, starwell: 1 };
 
 export function roomLayout(tier) {
   const s = ROOM_SPECS[tier] || ROOM_SPECS.capsule, { RX, RZ } = s;
@@ -46,8 +57,8 @@ export function roomLayout(tier) {
     bounds: { x0: -RX + 0.35, x1: RX - 0.35, z0: -RZ + 0.35, z1: RZ - 0.25 },
     spawn: { x: RX - 1.7, z: RZ - 1.0 }, door: { x: RX - 0.9, z: RZ - 1.0 },
     kiosk: { x: -RX + 1.4, z: RZ - 1.4 }, pad: { x: -RX + 1.5, z: -RZ + 1.6 }, relay: { x: RX - 1.7, z: RZ - 1.0 },
-    cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36, loft: 1.5, penthouse: 1.62 }[tier] || 1.05,
-    distP: { capsule: 1.6, studio: 1.8, apartment: 2.0, loft: 2.2, penthouse: 2.35 }[tier] || 1.6,
+    cam: { x0: -RX + 2.6, x1: RX - 2.6, z0: -RZ + 1.4, z1: RZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.6, kp: 0.85 }, dist: { capsule: 1.05, studio: 1.2, apartment: 1.36, loft: 1.5, penthouse: 1.62, skysuite: 1.74, observatory: 1.68 }[tier] || 1.05,
+    distP: { capsule: 1.6, studio: 1.8, apartment: 2.0, loft: 2.2, penthouse: 2.35, skysuite: 2.5, observatory: 2.45 }[tier] || 1.6,
   };
 }
 
@@ -78,7 +89,7 @@ export function sandboxEnv(renderer, tier) {
   const room = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 9), new THREE.MeshBasicMaterial({ color: C(0.16, 0.12, 0.09), side: THREE.BackSide }));
   room.position.y = 1.5; s.add(room);
   const add = (w, h, c, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; s.add(m); };
-  add(sp.spill ? 9 : 6, 2.4, sp.view === 'aurum' ? C(1.8, 1.4, 1.0) : sp.view === 'terraces' ? C(1.3, 1.5, 1.4) : sp.view === 'brightline' ? C(1.2, 1.4, 1.8) : C(0.5, 0.6, 1.3), 0, 1.6, -4.4);
+  add(sp.spill ? 9 : 6, 2.4, sp.view === 'aurum' || sp.view === 'portside' ? C(1.8, 1.4, 1.0) : sp.view === 'starwell' ? C(1.0, 1.2, 1.8) : sp.view === 'terraces' ? C(1.3, 1.5, 1.4) : sp.view === 'brightline' ? C(1.2, 1.4, 1.8) : C(0.5, 0.6, 1.3), 0, 1.6, -4.4);
   add(2.5, 0.4, C(2.4, 1.5, 0.8), 0, 3.9, 0);
   add(1.2, 1.0, C(1.6, 0.9, 0.5), 5.8, 1.6, -2, Math.PI / 2);
   add(10, 8, C(0.25, 0.18, 0.12), 0, -0.9, 0);
@@ -107,6 +118,13 @@ export function wallCanvas([base, seam, kind], seed) {
       g.fillStyle = seam; g.fillRect(x, 0, 3, 512);
       g.fillStyle = '#d8a850'; g.fillRect(x + 1, 0, 1, 512);
     }
+  } else if (kind === 'concrete') {
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '20,18,16' : '230,225,215'},${0.03 + R() * 0.05})`; g.beginPath(); g.arc(R() * 512, R() * 512, 0.6 + R() * 2.2, 0, 7); g.fill(); }
+    g.strokeStyle = seam; g.lineWidth = 3;
+    for (const y of [0, 256]) { g.beginPath(); g.moveTo(0, y + 1); g.lineTo(512, y + 1); g.stroke(); }
+    g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke();
+    g.fillStyle = 'rgba(30,28,26,0.55)';
+    for (const x of [64, 192, 320, 448]) for (const y of [64, 192, 320, 448]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
   } else {
     const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0.08)');
     g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
@@ -207,7 +225,7 @@ function terminalCanvas(tier) {
   const gr = g.createLinearGradient(0, 0, 512, 320); gr.addColorStop(0, '#0b2140'); gr.addColorStop(1, '#2a1240');
   g.fillStyle = gr; g.fillRect(0, 0, 512, 320);
   g.fillStyle = '#8fe8ff'; g.font = 'bold 34px sans-serif'; g.fillText('ROOM', 30, 64);
-  g.fillStyle = '#ffd36b'; g.font = '22px sans-serif'; g.fillText({ capsule: 'Lullaby Rest', studio: 'Kessler Walk', apartment: 'Brightline 31F', loft: 'Cliff Walk loft', penthouse: 'Crown penthouse' }[tier] || '', 30, 98);
+  g.fillStyle = '#ffd36b'; g.font = '22px sans-serif'; g.fillText({ capsule: 'Lullaby Rest', studio: 'Kessler Walk', apartment: 'Brightline 31F', loft: 'Cliff Walk loft', penthouse: 'Crown penthouse', skysuite: 'Tower 9 sky suite', observatory: 'Starwell' }[tier] || '', 30, 98);
   const rows = ['◆ Upgrades', '◆ Letting', '◆ Rent'];
   g.fillStyle = '#e8f4ff'; g.font = '24px sans-serif'; rows.forEach((r, i) => g.fillText(r, 40, 160 + i * 44));
   g.strokeStyle = 'rgba(143,232,255,0.5)'; g.lineWidth = 3; g.strokeRect(14, 14, 484, 292);
@@ -483,7 +501,7 @@ function balcony(ctx, s, wood, ceramic) {
 // tiers 4–5: a sofa facing the view, a low table and a floor lamp (penthouse: gold legs, a bar cart and a palm)
 function lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx }) {
   const { batch, M, col } = ctx, sx = -0.6, sz = 1.2, lux = s.lux;
-  const sofa = lux ? C(0.82, 0.76, 0.66) : C(0.36, 0.46, 0.42);
+  const sofa = s.sofa || (lux ? C(0.82, 0.76, 0.66) : C(0.36, 0.46, 0.42));
   batch.put(box(2.6, 0.38, 0.95), fabric, V(sx, 0.24, sz), 0, null, { color: sofa });
   batch.put(box(2.6, 0.55, 0.22), fabric, V(sx, 0.6, sz + 0.38), 0, null, { color: sofa.clone().multiplyScalar(0.92) });
   for (const k of [-1, 1]) batch.put(box(0.22, 0.52, 0.95), fabric, V(sx + k * 1.3, 0.34, sz), 0, null, { color: sofa.clone().multiplyScalar(0.9) });
@@ -519,7 +537,7 @@ function lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx }) {
   }
   col.box(dx, dz, 0.95, 0.85, 0, 'dining');
   pools.push([dx, dz, 1.7, [0.85, 0.58, 0.32]]);
-  if (lux) {
+  if (lux && !s.dome) {
     const c = makeCanvas(512, 320), g = c.getContext('2d');
     g.fillStyle = '#1c1a22'; g.fillRect(0, 0, 512, 320);
     g.strokeStyle = '#c8973e'; g.lineWidth = 10; g.strokeRect(18, 18, 476, 284); g.lineWidth = 3; g.strokeRect(38, 38, 436, 244);
@@ -546,6 +564,69 @@ function lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx }) {
     batch.put(cyl(0.05, 0.07, 1.6, px, 0.6, pz, 8), wood, V(0, 0, 0), 0, null, { cast: false, color: C(0.45, 0.35, 0.22) });
     col.circle(px, pz, 0.4, 'palm');
   }
+}
+
+// tier 6: steel and brass — a launch board, cable-hung pendants, a model shuttle on a plinth
+function skysuiteExtras(ctx, s, pools) {
+  const { batch, M, col, scene } = ctx, { RX, RZ, RH } = s;
+  const c = makeCanvas(768, 384), g = c.getContext('2d');
+  g.fillStyle = '#0a0d12'; g.fillRect(0, 0, 768, 384);
+  g.fillStyle = '#ffb347'; g.font = 'bold 40px monospace'; g.fillText('PORTSIDE · DEPARTURES', 30, 60);
+  const rows = [['21:40', 'PAD 3', 'ORBIT RING', 'BOARDING'], ['22:15', 'PAD 1', 'LUNA GATE', 'ON TIME'], ['23:05', 'PAD 3', 'FREIGHT 9', 'ON TIME'], ['00:30', 'PAD 2', 'HIGH DOCK', 'DELAYED']];
+  g.font = '30px monospace';
+  rows.forEach((r, i) => { g.fillStyle = i ? '#cfe6ff' : '#7dffb0'; r.forEach((t, k) => g.fillText(t, 30 + [0, 130, 260, 530][k], 130 + i * 62)); });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), createHoloMaterial(c, { bright: 2.2, alpha: 0.95, time: ctx.time, tint: [1.0, 1.0, 1.05] }));
+  board.position.set(-RX + 0.04, 2.55, -0.6); board.rotation.y = Math.PI / 2; scene.add(board);
+  batch.put(box(0.05, 1.1, 2.1), M.darkMetal, V(-RX + 0.02, 2.55, -0.6), 0, null, { cast: false });
+  for (const z of [-RZ + 0.2, RZ - 0.4]) batch.put(box(RX * 2, 0.3, 0.16), M.darkMetal, V(0, RH - 0.2, z), 0, null, { cast: false, color: C(0.22, 0.22, 0.24) });
+  for (const x of [-RX + 0.1, RX - 0.1]) batch.put(box(0.16, 0.3, RZ * 2), M.darkMetal, V(x, RH - 0.2, 0), 0, null, { cast: false, color: C(0.22, 0.22, 0.24) });
+  const mx = -4.2, mz = -RZ + 2.9;
+  batch.put(cyl(0.38, 0.42, 0.9, mx, 0, mz, 16), M.darkMetal, V(0, 0, 0), 0, null, { color: C(0.16, 0.16, 0.18) });
+  batch.put(cyl(0.44, 0.44, 0.04, mx, 0.9, mz, 16), M.gold, V(0, 0, 0), 0, null, { cast: false });
+  const model = shuttle(0.06); model.position.set(mx, 1.22, mz); model.rotation.set(-0.5, 0.7, 0, 'YXZ'); scene.add(model);
+  col.circle(mx, mz, 0.45, 'plinth');
+  pools.push([mx, mz, 1.2, [0.9, 0.6, 0.3]]);
+}
+
+// tier 7: a brass-ribbed dome over the room and a telescope that slowly tracks the sky
+function observatoryExtras(ctx, s, { pools, movers, ceramic }) {
+  const { batch, M, col, scene } = ctx, { RX, RZ, RH } = s, R = RX - 0.1, sy = 0.42;
+  for (let k = 0; k <= 8; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 8;
+    const g = new THREE.TorusGeometry(R, 0.06, 5, 36, Math.PI / 2); g.scale(1, sy, 1); g.rotateY(Math.PI / 2 + a);
+    batch.put(g, M.gold, V(0, RH, 0), 0, null, { cast: false });
+  }
+  const rim = new THREE.TorusGeometry(R, 0.09, 6, 48, Math.PI); rim.rotateX(Math.PI / 2); rim.rotateY(Math.PI);
+  batch.put(rim, M.gold, V(0, RH, 0), 0, null, { cast: false });
+  const oc = new THREE.TorusGeometry(0.9, 0.08, 6, 24, Math.PI); oc.rotateX(Math.PI / 2); oc.rotateY(Math.PI);
+  batch.put(oc, M.gold, V(0, RH + R * sy - 0.05, 0), 0, null, { cast: false });
+  const tx = -3.2, tz = -RZ + 2.4;
+  batch.put(cyl(1.3, 1.4, 0.22, tx, 0, tz, 28), ceramic, V(0, 0, 0), 0, null, { color: C(0.2, 0.22, 0.28) });
+  batch.put(new THREE.TorusGeometry(1.32, 0.03, 4, 40).rotateX(Math.PI / 2), M.gold, V(tx, 0.23, tz), 0, null, { cast: false });
+  batch.put(cyl(0.22, 0.32, 1.3, tx, 0.22, tz, 14), M.darkMetal, V(0, 0, 0), 0, null, { color: C(0.18, 0.18, 0.2) });
+  const head = new THREE.Group(); head.position.set(tx, 1.6, tz); scene.add(head);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc89a48, roughness: 0.3, metalness: 1, envMapIntensity: 1.1 });
+  const tubeM = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.35, metalness: 0.2, envMapIntensity: 0.9 });
+  const fork = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.18), brass); fork.position.y = -0.05; head.add(fork);
+  const tilt = new THREE.Group(); tilt.position.y = 0.2; head.add(tilt);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 3.0, 20).rotateX(Math.PI / 2).translate(0, 0, -0.5), tubeM); tilt.add(tube);
+  for (const z of [-1.9, -0.6, 0.85]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 6, 24), brass); r.position.z = z; tilt.add(r); }
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.27, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.5, 1.0).multiplyScalar(1.6) })); lens.position.z = -2.0; lens.rotation.y = Math.PI; tilt.add(lens);
+  const ep = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 8), brass); ep.position.set(0.25, 0.12, 0.9); ep.rotation.z = Math.PI / 2; tilt.add(ep);
+  col.circle(tx, tz, 1.4, 'telescope');
+  ctx.interactables.push({ id: 'window', label: 'Telescope', x: tx + 1.6, z: tz + 0.8, r: 1.1 });
+  pools.push([tx, tz, 2.2, [0.35, 0.45, 0.9]]);
+  movers.push((t) => { head.rotation.y = 0.35 + Math.sin(t * 0.05) * 0.25; tilt.rotation.x = 0.55 + Math.sin(t * 0.037) * 0.08; });
+  const c = makeCanvas(512, 512), g = c.getContext('2d');
+  g.fillStyle = '#0b1020'; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = '#c8973e'; g.lineWidth = 6; g.beginPath(); g.arc(256, 256, 236, 0, 7); g.stroke();
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(200,151,62,0.6)';
+  for (let r = 60; r < 236; r += 44) { g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); }
+  for (let a = 0; a < 12; a++) { g.beginPath(); g.moveTo(256, 256); g.lineTo(256 + Math.cos(a * Math.PI / 6) * 236, 256 + Math.sin(a * Math.PI / 6) * 236); g.stroke(); }
+  const RR = rng(77); g.fillStyle = '#ffe9b0';
+  for (let i = 0; i < 140; i++) { const a = RR() * 7, r = Math.sqrt(RR()) * 230; g.beginPath(); g.arc(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 0.8 + RR() * 2.2, 0, 7); g.fill(); }
+  const map = new THREE.Mesh(new THREE.CircleGeometry(1.7, 48), new THREE.MeshStandardMaterial({ map: canvasTexture(c), roughness: 0.6, emissive: 0x1a1408, emissiveIntensity: 0.6 }));
+  map.rotation.x = -Math.PI / 2; map.position.set(-0.6, 0.012, 0.4); map.receiveShadow = true; scene.add(map);
 }
 
 export function buildSandboxHome(ctx, sb) {
@@ -598,11 +679,13 @@ export function buildSandboxHome(ctx, sb) {
   batch.put(box(ww + 0.2, 0.1, T + 0.06), wood, V(wc, wy1, -RZ - T / 2), 0, null, { cast: false, color: s.trim });
   batch.put(box(ww + 0.3, 0.07, T + 0.3), wood, V(wc, wy0 - 0.03, -RZ + 0.02), 0, null, { cast: false, color: s.trim.clone().multiplyScalar(1.4) });
   const mull = s.mull || (tier === 'capsule' ? 2 : tier === 'studio' ? 3 : 4);
-  for (let i = 1; i < mull; i++) batch.put(box(s.lux ? 0.07 : 0.05, wh, 0.06), s.lux ? M.gold : wood, V(w0 + ww * i / mull, wyc, -RZ - 0.04), 0, null, { cast: false, color: s.lux ? undefined : s.trim });
+  if (s.steel) for (let i = 1; i < mull; i++) { const x = w0 + ww * i / mull; batch.put(box(0.06, s.RH, 0.26), M.darkMetal, V(x, s.RH / 2, -RZ - 0.02), 0, null, { cast: false, color: C(0.34, 0.33, 0.32) }); for (const dz of [-0.12, 0.12]) batch.put(box(0.12, s.RH, 0.03), M.darkMetal, V(x, s.RH / 2, -RZ - 0.02 + dz), 0, null, { cast: false, color: C(0.4, 0.38, 0.36) }); for (const y of [wy0 + 0.03, s.RH - 0.3]) batch.put(box(0.24, 0.05, 0.3), M.gold, V(x, y, -RZ - 0.02), 0, null, { cast: false }); }
+  else for (let i = 1; i < mull; i++) batch.put(box(s.lux ? 0.07 : 0.05, wh, 0.06), s.lux ? M.gold : wood, V(w0 + ww * i / mull, wyc, -RZ - 0.04), 0, null, { cast: false, color: s.lux ? undefined : s.trim });
   if (tier !== 'apartment' && !s.spill) batch.put(box(ww, 0.04, 0.05), wood, V(wc, wy0 + wh * 0.62, -RZ - 0.04), 0, null, { cast: false, color: s.trim });
   const glass = addPlane(ctx, glassMaterial(ctx, s.rain, night), ww, wh, wc, wyc, -RZ - 0.06);
   glass.renderOrder = 2;
-  const vista = VISTA[s.view] ? buildVistaView(ctx, s, { night, dusk, sunY }) : null;
+  const vu = { night, dusk, sunY };
+  const vista = VISTA[s.view] ? buildVistaView(ctx, s, vu) : null;
   const movers = vista ? vista.movers : buildView(ctx, s, night);
   if (s.balcony) balcony(ctx, s, wood, ceramic);
 
@@ -779,6 +862,8 @@ export function buildSandboxHome(ctx, sb) {
   if (look.art === 'aquarium') pools.push([-RX + 0.9, artZ, 1.4, [0.15, 0.45, 0.8]]);
   if (look.cradle) pools.push([fx, fz, 1.8, [0.3, 0.7, 1.2]]);
   if (s.spill) lounge(ctx, s, { wood, fabric, ceramic, pools, L, bx });
+  if (s.steel) skysuiteExtras(ctx, s, pools);
+  if (s.dome) observatoryExtras(ctx, s, { pools, movers, ceramic });
   const poolMesh = lightPools(ctx, pools);
   let sunPatch = null;
   if (s.spill) {
@@ -797,7 +882,7 @@ export function buildSandboxHome(ctx, sb) {
   const lamp = new THREE.PointLight(0xffb070, look.bed === 'rigbed' ? 7 : 5, 7, 2);
   lamp.position.set(bx - 0.6, 1.9, bz + 0.2); scene.add(lamp);
   const spill = new THREE.PointLight(0x8aa0ff, 6, Math.max(8, RX * 1.8), 2);
-  spill.position.set(wc, wyc + 0.2, -RZ + 1.2); scene.add(spill);
+  spill.position.set(wc, wyc + 0.2, -RZ + 1.2); scene.add(spill); vu.spill = spill;
   const desk = new THREE.PointLight(0xffc890, look.lights ? 4.5 : 3.5, 5, 2);
   desk.position.set(tx + 0.5, 1.6, tz - 0.2); scene.add(desk);
   const DAY = s.spill ? C(...s.spill[0]) : s.view === 'brightline' ? C(1.0, 0.96, 0.9) : C(0.75, 0.82, 1.0), NITE = s.spill ? C(...s.spill[2]) : s.view === 'brightline' ? C(0.55, 0.6, 1.0) : C(0.95, 0.45, 0.9);
@@ -806,7 +891,7 @@ export function buildSandboxHome(ctx, sb) {
   const applyNight = () => {
     const n = night.value, d = dusk.value;
     spill.color.copy(DAY); if (DUSK) spill.color.lerp(DUSK, d * 0.85); spill.color.lerp(NITE, n);
-    spill.intensity = (s.spill ? s.spill[3] * (1 + 0.25 * d) : s.view === 'brightline' ? 14 : 8) * (1 - n) + 6 * n;
+    spill.intensity = spill.userData.base = (s.spill ? s.spill[3] * (1 + 0.25 * d) : s.view === 'brightline' ? 14 : 8) * (1 - n) + 6 * n;
     if (sunPatch) sunPatch.material.uniforms.uA.value = Math.max(0.12 * (1 - n), d * (1 - n) * 1.7);
     vista?.onClock(n, d);
     lamp.intensity = (look.bed === 'rigbed' ? 7 : 5) * (0.55 + 0.45 * n);
@@ -814,7 +899,7 @@ export function buildSandboxHome(ctx, sb) {
   };
   applyNight();
   ctx.updaters.push((dt, t) => {
-    for (const f of movers) f(t);
+    for (const f of movers) f(t, dt);
     if ((clockT -= dt) > 0) return;
     clockT = 0.5;
     const m = sb.clock?.()?.minute;

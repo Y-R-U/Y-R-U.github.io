@@ -158,4 +158,5 @@
 @media (orientation: portrait) {
   .qc-stat { grid-template-columns: 1fr; }
   .qc-lead { flex-direction: column; align-items: stretch; }
+  .rc-grid { grid-template-columns: 1fr; }
 }

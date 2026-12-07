@@ -11,6 +11,7 @@ import { kioskPanel } from './panel_kiosk.js';
 import { salonPanel } from './panel_salon.js';
 import { exchangePanel } from './panel_exchange.js';
 import { chipPanel } from './panel_chip.js';
+import { racePanel } from './panel_race.js';
 
 const DEFS = {
   contracts: { icon: 'contracts', kicker: 'Halcyon Exchange · Open Board', title: 'Contracts', render: contractsPanel },
@@ -24,6 +25,7 @@ const DEFS = {
   salon: { icon: 'sparkle', kicker: 'Lacquer · Brightline', title: 'Frame salon', render: salonPanel, size: 'side' },
   exchange: { icon: 'up', kicker: 'Brightline Boulevard', title: 'The Exchange', render: exchangePanel },
   chip: { icon: 'sparkle', kicker: 'Quietlight Human Factors', title: 'Telemetry chip', render: chipPanel, size: 'md' },
+  race: { icon: 'race', kicker: 'Portside · cargo lanes', title: 'Lane runs', render: racePanel, size: 'md' },
   pause: { icon: 'pause', kicker: 'Link Suspended', title: 'Paused', render: pausePanel, size: 'sm' },
 };
 

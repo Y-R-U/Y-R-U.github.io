@@ -34,7 +34,7 @@ export function roomPanel(body, d, ctx) {
     html = `${d.agency && !d.viewing ? `<div class="rm-note">Book a viewing to stand in the room and look out of the window. Move in here or from the viewing.</div>` : ''}${d.preview ? `<div class="rm-note">${d.viewing ? 'Viewing' : 'Previewing'} <b>${esc(d.tiers.find((t) => t.id === d.preview)?.name)}</b>. Look out of the window, then move in or go back.</div>` : ''}
     <div class="rm-tiers">${(d.viewing ? [...d.tiers].sort((a, b) => (b.id === d.viewing) - (a.id === d.viewing)) : d.tiers).map((t) => {
       const cost = t.depositDue - (cur.id === 'capsule' && !t.current ? (d.nights || 0) * 40 : 0);
-      const btns = t.current ? `<span class="rm-tag">You live here</span>`
+      const btns = t.current ? `<span class="rm-tag">You live here</span>` : t.storyLock ? `<span class="rm-tag rm-lock">${icon('lock')}Finish Story mode to open</span>`
         : `${t.id !== d.preview ? `<button class="hf-btn hf-live" data-a="preview" data-id="${t.id}">${icon('eye')}${pvLabel}</button>` : ''}
            <button class="hf-btn gold hf-live" data-a="move" data-id="${t.id}" ${t.locked || cost > d.credits ? 'disabled' : ''}>${t.locked ? `${icon('lock')}Level ${t.level}` : `Move in${cost > 0 ? ` · ${fmt(cost)} cr` : ''}`}</button>`;
       return `<div class="rm-tier ${t.current ? 'cur' : ''} ${t.id === d.preview ? 'pv' : ''}" data-t="${t.id}">
