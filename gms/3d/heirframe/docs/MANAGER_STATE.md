@@ -244,3 +244,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     - Keep it cheap: a time-uniform shader or a small sprite atlas, per-cell hash states, no per-window meshes.
     - Ground-level shopfronts can keep shoppers, but should probably get subtle motion too.
     - Also check the facadeGlass lit cells (js/world/materials.js:92) for the same variety.
+- 2026-12-08: **H1c DONE** (95c68123, fbd4988f, fd14d29f; pushed).
+  - 18 clips, all CC0 and procedural, in assets/humans/clips.json (137 KB, about 60 KB gzipped).
+  - Feet stay on the floor at any body size. Talking: 5 mouth shapes plus a blink, driven by typed text.
+  - Task 0 fixed the coat spikes, fur-looking jackets and sock bands, and added skirts, shorts and tees to Livers.
+  - **Review:** clips read well. The new Liver tee, shorts and scarf look crude: holes or patches, a notch, a
+    collar-like flap. Skirts don't follow the legs.
+  - Next human pass (H1d, if Aaron wants it): garment quality, teeth/tongue, a run flight phase.
+- 2026-12-08: **S13 launched** (window life). Notes: docs/notes/S13_window_life.md.
