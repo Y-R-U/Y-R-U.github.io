@@ -711,3 +711,12 @@
 .rc-last { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, .05); }
 .rc-last b { font-size: 16px; } .rc-last span { font-size: 12.5px; color: var(--ink-dim); }
 .rc-last.won { background: linear-gradient(90deg, rgba(255, 200, 100, .18), transparent); } .rc-last.won b { color: var(--gold); }
+/* The Exchange has only two tabs: keep both labels so "Venue shares" is findable on phones */
+.hf-panel[data-panel="exchange"] .wh-tab span { display: inline; }
+@media (max-width: 760px) { .hf-panel[data-panel="exchange"] .wh-tab { padding: 0 10px; font-size: 11px; letter-spacing: .06em; } }
+/* Room terminal on phones: up to five tabs, so a small caption under each icon instead of hiding the names */
+@media (max-width: 760px) {
+  .hf-panel[data-panel="room"] .wh-tab { flex-direction: column; justify-content: center; gap: 1px; height: 46px; padding: 0 8px; }
+  .hf-panel[data-panel="room"] .wh-tab span { display: inline; font-size: 8.5px; letter-spacing: .06em; }
+  .hf-panel[data-panel="room"] .wh-tab .hf-ic { font-size: 15px; }
+}
