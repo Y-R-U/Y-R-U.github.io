@@ -1,6 +1,8 @@
 // Puzzle play: the real 3D board, opponent setup move, find-the-move loop, hints, reveal,
 // stars, rating, celebration. One persistent board is reused across puzzles.
-import { h, esc, icon, toast, promotionPicker, confirmDialog } from '../app/ui.js';
+import { h, esc, icon, toast, promotionPicker, confirmDialog, openSheet, avatar } from '../app/ui.js';
+import { getBench, isLocked, thinkLabel } from '../app/screens/bots.js';
+import { botHue } from '../app/screens/game.js';
 import { getSettings, setSettings, onSettings } from '../app/store.js';
 import { play as sfx, playMove } from '../app/sound.js';
 import { installedThemes } from '../app/themes-meta.js';
@@ -43,7 +45,7 @@ let view = null;
 function acquireBoard(container) {
   lease = acquire(container, {
     animSpeed: getSettings().battleSpeed, labels: true,
-    legalMoves: sq => (S && !S.busy && !S.finished && S.run.chess.turn() === S.run.player)
+    legalMoves: sq => (S && !S.busy && (!S.finished || poMyTurn()) && S.run.chess.turn() === S.run.player)
       ? S.run.chess.moves({ square: sq, verbose: true }).map(m => m.to) : [],
     onMoveAttempt,
     onPromotion: ({ to, color }) => pickPromotion(color, to),
@@ -94,12 +96,13 @@ function syncCheck(extra = {}) {
 }
 function setInteractive() {
   if (!board || !S) return;
-  const mine = !S.busy && !S.finished && S.run.chess.turn() === S.run.player;
+  const mine = !S.busy && (!S.finished || poMyTurn()) && S.run.chess.turn() === S.run.player;
   board.setInteractive(mine ? S.run.player : null);
 }
 
 // ---------- move loop ----------
 function onMoveAttempt({ from, to, promotion }) {
+  if (S && S.po) return poMove({ from, to, promotion });
   if (!S || S.busy || S.finished) return false;
   const res = S.run.tryMove({ from, to, promotion });
   if (!res.ok) {
@@ -239,6 +242,116 @@ function celebrate(stars) {
   setTimeout(() => o.remove(), 2200);
 }
 
+// ---------- play it out vs a bot (after the puzzle is done) ----------
+const poMyTurn = () => !!(S && S.po && !S.po.over && !S.po.thinking);
+const canContinue = () => !!(S && S.finished && !S.run.chess.isGameOver());
+const canPlayOn = () => canContinue() && !S.po;
+
+function defaultBotId(bots) {
+  const saved = getSettings().puzzleBot;
+  if (saved && bots.BOTS.some(b => b.id === saved)) return saved;
+  const r = S?.p?.r || 1200;
+  return bots.BOTS.slice().sort((a, b) => Math.abs(a.elo - r) - Math.abs(b.elo - r))[0]?.id;
+}
+
+async function pickBot() {
+  if (!canContinue()) return;
+  const bots = app.deps.bots, s0 = S;
+  const sel = S.po?.bot.id || defaultBotId(bots);
+  const rows = () => bots.BOTS.slice().sort((a, b) => a.elo - b.elo).map(b => {
+    const locked = isLocked(bots, b), think = thinkLabel(bots, b);
+    return `<button class="pz-bot${b.id === sel ? ' on' : ''}" data-bot="${esc(b.id)}"${locked ? ' disabled' : ''}>
+      ${avatar(b.avatar, { size: 'sm', label: b.name, hue: botHue(b) })}
+      <span class="nm"><b>${esc(b.name)}</b><small>${locked ? 'Too strong for this device' : esc(think || '')}</small></span><span class="elo">${b.elo}</span></button>`;
+  }).join('');
+  const sh = openSheet(`<div class="sheet-head"><h3>Play it out</h3><button class="tb-btn" data-close aria-label="Close">${icon('x')}</button></div>
+    <p class="pz-bots-lede">Carry on from here against a bot. No rating at stake.</p><div class="pz-bots">${rows()}</div>`, { cls: 'pz-bots-sheet' });
+  const list = sh.el.querySelector('.pz-bots');
+  list.querySelector('.on')?.scrollIntoView({ block: 'center' });
+  getBench(bots).then(() => { if (document.body.contains(sh.el)) { list.innerHTML = rows(); list.querySelector('.on')?.scrollIntoView({ block: 'center' }); } });
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-bot]'); if (!b || b.disabled) return;
+    sfx('tap'); sh.close();
+    if (S === s0) startPlayout(b.dataset.bot);
+  });
+}
+
+function startPlayout(botId) {
+  if (!canContinue()) return;
+  if (S.po) { if (S.po.bot.id === botId) return; stopPlayout({ quiet: true }); }
+  const bots = app.deps.bots;
+  const bot = bots.BOTS.find(b => b.id === botId); if (!bot) return;
+  setSettings({ puzzleBot: botId });
+  S.po = { bot, impl: bots.createBot(botId), over: false, thinking: false, gen: (S.po?.gen || 0) + 1 };
+  S.busy = false;
+  board?.highlight({ hint: null, legalTargets: [] });
+  if (S.run.chess.turn() === S.run.player) { setStatus('', `Playing on vs <b>${esc(bot.name)}</b> — your move`); setInteractive(); renderPanel(); }
+  else { renderPanel(); poBotTurn(); }
+}
+
+function stopPlayout({ quiet = false } = {}) {
+  if (!S || !S.po) return;
+  try { S.po.impl.dispose(); } catch { /* ignore */ }
+  S.po = null; S.busy = false;
+  setInteractive();
+  if (!quiet) { setStatus('', 'Stopped playing on'); renderPanel(); }
+}
+
+function poMove({ from, to, promotion }) {
+  const s = S, po = s.po;
+  if (!poMyTurn() || s.busy) return false;
+  let v = null;
+  try { v = s.run.chess.move({ from, to, promotion }); } catch { v = null; }
+  if (!v) return false;
+  s.busy = true; setInteractive();
+  (async () => {
+    moveSound(v);
+    if (board) { try { await board.applyMove(v, { battle: !!v.captured }); } catch (e) { console.warn(e); } }
+    if (S !== s || s.po !== po) return;
+    s.busy = false; syncCheck();
+    if (!poCheckEnd()) poBotTurn();
+  })().catch(e => console.error('[puzzles] play-out', e));
+  return true;
+}
+
+async function poBotTurn() {
+  const s = S, po = s.po;
+  po.thinking = true; setInteractive();
+  setStatus('', `<b>${esc(po.bot.name)}</b> is thinking…`); renderPanel();
+  let res = null;
+  try { res = await po.impl.think(s.run.chess.fen(), {}); } catch (e) { console.warn('[puzzles] bot think failed', e); }
+  if (S !== s || s.po !== po) return;
+  const c = s.run.chess;
+  let mv = res && (res.move || res.lan);
+  let v = null;
+  if (mv) { try { v = c.move(mv); } catch { v = null; } }
+  if (!v) { const all = c.moves({ verbose: true }); if (!all.length) { po.thinking = false; poCheckEnd(); return; } v = c.move(all[(Math.random() * all.length) | 0]); }
+  s.busy = true;
+  moveSound(v);
+  if (board) { try { await board.applyMove(v, { battle: !!v.captured }); } catch (e) { console.warn(e); } }
+  if (S !== s || s.po !== po) return;
+  po.thinking = false; s.busy = false; syncCheck();
+  if (poCheckEnd()) return;
+  setStatus('', `${esc(v.san)} — your move`);
+  setInteractive(); renderPanel();
+}
+
+const END_WORDS = { checkmate: 'Checkmate', stalemate: 'Stalemate', repetition: 'Draw by repetition', fifty: 'Draw by the 50-move rule', material: 'Draw — not enough material' };
+function poCheckEnd() {
+  const s = S, po = s.po, c = s.run.chess;
+  if (!c.isGameOver()) return false;
+  const o = c.outcome();
+  po.over = true; setInteractive();
+  const win = o.result === (s.run.player === 'w' ? '1-0' : '0-1');
+  const draw = o.result === '1/2-1/2';
+  const head = END_WORDS[o.reason] || (draw ? 'Draw' : 'Game over');
+  setStatus(win ? 'good' : draw ? '' : 'bad', o.reason === 'checkmate' ? `${head} — ${win ? 'you beat' : 'you lost to'} <b>${esc(po.bot.name)}</b>` : `${head} vs <b>${esc(po.bot.name)}</b>`);
+  sfx(win ? 'solved' : 'tap');
+  try { po.impl.dispose(); } catch { /* ignore */ }
+  renderPanel();
+  return true;
+}
+
 // ---------- promotion picker ----------
 function pickPromotion(color, to = null) {
   return promotionPicker(view && view.querySelector('.pz-board'), { color, to, board });
@@ -283,10 +396,16 @@ function renderPanel() {
       </div>
     </div>
     <div class="pz-acts">
-      ${fin ? `
+      ${S.po && !S.po.over ? `
+        <button class="act" data-act="postop">${icon('x')}<span>Stop</span></button>
+        <button class="act" data-act="pobot">${icon('robot')}<span>Bot</span></button>
+        <button class="act" data-act="camera" title="Cycle view (V)">${icon('camera')}<span class="lbl">${viewLabel()}</span></button>
+        ${S.next ? `<button class="btn btn-primary pz-nextbtn pz-next-sm" data-act="next">${icon('play')}<span>Next</span></button>` : ''}`
+      : fin ? `
         <button class="act" data-act="retry">${icon('rematch')}<span>Retry</span></button>
         <button class="act" data-act="map">${icon('home')}<span>Map</span></button>
-        ${S.next ? `<button class="btn btn-primary pz-nextbtn" data-act="next">${icon('play')}<span>Next puzzle</span></button>`
+        ${canPlayOn() ? `<button class="act" data-act="playon" title="Play the rest of the game against a bot">${icon('robot')}<span>Play on</span></button>` : ''}
+        ${S.next ? `<button class="btn btn-primary pz-nextbtn" data-act="next">${icon('play')}<span>${canPlayOn() ? 'Next' : 'Next puzzle'}</span></button>`
           : `<button class="btn btn-primary pz-nextbtn" data-act="map">${icon('check')}<span>Back to the map</span></button>`}`
       : `
         <button class="act" data-act="hint" ${S.busy ? 'disabled' : ''}>${icon('bulb')}<span>${S.hintStage === 1 ? 'More hint' : 'Hint'}</span></button>
@@ -355,6 +474,7 @@ function bindInfo(el) {
 // ---------- lifecycle ----------
 async function startPuzzle(id, { replay, restart: replayStart = false } = {}) {
   const gen = (S?.gen || 0) + 1;
+  stopPlayout({ quiet: true });
   let p = null;
   try { p = await getPuzzle(id); } catch (e) { console.error(e); }
   if (!view) return;
@@ -431,11 +551,15 @@ export function mountPlay(el, appRef, id) {
     else if (act === 'camera') cycleView();
     else if (act === 'map') app.go('#/puzzles');
     else if (act === 'next' && S?.next) app.go(`#/puzzles/p/${encodeURIComponent(S.next)}`);
+    else if (act === 'playon') pickBot();
+    else if (act === 'postop') stopPlayout();
+    else if (act === 'pobot') pickBot();
   });
 
   startPuzzle(id);
   return {
     leave() {
+      stopPlayout({ quiet: true });
       ro.disconnect(); clearTimeout(infoTimer);
       if (lease) lease.release();
       lease = null; board = null; boardP = null;
@@ -456,4 +580,6 @@ window.__puzzleTest = () => S && {
     const m = ms[0]; return m && onMoveAttempt({ from: m.from, to: m.to, promotion: m.promotion });
   },
   hint, reveal: () => reveal({ ask: false }), celebrate: () => celebrate(3),
+  playout: S.po ? { bot: S.po.bot.id, over: S.po.over, thinking: S.po.thinking } : null, canPlayOn: canPlayOn(), startPlayout,
+  move: (from, to, promotion) => onMoveAttempt({ from, to, promotion }), fen: () => S.run.chess.fen(),
 };

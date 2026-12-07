@@ -222,6 +222,16 @@ async function disconnect(A, B) {
   await sleep(500);
   await W.shot('opp_gone_' + W.tag);
   check(/claim/.test(await W.eval('document.querySelector(".ol-ban.gone").textContent')), 'gone banner offers a claim countdown');
+  // portrait: the stack minimises to a tab on the board's top edge and comes back
+  if (await W.eval('!!document.querySelector(".board-square .ol-ban-hide")')) {
+    await W.click('.board-square .ol-ban-hide'); await sleep(500);
+    check(await W.eval('document.querySelector(".board-square .ol-banners").classList.contains("min")'), 'banners minimise');
+    await W.shot('opp_gone_min_' + W.tag);
+    await sleep(1200);
+    check(await W.eval('document.querySelector(".board-square .ol-banners").classList.contains("min")'), 'stays minimised through the countdown');
+    await W.click('.board-square .ol-ban-tab'); await sleep(500);
+    check(await W.eval('!document.querySelector(".board-square .ol-banners").classList.contains("min")'), 'tab brings the banners back');
+  }
   // Bk comes back by reloading the game URL
   await Bk.size(+(args.w || 360), +(args.h || 740));
   await Bk.go(url(Bk.uid, Bk.dname, Bk.extra) + '#/online/game/' + gid);

@@ -492,13 +492,17 @@ function renderBanner() {
   if (other.dataset.html) { other.dataset.html = ''; other.innerHTML = ''; }
   const g = O.g, clk = net.clock(O.id) || {};
   let html = '';
+  const kinds = [];
+  if (net.state !== 'open') kinds.push('Reconnecting…');
   if (net.state !== 'open') html += `<div class="ol-ban warn-b">${icon('globe')}<span>Reconnecting… your clock keeps running</span></div>`;
   if (!O.over) {
     if (g.drawOffer && g.drawOffer !== O.you) {
+      kinds.push('Draw offer');
       html += `<div class="ol-ban offer">${icon('handshake')}<span><b>${nameOf(side(otherC(O.you)))}</b> offers a draw</span>
         <button class="btn btn-ghost btn-sm" data-act="decline">Decline</button><button class="btn btn-primary btn-sm" data-act="accept">Accept</button></div>`;
     }
     if (g.opponentGone) {
+      kinds.push('Opponent away');
       const left = g.opponentGone.claimAt ? Math.ceil((g.opponentGone.claimAt - net.serverNow()) / 1000) : null;
       if (left == null) html += `<div class="ol-ban gone">${icon('user')}<span>Your opponent is away. They have until their move deadline.</span></div>`;
       else if (left > 0) html += `<div class="ol-ban gone">${icon('user')}<span>Opponent disconnected. You can claim the game in <b>${left}s</b> if they don’t return.</span></div>`;
@@ -507,13 +511,25 @@ function renderBanner() {
     }
     if (!clk.running && clk.deadlineAborts && clk.deadline && g.tc.base) {
       const s = Math.max(0, Math.ceil((clk.deadline - net.serverNow()) / 1000));
+      kinds.push(clk.turn === O.you ? 'First move' : 'Waiting');
       html += clk.turn === O.you
         ? `<div class="ol-ban first">${icon('clock')}<span>Make your first move or the game is aborted · <b>${s}s</b></span></div>`
         : `<div class="ol-ban first quiet">${icon('clock')}<span>Waiting for ${nameOf(side(clk.turn))}’s first move · ${s}s</span></div>`;
     }
   }
+  // over the board (portrait): a translucent stack that can be minimised to a small tab on the
+  // board's top edge; a new kind of notice opens it again
+  if (host === boardHost && html) {
+    O.banKinds = kinds;
+    if (O.banMin && kinds.some(k => !O.banMin.includes(k))) O.banMin = null;
+    host.classList.toggle('min', !!O.banMin);
+    const label = kinds.length > 1 ? `${kinds[0]} +${kinds.length - 1}` : kinds[0];
+    html = `<div class="ol-ban-stack">${html}<button class="ol-ban-hide" type="button" data-act="banmin" aria-label="Minimise">${icon('chevron')}</button></div>
+      <button class="ol-ban-tab" type="button" data-act="banmax" aria-label="Show notices">${icon('info')}<span class="t">${esc(label)}</span>${icon('chevron')}</button>`;
+  } else if (host === boardHost) host.classList.remove('min');
   if (host.dataset.html !== html) { host.dataset.html = html; host.innerHTML = html; }
 }
+function banMin(on) { if (!O) return; O.banMin = on ? [...(O.banKinds || [])] : null; renderBanner(); }
 function renderAll() { renderBars(); renderMoves(); renderActions(); renderBanner(); }
 
 function tick() {
@@ -591,7 +607,7 @@ export function mountGame(root, ctx, id) {
     play('tap');
     ({
       resign, draw: drawBtn, accept: acceptDraw, decline: declineDraw, claimwin: () => claim('win'), claimdraw: () => claim('draw'),
-      flip, speed: cycleSpeed, camera: cycleView, results: showResults, rematch: () => doRematch(a), newopp: newOpponent,
+      flip, speed: cycleSpeed, camera: cycleView, results: showResults, banmin: () => banMin(true), banmax: () => banMin(false), rematch: () => doRematch(a), newopp: newOpponent,
     })[a.dataset.act]?.();
   });
 

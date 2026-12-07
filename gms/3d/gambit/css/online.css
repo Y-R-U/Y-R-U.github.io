@@ -150,6 +150,25 @@ body[data-route="online"] #view:has(.ol-gamewrap) { overflow: hidden; }
 .ol-ban.warn-b > .ic { animation: spin 1.6s linear infinite; }
 .ol-ban.first { justify-content: center; } .ol-ban.first.quiet { opacity: .85; }
 .ol-ban b { color: var(--accent); font-variant-numeric: tabular-nums; }
+/* portrait: banners over the board are see-through and can be minimised to a tab on the top edge */
+.board-square .ol-banners { top: 0; }
+.ol-ban-stack { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+.ol-ban-stack > .ol-ban { align-self: stretch; }
+.board-square .ol-ban { background: rgba(14, 18, 27, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ol-ban-hide, .ol-ban-tab { pointer-events: auto; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 24px; border-radius: 12px; background: rgba(12, 15, 22, .82); border: 1px solid rgba(224, 182, 96, .55); color: #f2dca8;
+  font: inherit; font-size: 12px; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); cursor: pointer; }
+.ol-ban-hide { width: 44px; margin-top: -2px; }
+.ol-ban-hide svg { width: 14px; height: 14px; transform: rotate(-90deg); }
+.ol-ban-hide::after, .ol-ban-tab::after { content: ""; position: absolute; inset: -8px -10px; }
+.ol-ban-tab { position: absolute; top: 4px; left: 50%; transform: translate(-50%, -40px); opacity: 0; max-width: 70%; padding: 0 10px 0 8px; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+.ol-ban-tab .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ol-ban-tab svg { width: 14px; height: 14px; flex: none; }
+.ol-ban-tab svg:last-child { transform: rotate(90deg); }
+.ol-banners.min .ol-ban-stack { transform: translateY(-110%); opacity: 0; pointer-events: none; }
+.ol-banners.min .ol-ban-stack * { pointer-events: none; }
+.ol-banners.min .ol-ban-tab { transform: translate(-50%, 0); opacity: 1; }
+.ol-banners:not(.min) .ol-ban-tab { pointer-events: none; }
 .ol-away { color: var(--bad); background: rgba(236, 100, 88, .14); }
 .clock.ol-corr { font-size: 16px; min-width: 76px; }
 .act.ol-pulse { animation: olpulse 1.4s infinite; }

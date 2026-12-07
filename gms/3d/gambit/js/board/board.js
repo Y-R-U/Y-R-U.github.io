@@ -54,21 +54,31 @@ export async function createBoard(container, opts = {}) {
 
   // ------------------------------------------------------------ renderer / scene
   if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   let themeDpr = 0;                  // theme.board.pixelRatio (theme2d: cheap flat themes render up to DPR 3)
   const dpr = () => Math.min(window.devicePixelRatio || 1, Math.max(o.maxPixelRatio, themeDpr));
-  renderer.setPixelRatio(dpr());
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = !!o.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.setClearColor(0x000000, 0);
-  const canvas = renderer.domElement;
-  Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', outline: 'none',
-    userSelect: 'none', webkitUserSelect: 'none', webkitTapHighlightColor: 'transparent' });
-  canvas.setAttribute('tabindex', '0');
+  // renderer + canvas are swappable: a phone can drop the context of a backgrounded tab and never
+  // give it back (no webglcontextrestored), leaving a black board; swapRenderer() starts a fresh one.
+  const canvasListeners = [];
+  function makeRenderer() {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    r.setPixelRatio(dpr());
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.NeutralToneMapping;
+    r.toneMappingExposure = 1.0;
+    r.shadowMap.enabled = !!o.shadows;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.autoUpdate = false;
+    r.setClearColor(0x000000, 0);
+    const c = r.domElement;
+    Object.assign(c.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', outline: 'none',
+      userSelect: 'none', webkitUserSelect: 'none', webkitTapHighlightColor: 'transparent' });
+    c.setAttribute('tabindex', '0');
+    for (const [t, fn, opt] of canvasListeners) c.addEventListener(t, fn, opt);
+    return r;
+  }
+  const onCanvas = (t, fn, opt) => { canvasListeners.push([t, fn, opt]); canvas.addEventListener(t, fn, opt); };
+  let renderer = makeRenderer();
+  let canvas = renderer.domElement;
   container.appendChild(canvas);
   const flashEl = document.createElement('div');
   Object.assign(flashEl.style, { position: 'absolute', inset: '0', pointerEvents: 'none', opacity: '0', background: '#fff' });
@@ -76,7 +86,7 @@ export async function createBoard(container, opts = {}) {
   const finePointer = !!window.matchMedia?.('(pointer: fine)').matches;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  let pmrem = new THREE.PMREMGenerator(renderer);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
   const rig = new CameraRig(camera);
   rig.setOrientation(o.orientation); rig.preset(o.view); rig.cur = { ...rig.goal };
@@ -135,10 +145,43 @@ export async function createBoard(container, opts = {}) {
       syncPieces(); scanAmbient();
     } catch (e) { console.error('[board] piece rebuild failed', e); }
   }
+  let lostAt = 0, lostTimer = 0, lastSwap = 0;
+  const glLost = () => { try { return renderer.getContext().isContextLost(); } catch { return true; } };
+  function swapRenderer() {
+    if (disposed || document.hidden) return;
+    const old = renderer, oldCanvas = canvas;
+    let r;
+    try { r = makeRenderer(); } catch (e) { console.warn('[board] new renderer failed', e); return; }
+    lastSwap = performance.now(); lostAt = 0;
+    renderer = r; canvas = r.domElement; canvas.__board = board;
+    oldCanvas.replaceWith(canvas);
+    try { pmrem.dispose(); } catch {}
+    pmrem = new THREE.PMREMGenerator(renderer);
+    if (sun?.shadow?.map) { try { sun.shadow.map.dispose(); } catch {} sun.shadow.map = null; }
+    try { old.dispose(); } catch {}
+    resize();
+    try { bakeEnv(); } catch (e) { console.error('[board] env re-bake failed', e); }
+    rebuildPieces(); shadowDirty = true; wake();
+    emit('renderer', { canvas });
+  }
+  // a lost context gets ~1.5 s to be restored once the page is visible, then it is replaced
+  function checkLost() {
+    clearTimeout(lostTimer); lostTimer = 0;
+    if (disposed || document.hidden || !glLost()) { lostAt = 0; return; }
+    lostAt = lostAt || performance.now();
+    const wait = 1500 - (performance.now() - lostAt);
+    if (wait <= 0 && performance.now() - lastSwap > 3000) swapRenderer();
+    else lostTimer = setTimeout(checkLost, Math.max(200, wait));
+  }
+  const onLost = () => { lostAt = 0; if (!document.hidden) checkLost(); };
   const onVisibility = () => {
     if (document.hidden) { hiddenAt = hiddenAt || performance.now(); return; }
     if (hiddenAt && performance.now() - hiddenAt > 15000) rebuildPieces();
     hiddenAt = 0; shadowDirty = true; wake();
+    // some phones hand the page back before the compositor is ready: draw again shortly after
+    setTimeout(() => { shadowDirty = true; wake(); }, 400);
+    setTimeout(() => { shadowDirty = true; wake(); }, 1500);
+    lostAt = 0; checkLost();
   };
   document.addEventListener('visibilitychange', onVisibility);
   // Phones drop the WebGL context of a backgrounded tab; three.js restores it, but a board that
@@ -153,8 +196,11 @@ export async function createBoard(container, opts = {}) {
     scene.environment = envTex;
   }
   const onRestored = () => { try { bakeEnv(); } catch (e) { console.error('[board] env re-bake failed', e); } rebuildPieces(); shadowDirty = true; wake(); };
-  canvas.addEventListener('webglcontextrestored', onRestored);
+  const onRestored2 = () => { lostAt = 0; clearTimeout(lostTimer); lostTimer = 0; onRestored(); };
+  onCanvas('webglcontextrestored', onRestored2);
+  onCanvas('webglcontextlost', onLost);
   window.addEventListener('pageshow', onVisibility);
+  window.addEventListener('focus', onVisibility);
   function frame(now) {
     raf = 0;
     const t0 = performance.now();
@@ -655,14 +701,14 @@ export async function createBoard(container, opts = {}) {
     if (keys.has('in')) rig.zoomBy(1 - 0.9 * s); if (keys.has('out')) rig.zoomBy(1 + 0.9 * s);
   }
   const onBlur = () => keys.clear();
-  canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerup', onPointerUp);
-  canvas.addEventListener('pointercancel', onPointerUp);
+  onCanvas('pointerdown', e => { if (glLost()) checkLost(); onPointerDown(e); });
+  onCanvas('pointermove', onPointerMove);
+  onCanvas('pointerup', onPointerUp);
+  onCanvas('pointercancel', onPointerUp);
   const onLeave = () => tags.hover(null);
-  canvas.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('wheel', onWheel, { passive: false });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  onCanvas('pointerleave', onLeave);
+  onCanvas('wheel', onWheel, { passive: false });
+  onCanvas('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -974,7 +1020,7 @@ export async function createBoard(container, opts = {}) {
     /** Force one render now (tests/screenshots). */
     render() { renderer.shadowMap.needsUpdate = true; rig.update(16); renderer.render(scene, camera); stat.calls = renderer.info.render.calls; stat.tris = renderer.info.render.triangles; },
     dispose() {
-      disposed = true; cancelAnimationFrame(raf); clearTimeout(ambTimer); document.removeEventListener('visibilitychange', onVisibility); canvas.removeEventListener('webglcontextrestored', onRestored); window.removeEventListener('pageshow', onVisibility); finishAll();
+      disposed = true; cancelAnimationFrame(raf); clearTimeout(ambTimer); document.removeEventListener('visibilitychange', onVisibility); clearTimeout(lostTimer); window.removeEventListener('pageshow', onVisibility); window.removeEventListener('focus', onVisibility); finishAll();
       ro.disconnect(); window.removeEventListener('orientationchange', onWinResize);
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       fx?.dispose(); pieces?.dispose(); overlays?.dispose();
