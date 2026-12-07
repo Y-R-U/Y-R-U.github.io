@@ -30,6 +30,11 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float hh(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+// day air is clearer than night: distance haze runs at about half strength in full daylight (S14: views read pale)
+float hzAmt(float k){ return k * mix(0.5, 1.0, max(uNight, uDusk * 0.7)); }
+// daylight colour pop for distant view layers: a touch more saturation and a deeper mid-tone (the post grade lifts them)
+vec3 dayPop(vec3 c){ float k = (1.0 - uNight) * (1.0 - 0.6 * uDusk), l = dot(c, vec3(0.299, 0.587, 0.114));
+  return pow(max(mix(vec3(l), c, 1.0 + 0.3 * k), 0.0), vec3(1.0 + 0.3 * k)); }
 vec3 hazeCol(){
   vec3 hz = mix(uHaze, uHazeDay, 1.0 - uNight);
   return mix(hz, vec3(0.95, 0.58, 0.36), uDusk * (1.0 - uNight) * 0.65);
@@ -109,7 +114,7 @@ function cliffMat(ctx, s, u, o) {
         float keep; vec3 col = cliff(uAxis < 0.5 ? vW.x : vW.z, vW.y, keep);
         if (keep < 0.5) discard;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * uFog) + smoothstep(-30.0, -85.0, vW.y) * 0.3, 0.0, 0.9));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * uFog) + smoothstep(-30.0, -85.0, vW.y) * 0.3, 0.0, 0.9))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -150,7 +155,7 @@ function towerMat(ctx, s, u, o) {
         float keep; vec3 col = tower(uAxis < 0.5 ? vW.x : vW.z, vW.y, keep);
         if (keep < 0.5) discard;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * uFog) + smoothstep(-40.0, -90.0, vW.y) * 0.3, 0.0, 0.85));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * uFog) + smoothstep(-40.0, -90.0, vW.y) * 0.3, 0.0, 0.85))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -193,7 +198,7 @@ function plazaMat(ctx, s, u, cx, cz) {
         col = mix(col, vec3(0.5, 0.5, 0.55), car * (1.0 - n) * 0.7);
         col += mix(vec3(1.0, 0.25, 0.15), vec3(1.0, 0.9, 0.7), step(51.5, r)) * car * 1.2 * n;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.003), 0.0, 0.8));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * 0.003), 0.0, 0.8))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -223,7 +228,7 @@ function valleyMat(ctx, s, u) {
         col = mix(col, col * vec3(0.05, 0.07, 0.12), n);
         col += vec3(1.0, 0.7, 0.4) * step(0.995, h2(floor(p * 0.5))) * step(river, 0.1) * n;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.003), 0.0, 0.75));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * 0.003), 0.0, 0.75))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -301,7 +306,7 @@ function seaMat(ctx, s, u) {
         col = mix(col, vec3(0.012, 0.02, 0.04), n * 0.9);
         col += vec3(1.0, 0.7, 0.4) * step(0.997, h2(floor(p * vec2(0.3, 0.1)))) * n * (0.5 + 0.5 * w);
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.0011), 0.0, 0.7));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * 0.0011), 0.0, 0.7))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -333,7 +338,7 @@ function yardMat(ctx, s, u) {
         col += vec3(1.0, 0.62, 0.3) * pool * n * 0.28;
         col += vec3(1.0, 0.55, 0.1) * agv * n * 2.2 + vec3(1.0, 0.85, 0.4) * edge * n * 0.25;
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * 0.0045), 0.0, 0.8));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * 0.0045), 0.0, 0.8))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -367,7 +372,7 @@ function solids(ctx, s, u, parts, fog = 0.0016) {
         col *= mix(vec3(1.0), vec3(1.1, 0.78, 0.6), uDusk * 0.6);
         col = mix(col, vC * vec3(0.05, 0.06, 0.1) + vec3(0.02, 0.025, 0.04), uNight);
         float d = distance(cameraPosition, vW);
-        col = mix(col, hazeCol(), clamp(1.0 - exp(-d * uFog), 0.0, 0.85));
+        col = dayPop(mix(col, hazeCol(), hzAmt(clamp(1.0 - exp(-d * uFog), 0.0, 0.85))));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
