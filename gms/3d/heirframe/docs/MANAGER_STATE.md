@@ -265,3 +265,15 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   docs/notes/S14_polish.md.
   Queued next: **H1d**, human clothing tidy-up (tee holes, shorts notch, scarf, skirts following the legs, teeth,
   a run flight phase).
+- 2026-12-08: **S14 DONE** (1d0d587c..5ce2ed0b, 8 commits; pushed + DEPLOYED). Fixed:
+  - night office windows (winNight uniform);
+  - portrait meter;
+  - Exchange/terminal tab labels;
+  - sky suite and observatory identity;
+  - day haze;
+  - Milky Way noise;
+  - owner's plaque (Sandbox).
+  FPS unchanged. Sheet: docs/notes/S14_polish.jpg. Backlog: cool-tinted rooms with blinds glow almost white at
+  night; warehouse tabs are still icon-only.
+- 2026-12-08: **H1d launched**: human clothing tidy-up (tee, shorts, scarf, skirt skinning, teeth/tongue, run
+  flight phase, wave), plus an optional fix for the night-blinds white glow. Notes: docs/notes/humans_H1d.md.
