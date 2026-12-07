@@ -200,3 +200,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Known gaps: the skin looks a bit plastic, long hair looks low-poly, there's slight clipping at extreme
   settings, and two T-shirts show the MakeHuman logo.
   H2 (game integration: js/actors/human.js, room body, Sandbox creator card, idle/walk clips) waits for Aaron.
+- 2026-12-08: **H1b launched** (Aaron's brief): two human archetypes.
+  - LOCK-INS: gaunt, pale, saggy and thin. They wear hospital gowns that can be see-through, always with underwear
+    underneath, or just plain underwear.
+  - LIVERS: healthy, muscular, voluptuous or fat, with wild hair and layered clothes.
+  Work order: (a) the Lock-in/Liver random generator, (b) gowns and underwear, (c) many more haircuts (punk, wavy,
+  curly, afro and others), (d) realism experiments, (e) Liver clothing.
+  Licences: CC0, or CC-BY with a credit line. No nude or genital option (Aaron may make one privately later).
+  Notes: docs/notes/humans_H1b.md. Same 5h-limit rule: wait for Aaron.
