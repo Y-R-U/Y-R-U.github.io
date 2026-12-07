@@ -3,12 +3,12 @@
 Resume file. Update every ~20 min.
 
 ## Plan (priority order)
-- [ ] (a) archetype generator Lock-in/Liver/Any; new MPFB targets via refit pipeline; ?seed=N&type=
-- [ ] (b) gowns (2 variants, tunable translucency) + underwear sets (briefs+bra, boxers+singlet, bikini)
-- [ ] (c) haircuts: mohawk, wavy, curly, afro, buzz, bun, dreads/braids, pixie, messy + two-tone/neon
-- [ ] (d) realism experiments w/ before/after in scratchpad
-- [ ] (e) Liver layered clothing: jackets, coats, scarves, hats, boots, accessories
-- [ ] contact sheets docs/notes/humans_H1b_lockins.jpg / _livers.jpg; creator shots portrait+landscape
+- [x] (a) archetype generator Lock-in/Liver/Any; new MPFB targets via refit pipeline; ?seed=N&type=
+- [x] (b) gowns (2 variants, tunable translucency) + underwear sets (briefs+bra, boxers+singlet, bikini)
+- [x] (c) haircuts: mohawk, wavy, curly, afro, buzz, bun, dreads/braids, pixie, messy + two-tone/neon
+- [x] (d) realism experiments w/ before/after in scratchpad
+- [x] (e) Liver layered clothing: jackets, coats, scarves, hats, boots, accessories
+- [x] contact sheets docs/notes/humans_H1b_lockins.jpg / _livers.jpg; creator shots portrait+landscape
 
 ## Progress log
 - started 2026-12-07; reading H1 notes.
@@ -54,3 +54,28 @@ Resume file. Update every ~20 min.
   Page: SLOTS += outer/neck/head/face (LAYERS chips in Clothes tab), Liver randomiser layers them; hat => short hair.
   textures.py: fabric_canvas, fabric_wool, shades.jpg. Pipeline: hairgen/garments standalone into GEN (path in
   h1b/GEN.txt) then `build_humans.py -- --reuse-garments`, then textures.py.
+
+## (d) Realism verdicts (renders in scratchpad h1b/fx/*.jpg; cheek patch metrics = HSV sat / val / high-freq std)
+- Tone mapping: ACES kept (sat .40 val .81, inside real-skin range). AgX rejected (sat .30, waxy/washed out).
+  Neutral rejected (sat .54, orange). -> FX.tm='aces'.
+- Pore micro-normal (tex/skin_pores.jpg, 30 KB, repeat 70, scale .3): KEPT. Cheek micro-contrast 6.36 -> 6.66 (+5%),
+  breaks the plastic sheen at face distance; invisible at body distance.
+- Eyes (limbal ring + slightly toned sclera + wetter spec): KEPT, base sclera read as paper-white.
+- Hair Kajiya-Kay style sheen band: KEPT, visible on long/wavy hair, nil cost.
+- Not attempted (time): baked AO, higher-res face texture, SSS beyond the existing wrap term.
+- Defaults live in `const FX` at the top of the creator script; ?tm=/pores=/eyes=/sheen= override for A/B.
+
+## Sizes (per-character download incl. textures, size.py in scratchpad)
+- Lock-ins 2.9-4.0 MB (avg 3.5). Livers 3.6-4.5 MB (avg 3.9) after excluding outfits >900 KB (hoodie 1.48 MB,
+  suit 1.42 MB) from the random picks. body.glb 1.88 MB (18k tris, 68 morph states).
+- assets/humans total ~27 MB on disk (repo), 71 items in humans.json.
+
+## Known issues
+- Long coat: a few sleeve verts get torso skin weights -> small spikes near the hips once arms are lowered.
+- Underwear/boxer hems slightly jagged (body-mesh resolution); briefs had a degenerate sliver (long-edge filter added).
+- Procedural hair: hard cap hairline on wavy/curly; cards read as strips up close. Hats clip big hair (randomiser
+  switches to short hair when a hat is picked). Scarf reads more like a high collar.
+- MPFB shoes02/04/05 are texture variants of 01/06 (share GLBs via TWINS).
+- Morph combos remain additive from a 0.5 base (from H1).
+
+## DONE — commits: 7231d5ed (a+b), 3dc0d7e1 (c+e+fx), final commit (sleeves, FX defaults, sheets, notes).

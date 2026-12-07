@@ -66,7 +66,7 @@ import { GLTFLoader } from '../js/lib/GLTFLoader.js';
 
 const Q = new URLSearchParams(location.search);
 // realism switches (H1b experiments); defaults are the kept winners
-const FX = { tm: 'aces', pores: 0, eyes: 0, sheen: 0 };
+const FX = { tm: 'aces', pores: 1, eyes: 1, sheen: 1 };
 for (const k in FX) if (Q.has(k)) FX[k] = typeof FX[k] === 'number' ? +Q.get(k) : Q.get(k);
 const BASE = '../assets/humans/';
 const $ = s => document.querySelector(s);
@@ -602,7 +602,7 @@ function randomise(seed, type = state.type) {
     state.hair.color2 = pick(r() < 0.7 ? NEON : HAIR);
     state.under.id = pick(unders);
     state.under.tint = pick(UNDER_TINTS);
-    const outs = manifest.items.filter(i => i.kind === 'outfit' && !i.sheer).map(i => i.id);
+    const outs = manifest.items.filter(i => i.kind === 'outfit' && !i.sheer && (manifest.bytes[i.glb] || 0) < 900000).map(i => i.id);
     state.outfit.id = pick(outs.filter(o => female ? /female/.test(o) || r() < 0.25 : /male_/.test(o) && !/female/.test(o)));
     state.outfit.tint = r() < 0.4 ? '#ffffff' : pick(TINTS);
     state.shoes.id = pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));

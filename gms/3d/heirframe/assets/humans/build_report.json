@@ -3071,15 +3071,15 @@
    }
   },
   "outer_coat.glb": {
-   "bytes": 569700,
+   "bytes": 584448,
    "tris": {
-    "outer_coat": 5612
+    "outer_coat": 5786
    }
   },
   "outer_jacket.glb": {
-   "bytes": 465048,
+   "bytes": 458712,
    "tris": {
-    "outer_jacket": 4256
+    "outer_jacket": 4458
    }
   },
   "under_bikini.glb": {

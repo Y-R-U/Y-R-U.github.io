@@ -341,7 +341,7 @@ def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, openin
     for v in bm.verts:
         if v.is_boundary and abs(v.co.z - zj) < off * 0.6 and abs(v.co.x) < 0.24:
             v.co.z = zj
-    ring = [v for v in bm.verts if abs(v.co.z - zj) < 0.004 and v.is_boundary]
+    ring = [v for v in bm.verts if abs(v.co.z - zj) < 0.004 and v.is_boundary and abs(v.co.x) < 0.24]
     if opening == "front":
         ring.sort(key=lambda v: (math.atan2(v.co.x, -(v.co.y - YC)) + 2 * math.pi) % (2 * math.pi))
     else:
@@ -464,9 +464,9 @@ def build_glasses(B, outdir, gid="face_shades", label="Shades", r=(0.024, 0.018)
 
 def build_outer(B, outdir):
     return [g() for gid, g in [
-        ("outer_jacket", lambda: build_gown(B, outdir, "outer_jacket", "Jacket", hem=0.9, sleeve=1.6, neck_front=1.4,
+        ("outer_jacket", lambda: build_gown(B, outdir, "outer_jacket", "Jacket", hem=0.9, sleeve=1.78, neck_front=1.4,
                                             neck_back=1.47, opening="front", off=0.026, flare=0.0, tile=0.08)),
-        ("outer_coat", lambda: build_gown(B, outdir, "outer_coat", "Long coat", hem=0.42, sleeve=1.62, neck_front=1.4,
+        ("outer_coat", lambda: build_gown(B, outdir, "outer_coat", "Long coat", hem=0.42, sleeve=1.78, neck_front=1.4,
                                           neck_back=1.47, opening="front", off=0.03, flare=0.03, tile=0.08)),
         ("neck_scarf", lambda: build_scarf(B, outdir)),
         ("head_beanie", lambda: build_beanie(B, outdir)),
