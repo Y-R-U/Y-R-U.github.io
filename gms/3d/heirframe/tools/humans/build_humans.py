@@ -73,6 +73,16 @@ BODYX = [
     ("waist", ["measure-waist-circ-%s"], ("decr", "incr")),
     ("hips", ["hip-scale-horiz-%s"], ("decr", "incr")),
 ]
+EXPR_DIR = os.path.join(SYS, "targets", "expression", "units", "caucasian")
+# viseme / blink states (MakeHuman CC0 expression units); not sliders, driven by the page's talk timeline
+VISEMES = [
+    ("v_aa", [("mouth-open", 1.0)]),
+    ("v_oo", [("mouth-pursing", 1.0)]),
+    ("v_ee", [("mouth-retraction", 1.0), ("mouth-parling", 0.5)]),
+    ("v_mbp", [("mouth-compression", 1.0)]),
+    ("v_fv", [("mouth-elevation", 0.7)]),
+    ("blink", [("eye-left-closure", 1.0), ("eye-right-closure", 1.0)]),
+]
 if QUICK:
     HAIR, OUTFITS, SHOES, FACE, BODYX = HAIR[:1], OUTFITS[:1], SHOES[:1], FACE[:2], BODYX[:1]
     MACROS = MACROS[:2]
@@ -155,7 +165,7 @@ for c in OUTFITS + SHOES + HATS:
     add("outfit" if c in OUTFITS else "head" if c in HATS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
 for g in GARMENTS:
     pre = g["id"].split("_")[0]
-    kind = pre if pre in ("under", "hair", "outer", "neck", "head", "face") else "outfit"
+    kind = pre if pre in ("under", "hair", "outer", "neck", "head", "face", "top", "lower") else "outfit"
     add(kind, g["id"], g["mhclo"], "Clothes")
 log("loaded", len(assets), "assets in", round(time.time() - t0, 1), "s")
 
@@ -166,8 +176,14 @@ for slider, pats, ends in FACE + BODYX:
         for p in pats:
             tn = p % end
             k = TargetService.load_target(body, find_target(tn), weight=0.0, name="x_" + tn)
-            ks.append(k.name)
+            ks.append((k.name, 1.0))
         face_keys[slider + side] = ks
+for vname, parts in VISEMES:
+    ks = []
+    for tn, w in parts:
+        k = TargetService.load_target(body, os.path.join(EXPR_DIR, tn + ".target.gz"), weight=0.0, name="x_" + tn)
+        ks.append((k.name, w))
+    face_keys[vname] = ks
 
 
 def body_coords():
@@ -181,10 +197,10 @@ def set_state(macro, face):
     for k, v in MACRO_BASE.items():
         HumanObjectProperties.set_value(k, macro.get(k, v), entity_reference=body)
     TargetService.reapply_macro_details(body)
-    on = set(face_keys.get(face, []))
+    on = dict(face_keys.get(face, []))
     for ks in face_keys.values():
-        for kn in ks:
-            body.data.shape_keys.key_blocks[kn].value = 1.0 if kn in on else 0.0
+        for kn, _ in ks:
+            body.data.shape_keys.key_blocks[kn].value = on.get(kn, 0.0)
     HumanService.refit(body)
 
 
@@ -444,7 +460,7 @@ report = {}
 core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes")]
 report["body.glb"] = dict(bytes=export(core, "body.glb", True), tris={o.name: tris(o) for o in core})
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face") and n not in TWINS:
+    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face", "top", "lower") and n not in TWINS:
         report[n + ".glb"] = dict(bytes=export([a["obj"]], n + ".glb", drop=0.0012 if a["kind"] == "hair" else None),
                                   tris={n: tris(a["obj"])})
 
@@ -463,18 +479,20 @@ LABELS = {
     "shoes05": "Flats III", "fedora01": "Fedora", "fedora_cocked": "Cocked fedora", "female_casualsuit02": "Top & jeans",
     "male_casualsuit01": "Hoodie", "male_casualsuit03": "Tee & jeans", "male_casualsuit04": "Polo & chinos",
     "male_casualsuit05": "Shirt & shorts", "male_casualsuit06": "Jumper", "outer_jacket": "Jacket", "outer_coat": "Long coat",
-    "neck_scarf": "Knit scarf", "head_beanie": "Beanie", "face_shades": "Shades",
+    "neck_scarf": "Knit scarf", "head_beanie": "Beanie", "face_shades": "Shades", "lower_skirt_mini": "Mini skirt",
+    "lower_skirt_midi": "Midi skirt", "lower_shorts": "Shorts", "top_tee": "Tee",
 }
 items = []
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face"):
+    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face", "top", "lower"):
         tx = "tex/" + n + (".webp" if a["kind"] == "hair" else ".jpg")
         if a["kind"] == "under":
             tx = "tex/fabric_knit.jpg"
         if a["kind"] == "hair" and a["id"].startswith("hair_"):
             tx = "tex/hair_gen.webp"
         tx = {"outer_jacket": "tex/fabric_canvas.jpg", "outer_coat": "tex/fabric_wool.jpg", "neck_scarf": "tex/fabric_knit.jpg",
-              "head_beanie": "tex/fabric_knit.jpg", "face_shades": "tex/shades.jpg"}.get(n, tx)
+              "head_beanie": "tex/fabric_knit.jpg", "face_shades": "tex/shades.jpg", "lower_skirt_mini": "tex/fabric_canvas.jpg",
+              "lower_skirt_midi": "tex/fabric_wool.jpg", "lower_shorts": "tex/fabric_canvas.jpg", "top_tee": "tex/fabric_knit.jpg"}.get(n, tx)
         items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], GLABELS.get(a["id"], a["id"])), glb=TWINS.get(n, n) + ".glb",
                           tex=tx, sheer=n.startswith("gown_"), covers=a["kind"] == "outfit" and not n.startswith("gown_"),
                           hide=(1 << slots.index(n)) if n in slots else 0))
@@ -489,6 +507,7 @@ humans = dict(
                   ["proportions", None, "proportions"], ["bust", "bust_lo", "bust_hi"], ["firmness", "firm_lo", "firm_hi"]]
                  + [[s, s + "-", s + "+"] for s, _, _ in BODYX],
     face_sliders=[[s, s + "-", s + "+"] for s, _, _ in FACE],
+    visemes=[v for v, _ in VISEMES],
     items=items,
     boneDeltas=bone_deltas,
     tris={k: sum(v["tris"].values()) for k, v in report.items()},

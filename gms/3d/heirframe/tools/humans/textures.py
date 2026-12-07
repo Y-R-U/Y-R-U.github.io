@@ -90,10 +90,12 @@ def fabrics():
     save_np(np.clip(base - 0.42 * motif, 0, 1), os.path.join(OUT, "gown_ward.jpg"), 72)
     n = 256
     y, x = np.mgrid[0:n, 0:n] / n
-    twill = 0.5 + 0.5 * np.sin(2 * np.pi * (x + y) * 40)
-    canvas = 0.8 + 0.08 * twill + 0.04 * tile_noise(n, 25) + 0.02 * rng.standard_normal((n, n))
+    # smooth cotton drill: low-contrast diagonal wale, broad mottling, no per-pixel grain (grain read as fur)
+    twill = 0.5 + 0.5 * np.sin(2 * np.pi * (x + y) * 16)
+    canvas = 0.9 + 0.025 * twill + 0.008 * tile_noise(n, 60)
     save_np(np.clip(canvas, 0, 1), os.path.join(OUT, "fabric_canvas.jpg"))
-    wool = 0.8 + 0.06 * tile_noise(n, 8) + 0.05 * tile_noise(n, 40) + 0.03 * np.cos(2 * np.pi * y * 24) * np.cos(2 * np.pi * x * 24)
+    herring = np.sin(2 * np.pi * (x + np.where((y * 12) % 1 < 0.5, y, -y)) * 20)
+    wool = 0.88 + 0.03 * herring + 0.01 * tile_noise(n, 60)
     save_np(np.clip(wool, 0, 1), os.path.join(OUT, "fabric_wool.jpg"))
     sh = np.ones((64, 64, 3), np.float32) * 0.85
     sh[:, 32:] = (0.06, 0.06, 0.07)

@@ -236,10 +236,16 @@ const state = {
   hair: { id: 'hair_short02', color: '#3b2a1e', color2: '#3b2a1e', mode: 'solid' },
   under: { id: 'under_singlet_briefs', tint: '#e9e4dc' },
   outfit: { id: 'outfit_male_casualsuit02', tint: '#ffffff', sheer: 0.35 }, shoes: { id: 'shoes_shoes01', tint: '#ffffff' },
-  outer: { id: '', tint: '#ffffff' }, neck: { id: '', tint: '#ffffff' }, head: { id: '', tint: '#ffffff' }, face: { id: '', tint: '#30343c' },
+  top: { id: '', tint: '#ffffff' }, lower: { id: '', tint: '#30343c' },
+  outer: { id: '', tint: '#ffffff' }, neck: { id: '', tint: '#ffffff' }, head: { id: '', tint: '#ffffff' }, glasses: { id: '', tint: '#30343c' },
 };
-const SLOTS = ['hair', 'under', 'outfit', 'shoes', 'outer', 'neck', 'head', 'face'];
-const LAYERS = [['outer', 'Jacket / coat'], ['neck', 'Scarf'], ['head', 'Hat'], ['face', 'Glasses']];
+// item kind -> state key ('face' kind is glasses; state.face holds the face sliders)
+const SK = k => k === 'face' ? 'glasses' : k;
+const SLOTS = ['hair', 'under', 'outfit', 'shoes', 'top', 'lower', 'outer', 'neck', 'head', 'face'];
+const SEPARATES = ['top', 'lower'];
+const LAYERS = [['top', 'Top'], ['lower', 'Skirt / shorts'], ['outer', 'Jacket / coat'], ['neck', 'Scarf'], ['head', 'Hat'], ['face', 'Glasses']];
+// sock tile per shoe GLB (UV rect u0,v0,u1,v1): kept out of the shoe tint, coloured by shoes.sock
+const SOCK_UV = { 'shoes_shoes01.glb': [0.86, 0, 1, 0.26], 'shoes_shoes06.glb': [0.8, 0.86, 1, 1], 'shoes_shoes03.glb': [0.1, 0, 0.45, 0.22] };
 const BIG_HAIR = /afro|mohawk|curly|messy|dreads|wavy|bun|long|ponytail|braid|bob01/;
 const HAIR_MODES = ['solid', 'tips', 'roots', 'split'];
 
@@ -395,18 +401,32 @@ async function ensureItem(id) {
   const map = tex(it.tex);
   mesh.material = it.kind === 'hair' ? toneHairMat(map, mesh.geometry) : it.sheer ? sheerMat(map)
     : new THREE.MeshStandardMaterial({ map, roughness: it.kind === 'face' ? 0.25 : it.kind === 'under' ? 0.9 : 0.82, metalness: it.kind === 'face' ? 0.3 : 0, side: THREE.DoubleSide });
+  if (SOCK_UV[it.glb]) sockPatch(mesh.material, SOCK_UV[it.glb]);
   if (it.sheer) { mesh.renderOrder = 2; mesh.castShadow = false; }
   items[id] = { mesh, it };
   morphMeshes.push(mesh);
   return items[id];
 }
 
+function sockPatch(m, r0) {
+  const r = r0.map(v => v.toFixed(3));
+  m.userData.sock = { value: new THREE.Color(0xe9e4dc) };
+  m.customProgramCacheKey = () => 'sock' + r.join();
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uSock = m.userData.sock;
+    sh.fragmentShader = 'uniform vec3 uSock;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if ( vMapUv.x > ${r[0]} && vMapUv.y > ${r[1]} && vMapUv.x < ${r[2]} && vMapUv.y < ${r[3]} )
+        diffuseColor.rgb = diffuseColor.rgb / max( diffuse, vec3( 0.02 ) ) * uSock;`);
+  };
+}
+
+const hiddenBy = (slot, covers) => (slot === 'under' || SEPARATES.includes(slot)) && covers;
 async function applyAll() {
   const covers = manifest.items.find(i => i.id === state.outfit.id)?.covers;
-  for (const slot of SLOTS) if (state[slot].id && !(slot === 'under' && covers)) await ensureItem(state[slot].id);
+  for (const slot of SLOTS) if (state[SK(slot)]?.id && !hiddenBy(slot, covers)) await ensureItem(state[SK(slot)].id);
   for (const [id, o] of Object.entries(items)) {
     const slot = o.it.kind;
-    o.mesh.visible = state[slot].id === id && !(slot === 'under' && covers);
+    o.mesh.visible = state[SK(slot)]?.id === id && !hiddenBy(slot, covers);
   }
   const w = weights();
   for (const m of morphMeshes) setMorphs(m, w);
@@ -425,7 +445,9 @@ async function applyAll() {
   if (hm) { hm.color.copy(hc); hm.userData.u.c2.value.set(state.hair.color2 || state.hair.color); hm.userData.u.mode.value = Math.max(0, HAIR_MODES.indexOf(state.hair.mode)); }
   mats.brows.color.copy(hc).multiplyScalar(0.8);
   if (state.hair.mode === 'roots') mats.brows.color.set(state.hair.color2).multiplyScalar(0.8);
-  for (const slot of SLOTS.slice(1)) if (items[state[slot].id]) items[state[slot].id].mesh.material.color.set(state[slot].tint);
+  for (const slot of SLOTS.slice(1)) { const st = state[SK(slot)]; if (items[st.id]) items[st.id].mesh.material.color.set(st.tint); }
+  const sm = items[state.shoes.id]?.mesh.material;
+  if (sm?.userData.sock) sm.userData.sock.value.set(state.shoes.sock || '#e9e4dc');
   const om = items[state.outfit.id]?.mesh.material;
   if (om?.userData.sheer) om.userData.sheer.value = state.outfit.sheer ?? 0.35;
 }
@@ -443,6 +465,8 @@ const HAIR = ['#141110', '#2e2119', '#5a3b24', '#8a5a33', '#b98a56', '#d9bd86', 
 const NEON = ['#39ff14', '#ff2bd6', '#00e5ff', '#ff7a00', '#b388ff', '#ffe600', '#ff3355', '#2b6bff', '#00ffa8', '#ff9ad5'];
 const TINTS = ['#ffffff', '#30343c', '#8c2f2f', '#2f5e8c', '#3f7a4a', '#c9a26b', '#e7e2d8', '#d8452b', '#6a3fa0', '#e8b400', '#1b8f8a', '#ff5fa2'];
 const UNDER_TINTS = ['#f4f1ea', '#e9e4dc', '#bdbdbd', '#8a8c90', '#e3c7b0', '#c9a084', '#8f6a52', '#5a4236'];
+const VIVID = ['#ff2d55', '#ff8a00', '#ffd400', '#28e07a', '#00c2ff', '#3d5afe', '#b000ff', '#ff4fd8', '#00e5c0', '#e8ff3a', '#ff5a36', '#7c4dff'];
+const SOCKS = ['#e9e4dc', '#f6f6f2', '#9a9ca2', '#2a2b30', '#c9c2b4', '#ff2d55', '#ffd400', '#00c2ff'];
 const GOWN_TINTS = ['#cfe3f2', '#e9eef2', '#d5e8dd', '#d9d6ea', '#f1f0ea', '#bfc6cc'];
 
 const TABS = ['body', 'face', 'skin', 'hair', 'clothes'];
@@ -526,9 +550,11 @@ function buildUI() {
     if (manifest.items.find(i => i.id === state.outfit.id)?.sheer) slider('outfit', 'sheer', 0, 0.85, 'see-through');
     chips('Shoes', [['', 'Barefoot'], ...itemsOf('shoes')], state.shoes.id, id => state.shoes.id = id);
     swatches('Shoe tint', TINTS, state.shoes.tint, c => state.shoes.tint = c);
+    swatches('Socks', SOCKS, state.shoes.sock || '#e9e4dc', c => state.shoes.sock = c);
     for (const [slot, title] of LAYERS) {
-      chips(title, [['', 'None'], ...itemsOf(slot)], state[slot].id, id => state[slot].id = id);
-      if (state[slot].id) swatches(title + ' tint', TINTS, state[slot].tint, c => state[slot].tint = c);
+      const st = state[SK(slot)];
+      chips(title, [['', 'None'], ...itemsOf(slot)], st.id, id => st.id = id);
+      if (st.id) swatches(title + ' tint', [...TINTS, ...VIVID], st.tint, c => st.tint = c);
     }
   }
 }
@@ -578,43 +604,56 @@ function randomise(seed, type = state.type) {
     state.outfit.id = r() < 0.65 && gowns.length ? pick(gowns) : '';
     state.outfit.tint = pick(GOWN_TINTS); state.outfit.sheer = clamp(0.12 + r() * 0.38, 0, 1);
     state.shoes.id = r() < 0.8 ? '' : pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));
-    state.shoes.tint = pick(UNDER_TINTS);
-    for (const [slot] of LAYERS) state[slot].id = '';
+    state.shoes.tint = pick(UNDER_TINTS.slice(0, 4));
+    for (const [slot] of LAYERS) state[SK(slot)].id = '';
+    state.shoes.sock = pick(['#e9e4dc', '#f6f6f2', '#9a9ca2', '#c9c2b4']);
   } else {
-    B.age = clamp(Math.abs(g(0.55)), 0, 1);
+    B.age = clamp(Math.abs(g(0.5)), 0, 1);
     const build = r();
-    if (build < 0.35) { B.weight = clamp(0.45 + r() * 0.55); B.muscle = clamp(r() * 0.5); }
-    else if (build < 0.7) { B.weight = clamp(0.05 + r() * 0.35); B.muscle = clamp(0.65 + r() * 0.35); }
-    else { B.weight = clamp(g(0.35)); B.muscle = clamp(0.15 + r() * 0.5); }
-    B.firmness = clamp(0.2 + r() * 0.8); B.bust = female ? clamp(r() * 1.0) : 0;
-    B.butt = clamp(r() * 0.8); B.belly = B.weight > 0.55 ? clamp(r() * 0.8) : 0;
-    B.breast_lift = female ? clamp(r() * 0.5) : 0;
-    B.pecs = B.muscle > 0.6 ? clamp(r()) : 0; B.vshape = B.muscle > 0.6 && !female ? clamp(r()) : 0;
-    B.double_chin = B.weight > 0.8 ? clamp(r() * 0.6) : 0; B.hips = female ? clamp(r() * 0.6) : 0;
+    if (build < 0.32) { B.weight = clamp(0.6 + r() * 0.4); B.muscle = clamp(r() * 0.6); B.belly = clamp(0.3 + r() * 0.7); B.double_chin = clamp(r() * 0.8); }
+    else if (build < 0.62) { B.weight = clamp(0.1 + r() * 0.4); B.muscle = clamp(0.8 + r() * 0.2); B.pecs = clamp(0.5 + r() * 0.5); B.vshape = female ? clamp(r() * 0.4) : clamp(0.6 + r() * 0.4); }
+    else if (build < 0.85 && female) { B.weight = clamp(0.3 + r() * 0.5); B.muscle = clamp(r() * 0.4); B.bust = 1; B.hips = clamp(0.6 + r() * 0.4); B.butt = clamp(0.6 + r() * 0.4); B.waist = clamp(-0.3 - r() * 0.5); }
+    else { B.weight = clamp(g(0.4)); B.muscle = clamp(0.2 + r() * 0.5); }
+    B.firmness = clamp(0.3 + r() * 0.7); if (female && !B.bust) B.bust = clamp(0.2 + r() * 0.8);
+    if (!B.butt) B.butt = clamp(r() * 0.9);
+    B.breast_lift = female ? clamp(0.2 + r() * 0.6) : 0;
+    if (!B.hips && female) B.hips = clamp(r() * 0.7);
     F.cheeks = clamp(0.1 + r() * 0.5); F.eye_bags = clamp(-0.3 * r()); F.cheek_hollow = clamp(0.3 * r());
     state.posture = clamp(0.2 + r() * 0.6);
     state.skin.tex = skinTex(); state.skin.tone = pick(SKIN_TONES.slice(0, 4)); state.skin.pallor = 0; state.skin.shadows = 0;
     state.eyes = state.skin.tex === 'skin_light' ? pick(EYES) : pick(EYES.slice(0, 3));
-    state.hair.id = pick(female ? femHair : maleHair);
+    const any = k => manifest.items.filter(i => i.kind === k).map(i => i.id);
+    const vivid = () => r() < 0.7 ? pick(VIVID) : pick(TINTS);
+    state.head.id = r() < 0.3 ? pick(any('head')) : '';
+    const wild = hairs.filter(h => BIG_HAIR.test(h));
+    state.hair.id = state.head.id ? pick(hairs.filter(h => !BIG_HAIR.test(h)))
+      : r() < 0.7 ? pick(wild) : pick(female ? femHair : maleHair);
     const neon = r() < 0.6;
     state.hair.color = neon ? pick(NEON) : pick(HAIR.slice(0, 7));
     state.hair.mode = r() < 0.5 ? pick(['tips', 'roots', 'split', 'tips']) : 'solid';
     state.hair.color2 = pick(r() < 0.7 ? NEON : HAIR);
     state.under.id = pick(unders);
-    state.under.tint = pick(UNDER_TINTS);
+    state.under.tint = r() < 0.5 ? pick(UNDER_TINTS) : pick(VIVID);
+    // ~half wear separates (tee/underwear top + skirt/shorts), the rest a suit; jeans suits are down-weighted
     const outs = manifest.items.filter(i => i.kind === 'outfit' && !i.sheer && (manifest.bytes[i.glb] || 0) < 900000).map(i => i.id);
-    state.outfit.id = pick(outs.filter(o => female ? /female/.test(o) || r() < 0.25 : /male_/.test(o) && !/female/.test(o)));
-    state.outfit.tint = r() < 0.4 ? '#ffffff' : pick(TINTS);
-    state.shoes.id = pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));
-    state.shoes.tint = pick(TINTS);
-    const any = k => manifest.items.filter(i => i.kind === k).map(i => i.id);
-    state.outer.id = r() < 0.55 ? pick(any('outer')) : '';
+    const jeans = id => /jeans/i.test(manifest.items.find(i => i.id === id).label);
+    state.top.id = state.lower.id = state.outfit.id = '';
+    if (r() < 0.5) {
+      state.lower.id = pick(any('lower'));
+      state.top.id = r() < 0.6 ? pick(any('top')) : '';
+      if (!state.top.id) state.under.id = pick(unders.filter(u => /bra|bikini|singlet/.test(u)));
+    } else {
+      const pool = outs.filter(o => !jeans(o) || r() < 0.3);
+      state.outfit.id = pick(pool.filter(o => female ? /female/.test(o) || r() < 0.3 : !/female/.test(o) || r() < 0.15).concat(pool.length ? [] : outs));
+    }
+    state.outfit.tint = r() < 0.25 ? '#ffffff' : vivid();
+    state.shoes.id = pick(any('shoes'));
+    state.shoes.tint = vivid(); state.shoes.sock = pick(SOCKS);
+    state.outer.id = r() < 0.5 ? pick(any('outer')) : '';
     state.neck.id = r() < 0.4 ? pick(any('neck')) : '';
-    state.head.id = r() < 0.35 ? pick(any('head')) : '';
-    if (state.head.id && BIG_HAIR.test(state.hair.id)) state.hair.id = pick(hairs.filter(h => !BIG_HAIR.test(h)));
-    state.face.id = r() < 0.3 ? pick(any('face')) : '';
-    for (const [slot] of LAYERS) state[slot].tint = pick(TINTS);
-    state.face.tint = pick(['#30343c', '#c9a26b', '#ffffff', '#ff3355']);
+    state.glasses.id = r() < 0.45 ? pick(any('face')) : '';
+    for (const [slot] of LAYERS) state[SK(slot)].tint = vivid();
+    state.glasses.tint = pick(['#30343c', '#c9a26b', '#ffffff', '#ff3355', '#00c2ff', '#ffd400']);
   }
   for (const k of ['body', 'face']) for (const n in state[k]) state[k][n] = clamp(state[k][n]);
   buildUI();

@@ -276,7 +276,13 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa",
+   "v_oo",
+   "v_ee",
+   "v_mbp",
+   "v_fv",
+   "blink"
   ],
   "eyes_eyes": [
    "female",
@@ -315,7 +321,8 @@
    "eye_size-",
    "eye_size+",
    "eye_spacing-",
-   "eye_spacing+"
+   "eye_spacing+",
+   "blink"
   ],
   "hair_short02": [
    "female",
@@ -339,7 +346,8 @@
    "ears-",
    "ears+",
    "ears_out-",
-   "ears_out+"
+   "ears_out+",
+   "v_aa"
   ],
   "hair_short04": [
    "female",
@@ -364,7 +372,8 @@
    "ears-",
    "ears+",
    "ears_out-",
-   "ears_out+"
+   "ears_out+",
+   "v_aa"
   ],
   "hair_bob02": [
    "female",
@@ -407,7 +416,12 @@
    "cheek_hollow-",
    "cheek_hollow+",
    "double_chin-",
-   "double_chin+"
+   "double_chin+",
+   "v_aa",
+   "v_ee",
+   "v_mbp",
+   "v_fv",
+   "blink"
   ],
   "hair_ponytail01": [
    "female",
@@ -507,7 +521,8 @@
    "ears-",
    "ears+",
    "ears_out-",
-   "ears_out+"
+   "ears_out+",
+   "v_aa"
   ],
   "hair_bob01": [
    "female",
@@ -617,7 +632,8 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa"
   ],
   "outfit_male_casualsuit02": [
    "female",
@@ -678,7 +694,8 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa"
   ],
   "outfit_male_elegantsuit01": [
    "female",
@@ -853,7 +870,8 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa"
   ],
   "outfit_male_casualsuit06": [
    "female",
@@ -1012,7 +1030,9 @@
    "eye_bags+",
    "cheek_hollow+",
    "vshape-",
-   "vshape+"
+   "vshape+",
+   "v_aa",
+   "blink"
   ],
   "gown_shift": [
    "female",
@@ -1227,6 +1247,79 @@
    "vshape-",
    "vshape+"
   ],
+  "lower_shorts": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "lower_skirt_midi": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "lower_skirt_mini": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
   "neck_scarf": [
    "female",
    "male",
@@ -1262,7 +1355,8 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa"
   ],
   "outer_coat": [
    "female",
@@ -1311,6 +1405,36 @@
    "firm_lo",
    "firm_hi",
    "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "top_tee": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
    "belly-",
    "belly+",
    "butt-",
@@ -2822,7 +2946,7 @@
  ],
  "report": {
   "body.glb": {
-   "bytes": 1875244,
+   "bytes": 1937264,
    "tris": {
     "body": 17998,
     "eyes_eyes": 172,
@@ -2831,19 +2955,19 @@
    }
   },
   "hair_short02.glb": {
-   "bytes": 220480,
+   "bytes": 220912,
    "tris": {
     "hair_short02": 3344
    }
   },
   "hair_short04.glb": {
-   "bytes": 122528,
+   "bytes": 123012,
    "tris": {
     "hair_short04": 1050
    }
   },
   "hair_bob02.glb": {
-   "bytes": 216836,
+   "bytes": 220732,
    "tris": {
     "hair_bob02": 2248
    }
@@ -2873,7 +2997,7 @@
    }
   },
   "hair_short03.glb": {
-   "bytes": 147176,
+   "bytes": 147556,
    "tris": {
     "hair_short03": 1922
    }
@@ -2903,7 +3027,7 @@
    }
   },
   "outfit_female_elegantsuit01.glb": {
-   "bytes": 429616,
+   "bytes": 430436,
    "tris": {
     "outfit_female_elegantsuit01": 4192
    }
@@ -2915,7 +3039,7 @@
    }
   },
   "outfit_male_worksuit01.glb": {
-   "bytes": 856688,
+   "bytes": 860068,
    "tris": {
     "outfit_male_worksuit01": 6986
    }
@@ -2951,7 +3075,7 @@
    }
   },
   "outfit_male_casualsuit05.glb": {
-   "bytes": 644876,
+   "bytes": 650812,
    "tris": {
     "outfit_male_casualsuit05": 5996
    }
@@ -2993,7 +3117,7 @@
    }
   },
   "face_shades.glb": {
-   "bytes": 67332,
+   "bytes": 68148,
    "tris": {
     "face_shades": 432
    }
@@ -3064,14 +3188,32 @@
     "head_beanie": 392
    }
   },
+  "lower_shorts.glb": {
+   "bytes": 199220,
+   "tris": {
+    "lower_shorts": 1664
+   }
+  },
+  "lower_skirt_midi.glb": {
+   "bytes": 220988,
+   "tris": {
+    "lower_skirt_midi": 2034
+   }
+  },
+  "lower_skirt_mini.glb": {
+   "bytes": 167124,
+   "tris": {
+    "lower_skirt_mini": 1298
+   }
+  },
   "neck_scarf.glb": {
-   "bytes": 109472,
+   "bytes": 110180,
    "tris": {
     "neck_scarf": 824
    }
   },
   "outer_coat.glb": {
-   "bytes": 584448,
+   "bytes": 584316,
    "tris": {
     "outer_coat": 5786
    }
@@ -3080,6 +3222,12 @@
    "bytes": 458712,
    "tris": {
     "outer_jacket": 4458
+   }
+  },
+  "top_tee.glb": {
+   "bytes": 361916,
+   "tris": {
+    "top_tee": 2934
    }
   },
   "under_bikini.glb": {

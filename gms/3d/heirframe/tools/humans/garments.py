@@ -324,10 +324,10 @@ def f_gown(B, zj, sleeve, neck_front, neck_back, opening):
     return f
 
 
-def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, opening=None, off=0.014, flare=0.05, tile=0.16):
-    zj = 1.0
+def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, opening=None, off=0.014, flare=0.05, tile=0.16,
+               zj=1.0, f=None):
     env = Envelope(B, 1.26, hem - 0.05, off)
-    bm, val = shell(B, f_gown(B, zj, sleeve, neck_front, neck_back, opening), off, gid)
+    bm, val = shell(B, f or f_gown(B, zj, sleeve, neck_front, neck_back, opening), off, gid)
     for v in bm.verts:
         if v.co.z < 1.25:
             th = math.atan2(v.co.x, -(v.co.y - YC))
@@ -360,6 +360,7 @@ def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, openin
             rad[k] = r
             row.append(bm.verts.new((r * math.sin(th), YC - r * math.cos(th), z)))
         rows.append(row)
+    lofted = {tuple(round(c, 5) for c in v.co) for row in rows[1:] for v in row}
     for a, b in zip(rows, rows[1:]):
         n = len(a)
         for k in range(n if closed else n - 1):
@@ -370,7 +371,8 @@ def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, openin
                 pass
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     cyl_uv(bm, tile)
-    o = to_object(bm, gid, lambda co: "helper-skirt" if co.z < zj - 0.005 else "body")
+    # only the lofted skirt follows the skirt helper; sleeves hanging below zj keep arm weights
+    o = to_object(bm, gid, lambda co: "helper-skirt" if tuple(round(c, 5) for c in co) in lofted else "body")
     return write(B, o, outdir, gid, label, set())
 
 
@@ -474,6 +476,28 @@ def build_outer(B, outdir):
     ] if not ONLY or gid in ONLY]
 
 
+def f_band(B, top, zj):
+    return lambda p, i: min(top - p.z, p.z - zj, 0.3 - B.armw(i)) if abs(p.x) < 0.26 else -1
+
+
+def build_separates(B, outdir):
+    """Liver tops/bottoms worn over underwear: skirts and a tee lofted like the gowns, shorts as a loose shell."""
+    def shorts():
+        bm, _ = shell(B, f_boxers(rise=1.02, hem=0.6), 0.016, "lower_shorts")
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        cyl_uv(bm, 0.08)
+        return write(B, to_object(bm, "lower_shorts", lambda co: "body"), outdir, "lower_shorts", "Shorts", set())
+    return [g() for gid, g in [
+        ("lower_skirt_mini", lambda: build_gown(B, outdir, "lower_skirt_mini", "Mini skirt", hem=0.66, sleeve=0, neck_front=0,
+                                                neck_back=0, off=0.014, flare=0.05, tile=0.08, zj=0.97, f=f_band(B, 1.03, 0.97))),
+        ("lower_skirt_midi", lambda: build_gown(B, outdir, "lower_skirt_midi", "Midi skirt", hem=0.42, sleeve=0, neck_front=0,
+                                                neck_back=0, off=0.014, flare=0.035, tile=0.08, zj=0.97, f=f_band(B, 1.03, 0.97))),
+        ("lower_shorts", shorts),
+        ("top_tee", lambda: build_gown(B, outdir, "top_tee", "Tee", hem=0.9, sleeve=0.3, neck_front=1.37, neck_back=1.42,
+                                       off=0.011, flare=0.0, tile=0.06)),
+    ] if not ONLY or gid in ONLY]
+
+
 def write(B, o, outdir, gid, label, hide):
     d = os.path.join(outdir, gid)
     os.makedirs(d, exist_ok=True)
@@ -489,7 +513,7 @@ def write(B, o, outdir, gid, label, hide):
 
 def build_all(body, outdir):
     B = Body(body)
-    return build_underwear(B, outdir) + build_gowns(B, outdir) + build_outer(B, outdir)
+    return build_underwear(B, outdir) + build_gowns(B, outdir) + build_outer(B, outdir) + build_separates(B, outdir)
 
 
 if __name__ == "__main__":
