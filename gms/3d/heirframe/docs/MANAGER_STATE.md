@@ -208,3 +208,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   curly, afro and others), (d) realism experiments, (e) Liver clothing.
   Licences: CC0, or CC-BY with a credit line. No nude or genital option (Aaron may make one privately later).
   Notes: docs/notes/humans_H1b.md. Same 5h-limit rule: wait for Aaron.
+- 2026-12-08: **H1c queued** (Aaron), to run AFTER H1b: animations for the 35-bone human rig.
+  - Clips: walk, run, talking gestures, mouthing words, sit, stand up, a few dance types, one-hand wave, both
+    hands up, lie down.
+  - Mouthing words needs face shapes: MPFB face rig, expression units or visemes, or add mouth morph keys.
+  - Sources: hand-keyed or procedural in Blender (CC0), or CMU mocap (free for any use), retargeted. Avoid Mixamo
+    (no redistributing raw files from a public repo).
+  - Keep clips small: compressed tracks, one shared clip GLB or JSON.
+  - Add a clip picker and a talk toggle to the creator.
