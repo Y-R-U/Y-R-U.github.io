@@ -40,7 +40,7 @@ export const ROOM_SPECS = {
   },
   skysuite: {
     RX: 8.4, RZ: 5.0, RH: 4.4, win: [-7.0, 6.6, 0.05, 4.15], view: 'portside', rain: 0, door: 'TOWER 9 · SKY', mull: 5, dais: 0.36, lux: true, steel: true,
-    wall: ['#6b6763', '#4a4744', 'concrete'], floor: ['#4a4846', 0.06], trim: C(0.78, 0.52, 0.26), shell: C(0.12, 0.12, 0.13), sofa: C(0.5, 0.27, 0.13),
+    wall: ['#6b6763', '#4a4744', 'concrete'], floor: ['#77716a', 0.06], trim: C(0.78, 0.52, 0.26), shell: C(0.12, 0.12, 0.13), sofa: C(0.5, 0.27, 0.13),
     haze: [0.05, 0.04, 0.07], hazeDay: [0.6, 0.66, 0.76], spill: [[1.0, 0.9, 0.78], [1.0, 0.46, 0.2], [0.55, 0.55, 0.95], 16],
   },
   observatory: {
@@ -576,9 +576,9 @@ function skysuiteExtras(ctx, s, pools) {
   g.font = '30px monospace';
   rows.forEach((r, i) => { g.fillStyle = i ? '#cfe6ff' : '#7dffb0'; r.forEach((t, k) => g.fillText(t, 30 + [0, 130, 260, 530][k], 130 + i * 62)); });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), createHoloMaterial(c, { bright: 2.2, alpha: 0.95, time: ctx.time, tint: [1.0, 1.0, 1.05] }));
-  board.position.set(-RX + 0.04, 2.55, -0.6); board.rotation.y = Math.PI / 2; scene.add(board);
+  board.position.set(-RX + 0.09, 2.55, -0.6); board.rotation.y = Math.PI / 2; scene.add(board);
   batch.put(box(0.05, 1.1, 2.1), M.darkMetal, V(-RX + 0.02, 2.55, -0.6), 0, null, { cast: false });
-  for (const z of [-RZ + 0.2, RZ - 0.4]) batch.put(box(RX * 2, 0.3, 0.16), M.darkMetal, V(0, RH - 0.2, z), 0, null, { cast: false, color: C(0.22, 0.22, 0.24) });
+  for (const z of [-RZ + 0.2]) batch.put(box(RX * 2, 0.3, 0.16), M.darkMetal, V(0, RH - 0.2, z), 0, null, { cast: false, color: C(0.22, 0.22, 0.24) });
   for (const x of [-RX + 0.1, RX - 0.1]) batch.put(box(0.16, 0.3, RZ * 2), M.darkMetal, V(x, RH - 0.2, 0), 0, null, { cast: false, color: C(0.22, 0.22, 0.24) });
   const mx = -4.2, mz = -RZ + 2.9;
   batch.put(cyl(0.38, 0.42, 0.9, mx, 0, mz, 16), M.darkMetal, V(0, 0, 0), 0, null, { color: C(0.16, 0.16, 0.18) });
@@ -586,6 +586,17 @@ function skysuiteExtras(ctx, s, pools) {
   const model = shuttle(0.06); model.position.set(mx, 1.22, mz); model.rotation.set(-0.5, 0.7, 0, 'YXZ'); scene.add(model);
   col.circle(mx, mz, 0.45, 'plinth');
   pools.push([mx, mz, 1.2, [0.9, 0.6, 0.3]]);
+  // a painted landing pad on the floor and runway edge lights toward the glass: reads as Portside from the room camera
+  const p = makeCanvas(512, 512), q = p.getContext('2d');
+  q.translate(256, 256); q.strokeStyle = '#ffb347'; q.lineWidth = 14; q.beginPath(); q.arc(0, 0, 236, 0, 7); q.stroke();
+  q.lineWidth = 5; q.setLineDash([26, 18]); q.beginPath(); q.arc(0, 0, 196, 0, 7); q.stroke(); q.setLineDash([]);
+  q.fillStyle = '#ffb347';
+  for (let k = 0; k < 4; k++) { q.save(); q.rotate(k * Math.PI / 2); q.beginPath(); q.moveTo(-26, -170); q.lineTo(0, -140); q.lineTo(26, -170); q.lineTo(26, -150); q.lineTo(0, -120); q.lineTo(-26, -150); q.fill(); q.restore(); }
+  q.font = 'bold 150px monospace'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = 'rgba(255,179,71,0.9)'; q.fillText('T9', 0, 8);
+  const pt = canvasTexture(p);
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(1.45, 40), new THREE.MeshStandardMaterial({ map: pt, emissiveMap: pt, emissive: new THREE.Color(0.7, 0.42, 0.16), transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(2.1, 0.012, 2.9); pad.receiveShadow = true; scene.add(pad);
+  for (const x of [-RX + 0.55, RX - 0.55]) for (let z = -RZ + 1.6; z < RZ - 0.3; z += 0.9) batch.put(box(0.16, 0.025, 0.07), M.warmGlow, V(x, 0.012, z), 0, null, { cast: false, color: C(1.0, 0.62, 0.25) });
 }
 
 // tier 7: a brass-ribbed dome over the room and a telescope that slowly tracks the sky
@@ -625,8 +636,12 @@ function observatoryExtras(ctx, s, { pools, movers, ceramic }) {
   for (let a = 0; a < 12; a++) { g.beginPath(); g.moveTo(256, 256); g.lineTo(256 + Math.cos(a * Math.PI / 6) * 236, 256 + Math.sin(a * Math.PI / 6) * 236); g.stroke(); }
   const RR = rng(77); g.fillStyle = '#ffe9b0';
   for (let i = 0; i < 140; i++) { const a = RR() * 7, r = Math.sqrt(RR()) * 230; g.beginPath(); g.arc(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 0.8 + RR() * 2.2, 0, 7); g.fill(); }
-  const map = new THREE.Mesh(new THREE.CircleGeometry(1.7, 48), new THREE.MeshStandardMaterial({ map: canvasTexture(c), roughness: 0.6, emissive: 0x1a1408, emissiveIntensity: 0.6 }));
-  map.rotation.x = -Math.PI / 2; map.position.set(-0.6, 0.012, 0.4); map.receiveShadow = true; scene.add(map);
+  const mt = canvasTexture(c);
+  const map = new THREE.Mesh(new THREE.CircleGeometry(2.5, 64), new THREE.MeshStandardMaterial({ map: mt, emissiveMap: mt, emissive: new THREE.Color(0.75, 0.62, 0.4), roughness: 0.6 }));
+  map.rotation.x = -Math.PI / 2; map.position.set(-0.6, 0.012, 0.6); map.receiveShadow = true; scene.add(map);
+  // the dome's footprint traced in cyan on the floor
+  const fr = new THREE.TorusGeometry(RX - 0.6, 0.03, 4, 96); fr.rotateX(Math.PI / 2); fr.scale(1, 1, (RZ - 0.45) / (RX - 0.6));
+  batch.put(fr, M.blueGlow, V(0, 0.02, 0), 0, null, { cast: false, color: C(0.12, 0.3, 0.55) });
 }
 
 export function buildSandboxHome(ctx, sb) {
