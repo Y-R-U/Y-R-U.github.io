@@ -189,3 +189,6 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Polish backlog for a future pass: tiers 6–7 default room camera reads like the penthouse (views shine only in Look out);
   daytime haze on loft/sky suite; Milky Way blocky up close; portrait timer meter overlaps credits pill; 3D owner's
   plaque; icon-only inactive tabs hide "Venue shares"; arena variant / more circuits.
+- 2026-12-08: **H1 launched** (Aaron's go-ahead): human body pipeline in tools/humans/ + tools/character_creator.html,
+  no game integration. Notes: docs/notes/humans_H1.md. **Aaron: when the 5h limit hits, do NOT auto-resume — wait for
+  his prompt.** (No cron running.)
