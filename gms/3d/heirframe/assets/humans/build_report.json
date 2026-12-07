@@ -460,6 +460,77 @@
    "ears_out-",
    "ears_out+"
   ],
+  "hair_short01": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "brow_height+",
+   "brow_angle-",
+   "jaw_width-",
+   "jaw_width+",
+   "chin_length+",
+   "ears-",
+   "ears+",
+   "ears_out-",
+   "ears_out+"
+  ],
+  "hair_short03": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "nose_bridge+",
+   "eye_size-",
+   "eye_size+",
+   "eye_spacing-",
+   "eye_spacing+",
+   "brow_height-",
+   "brow_height+",
+   "brow_angle-",
+   "brow_angle+",
+   "jaw_width-",
+   "jaw_width+",
+   "chin_length+",
+   "cheekbones-",
+   "cheekbones+",
+   "ears-",
+   "ears+",
+   "ears_out-",
+   "ears_out+"
+  ],
+  "hair_bob01": [
+   "female",
+   "male",
+   "old",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "chin_length+",
+   "pecs+"
+  ],
+  "hair_braid01": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "pecs+"
+  ],
   "outfit_female_casualsuit01": [
    "female",
    "male",
@@ -638,6 +709,181 @@
    "hips-",
    "hips+"
   ],
+  "outfit_female_casualsuit02": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outfit_male_casualsuit01": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outfit_male_casualsuit03": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outfit_male_casualsuit04": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outfit_male_casualsuit05": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "double_chin+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outfit_male_casualsuit06": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
   "shoes_shoes01": [
    "female",
    "male",
@@ -674,7 +920,101 @@
    "height_hi",
    "proportions"
   ],
-  "under_bra_briefs": [
+  "shoes_shoes02": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions"
+  ],
+  "shoes_shoes04": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions"
+  ],
+  "shoes_shoes05": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions"
+  ],
+  "head_fedora01": [
+   "female",
+   "male",
+   "old",
+   "muscle_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "brow_height-",
+   "brow_height+",
+   "brow_angle-",
+   "chin_length+",
+   "ears-",
+   "ears+"
+  ],
+  "head_fedora_cocked": [
+   "female",
+   "male",
+   "old",
+   "muscle_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "brow_height-",
+   "brow_height+",
+   "brow_angle-",
+   "chin_length+",
+   "ears-",
+   "ears+"
+  ],
+  "face_shades": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "nose_width-",
+   "nose_width+",
+   "nose_length-",
+   "nose_bridge-",
+   "nose_bridge+",
+   "eye_size-",
+   "eye_size+",
+   "eye_spacing-",
+   "eye_spacing+",
+   "brow_height-",
+   "brow_height+",
+   "brow_angle-",
+   "brow_angle+",
+   "ears-",
+   "ears+",
+   "eye_bags+",
+   "cheek_hollow+",
+   "vshape-",
+   "vshape+"
+  ],
+  "gown_shift": [
    "female",
    "male",
    "old",
@@ -689,6 +1029,288 @@
    "bust_hi",
    "firm_lo",
    "firm_hi",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "gown_ward": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "hair_bun": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "pecs+",
+   "vshape-",
+   "vshape+"
+  ],
+  "hair_curly": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+"
+  ],
+  "hair_dreads": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+"
+  ],
+  "hair_messy": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+"
+  ],
+  "hair_mohawk": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "pecs+",
+   "vshape-",
+   "vshape+"
+  ],
+  "hair_pixie": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "pecs+",
+   "vshape-",
+   "vshape+"
+  ],
+  "hair_undercut": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "pecs+",
+   "vshape-",
+   "vshape+"
+  ],
+  "hair_wavy": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+"
+  ],
+  "head_beanie": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "brow_height+",
+   "ears-",
+   "ears+",
+   "vshape-",
+   "vshape+"
+  ],
+  "neck_scarf": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
+   "jaw_width-",
+   "jaw_width+",
+   "chin_length-",
+   "chin_length+",
+   "chin_out-",
+   "chin_out+",
+   "ears-",
+   "ears+",
+   "belly+",
+   "breast_lift-",
+   "breast_lift+",
+   "double_chin-",
+   "double_chin+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outer_coat": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
+   "chin_length+",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "outer_jacket": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
+   "chin_length+",
    "belly-",
    "belly+",
    "butt-",
@@ -735,6 +1357,76 @@
    "hips-",
    "hips+"
   ],
+  "under_boxers": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "under_bra_briefs": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "bust_lo",
+   "bust_hi",
+   "firm_lo",
+   "firm_hi",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "breast_lift-",
+   "breast_lift+",
+   "pecs-",
+   "pecs+",
+   "vshape-",
+   "vshape+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
+  "under_briefs": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "muscle_hi",
+   "weight_lo",
+   "weight_hi",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "belly-",
+   "belly+",
+   "butt-",
+   "butt+",
+   "waist-",
+   "waist+",
+   "hips-",
+   "hips+"
+  ],
   "under_singlet_boxers": [
    "female",
    "male",
@@ -766,106 +1458,6 @@
    "hips+"
   ],
   "under_singlet_briefs": [
-   "female",
-   "male",
-   "old",
-   "muscle_lo",
-   "muscle_hi",
-   "weight_lo",
-   "weight_hi",
-   "height_lo",
-   "height_hi",
-   "proportions",
-   "bust_lo",
-   "bust_hi",
-   "firm_lo",
-   "firm_hi",
-   "belly-",
-   "belly+",
-   "butt-",
-   "butt+",
-   "breast_lift-",
-   "breast_lift+",
-   "pecs-",
-   "pecs+",
-   "vshape-",
-   "vshape+",
-   "waist-",
-   "waist+",
-   "hips-",
-   "hips+"
-  ],
-  "under_boxers": [
-   "female",
-   "male",
-   "old",
-   "muscle_lo",
-   "muscle_hi",
-   "weight_lo",
-   "weight_hi",
-   "height_lo",
-   "height_hi",
-   "proportions",
-   "belly-",
-   "belly+",
-   "butt-",
-   "butt+",
-   "waist-",
-   "waist+",
-   "hips-",
-   "hips+"
-  ],
-  "under_briefs": [
-   "female",
-   "male",
-   "old",
-   "muscle_lo",
-   "muscle_hi",
-   "weight_lo",
-   "weight_hi",
-   "height_lo",
-   "height_hi",
-   "proportions",
-   "belly-",
-   "belly+",
-   "butt-",
-   "butt+",
-   "waist-",
-   "waist+",
-   "hips-",
-   "hips+"
-  ],
-  "gown_ward": [
-   "female",
-   "male",
-   "old",
-   "muscle_lo",
-   "muscle_hi",
-   "weight_lo",
-   "weight_hi",
-   "height_lo",
-   "height_hi",
-   "proportions",
-   "bust_lo",
-   "bust_hi",
-   "firm_lo",
-   "firm_hi",
-   "belly-",
-   "belly+",
-   "butt-",
-   "butt+",
-   "breast_lift-",
-   "breast_lift+",
-   "pecs-",
-   "pecs+",
-   "vshape-",
-   "vshape+",
-   "waist-",
-   "waist+",
-   "hips-",
-   "hips+"
-  ],
-  "gown_shift": [
    "female",
    "male",
    "old",
@@ -2152,15 +2744,24 @@
   "outfit_male_casualsuit02",
   "outfit_male_worksuit01",
   "outfit_male_elegantsuit01",
+  "outfit_female_casualsuit02",
+  "outfit_male_casualsuit01",
+  "outfit_male_casualsuit03",
+  "outfit_male_casualsuit04",
+  "outfit_male_casualsuit05",
+  "outfit_male_casualsuit06",
   "shoes_shoes01",
   "shoes_shoes03",
   "shoes_shoes06",
-  "under_bra_briefs",
+  "shoes_shoes02",
+  "shoes_shoes04",
+  "shoes_shoes05",
   "under_bikini",
-  "under_singlet_boxers",
-  "under_singlet_briefs",
   "under_boxers",
-  "under_briefs"
+  "under_bra_briefs",
+  "under_briefs",
+  "under_singlet_boxers",
+  "under_singlet_briefs"
  ],
  "droppedBones": {
   "index_02_l": "index_01_l",
@@ -2230,39 +2831,63 @@
    }
   },
   "hair_short02.glb": {
-   "bytes": 227996,
+   "bytes": 220480,
    "tris": {
     "hair_short02": 3344
    }
   },
   "hair_short04.glb": {
-   "bytes": 124200,
+   "bytes": 122528,
    "tris": {
     "hair_short04": 1050
    }
   },
   "hair_bob02.glb": {
-   "bytes": 238684,
+   "bytes": 216836,
    "tris": {
     "hair_bob02": 2248
    }
   },
   "hair_ponytail01.glb": {
-   "bytes": 423200,
+   "bytes": 418808,
    "tris": {
     "hair_ponytail01": 5352
    }
   },
   "hair_long01.glb": {
-   "bytes": 431008,
+   "bytes": 408440,
    "tris": {
     "hair_long01": 4108
    }
   },
   "hair_afro01.glb": {
-   "bytes": 263648,
+   "bytes": 245652,
    "tris": {
     "hair_afro01": 2192
+   }
+  },
+  "hair_short01.glb": {
+   "bytes": 328236,
+   "tris": {
+    "hair_short01": 3678
+   }
+  },
+  "hair_short03.glb": {
+   "bytes": 147176,
+   "tris": {
+    "hair_short03": 1922
+   }
+  },
+  "hair_bob01.glb": {
+   "bytes": 574512,
+   "tris": {
+    "hair_bob01": 8474
+   }
+  },
+  "hair_braid01.glb": {
+   "bytes": 557584,
+   "tris": {
+    "hair_braid01": 5518
    }
   },
   "outfit_female_casualsuit01.glb": {
@@ -2301,6 +2926,42 @@
     "outfit_male_elegantsuit01": 14956
    }
   },
+  "outfit_female_casualsuit02.glb": {
+   "bytes": 599620,
+   "tris": {
+    "outfit_female_casualsuit02": 5488
+   }
+  },
+  "outfit_male_casualsuit01.glb": {
+   "bytes": 1482996,
+   "tris": {
+    "outfit_male_casualsuit01": 16672
+   }
+  },
+  "outfit_male_casualsuit03.glb": {
+   "bytes": 473420,
+   "tris": {
+    "outfit_male_casualsuit03": 4800
+   }
+  },
+  "outfit_male_casualsuit04.glb": {
+   "bytes": 330192,
+   "tris": {
+    "outfit_male_casualsuit04": 3240
+   }
+  },
+  "outfit_male_casualsuit05.glb": {
+   "bytes": 644876,
+   "tris": {
+    "outfit_male_casualsuit05": 5996
+   }
+  },
+  "outfit_male_casualsuit06.glb": {
+   "bytes": 736232,
+   "tris": {
+    "outfit_male_casualsuit06": 7168
+   }
+  },
   "shoes_shoes01.glb": {
    "bytes": 263292,
    "tris": {
@@ -2319,52 +2980,142 @@
     "shoes_shoes06": 3064
    }
   },
-  "under_bra_briefs.glb": {
-   "bytes": 264812,
+  "head_fedora01.glb": {
+   "bytes": 95852,
    "tris": {
-    "under_bra_briefs": 1715
+    "head_fedora01": 1244
+   }
+  },
+  "head_fedora_cocked.glb": {
+   "bytes": 95812,
+   "tris": {
+    "head_fedora_cocked": 1244
+   }
+  },
+  "face_shades.glb": {
+   "bytes": 67332,
+   "tris": {
+    "face_shades": 432
+   }
+  },
+  "gown_shift.glb": {
+   "bytes": 372028,
+   "tris": {
+    "gown_shift": 3132
+   }
+  },
+  "gown_ward.glb": {
+   "bytes": 457300,
+   "tris": {
+    "gown_ward": 4008
+   }
+  },
+  "hair_bun.glb": {
+   "bytes": 394268,
+   "tris": {
+    "hair_bun": 3516
+   }
+  },
+  "hair_curly.glb": {
+   "bytes": 723732,
+   "tris": {
+    "hair_curly": 5196
+   }
+  },
+  "hair_dreads.glb": {
+   "bytes": 623928,
+   "tris": {
+    "hair_dreads": 6016
+   }
+  },
+  "hair_messy.glb": {
+   "bytes": 564932,
+   "tris": {
+    "hair_messy": 4196
+   }
+  },
+  "hair_mohawk.glb": {
+   "bytes": 267404,
+   "tris": {
+    "hair_mohawk": 1814
+   }
+  },
+  "hair_pixie.glb": {
+   "bytes": 371696,
+   "tris": {
+    "hair_pixie": 3670
+   }
+  },
+  "hair_undercut.glb": {
+   "bytes": 339804,
+   "tris": {
+    "hair_undercut": 2332
+   }
+  },
+  "hair_wavy.glb": {
+   "bytes": 720832,
+   "tris": {
+    "hair_wavy": 4716
+   }
+  },
+  "head_beanie.glb": {
+   "bytes": 47520,
+   "tris": {
+    "head_beanie": 392
+   }
+  },
+  "neck_scarf.glb": {
+   "bytes": 109472,
+   "tris": {
+    "neck_scarf": 824
+   }
+  },
+  "outer_coat.glb": {
+   "bytes": 569700,
+   "tris": {
+    "outer_coat": 5612
+   }
+  },
+  "outer_jacket.glb": {
+   "bytes": 465048,
+   "tris": {
+    "outer_jacket": 4256
    }
   },
   "under_bikini.glb": {
-   "bytes": 205684,
+   "bytes": 205680,
    "tris": {
     "under_bikini": 1190
    }
   },
+  "under_boxers.glb": {
+   "bytes": 131692,
+   "tris": {
+    "under_boxers": 1229
+   }
+  },
+  "under_bra_briefs.glb": {
+   "bytes": 264808,
+   "tris": {
+    "under_bra_briefs": 1715
+   }
+  },
+  "under_briefs.glb": {
+   "bytes": 87660,
+   "tris": {
+    "under_briefs": 613
+   }
+  },
   "under_singlet_boxers.glb": {
-   "bytes": 453512,
+   "bytes": 453508,
    "tris": {
     "under_singlet_boxers": 3800
    }
   },
   "under_singlet_briefs.glb": {
-   "bytes": 393468,
+   "bytes": 393464,
    "tris": {
     "under_singlet_briefs": 3184
-   }
-  },
-  "under_boxers.glb": {
-   "bytes": 131696,
-   "tris": {
-    "under_boxers": 1229
-   }
-  },
-  "under_briefs.glb": {
-   "bytes": 87664,
-   "tris": {
-    "under_briefs": 613
-   }
-  },
-  "gown_ward.glb": {
-   "bytes": 457304,
-   "tris": {
-    "gown_ward": 4008
-   }
-  },
-  "gown_shift.glb": {
-   "bytes": 372032,
-   "tris": {
-    "gown_shift": 3132
    }
   }
  }

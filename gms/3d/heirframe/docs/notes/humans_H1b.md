@@ -38,3 +38,19 @@ Resume file. Update every ~20 min.
 - Commit #1 = (a)+(b).
 - NEXT (c): tools/humans/hairgen.py written (not yet run): 8 procedural styles as strand cards + scalp cap + shared atlas
   tex/hair_gen.webp (atlas gen still to add to textures.py). Also add MPFB bob01, braid01, short01, short03.
+- (c) hairgen.py tuned via Blender previews (h1b/pv/hairs.png): `sweep()` start dir keeps fringe off the face, gravity
+  term 0.3+0.7t. Styles: mohawk, wavy, curly, pixie, messy, bun, dreads (tubes), undercut + MPFB short01/short03/bob01/
+  braid01. Shared atlas tex/hair_gen.webp from textures.py hair_atlas() (strands rows 0-383 root at top; cap tile bottom,
+  CAP_V=(0.02,0.23) in Blender UV). build_humans builds garments+hairs into $TMPDIR/heirframe_garments (prefix decides kind).
+- (c) first page renders: hair GLBs were 1-3 MB -> cut card counts/segments, wider cards, pack drop 1.2 mm for hair
+  => 266-720 KB each. Fixed cap UV (bmesh from_mesh invalidated the uv layer handle => cap had alpha 0).
+  Hair sheet: h1b/hs/hairsheet.jpg (exp.mjs renders any query+prep js).
+- (d) prepared: ?tm=aces|agx|neutral, ?pores=1 (tex/skin_pores.jpg tiled normal map), ?eyes=1 (limbal ring, wet spec),
+  ?sheen=1 (Kajiya-Kay style hair highlight). Defaults in FX object at top of the creator script.
+- (e) garments.py build_outer(): outer_jacket / outer_coat (= build_gown with opening="front", sleeve 1.6, off .026/.03),
+  neck_scarf, head_beanie, face_shades (frames + dark lenses, UV u<.5 frame / u>.5 lens). Gotcha fixed: lower boundary of
+  the shell rises by off*normal.z at the lower back -> snap boundary verts within 0.6*off of zj before picking the ring.
+  build_humans: + MPFB female_casualsuit02, male_casualsuit01/03/04/05/06, shoes02/04/05, fedora01/_cocked (kind head).
+  Page: SLOTS += outer/neck/head/face (LAYERS chips in Clothes tab), Liver randomiser layers them; hat => short hair.
+  textures.py: fabric_canvas, fabric_wool, shades.jpg. Pipeline: hairgen/garments standalone into GEN (path in
+  h1b/GEN.txt) then `build_humans.py -- --reuse-garments`, then textures.py.

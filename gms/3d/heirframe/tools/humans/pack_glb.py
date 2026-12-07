@@ -81,7 +81,7 @@ def quant(vals, nc, ctype):
     return out, padded * size
 
 
-def pack(src, dst):
+def pack(src, dst, drop=DROP):
     j, bin_ = load(src)
     morph_acc, normal_acc = set(), set()
     for mesh in j["meshes"]:
@@ -101,7 +101,7 @@ def pack(src, dst):
         if kind in ("POSITION", "NORMAL"):
             ct = 5122 if kind == "POSITION" else 5120
             n = a["count"]
-            idx = [i for i in range(n) if max(abs(vals[i * nc + c]) for c in range(nc)) >= (DROP if kind == "POSITION" else 0.004)]
+            idx = [i for i in range(n) if max(abs(vals[i * nc + c]) for c in range(nc)) >= (drop if kind == "POSITION" else 0.004)]
             na.update(componentType=ct, normalized=True)
             if len(idx) * 3 < n:
                 fmt, size = CT[ct]

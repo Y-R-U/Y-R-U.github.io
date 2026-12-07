@@ -65,6 +65,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from '../js/lib/GLTFLoader.js';
 
 const Q = new URLSearchParams(location.search);
+// realism switches (H1b experiments); defaults are the kept winners
+const FX = { tm: 'aces', pores: 0, eyes: 0, sheen: 0 };
+for (const k in FX) if (Q.has(k)) FX[k] = typeof FX[k] === 'number' ? +Q.get(k) : Q.get(k);
 const BASE = '../assets/humans/';
 const $ = s => document.querySelector(s);
 const status = t => { $('#status').textContent = t || ''; };
@@ -73,8 +76,8 @@ const stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: Q.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping }[FX.tm] ?? THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = FX.tm === 'agx' ? 1.25 : FX.tm === 'neutral' ? 0.9 : 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -104,6 +107,7 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const disc = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.57, 96), new THREE.MeshBasicMaterial({ color: 0xffb44a, transparent: true, opacity: 0.35 }));
 disc.rotation.x = -Math.PI / 2; disc.position.y = 0.002; scene.add(disc);
 
+const keyView = { value: new THREE.Vector3() };
 const root = new THREE.Group();
 scene.add(root);
 
@@ -124,6 +128,14 @@ function tex(path, srgb = true) {
 
 function skinMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.58, specularIntensity: 0.42, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9b85) });
+  if (FX.pores) {
+    const n = tex('tex/skin_pores.jpg', false);
+    n.wrapS = n.wrapT = THREE.RepeatWrapping;
+    n.repeat.set(70, 70);
+    m.normalMap = n;
+    m.normalScale.set(0.3, 0.3);
+    m.roughness = 0.52;
+  }
   m.userData.pallor = { value: 0 };
   m.userData.shadows = { value: 0 };
   m.onBeforeCompile = sh => {
@@ -161,8 +173,15 @@ function eyeMaterial() {
       float dI = min( distance( vMapUv, vec2( 0.703, 0.293 ) ), distance( vMapUv, vec2( 0.293, 0.703 ) ) );
       float iris = smoothstep( 0.125, 0.105, dI );
       float pupil = smoothstep( 0.038, 0.03, dI );
-      diffuseColor.rgb = mix( diffuseColor.rgb * 1.22, diffuseColor.rgb * uIris * 1.6, iris * ( 1.0 - pupil ) );`);
+      diffuseColor.rgb = mix( diffuseColor.rgb * 1.22, diffuseColor.rgb * uIris * 1.6, iris * ( 1.0 - pupil ) );
+      #ifdef EYE_FX
+        float limbal = smoothstep( 0.085, 0.112, dI ) * smoothstep( 0.135, 0.112, dI );
+        diffuseColor.rgb *= 1.0 - 0.55 * limbal;
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.88, 0.86 ), ( 1.0 - iris ) * smoothstep( 0.16, 0.3, dI ) );
+      #endif`);
+    if (FX.eyes) sh.fragmentShader = '#define EYE_FX\n' + sh.fragmentShader;
   };
+  if (FX.eyes) { m.envMapIntensity = 3.0; m.specularIntensity = 1; m.ior = 1.38; m.roughness = 0.12; }
   return m;
 }
 const hairMat = (map, a2c = true) => new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, alphaTest: a2c ? 0.0 : 0.4, alphaToCoverage: a2c, transparent: false });
@@ -173,7 +192,18 @@ function toneHairMat(map, geo) {
   m.userData.u = { c2: { value: new THREE.Color() }, mode: { value: 0 }, range: { value: new THREE.Vector2(bb.max.y - 0.03, Math.max(bb.min.y, bb.max.y - 0.45)) } };
   m.onBeforeCompile = sh => {
     const u = m.userData.u;
-    Object.assign(sh.uniforms, { uC2: u.c2, uMode: u.mode, uRange: u.range });
+    Object.assign(sh.uniforms, { uC2: u.c2, uMode: u.mode, uRange: u.range, uKey: keyView });
+    if (FX.sheen) sh.fragmentShader = '#define HAIR_SHEEN\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 Vd = normalize( vViewPosition );
+      vec3 down = normalize( ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz );
+      vec3 T = normalize( down - normal * dot( down, normal ) );
+      vec3 Hh = normalize( uKey + Vd );
+      float th = dot( T, Hh );
+      float s1 = pow( sqrt( max( 0.0, 1.0 - th * th ) ), 90.0 );
+      float th2 = dot( T, normalize( Hh + T * 0.12 ) );
+      float s2 = pow( sqrt( max( 0.0, 1.0 - th2 * th2 ) ), 24.0 );
+      outgoingLight += ( vec3( 0.16 ) * s1 + diffuseColor.rgb * 0.35 * s2 ) * max( 0.0, dot( normal, uKey ) * 0.6 + 0.4 );
+      #include <opaque_fragment>`);
     sh.vertexShader = 'varying vec3 vHairP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairP = position;');
     sh.fragmentShader = 'uniform vec3 uC2; uniform float uMode; uniform vec2 uRange; varying vec3 vHairP;\nfloat ls( float a, float b, float x ) { float t = clamp( ( x - a ) / ( b - a ), 0.0, 1.0 ); return t * t * ( 3.0 - 2.0 * t ); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       if ( uMode > 0.5 ) {
@@ -206,8 +236,11 @@ const state = {
   hair: { id: 'hair_short02', color: '#3b2a1e', color2: '#3b2a1e', mode: 'solid' },
   under: { id: 'under_singlet_briefs', tint: '#e9e4dc' },
   outfit: { id: 'outfit_male_casualsuit02', tint: '#ffffff', sheer: 0.35 }, shoes: { id: 'shoes_shoes01', tint: '#ffffff' },
+  outer: { id: '', tint: '#ffffff' }, neck: { id: '', tint: '#ffffff' }, head: { id: '', tint: '#ffffff' }, face: { id: '', tint: '#30343c' },
 };
-const SLOTS = ['hair', 'under', 'outfit', 'shoes'];
+const SLOTS = ['hair', 'under', 'outfit', 'shoes', 'outer', 'neck', 'head', 'face'];
+const LAYERS = [['outer', 'Jacket / coat'], ['neck', 'Scarf'], ['head', 'Hat'], ['face', 'Glasses']];
+const BIG_HAIR = /afro|mohawk|curly|messy|dreads|wavy|bun|long|ponytail|braid|bob01/;
 const HAIR_MODES = ['solid', 'tips', 'roots', 'split'];
 
 async function loadGLB(name) {
@@ -361,7 +394,7 @@ async function ensureItem(id) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const map = tex(it.tex);
   mesh.material = it.kind === 'hair' ? toneHairMat(map, mesh.geometry) : it.sheer ? sheerMat(map)
-    : new THREE.MeshStandardMaterial({ map, roughness: it.kind === 'under' ? 0.9 : 0.82, side: THREE.DoubleSide });
+    : new THREE.MeshStandardMaterial({ map, roughness: it.kind === 'face' ? 0.25 : it.kind === 'under' ? 0.9 : 0.82, metalness: it.kind === 'face' ? 0.3 : 0, side: THREE.DoubleSide });
   if (it.sheer) { mesh.renderOrder = 2; mesh.castShadow = false; }
   items[id] = { mesh, it };
   morphMeshes.push(mesh);
@@ -392,7 +425,7 @@ async function applyAll() {
   if (hm) { hm.color.copy(hc); hm.userData.u.c2.value.set(state.hair.color2 || state.hair.color); hm.userData.u.mode.value = Math.max(0, HAIR_MODES.indexOf(state.hair.mode)); }
   mats.brows.color.copy(hc).multiplyScalar(0.8);
   if (state.hair.mode === 'roots') mats.brows.color.set(state.hair.color2).multiplyScalar(0.8);
-  for (const slot of ['under', 'outfit', 'shoes']) if (items[state[slot].id]) items[state[slot].id].mesh.material.color.set(state[slot].tint);
+  for (const slot of SLOTS.slice(1)) if (items[state[slot].id]) items[state[slot].id].mesh.material.color.set(state[slot].tint);
   const om = items[state.outfit.id]?.mesh.material;
   if (om?.userData.sheer) om.userData.sheer.value = state.outfit.sheer ?? 0.35;
 }
@@ -493,6 +526,10 @@ function buildUI() {
     if (manifest.items.find(i => i.id === state.outfit.id)?.sheer) slider('outfit', 'sheer', 0, 0.85, 'see-through');
     chips('Shoes', [['', 'Barefoot'], ...itemsOf('shoes')], state.shoes.id, id => state.shoes.id = id);
     swatches('Shoe tint', TINTS, state.shoes.tint, c => state.shoes.tint = c);
+    for (const [slot, title] of LAYERS) {
+      chips(title, [['', 'None'], ...itemsOf(slot)], state[slot].id, id => state[slot].id = id);
+      if (state[slot].id) swatches(title + ' tint', TINTS, state[slot].tint, c => state[slot].tint = c);
+    }
   }
 }
 
@@ -542,6 +579,7 @@ function randomise(seed, type = state.type) {
     state.outfit.tint = pick(GOWN_TINTS); state.outfit.sheer = clamp(0.12 + r() * 0.38, 0, 1);
     state.shoes.id = r() < 0.8 ? '' : pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));
     state.shoes.tint = pick(UNDER_TINTS);
+    for (const [slot] of LAYERS) state[slot].id = '';
   } else {
     B.age = clamp(Math.abs(g(0.55)), 0, 1);
     const build = r();
@@ -569,6 +607,14 @@ function randomise(seed, type = state.type) {
     state.outfit.tint = r() < 0.4 ? '#ffffff' : pick(TINTS);
     state.shoes.id = pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));
     state.shoes.tint = pick(TINTS);
+    const any = k => manifest.items.filter(i => i.kind === k).map(i => i.id);
+    state.outer.id = r() < 0.55 ? pick(any('outer')) : '';
+    state.neck.id = r() < 0.4 ? pick(any('neck')) : '';
+    state.head.id = r() < 0.35 ? pick(any('head')) : '';
+    if (state.head.id && BIG_HAIR.test(state.hair.id)) state.hair.id = pick(hairs.filter(h => !BIG_HAIR.test(h)));
+    state.face.id = r() < 0.3 ? pick(any('face')) : '';
+    for (const [slot] of LAYERS) state[slot].tint = pick(TINTS);
+    state.face.tint = pick(['#30343c', '#c9a26b', '#ffffff', '#ff3355']);
   }
   for (const k of ['body', 'face']) for (const n in state[k]) state[k][n] = clamp(state[k][n]);
   buildUI();
@@ -670,6 +716,8 @@ renderer.setAnimationLoop(() => {
   if (bones.head) { bones.head.getWorldPosition(headW); camTarget.x = headW.x * faceMix; camTarget.z = headW.z * faceMix; }
   camera.position.set(camTarget.x, camTarget.y + 0.1 * (dist / 4.9), camTarget.z + dist);
   camera.lookAt(camTarget);
+  camera.updateMatrixWorld();
+  keyView.value.copy(key.position).normalize().transformDirection(camera.matrixWorldInverse);
   renderer.render(scene, camera);
 });
 

@@ -88,22 +88,106 @@ def fabrics():
         d = dx + dy
         motif = np.maximum(motif, np.clip((0.05 * s - d) * 120, 0, 1) * (1 - np.clip((0.028 * s - d) * 120, 0, 1)))
     save_np(np.clip(base - 0.42 * motif, 0, 1), os.path.join(OUT, "gown_ward.jpg"), 72)
+    n = 256
+    y, x = np.mgrid[0:n, 0:n] / n
+    twill = 0.5 + 0.5 * np.sin(2 * np.pi * (x + y) * 40)
+    canvas = 0.8 + 0.08 * twill + 0.04 * tile_noise(n, 25) + 0.02 * rng.standard_normal((n, n))
+    save_np(np.clip(canvas, 0, 1), os.path.join(OUT, "fabric_canvas.jpg"))
+    wool = 0.8 + 0.06 * tile_noise(n, 8) + 0.05 * tile_noise(n, 40) + 0.03 * np.cos(2 * np.pi * y * 24) * np.cos(2 * np.pi * x * 24)
+    save_np(np.clip(wool, 0, 1), os.path.join(OUT, "fabric_wool.jpg"))
+    sh = np.ones((64, 64, 3), np.float32) * 0.85
+    sh[:, 32:] = (0.06, 0.06, 0.07)
+    save_np(sh, os.path.join(OUT, "shades.jpg"), 80)
+
+
+def hair_atlas():
+    """Strand atlas for hairgen.py: 4 columns (straight, wavy, coily, dread) root at top, cap tile at the bottom."""
+    import numpy as np
+    rng = np.random.default_rng(11)
+    n = 512
+    lum = np.zeros((n, n), np.float32)
+    al = np.zeros((n, n), np.float32)
+    rows = np.arange(384)
+    for col in range(3):
+        x0 = col * 128
+        for k in range(420):
+            x = rng.uniform(3, 125)
+            ln = int(384 * rng.uniform(0.55, 1.0))
+            ph = rng.uniform(0, 6.28)
+            amp, fr = [(0.6, 0.01), (5.0, 0.03), (4.0, 0.16)][col]
+            xs = x + amp * np.sin(rows[:ln] * fr + ph) + rng.normal(0, 0.15, ln).cumsum() * 0.05
+            b = rng.uniform(0.55, 1.0)
+            w = rng.uniform(0.6, 1.4)
+            for dx in (-1, 0, 1):
+                xi = np.clip((xs + dx).astype(int), 0, 127) + x0
+                cov = np.clip(w - np.abs(xs + dx - np.round(xs + dx)) - abs(dx) * 0.5, 0, 1)
+                tip = np.clip((ln - rows[:ln]) / 40.0, 0, 1)
+                a = cov * tip
+                lum[rows[:ln], xi] = np.maximum(lum[rows[:ln], xi], b * a + lum[rows[:ln], xi] * (1 - a))
+                al[rows[:ln], xi] = np.maximum(al[rows[:ln], xi], a)
+    y, x = np.mgrid[0:384, 0:128]
+    tw = 0.5 + 0.5 * np.sin((x / 128.0) * 6.283 * 3 + y * 0.35)
+    lum[:384, 384:] = 0.55 + 0.35 * tw + rng.normal(0, 0.06, (384, 128))
+    al[:384, 384:] = 1.0
+    cap = 0.62 + 0.22 * np.sin(np.arange(n)[None, :] * 0.9 + rng.normal(0, 1, (118, n)).cumsum(0) * 0.08) + rng.normal(0, 0.05, (118, n))
+    lum[394:512] = cap
+    al[394:512] = 1.0
+    al[:384, :384] = np.clip(al[:384, :384] * 1.25, 0, 1)
+    rgba = np.ones((n, n, 4), np.float32)
+    rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = np.clip(lum, 0, 1)
+    rgba[..., 3] = al
+    im = bpy.data.images.new("hair_gen", n, n, alpha=True)
+    im.pixels = rgba[::-1].ravel()
+    tmp = os.path.join(TMP, "hair_gen.png")
+    im.filepath_raw = tmp
+    im.file_format = 'PNG'
+    im.save()
+    run("cwebp", "-q", "70", "-alpha_q", "85", tmp, "-o", os.path.join(OUT, "hair_gen.webp"))
+
+
+def pores():
+    """Tileable micro-normal map for skin (pores + fine creases), CC0 procedural."""
+    import numpy as np
+    rng = np.random.default_rng(5)
+    n = 256
+    h = np.zeros((n, n), np.float32)
+    y, x = np.mgrid[0:n, 0:n]
+    for _ in range(900):
+        cx, cy, r = rng.uniform(0, n), rng.uniform(0, n), rng.uniform(1.0, 2.2)
+        dx = np.minimum(abs(x - cx), n - abs(x - cx))
+        dy = np.minimum(abs(y - cy), n - abs(y - cy))
+        h -= np.exp(-(dx * dx + dy * dy) / (r * r)) * rng.uniform(0.5, 1.0)
+    f = np.fft.fft2(rng.standard_normal((n, n)))
+    fy, fx = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n), indexing="ij")
+    h += 0.35 * np.real(np.fft.ifft2(f * np.exp(-(np.sqrt(fx * fx + fy * fy) * 18) ** 2))) / 0.02
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
+    k = 1.0 / max(1e-6, np.percentile(np.abs(np.concatenate([gx.ravel(), gy.ravel()])), 99))
+    nx, ny = -gx * k, gy * k
+    nz = np.ones_like(nx) * 1.6
+    l = np.sqrt(nx * nx + ny * ny + nz * nz)
+    rgb = np.stack([nx / l, ny / l, nz / l], -1) * 0.5 + 0.5
+    save_np(rgb[::-1].astype(np.float32), os.path.join(OUT, "skin_pores.jpg"), 85)
 
 
 done = []
+pores()
 fabrics()
+hair_atlas()
 for k, rel in SKINS.items():
     jpg(os.path.join(DATA, rel), os.path.join(OUT, k + ".jpg"), 1536, 66)
     done.append(k)
-for g in sorted(glob.glob(os.path.join(HERE, "..", "..", "assets", "humans", "*.glb"))):
-    n = os.path.basename(g)[:-4]
+import json
+for n in sorted(i["id"] for i in json.load(open(os.path.join(HERE, "..", "..", "assets", "humans", "humans.json")))["items"]):
     kind, _, aid = n.partition("_")
+    if kind == "hair" and not os.path.isdir(os.path.join(DATA, "hair", aid)):
+        continue
     if kind == "hair":
         grey_webp(mhmat_tex(os.path.join(DATA, "hair", aid)), os.path.join(OUT, n + ".webp"), 512 if aid == "afro01" else 1024, q=60)
-    elif kind in ("under", "gown"):
+    elif kind in ("under", "gown", "outer", "neck", "face") or (kind == "head" and not os.path.isdir(os.path.join(DATA, "clothes", aid))):
         continue
-    elif kind in ("outfit", "shoes"):
-        jpg(mhmat_tex(os.path.join(DATA, "clothes", aid)), os.path.join(OUT, n + ".jpg"), 512 if kind == "shoes" else 1024, 66)
+    elif kind in ("outfit", "shoes", "head"):
+        jpg(mhmat_tex(os.path.join(DATA, "clothes", aid)), os.path.join(OUT, n + ".jpg"), 512 if kind in ("shoes", "head") else 1024, 66)
     else:
         continue
     done.append(n)

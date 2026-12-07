@@ -296,7 +296,7 @@ class Envelope:
         return self.R[k][t]
 
 
-def f_gown(B, zj, sleeve, neck_front, neck_back, open_back):
+def f_gown(B, zj, sleeve, neck_front, neck_back, opening):
     sh = {s: Vector((0.168 * s, -0.015, 1.342)) for s in (1, -1)}
     el = {s: Vector((0.313 * s, -0.013, 1.167)) for s in (1, -1)}
 
@@ -314,16 +314,20 @@ def f_gown(B, zj, sleeve, neck_front, neck_back, open_back):
         f0 = f0 * (1 - m) + min(f0 + 1, sf) * m if a > 0.25 else f0
         if sleeve <= 0:
             f0 = min(f0, 0.12 + 0.05 * sstep(1.2, 1.3, p.z) - abs(p.x) if p.z > 1.22 else f0)
-        if open_back:
+        if opening == "back":
             f0 = min(f0, max(abs(p.x) - 0.014, -p.y * 4 - 0.01))
+        elif opening == "front":
+            f0 = min(f0, max(abs(p.x) - 0.022, p.y * 4 + 0.03))
+        if sleeve > 1:
+            f0 = min(f0, 0.4 - B.bonew(i, "hand", "thumb", "index", "middle", "ring", "pinky"))
         return f0
     return f
 
 
-def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, open_back, off=0.014, flare=0.05):
+def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, opening=None, off=0.014, flare=0.05, tile=0.16):
     zj = 1.0
     env = Envelope(B, 1.26, hem - 0.05, off)
-    bm, val = shell(B, f_gown(B, zj, sleeve, neck_front, neck_back, open_back), off, gid)
+    bm, val = shell(B, f_gown(B, zj, sleeve, neck_front, neck_back, opening), off, gid)
     for v in bm.verts:
         if v.co.z < 1.25:
             th = math.atan2(v.co.x, -(v.co.y - YC))
@@ -334,9 +338,15 @@ def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, open_b
                 s = (rv + (re - rv) * k) / max(rv, 1e-6)
                 v.co.x *= s
                 v.co.y = YC + (v.co.y - YC) * s
-    ring = [v for v in bm.verts if abs(v.co.z - zj - off * 0) < 0.004 and v.is_boundary]
-    ring.sort(key=lambda v: math.atan2(v.co.x, -(v.co.y - YC)))
-    closed = not open_back
+    for v in bm.verts:
+        if v.is_boundary and abs(v.co.z - zj) < off * 0.6 and abs(v.co.x) < 0.24:
+            v.co.z = zj
+    ring = [v for v in bm.verts if abs(v.co.z - zj) < 0.004 and v.is_boundary]
+    if opening == "front":
+        ring.sort(key=lambda v: (math.atan2(v.co.x, -(v.co.y - YC)) + 2 * math.pi) % (2 * math.pi))
+    else:
+        ring.sort(key=lambda v: math.atan2(v.co.x, -(v.co.y - YC)))
+    closed = not opening
     rows = [ring]
     z = zj
     steps = max(2, int(round((zj - hem) / 0.03)))
@@ -359,15 +369,108 @@ def build_gown(B, outdir, gid, label, hem, sleeve, neck_front, neck_back, open_b
             except ValueError:
                 pass
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    cyl_uv(bm, 0.16)
+    cyl_uv(bm, tile)
     o = to_object(bm, gid, lambda co: "helper-skirt" if co.z < zj - 0.005 else "body")
     return write(B, o, outdir, gid, label, set())
 
 
 def build_gowns(B, outdir):
     return [g() for gid, g in [
-        ("gown_ward", lambda: build_gown(B, outdir, "gown_ward", "Ward gown", hem=0.5, sleeve=0.32, neck_front=1.36, neck_back=1.40, open_back=True)),
-        ("gown_shift", lambda: build_gown(B, outdir, "gown_shift", "Pod shift", hem=0.68, sleeve=0, neck_front=1.33, neck_back=1.38, open_back=False, off=0.01)),
+        ("gown_ward", lambda: build_gown(B, outdir, "gown_ward", "Ward gown", hem=0.5, sleeve=0.32, neck_front=1.36, neck_back=1.40, opening="back")),
+        ("gown_shift", lambda: build_gown(B, outdir, "gown_shift", "Pod shift", hem=0.68, sleeve=0, neck_front=1.33, neck_back=1.38, off=0.01)),
+    ] if not ONLY or gid in ONLY]
+
+
+def build_scarf(B, outdir):
+    """Chunky knit loop round the neck with one tail down the front."""
+    def f(p, i):
+        return min(p.z - 1.36, 1.455 - p.z + 0.03 * sstep(-0.05, 0.05, p.y), 0.5 - B.armw(i), 0.6 - B.bonew(i, "head"))
+    bm, _ = shell(B, f, 0.032, "scarf")
+    for v in bm.verts:
+        v.co.z += 0.008 * math.cos(math.atan2(v.co.x, -(v.co.y - YC)) * 5)
+    edge = [v for v in bm.verts if v.is_boundary and v.co.z < 1.38 and v.co.y < -0.05 and 0.0 < v.co.x < 0.08]
+    edge.sort(key=lambda v: v.co.x)
+    if len(edge) >= 2:
+        rows = [edge]
+        for k in range(1, 9):
+            rows.append([bm.verts.new(v.co + Vector((0.012 * k * 0.3, -0.012 - 0.004 * k, -0.035 * k))) for v in edge])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(len(a) - 1):
+                try:
+                    bm.faces.new([a[k], a[k + 1], b[k + 1], b[k]])
+                except ValueError:
+                    pass
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    cyl_uv(bm, 0.05)
+    return write(B, to_object(bm, "acc_scarf", lambda co: "body"), outdir, "neck_scarf", "Knit scarf", set())
+
+
+def build_beanie(B, outdir):
+    def f(p, i):
+        return min(0.5 - B.bonew(i, "neck"), p.z - (1.612 - 0.1 * sstep(-0.04, 0.06, p.y))) if B.bonew(i, "head") > 0.5 else -1
+    bm, _ = shell(B, f, 0.02, "beanie")
+    for v in bm.verts:
+        if v.co.z > 1.62:
+            v.co.z += (v.co.z - 1.62) * 0.35
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    cyl_uv(bm, 0.04)
+    return write(B, to_object(bm, "hat_beanie", lambda co: "body"), outdir, "head_beanie", "Beanie", set())
+
+
+def build_glasses(B, outdir, gid="face_shades", label="Shades", r=(0.024, 0.018)):
+    """Frame ring + dark lens per eye, bridge and temple arms. UV u<0.5 frame, u>0.5 lens."""
+    def centroid(gn):
+        gi = B.obj.vertex_groups[gn].index
+        vs = [B.co[v.index] for v in B.obj.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)]
+        return sum(vs, Vector()) / len(vs)
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.verify()
+
+    def tube(pts, rad, closed=False, sides=5):
+        n = len(pts)
+        rings = []
+        for k, p in enumerate(pts):
+            t = (pts[(k + 1) % n] - pts[k - 1]).normalized() if closed else (pts[min(k + 1, n - 1)] - pts[max(k - 1, 0)]).normalized()
+            a = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))).normalized()
+            b = t.cross(a)
+            rings.append([bm.verts.new(p + (a * math.cos(6.283 * s / sides) + b * math.sin(6.283 * s / sides)) * rad) for s in range(sides)])
+        for k in range(n if closed else n - 1):
+            for s in range(sides):
+                f = bm.faces.new([rings[k][s], rings[k][(s + 1) % sides], rings[(k + 1) % n][(s + 1) % sides], rings[(k + 1) % n][s]])
+                for l in f.loops:
+                    l[uv].uv = (0.2, 0.5)
+    for side in "lr":
+        c = centroid(f"joint-{side}-eye")
+        c = Vector((c.x, c.y - 0.03, c.z + 0.002))
+        ring = [c + Vector((math.cos(a) * r[0], -0.006 * math.cos(a) ** 2 * (1 if c.x * math.cos(a) > 0 else -0.3), math.sin(a) * r[1]))
+                for a in [6.283 * k / 16 for k in range(16)]]
+        tube(ring, 0.0022, True)
+        cv = bm.verts.new(c)
+        lv = [bm.verts.new(p) for p in ring]
+        for k in range(16):
+            f = bm.faces.new([cv, lv[k], lv[(k + 1) % 16]])
+            for l in f.loops:
+                l[uv].uv = (0.8, 0.5)
+        sx = 1 if c.x > 0 else -1
+        hinge = c + Vector((sx * r[0], 0.0, 0.004))
+        ear = centroid(f"joint-{side}-eye") + Vector((sx * 0.045, 0.1, 0.0))
+        tube([hinge, hinge + Vector((sx * 0.012, 0.01, 0)), ear, ear + Vector((0, 0.012, -0.02))], 0.0018)
+    cl, cr = centroid("joint-l-eye"), centroid("joint-r-eye")
+    m = (cl + cr) / 2 + Vector((0, -0.034, 0.008))
+    tube([Vector((cr.x + 0.022 * (1 if cl.x < cr.x else -1) * -1, m.y, m.z)), m, Vector((cl.x - 0.022 * (1 if cl.x > cr.x else -1), m.y, m.z))], 0.002)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return write(B, to_object(bm, gid, lambda co: "body"), outdir, gid, label, set())
+
+
+def build_outer(B, outdir):
+    return [g() for gid, g in [
+        ("outer_jacket", lambda: build_gown(B, outdir, "outer_jacket", "Jacket", hem=0.9, sleeve=1.6, neck_front=1.4,
+                                            neck_back=1.47, opening="front", off=0.026, flare=0.0, tile=0.08)),
+        ("outer_coat", lambda: build_gown(B, outdir, "outer_coat", "Long coat", hem=0.42, sleeve=1.62, neck_front=1.4,
+                                          neck_back=1.47, opening="front", off=0.03, flare=0.03, tile=0.08)),
+        ("neck_scarf", lambda: build_scarf(B, outdir)),
+        ("head_beanie", lambda: build_beanie(B, outdir)),
+        ("face_shades", lambda: build_glasses(B, outdir)),
     ] if not ONLY or gid in ONLY]
 
 
@@ -386,7 +489,7 @@ def write(B, o, outdir, gid, label, hide):
 
 def build_all(body, outdir):
     B = Body(body)
-    return build_underwear(B, outdir) + build_gowns(B, outdir)
+    return build_underwear(B, outdir) + build_gowns(B, outdir) + build_outer(B, outdir)
 
 
 if __name__ == "__main__":

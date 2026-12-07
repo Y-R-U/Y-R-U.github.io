@@ -20,10 +20,14 @@ REUSE_GARMENTS = "--reuse-garments" in ARGS
 GEN = os.path.join(tempfile.gettempdir(), "heirframe_garments")
 sys.path.insert(0, HERE)
 
-HAIR = ["short02", "short04", "bob02", "ponytail01", "long01", "afro01"]
+HAIR = ["short02", "short04", "bob02", "ponytail01", "long01", "afro01", "short01", "short03", "bob01", "braid01"]
 OUTFITS = ["female_casualsuit01", "female_sportsuit01", "female_elegantsuit01",
-           "male_casualsuit02", "male_worksuit01", "male_elegantsuit01"]
-SHOES = ["shoes01", "shoes03", "shoes06"]
+           "male_casualsuit02", "male_worksuit01", "male_elegantsuit01",
+           "female_casualsuit02", "male_casualsuit01", "male_casualsuit03", "male_casualsuit04", "male_casualsuit05",
+           "male_casualsuit06"]
+SHOES = ["shoes01", "shoes03", "shoes06", "shoes02", "shoes04", "shoes05"]
+HATS = ["fedora01", "fedora_cocked"]
+TWINS = {"shoes_shoes02": "shoes_shoes06", "shoes_shoes04": "shoes_shoes01", "shoes_shoes05": "shoes_shoes06"}
 EYEBROWS, EYELASHES, EYES = "eyebrow001", "eyelashes01", "low-poly"
 
 MACRO_BASE = dict(gender=0.5, age=0.5, muscle=0.5, weight=0.5, proportions=0.5, height=0.5, cupsize=0.5, firmness=0.5)
@@ -115,8 +119,10 @@ def _find_gen(frag, sub="clothes"):
 
 AssetService.find_asset_absolute_path = staticmethod(_find_gen)
 if not (REUSE_GARMENTS and os.path.isdir(GEN)):
-    garments.ONLY = ["under_bra_briefs", "gown_ward"] if QUICK else []
-    GARMENTS = garments.build_all(body, GEN)
+    import hairgen
+    garments.ONLY = ["under_bra_briefs", "gown_ward"] if QUICK else garments.ONLY
+    hairgen.ONLY = ["mohawk"] if QUICK else hairgen.ONLY
+    GARMENTS = garments.build_all(body, GEN) + hairgen.build_all(body, GEN)
 else:
     GARMENTS = [dict(id=d, label=None, mhclo=os.path.join(GEN, d, d + ".mhclo")) for d in sorted(os.listdir(GEN)) if os.path.isdir(os.path.join(GEN, d))]
 with open(os.path.join(GEN, "labels.json"), "a+") as f:
@@ -145,10 +151,11 @@ add("brows", "brows", f"{DATA}/eyebrows/{EYEBROWS}/{EYEBROWS}.mhclo", "eyebrows"
 add("lashes", "lashes", f"{DATA}/eyelashes/{EYELASHES}/{EYELASHES}.mhclo", "eyelashes")
 for h in HAIR:
     add("hair", h, f"{DATA}/hair/{h}/{h}.mhclo", "hair")
-for c in OUTFITS + SHOES:
-    add("outfit" if c in OUTFITS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
+for c in OUTFITS + SHOES + HATS:
+    add("outfit" if c in OUTFITS else "head" if c in HATS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
 for g in GARMENTS:
-    kind = "under" if g["id"].startswith("under_") else "outfit"
+    pre = g["id"].split("_")[0]
+    kind = pre if pre in ("under", "hair", "outer", "neck", "head", "face") else "outfit"
     add(kind, g["id"], g["mhclo"], "Clothes")
 log("loaded", len(assets), "assets in", round(time.time() - t0, 1), "s")
 
@@ -415,7 +422,7 @@ def tris(o):
 os.makedirs(OUT, exist_ok=True)
 
 
-def export(objs, fn, normals=False):
+def export(objs, fn, normals=False, drop=None):
     bpy.ops.object.select_all(action='DESELECT')
     rig.select_set(True)
     for o in objs:
@@ -430,15 +437,16 @@ def export(objs, fn, normals=False):
                               export_extras=False, export_cameras=False, export_lights=False)
     sys.path.insert(0, HERE)
     import pack_glb
-    return pack_glb.pack(path, path)
+    return pack_glb.pack(path, path, drop or pack_glb.DROP)
 
 
 report = {}
 core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes")]
 report["body.glb"] = dict(bytes=export(core, "body.glb", True), tris={o.name: tris(o) for o in core})
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes", "under"):
-        report[n + ".glb"] = dict(bytes=export([a["obj"]], n + ".glb"), tris={n: tris(a["obj"])})
+    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face") and n not in TWINS:
+        report[n + ".glb"] = dict(bytes=export([a["obj"]], n + ".glb", drop=0.0012 if a["kind"] == "hair" else None),
+                                  tris={n: tris(a["obj"])})
 
 yup = lambda v: [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
 bone_deltas = {}
@@ -448,18 +456,26 @@ for name, d in deltas.items():
         bone_deltas[name] = bd
 
 LABELS = {
-    "short02": "Crop", "short04": "Buzz", "bob02": "Bob", "ponytail01": "Ponytail", "long01": "Long", "afro01": "Afro",
+    "short02": "Crop", "short04": "Buzz", "short01": "Short", "short03": "Side sweep", "bob01": "Long bob", "braid01": "Braid", "bob02": "Bob", "ponytail01": "Ponytail", "long01": "Long", "afro01": "Afro",
     "female_casualsuit01": "Tee & shorts", "female_sportsuit01": "Sport", "female_elegantsuit01": "Dress",
     "male_casualsuit02": "Shirt & jeans", "male_worksuit01": "Workwear", "male_elegantsuit01": "Suit",
-    "shoes01": "Sneakers", "shoes03": "Boots", "shoes06": "Flats",
+    "shoes01": "Sneakers", "shoes03": "Boots", "shoes06": "Flats", "shoes02": "Flats II", "shoes04": "Sneakers II",
+    "shoes05": "Flats III", "fedora01": "Fedora", "fedora_cocked": "Cocked fedora", "female_casualsuit02": "Top & jeans",
+    "male_casualsuit01": "Hoodie", "male_casualsuit03": "Tee & jeans", "male_casualsuit04": "Polo & chinos",
+    "male_casualsuit05": "Shirt & shorts", "male_casualsuit06": "Jumper", "outer_jacket": "Jacket", "outer_coat": "Long coat",
+    "neck_scarf": "Knit scarf", "head_beanie": "Beanie", "face_shades": "Shades",
 }
 items = []
 for n, a in assets.items():
-    if a["kind"] in ("hair", "outfit", "shoes", "under"):
+    if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face"):
         tx = "tex/" + n + (".webp" if a["kind"] == "hair" else ".jpg")
         if a["kind"] == "under":
             tx = "tex/fabric_knit.jpg"
-        items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], GLABELS.get(a["id"], a["id"])), glb=n + ".glb",
+        if a["kind"] == "hair" and a["id"].startswith("hair_"):
+            tx = "tex/hair_gen.webp"
+        tx = {"outer_jacket": "tex/fabric_canvas.jpg", "outer_coat": "tex/fabric_wool.jpg", "neck_scarf": "tex/fabric_knit.jpg",
+              "head_beanie": "tex/fabric_knit.jpg", "face_shades": "tex/shades.jpg"}.get(n, tx)
+        items.append(dict(id=n, kind=a["kind"], label=LABELS.get(a["id"], GLABELS.get(a["id"], a["id"])), glb=TWINS.get(n, n) + ".glb",
                           tex=tx, sheer=n.startswith("gown_"), covers=a["kind"] == "outfit" and not n.startswith("gown_"),
                           hide=(1 << slots.index(n)) if n in slots else 0))
 size = lambda fn: os.path.getsize(os.path.join(OUT, fn))
