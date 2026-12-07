@@ -58,7 +58,8 @@ material-driven skin/hair colour, swappable hair and outfits → a character-cre
 from extensions.blender.org, and the CC0 MakeHuman system asset pack loaded (23 skins, 10 hair, 20 clothes, 3 eyes).
 Licence checked: MPFB code is GPLv3 (we never ship it); core assets and generated models are CC0, so exported bodies
 can ship in the game. User-contributed assets may be CC-BY (attribution) — use CC0 only, or credit them.
-Headless smoke test: `bpy.ops.mpfb.create_human()` → 19,158-vertex base body. Nudity: default underwear;
+Headless smoke test: `bpy.ops.mpfb.create_human()` → 19,158-vertex base body. Nudity: Aaron (2026-12-08) — the bare MPFB base body (no genitals, smooth) is PG/G and fine to show as-is; default
+clothing still preferred for the default look;
 any anatomical option is a local-only build whose files are never committed (the repo is public). Do not start this
 phase without Aaron's go-ahead.
 
