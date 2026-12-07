@@ -201,17 +201,23 @@ function footVerts() {
 
 const poseQ = {};
 function armPose() {
-  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-  for (const side of ['l', 'r']) {
-    const ua = bones['upperarm_' + side], la = bones['lowerarm_' + side];
-    if (!ua || !la) continue;
-    const a = la.getWorldPosition(tmp).sub(ua.getWorldPosition(tmp2)).normalize().clone();
-    const target = new THREE.Vector3(0.1 * Math.sign(a.x), -1, 0.06).normalize();
-    const qW = new THREE.Quaternion().setFromUnitVectors(a, target);
-    const parentQ = ua.parent.getWorldQuaternion(new THREE.Quaternion());
-    const boneQ = ua.getWorldQuaternion(new THREE.Quaternion());
-    poseQ[ua.name] = parentQ.clone().invert().multiply(qW).multiply(boneQ);
+  const aim = (bn, en, target) => {
+    const b = bones[bn], e = bones[en];
+    if (!b || !e) return;
+    b.parent.updateMatrixWorld(true);
+    const dir = e.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize();
+    target.x = Math.abs(target.x) * Math.sign(dir.x);
+    const qW = new THREE.Quaternion().setFromUnitVectors(dir, target.normalize());
+    const parentQ = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    poseQ[bn] = parentQ.clone().invert().multiply(qW).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
+    b.quaternion.copy(poseQ[bn]);
+    b.updateMatrixWorld(true);
+  };
+  for (const sd of ['l', 'r']) {
+    aim('upperarm_' + sd, 'lowerarm_' + sd, new THREE.Vector3(0.12, -1, 0.02));
+    aim('lowerarm_' + sd, 'hand_' + sd, new THREE.Vector3(0.1, -1, 0.22));
   }
+  for (const n in poseQ) bones[n].quaternion.copy(rest[n].q);
 }
 
 function weights() {
@@ -219,7 +225,7 @@ function weights() {
   for (const [n, neg, pos] of manifest.body_sliders) {
     let v = state.body[n] || 0;
     if (n === 'height') v *= 0.4;
-    if (n === 'age' && v < 0) v *= 1.0;
+    if (n === 'weight' || n === 'muscle') v *= 1.35;
     if (neg && v < 0) w[neg] = -v;
     if (pos && v > 0) w[pos] = v;
   }
@@ -413,7 +419,7 @@ function randomise(seed) {
   const g = (s = 1) => (r() + r() + r() - 1.5) / 1.5 * s;
   const female = r() < 0.5;
   state.body.gender = (female ? -1 : 1) * (0.65 + r() * 0.35);
-  state.body.age = Math.max(-1, Math.min(1, g(0.6) + 0.05));
+  state.body.age = Math.max(0, Math.min(1, Math.abs(g(0.7))));
   state.body.muscle = g(0.6); state.body.weight = g(0.55); state.body.height = g(0.8);
   state.body.proportions = r() * 0.8; state.body.bust = female ? g(0.6) : 0;
   for (const [n] of manifest.face_sliders) state.face[n] = Math.max(-1, Math.min(1, g(0.7)));
@@ -435,7 +441,9 @@ function randomise(seed) {
   return applyAll();
 }
 window.__randomise = s => randomise(s);
+window.__apply = () => { buildUI(); return applyAll(); };
 window.__state = state;
+window.__armDir = () => { const a = new THREE.Vector3(), b = new THREE.Vector3(); return ['l','r'].map(sd => b.copy(bones['lowerarm_'+sd].getWorldPosition(new THREE.Vector3())).sub(bones['upperarm_'+sd].getWorldPosition(a)).normalize().toArray().map(x=>+x.toFixed(2))); };
 window.__dbg = () => ({ yaw: root.rotation.y, bones: Object.keys(bones).length, poseQ: Object.keys(poseQ), skel: skeletons.length, rootKids: root.children.map(c => c.type + ':' + c.name), headY: bones.head?.getWorldPosition(new THREE.Vector3()).y, ua: bones.upperarm_l?.quaternion.toArray(), uaRest: rest.upperarm_l?.q.toArray(), pq: poseQ.upperarm_l?.toArray() });
 
 $('#rand').onclick = () => randomise();
@@ -453,7 +461,7 @@ let curView = 'body';
 function view(v) {
   curView = v;
   const h = bones.head ? atOrigin(() => bones.head.getWorldPosition(new THREE.Vector3()).y) + root.position.y + 0.1 : 1.6;
-  if (v === 'face') { want.dist = 1.25; want.y = h - 0.04; want.face = 1; }
+  if (v === 'face') { want.dist = 1.5; want.y = h - 0.07; want.face = 1; }
   else { want.dist = Math.max(4.2, h * 2.95); want.y = h * 0.52; want.face = 0; }
 }
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => view(b.dataset.v));
@@ -494,6 +502,7 @@ function idle(t) {
   set('head', -br * 0.012, Math.sin(t * 0.31 + 1) * 0.05, Math.sin(t * 0.23) * 0.02);
   set('upperarm_l', 0, 0, br * 0.012);
   set('upperarm_r', 0, 0, -br * 0.012);
+  set('lowerarm_l', 0, 0, 0); set('lowerarm_r', 0, 0, 0);
   set('clavicle_l', 0, 0, br * 0.01); set('clavicle_r', 0, 0, -br * 0.01);
 }
 

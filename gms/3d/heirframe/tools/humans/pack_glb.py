@@ -4,7 +4,7 @@ import json, struct, sys, array, math
 
 TYPES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 CT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
-DROP = 0.00015
+DROP = 0.0003
 
 
 def load(path):

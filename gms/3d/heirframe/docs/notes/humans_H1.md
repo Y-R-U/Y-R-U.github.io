@@ -15,6 +15,16 @@ No game integration. Commit heirframe paths only; never push.
   unpkg three@0.180.0, import of BufferGeometryUtils rewritten to three/addons/utils/). npx gltf-transform was denied
   by the permission classifier — do not use it; quantise in our own Python post-pass instead.
 
+- Body decimated to ~18k tris after the keys are built (key-less copy decimated, then keys/weights/_hide rebuilt by
+  barycentric projection onto the full body; head/neck protected).
+- tools/humans/pack_glb.py (pure python): int16/int8 morph deltas, int8 normals, sparse when <1/3 verts move
+  (KHR_mesh_quantization, three's loader handles it). Assets export without morph normals.
+- tools/humans/textures.py: skins 1536 JPG, hair greyscale WebP (tinted in page), clothes 1024/shoes 512 JPG.
+- Total assets/humans ≈ 9.7 MB (GLB 7.1, tex 2.6). One character ≈ 3.4 MB.
+- tools/character_creator.html works: sliders, skin/eyes/hair/outfit/shoes pickers, randomise (?seed=N), save JSON,
+  skeleton re-rest from boneDeltas, outfit-based body triangle hiding, relaxed-arm pose + idle, face/body views.
+- Commit d19c9d7f = scripts checkpoint.
+
 ## IN PROGRESS
 - Size: (a) body decimation to ≤20k tris via barycentric re-projection, (b) own GLB repack (int16 morph deltas,
   KHR_mesh_quantization), (c) drop noise keys.
@@ -23,4 +33,7 @@ No game integration. Commit heirframe paths only; never push.
 - textures (sips → 1k JPG / cwebp), manifest humans.json, creator page, CDP screenshots, credits note, commit.
 
 ## Rebuild commands
+    blender -b --python tools/humans/textures.py     # after build_humans.py
+    ~/.claude/bin/cdp start --port 9377 -- --use-angle=metal
+    node tools/humans/shot.mjs <outdir> 9377 [basic|sheet|face|prep name w h "<js>"]
     cd gms/3d/heirframe && blender -b --python tools/humans/build_humans.py      # add `-- --quick` for a smoke test

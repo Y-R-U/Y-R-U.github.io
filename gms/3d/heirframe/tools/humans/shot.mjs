@@ -29,6 +29,8 @@ if (mode === 'basic') {
   await shot('face', 412, 915, '&seed=3', "document.querySelector('[data-v=face]').click()");
 } else if (mode === 'sheet') {
   for (let s = 1; s <= 6; s++) await shot('seed' + s, 412, 915, '&seed=' + s);
+} else if (mode === 'prep') {
+  await shot(process.argv[5], +process.argv[6] || 412, +process.argv[7] || 915, '', process.argv[8]);
 } else {
   await shot(mode, 412, 915, '&' + mode);
 }

@@ -47,15 +47,15 @@ def grey_webp(src, dst, size, target=0.72, q=82):
 
 done = []
 for k, rel in SKINS.items():
-    jpg(os.path.join(DATA, rel), os.path.join(OUT, k + ".jpg"), 2048, 68)
+    jpg(os.path.join(DATA, rel), os.path.join(OUT, k + ".jpg"), 1536, 66)
     done.append(k)
 for g in sorted(glob.glob(os.path.join(HERE, "..", "..", "assets", "humans", "*.glb"))):
     n = os.path.basename(g)[:-4]
     kind, _, aid = n.partition("_")
     if kind == "hair":
-        grey_webp(mhmat_tex(os.path.join(DATA, "hair", aid)), os.path.join(OUT, n + ".webp"), 1024)
+        grey_webp(mhmat_tex(os.path.join(DATA, "hair", aid)), os.path.join(OUT, n + ".webp"), 512 if aid == "afro01" else 1024, q=60)
     elif kind in ("outfit", "shoes"):
-        jpg(mhmat_tex(os.path.join(DATA, "clothes", aid)), os.path.join(OUT, n + ".jpg"), 1024)
+        jpg(mhmat_tex(os.path.join(DATA, "clothes", aid)), os.path.join(OUT, n + ".jpg"), 512 if kind == "shoes" else 1024, 66)
     else:
         continue
     done.append(n)

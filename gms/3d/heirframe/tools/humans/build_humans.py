@@ -26,7 +26,7 @@ EYEBROWS, EYELASHES, EYES = "eyebrow001", "eyelashes01", "low-poly"
 MACRO_BASE = dict(gender=0.5, age=0.5, muscle=0.5, weight=0.5, proportions=0.5, height=0.5, cupsize=0.5, firmness=0.5)
 MACROS = [
     ("female", {"gender": 0.0}), ("male", {"gender": 1.0}),
-    ("young", {"age": 0.375}), ("old", {"age": 0.875}),
+    ("old", {"age": 0.875}),
     ("muscle_lo", {"muscle": 0.0}), ("muscle_hi", {"muscle": 1.0}),
     ("weight_lo", {"weight": 0.0}), ("weight_hi", {"weight": 1.0}),
     ("height_lo", {"height": 0.0}), ("height_hi", {"height": 1.0}),
@@ -58,7 +58,7 @@ if QUICK:
     MACROS = MACROS[:2]
 
 KEEP_FINGERS = {"thumb_01", "thumb_02", "index_01", "middle_01", "ring_01", "pinky_01"}
-EPS = 0.0004
+EPS = 0.0015
 
 
 def log(*a):
@@ -419,7 +419,7 @@ humans = dict(
     body="body.glb",
     skins=[dict(id="skin_light", tex="tex/skin_light.jpg"), dict(id="skin_medium", tex="tex/skin_medium.jpg"),
            dict(id="skin_dark", tex="tex/skin_dark.jpg")],
-    body_sliders=[["gender", "female", "male"], ["age", "young", "old"], ["muscle", "muscle_lo", "muscle_hi"],
+    body_sliders=[["gender", "female", "male"], ["age", None, "old"], ["muscle", "muscle_lo", "muscle_hi"],
                   ["weight", "weight_lo", "weight_hi"], ["height", "height_lo", "height_hi"],
                   ["proportions", None, "proportions"], ["bust", "bust_lo", "bust_hi"]],
     face_sliders=[[s, s + "-", s + "+"] for s, _, _ in FACE],
