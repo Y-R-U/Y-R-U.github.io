@@ -54,7 +54,11 @@ hidden human places (bathhouse, gym, clinic, rooftop garden).
 ## 8. Human bodies (needs Aaron)
 Best route: Blender + MakeHuman's MPFB plugin → one base body with morph targets (height, build, nose, eyes, brows…),
 material-driven skin/hair colour, swappable hair and outfits → a character-creator test page in tools/ first.
-**Blender is not installed** and the MPFB export licence must be checked before shipping. Nudity: default underwear;
+**Setup done 2026-12-08:** Blender 5.3.0 (`brew install --cask blender`, CLI `blender`), MPFB extension (build 20261010)
+from extensions.blender.org, and the CC0 MakeHuman system asset pack loaded (23 skins, 10 hair, 20 clothes, 3 eyes).
+Licence checked: MPFB code is GPLv3 (we never ship it); core assets and generated models are CC0, so exported bodies
+can ship in the game. User-contributed assets may be CC-BY (attribution) — use CC0 only, or credit them.
+Headless smoke test: `bpy.ops.mpfb.create_human()` → 19,158-vertex base body. Nudity: default underwear;
 any anatomical option is a local-only build whose files are never committed (the repo is public). Do not start this
 phase without Aaron's go-ahead.
 
