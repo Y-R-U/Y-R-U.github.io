@@ -4,6 +4,7 @@ import { installFog, createSky, buildEnvironment, SUN_DIR, SUN_COLOR, HAZE_COLOR
 import { createPlanarReflection, REFLECT_LAYER } from '../fx/reflection.js';
 import { createPadRing, createJetMaterial, createMotes, createSkyShadows } from '../fx/effects.js';
 import { createMaterials } from './materials.js';
+import { winNight } from './windows.js';
 import { createBatcher } from './batch.js';
 import { createCollision } from './collision.js';
 import { createGround } from './ground.js';
@@ -226,7 +227,7 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
     scene.fog.color.setRGB(...a.fog).lerp(RAIN_FOG, r * 0.6).lerp(NIGHT_FOG, n); scene.fog.density = a.fogDensity * (1 + 2.5 * r) * (1 + 0.6 * n);
     scene.environmentIntensity = a.env * (1 - 0.65 * n) * (1 - 0.25 * r);
     post.grade.uniforms.uSat.value = a.sat * (1 - 0.12 * r);
-    sky.material.uniforms.uNight.value = n; sky.material.uniforms.uRain.value = r;
+    sky.material.uniforms.uNight.value = n; sky.material.uniforms.uRain.value = r; winNight.value = n;
     if (!expQ) renderer.toneMappingExposure = baseExp * (1 + 0.2 * n);
     rain.set(r);
   }

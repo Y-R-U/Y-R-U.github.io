@@ -4,8 +4,10 @@ import * as THREE from 'three';
 // still state (dark / lit and empty / blinds / a picture / a TV), and hash(cell, period) schedules rare events (a
 // robot walks through, the light goes on and the blinds come down, two at a table). No per-window geometry.
 // Figures are robot frames, in metres, feet at the origin.
+// World night 0..1, set by world.js applySky (one shared uniform object, so no recompile).
+export const winNight = { value: 0 };
 export const WINDOW_GLSL = /* glsl */`
-uniform float uWinT;
+uniform float uWinT, uWinNight;
 float wh( vec2 p ) { vec3 p3 = fract( vec3( p.xyx ) * 0.1031 ); p3 += dot( p3, p3.yzx + 33.33 ); return fract( ( p3.x + p3.y ) * p3.z ); }
 float wCap( vec2 p, vec2 a, vec2 b, float r ) { vec2 pa = p - a, ba = b - a; float h = clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 ); return length( pa - ba * h ) - r; }
 // w: stride phase (radians, 0 = still); sit: 0 stand, 1 seated facing +x; arm: 0 down .. 1 hand at mouth (+x side)
@@ -39,9 +41,11 @@ vec3 wTvCol( float h ) { return 0.55 + 0.45 * cos( 6.2832 * ( h + vec3( 0.0, 0.3
 // st: 0 dark, 1 lit, 2 blinds, 3 picture, 4 TV. rate: chance a cell runs an event in a given period.
 // Returns emissive; alb.rgb is the daylight albedo (blinds read pale by day), alb.a = 1 where blinds cover the glass.
 vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate, float aa, inout vec4 alb ) {
-  float t = uWinT;
+  float t = uWinT, n = uWinNight;
   float s1 = wh( cell + 1.7 ), s2 = wh( cell + 4.3 ), s3 = wh( cell + 8.9 );
-  vec3 tint = mix( vec3( 1.0, 0.74, 0.46 ), vec3( 0.72, 0.84, 1.0 ), step( 0.55, s1 ) ) * ( 0.75 + 0.4 * s2 );
+  // night: most rooms go warm (lamps, not daylight-balanced panels) and a touch brighter
+  vec3 tint = mix( vec3( 1.0, 0.74, 0.46 ), vec3( 0.72, 0.84, 1.0 ), step( mix( 0.55, 0.85, n ), s1 ) ) * ( 0.75 + 0.4 * s2 );
+  tint = mix( tint, tint * vec3( 1.12, 0.92, 0.7 ), n * 0.6 ) * ( 1.0 + 0.35 * n );
   float lit = step( 0.5, st ), blind = 0.0, blindLit = 1.0;
   if ( st > 1.5 && st < 2.5 ) { blind = 0.35 + 0.65 * s3; lit = step( 0.35, s2 ); }
   // events: one per cell per period at most, start offset per cell so they never sync
@@ -118,8 +122,10 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
   if ( cover > 0.5 ) {
     float sl = fract( q.y / 0.085 ), gap = smoothstep( 0.72, 0.86, sl ) * ( 1.0 - smoothstep( 0.9, 1.0, sl ) );
     float tilt = 0.25 + 0.6 * s3;
-    em = room * lit * ( 0.22 + gap * tilt * 0.9 ) * blindLit;
-    alb = vec4( mix( vec3( 0.55, 0.53, 0.5 ), vec3( 0.25 ), gap * 0.6 ), 1.0 );
+    // at night a lit room turns its blinds into a warm glowing screen; unlit blinds go dark instead of moonlit-pale
+    vec3 glowB = room * vec3( 1.05, 0.82, 0.55 ) * ( 0.55 + 0.25 * ( 1.0 - gap ) );
+    em = mix( room * ( 0.22 + gap * tilt * 0.9 ), glowB + room * gap * tilt * 0.6, n ) * lit * blindLit;
+    alb = vec4( mix( vec3( 0.55, 0.53, 0.5 ), vec3( 0.25 ), gap * 0.6 ) * mix( 1.0, 0.18, n ), 1.0 );
   }
   return em;
 }
@@ -179,7 +185,7 @@ float wShoppers( vec2 m, float fl, float aa, inout float vis ) {
 export function officeMaterial(time, { cellW = 3.2, H = 1.6, rate = 0.03 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.5, vertexColors: true, roughness: 0.35, metalness: 0.2, envMapIntensity: 1.1 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWinT = time;
+    sh.uniforms.uWinT = time; sh.uniforms.uWinNight = winNight;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWinUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWinUv = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -195,14 +201,16 @@ ${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `#include <emissivem
   vec2 q = vec2( fract( u / W ) * W, qy );
   float aa = max( fwidth( u ), 0.004 ) * 1.5;
   float s = wh( cell );
-  float st = s < 0.5 ? 0.0 : s < 0.7 ? 1.0 : s < 0.87 ? 2.0 : s < 0.94 ? 3.0 : 4.0;
+  // at night about 30% more bays are occupied: the dark band shrinks, the rest keep their order
+  float d0 = mix( 0.5, 0.3, uWinNight ), sn = 0.5 + ( s - d0 ) * 0.5 / ( 1.0 - d0 );
+  float st = s < d0 ? 0.0 : sn < 0.7 ? 1.0 : sn < 0.87 ? 2.0 : sn < 0.94 ? 3.0 : 4.0;
   vec4 alb = vec4( 0.02, 0.022, 0.025, 0.0 );
   vec3 em = wRoom( cell, q, W, H, -0.45, st, ${rate.toFixed(4)}, aa, alb );
   float frame = max( 1.0 - smoothstep( 0.04, 0.07, min( q.x, W - q.x ) ), step( an.y, 0.5 ) < 0.5 ? 1.0 : 0.0 );
   diffuseColor.rgb = mix( alb.rgb, vec3( 0.06, 0.065, 0.07 ), frame );
   // bare glass mirrors the sky (less where a lit room shows through); blinds and frames don't
   float glass = ( 1.0 - alb.a ) * ( 1.0 - frame ) * ( 1.0 - 0.75 * clamp( dot( em, vec3( 1.0 ) ), 0.0, 1.0 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.36, 0.44 ), glass );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.3, 0.36, 0.44 ), vec3( 0.04, 0.05, 0.07 ), uWinNight ), glass );
   metalnessFactor = mix( 0.0, 0.9, glass );
   roughnessFactor = mix( 0.7, 0.08, glass );
   totalEmissiveRadiance *= em * ( 1.0 - frame );

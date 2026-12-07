@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeStoneSet, makeNoiseTexture, makeInteriorTexture } from './textures.js';
 import { addPlanarReflection } from '../fx/reflection.js';
-import { WINDOW_GLSL, officeMaterial } from './windows.js';
+import { WINDOW_GLSL, officeMaterial, winNight } from './windows.js';
 
 // Darkens surfaces near their foot (fake contact AO) using the fog world-position varying.
 export function contactAO(material, { y0 = 0, range = 1.6, min = 0.55 } = {}) {
@@ -94,10 +94,10 @@ const WIN = typeof location !== 'undefined' ? /[?&]win=(\w+)/.exec(location.sear
 // Curtain-wall glass: floor spandrels + mullions + a scatter of warm lit windows, from world position.
 function facadeGlass(m, cool = 1, time = { value: 0 }) {
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWinT = time;
+    sh.uniforms.uWinT = time; sh.uniforms.uWinNight = winNight;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 float fh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-${WIN === 'old' || WIN === 'p2b' ? 'uniform float uWinT;' : WINDOW_GLSL}`)
+${WIN === 'old' || WIN === 'p2b' ? 'uniform float uWinT, uWinNight;' : WINDOW_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 #ifdef USE_FOG
 {
@@ -120,7 +120,7 @@ ${WIN === 'old' ? `  totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * lit * 0.35
   : WIN === 'p2b' ? `  totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * lit * 0.35 + vec3(0.3, 0.6, 1.0) * ${cool.toFixed(2)} * step(0.99, fh(cell + 7.0)) * (0.25 + 0.2 * step(0.5, fract(u / 0.4))) * aa;`
   : `  // lit rooms read as interiors seen through glass: less mirror, a ceiling light line, a dim floor, two panes
   float coolC = ${cool.toFixed(2)} * step(0.988, fh(cell + 7.0)) * (1.0 - spandrel) * step(an.y, 0.5) * (0.3 + 0.7 * aa);
-  float litN = step(0.965, fh(cell)) * (1.0 - spandrel) * step(an.y, 0.5) * (0.3 + 0.7 * aa);
+  float litN = step(mix(0.965, 0.9, uWinNight), fh(cell)) * (1.0 - spandrel) * step(an.y, 0.5) * (0.3 + 0.7 * aa);
   float room = max(litN, coolC);
   float pane = 1.0 - 0.7 * smoothstep(0.9, 0.96, fract(u / 0.8)) * aa;
   float ceil = 0.22 + 0.5 * smoothstep(0.45, 0.83, fy) + 0.9 * smoothstep(0.79, 0.84, fy) * smoothstep(0.87, 0.85, fy);
@@ -150,7 +150,7 @@ const WALKRATE = typeof location !== 'undefined' ? /[?&]walkrate=([\d.]+)/.exec(
 function interiorMaterial(tex, time) {
   const m = new THREE.MeshStandardMaterial({ color: 0x14100c, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.6, emissiveMap: tex, vertexColors: true, roughness: 0.7 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWinT = time;
+    sh.uniforms.uWinT = time; sh.uniforms.uWinNight = winNight;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 ${WALKRATE ? '#define WALK_RATE ' + (+WALKRATE).toFixed(3) : ''}
 ${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `
