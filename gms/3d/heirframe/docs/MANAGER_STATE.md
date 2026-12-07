@@ -216,3 +216,11 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     (no redistributing raw files from a public repo).
   - Keep clips small: compressed tracks, one shared clip GLB or JSON.
   - Add a clip picker and a talk toggle to the creator.
+- 2026-12-08: **H1b DONE** (7231d5ed, 3dc0d7e1, c6640ded; pushed).
+  - What it added: Lock-in and Liver generator; 6 underwear sets; 2 gowns with adjustable see-through; 18 hairstyles
+    with neon and two-tone colours; Liver layers; realism kept: ACES tone mapping, pores, eyes, hair sheen.
+  - Download per person: Lock-ins about 3.5 MB, Livers about 3.9 MB. assets/humans is 26 MB in the repo.
+  - My review: Lock-ins look right. Livers came out too samey (jeans and jackets), the coat has spikes, and the
+    fuzzy jackets read as fur. These went into H1c as task 0.
+- 2026-12-08: **H1c launched**: task 0 fixes, then the animation clip list above and mouth shapes for talking.
+  Notes: docs/notes/humans_H1c.md.
