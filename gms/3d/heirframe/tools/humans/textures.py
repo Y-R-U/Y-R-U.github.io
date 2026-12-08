@@ -134,6 +134,10 @@ def hair_atlas():
     cap = 0.62 + 0.22 * np.sin(np.arange(n)[None, :] * 0.9 + rng.normal(0, 1, (118, n)).cumsum(0) * 0.08) + rng.normal(0, 0.05, (118, n))
     lum[394:512] = cap
     al[394:512] = 1.0
+    # hairline fade strip (rows 384-393): cap noise with alpha ramping 0 -> 1, broken up per column
+    lum[384:394] = cap[:10]
+    ramp = np.clip((np.arange(10)[:, None] - 1.0) / 8.0 + rng.normal(0, 0.18, (1, n)), 0, 1)
+    al[384:394] = ramp
     al[:384, :384] = np.clip(al[:384, :384] * 1.25, 0, 1)
     rgba = np.ones((n, n, 4), np.float32)
     rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = np.clip(lum, 0, 1)

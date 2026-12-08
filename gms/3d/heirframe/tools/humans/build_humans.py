@@ -151,6 +151,8 @@ log("garments", [g["id"] for g in GARMENTS], round(time.time() - t0, 1), "s")
 def add(kind, name, path, atype):
     o = HumanService.add_mhclo_asset(path, body, asset_type=atype, subdiv_levels=0, material_type="MAKESKIN")
     o.name = name if name.startswith(kind + "_") or name.startswith("gown_") else f"{kind}_{name}"
+    if kind == "mouth":
+        o.name = name.replace("mouth_", "")  # "teeth" / "tongue" inside body.glb
     m = Mhclo(); m.load(path)
     assets[o.name] = dict(obj=o, kind=kind, id=name, delverts=set(m.delverts or []), mhclo=path)
     return o
@@ -165,9 +167,62 @@ for c in OUTFITS + SHOES + HATS:
     add("outfit" if c in OUTFITS else "head" if c in HATS else "shoes", c, f"{DATA}/clothes/{c}/{c}.mhclo", "Clothes")
 for g in GARMENTS:
     pre = g["id"].split("_")[0]
-    kind = pre if pre in ("under", "hair", "outer", "neck", "head", "face", "top", "lower") else "outfit"
+    kind = pre if pre in ("under", "hair", "outer", "neck", "head", "face", "top", "lower", "mouth") else "outfit"
     add(kind, g["id"], g["mhclo"], "Clothes")
 log("loaded", len(assets), "assets in", round(time.time() - t0, 1), "s")
+
+
+# Skirt / gown / coat hems: MPFB fits lofted cloth to helper-skirt, which barely follows the legs. Re-skin below the
+# waist join: pelvis share falls off with drop, the rest goes to the thigh on that side (both thighs near the centre
+# line), and below the knee part of it moves to the calf so seated/striding legs carry the hem with them.
+SKIRT_ZJ = {"lower_skirt_mini": 0.97, "lower_skirt_midi": 0.97, "gown_ward": 1.0, "gown_shift": 1.0,
+            "outer_coat": 1.0, "outer_jacket": 1.0}
+
+
+def sst(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def reskin_skirt(o, zj):
+    names = {g.index: g.name for g in o.vertex_groups}
+    get = lambda n: o.vertex_groups.get(n) or o.vertex_groups.new(name=n)
+    knee = rig.data.bones["calf_l"].head_local.z
+    hip = rig.data.bones["thigh_l"].head_local.z
+    arm = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "clavicle")
+    n = 0
+    for v in o.data.vertices:
+        co = v.co
+        if co.z > zj + 0.005:
+            continue
+        old = {names[e.group]: e.weight for e in v.groups}
+        if sum(w for k, w in old.items() if k.startswith(arm)) > 0.3:
+            continue
+        s = sst(zj - 0.05, hip - 0.15, co.z)  # hips stay with the pelvis so underwear hems don't poke out
+        # sharp left/right split: centre-line cloth webs between the legs instead of staying put while a thigh
+        # swings through it
+        lr = sst(-0.008, 0.008, co.x)
+        leg = s
+        kc = 0.65 * sst(knee + 0.06, knee - 0.06, co.z)
+        new = {"pelvis": 1 - leg, "thigh_l": leg * lr * (1 - kc), "thigh_r": leg * (1 - lr) * (1 - kc),
+               "calf_l": leg * lr * kc, "calf_r": leg * (1 - lr) * kc}
+        b = sst(zj + 0.005, zj - 0.05, co.z)
+        tot = sum(old.values()) or 1.0
+        mix = {k: old.get(k, 0) / tot * (1 - b) + new.get(k, 0) * b for k in set(old) | set(new)}
+        mix = dict(sorted(mix.items(), key=lambda t: -t[1])[:4])
+        ms = sum(mix.values()) or 1.0
+        for e in list(v.groups):
+            o.vertex_groups[e.group].remove([v.index])
+        for k, w in mix.items():
+            if w > 1e-4:
+                get(k).add([v.index], w / ms, 'REPLACE')
+        n += 1
+    return n
+
+
+for nm, a in assets.items():
+    if a["id"] in SKIRT_ZJ:
+        log("reskin", nm, reskin_skirt(a["obj"], SKIRT_ZJ[a["id"]]))
 
 face_keys = {}
 for slider, pats, ends in FACE + BODYX:
@@ -239,10 +294,18 @@ for a in assets.values():
 keys_used = {}
 
 
-def add_keys(obj, getter):
+# teeth/tongue sit inside the head: only the jaw/mouth/viseme states and the macros move them visibly (keeps
+# body.glb ~100 KB lighter than keying them for every face and body slider)
+MOUTH_KEYS = {n for n, _ in MACROS} | {v for v, _ in VISEMES} | {
+    s + e for s in ("jaw_width", "chin_length", "chin_out", "mouth_width", "lips") for e in "+-"}
+
+
+def add_keys(obj, getter, only=None):
     names = []
     obj.shape_key_add(name="Basis", from_mix=False)
     for name in deltas:
+        if only and name not in only:
+            continue
         d = getter(deltas[name])
         if max((v.length for v in d), default=0) < EPS:
             continue
@@ -256,7 +319,7 @@ def add_keys(obj, getter):
 
 add_keys(body, lambda d: d["body"])
 for n, a in assets.items():
-    add_keys(a["obj"], lambda d, n=n: d["assets"][n])
+    add_keys(a["obj"], lambda d, n=n: d["assets"][n], MOUTH_KEYS if a["kind"] == "mouth" else None)
 
 slots = [n for n, a in assets.items() if a["kind"] in ("outfit", "shoes", "under") and a["delverts"]]
 hide = [0.0] * len(body.data.vertices)
@@ -457,7 +520,7 @@ def export(objs, fn, normals=False, drop=None):
 
 
 report = {}
-core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes")]
+core = [body] + [a["obj"] for a in assets.values() if a["kind"] in ("eyes", "brows", "lashes", "mouth")]
 report["body.glb"] = dict(bytes=export(core, "body.glb", True), tris={o.name: tris(o) for o in core})
 for n, a in assets.items():
     if a["kind"] in ("hair", "outfit", "shoes", "under", "outer", "neck", "head", "face", "top", "lower") and n not in TWINS:

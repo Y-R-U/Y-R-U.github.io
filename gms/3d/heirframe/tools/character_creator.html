@@ -271,6 +271,8 @@ async function init() {
     else if (/eye/i.test(o.name)) o.material = mats.eye = eyeMaterial();
     else if (/brow/i.test(o.name)) { o.material = mats.brows = hairMat(tex('tex/brows.webp')); o.castShadow = false; }
     else if (/lash/i.test(o.name)) { o.material = mats.lashes = hairMat(tex('tex/lashes.webp')); mats.lashes.color.set(0x1a1410); o.castShadow = false; }
+    else if (/teeth/i.test(o.name)) { o.material = new THREE.MeshStandardMaterial({ color: 0xc9bea9, roughness: 0.45, envMapIntensity: 0.5 }); o.castShadow = false; }
+    else if (/tongue/i.test(o.name)) { o.material = new THREE.MeshStandardMaterial({ color: 0xa84a52, roughness: 0.45 }); o.castShadow = false; }
   }
   baseIndex = bodyMesh.geometry.index.array.slice();
   hideAttr = bodyMesh.geometry.attributes._hide;
@@ -408,6 +410,9 @@ async function ensureItem(id) {
   mesh.material = it.kind === 'hair' ? toneHairMat(map, mesh.geometry) : it.sheer ? sheerMat(map)
     : new THREE.MeshStandardMaterial({ map, roughness: it.kind === 'face' ? 0.25 : it.kind === 'under' ? 0.9 : 0.82, metalness: it.kind === 'face' ? 0.3 : 0, side: THREE.DoubleSide });
   if (SOCK_UV[it.glb]) sockPatch(mesh.material, SOCK_UV[it.glb]);
+  // layered cloth sits only mm apart; bias outer layers forward in depth so skinning wobble doesn't flicker through
+  const LAYER = { top: 1, outer: 2, neck: 3 }[it.kind] || (it.sheer ? 1 : 0);
+  if (LAYER) Object.assign(mesh.material, { polygonOffset: true, polygonOffsetFactor: -LAYER, polygonOffsetUnits: -2 * LAYER });
   if (it.sheer) { mesh.renderOrder = 2; mesh.castShadow = false; }
   items[id] = { mesh, it };
   morphMeshes.push(mesh);
@@ -870,8 +875,14 @@ function ground(c, pinW) {
   const m = minY(c.ground === 'all' ? contactIdx.all : contactIdx.feet);
   let dx = 0, dz = 0;
   if (pinW > 0 && anim.footRef) { const fm = footMid(_v); dx = (anim.footRef.x - fm.x) * pinW; dz = (anim.footRef.z - fm.z) * pinW; }
-  sc.position.set(dx, F - m, dz);
+  sc.position.set(dx, F - m + (c.lift ? liftAt(c) : 0), dz);
   root.updateMatrixWorld(true);
+}
+// run flight phase: per-frame root lift in mm (clips.json), scaled by hip height
+function liftAt(c) {
+  const fr = (anim.tc ?? 0) * anim.clips.fps, i = Math.floor(fr), k = fr - i, L = c.lift, n = L.length - 1;
+  const a = L[Math.min(i, n)], b = L[Math.min(i + 1, n)];
+  return (a + (b - a) * k) / 1000 * (rest.thigh_l.head.y / 0.92);
 }
 function postureLayer(w = 1) {
   const p = (state.posture || 0) * w, sl = Math.max(0, -p), up = Math.max(0, p);
@@ -897,6 +908,7 @@ function animate(dt) {
     t = c.loop && anim.loop ? t % c.dur : c.dur - 1e-4;
   }
   for (const k in Qtmp) Qtmp[k].copy(ID);
+  anim.tc = t;
   sampleClip(c, t, Qtmp);
   const amp = c.amp ? anim.energy * st.energy : 1;
   anim.fade = Math.min(1, anim.fade + dt / anim.fadeDur);

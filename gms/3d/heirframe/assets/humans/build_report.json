@@ -1188,6 +1188,7 @@
    "male",
    "old",
    "muscle_lo",
+   "muscle_hi",
    "weight_hi",
    "height_lo",
    "height_hi",
@@ -1285,8 +1286,6 @@
    "belly+",
    "butt-",
    "butt+",
-   "breast_lift-",
-   "breast_lift+",
    "pecs+",
    "vshape-",
    "vshape+",
@@ -1310,8 +1309,6 @@
    "belly+",
    "butt-",
    "butt+",
-   "breast_lift-",
-   "breast_lift+",
    "pecs+",
    "vshape-",
    "vshape+",
@@ -1319,6 +1316,28 @@
    "waist+",
    "hips-",
    "hips+"
+  ],
+  "teeth": [
+   "female",
+   "male",
+   "old",
+   "muscle_lo",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "mouth_width-",
+   "mouth_width+",
+   "v_aa"
+  ],
+  "tongue": [
+   "female",
+   "male",
+   "old",
+   "height_lo",
+   "height_hi",
+   "proportions",
+   "chin_length+",
+   "v_aa"
   ],
   "neck_scarf": [
    "female",
@@ -1341,8 +1360,12 @@
    "chin_length+",
    "chin_out-",
    "chin_out+",
+   "cheeks-",
+   "cheeks+",
+   "mouth_width+",
    "ears-",
    "ears+",
+   "belly-",
    "belly+",
    "breast_lift-",
    "breast_lift+",
@@ -1356,7 +1379,8 @@
    "waist+",
    "hips-",
    "hips+",
-   "v_aa"
+   "v_aa",
+   "v_ee"
   ],
   "outer_coat": [
    "female",
@@ -1472,6 +1496,8 @@
    "butt+",
    "breast_lift-",
    "breast_lift+",
+   "double_chin-",
+   "double_chin+",
    "pecs-",
    "pecs+",
    "vshape-",
@@ -1479,7 +1505,8 @@
    "waist-",
    "waist+",
    "hips-",
-   "hips+"
+   "hips+",
+   "v_aa"
   ],
   "under_boxers": [
    "female",
@@ -2946,12 +2973,14 @@
  ],
  "report": {
   "body.glb": {
-   "bytes": 1937264,
+   "bytes": 2106052,
    "tris": {
     "body": 17998,
     "eyes_eyes": 172,
     "brows_brows": 192,
-    "lashes_lashes": 368
+    "lashes_lashes": 368,
+    "teeth": 923,
+    "tongue": 268
    }
   },
   "hair_short02.glb": {
@@ -3123,147 +3152,147 @@
    }
   },
   "gown_shift.glb": {
-   "bytes": 372028,
+   "bytes": 386632,
    "tris": {
-    "gown_shift": 3132
+    "gown_shift": 3242
    }
   },
   "gown_ward.glb": {
-   "bytes": 457300,
+   "bytes": 469016,
    "tris": {
-    "gown_ward": 4008
+    "gown_ward": 4138
    }
   },
   "hair_bun.glb": {
-   "bytes": 394268,
+   "bytes": 399964,
    "tris": {
-    "hair_bun": 3516
+    "hair_bun": 3590
    }
   },
   "hair_curly.glb": {
-   "bytes": 723732,
+   "bytes": 728556,
    "tris": {
-    "hair_curly": 5196
+    "hair_curly": 5270
    }
   },
   "hair_dreads.glb": {
-   "bytes": 623928,
+   "bytes": 603252,
    "tris": {
-    "hair_dreads": 6016
+    "hair_dreads": 6090
    }
   },
   "hair_messy.glb": {
-   "bytes": 564932,
+   "bytes": 570704,
    "tris": {
-    "hair_messy": 4196
+    "hair_messy": 4270
    }
   },
   "hair_mohawk.glb": {
-   "bytes": 267404,
+   "bytes": 266624,
    "tris": {
-    "hair_mohawk": 1814
+    "hair_mohawk": 1818
    }
   },
   "hair_pixie.glb": {
-   "bytes": 371696,
+   "bytes": 376692,
    "tris": {
-    "hair_pixie": 3670
+    "hair_pixie": 3738
    }
   },
   "hair_undercut.glb": {
-   "bytes": 339804,
+   "bytes": 352940,
    "tris": {
     "hair_undercut": 2332
    }
   },
   "hair_wavy.glb": {
-   "bytes": 720832,
+   "bytes": 701456,
    "tris": {
-    "hair_wavy": 4716
+    "hair_wavy": 4790
    }
   },
   "head_beanie.glb": {
-   "bytes": 47520,
+   "bytes": 47780,
    "tris": {
-    "head_beanie": 392
+    "head_beanie": 394
    }
   },
   "lower_shorts.glb": {
-   "bytes": 199220,
+   "bytes": 191352,
    "tris": {
-    "lower_shorts": 1664
+    "lower_shorts": 1700
    }
   },
   "lower_skirt_midi.glb": {
-   "bytes": 220988,
+   "bytes": 205664,
    "tris": {
-    "lower_skirt_midi": 2034
+    "lower_skirt_midi": 1894
    }
   },
   "lower_skirt_mini.glb": {
-   "bytes": 167124,
+   "bytes": 147768,
    "tris": {
-    "lower_skirt_mini": 1298
+    "lower_skirt_mini": 1158
    }
   },
   "neck_scarf.glb": {
-   "bytes": 110180,
+   "bytes": 196624,
    "tris": {
-    "neck_scarf": 824
+    "neck_scarf": 1664
    }
   },
   "outer_coat.glb": {
-   "bytes": 584316,
+   "bytes": 587504,
    "tris": {
-    "outer_coat": 5786
+    "outer_coat": 5812
    }
   },
   "outer_jacket.glb": {
-   "bytes": 458712,
+   "bytes": 459504,
    "tris": {
-    "outer_jacket": 4458
+    "outer_jacket": 4464
    }
   },
   "top_tee.glb": {
-   "bytes": 361916,
+   "bytes": 378868,
    "tris": {
-    "top_tee": 2934
+    "top_tee": 2974
    }
   },
   "under_bikini.glb": {
-   "bytes": 205680,
+   "bytes": 221952,
    "tris": {
-    "under_bikini": 1190
+    "under_bikini": 1349
    }
   },
   "under_boxers.glb": {
-   "bytes": 131692,
+   "bytes": 131356,
    "tris": {
-    "under_boxers": 1229
+    "under_boxers": 1239
    }
   },
   "under_bra_briefs.glb": {
-   "bytes": 264808,
+   "bytes": 271300,
    "tris": {
-    "under_bra_briefs": 1715
+    "under_bra_briefs": 1855
    }
   },
   "under_briefs.glb": {
-   "bytes": 87660,
+   "bytes": 89324,
    "tris": {
-    "under_briefs": 613
+    "under_briefs": 629
    }
   },
   "under_singlet_boxers.glb": {
-   "bytes": 453508,
+   "bytes": 426148,
    "tris": {
-    "under_singlet_boxers": 3800
+    "under_singlet_boxers": 3508
    }
   },
   "under_singlet_briefs.glb": {
-   "bytes": 393464,
+   "bytes": 368476,
    "tris": {
-    "under_singlet_briefs": 3184
+    "under_singlet_briefs": 2898
    }
   }
  }

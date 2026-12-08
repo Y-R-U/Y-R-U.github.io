@@ -14,6 +14,7 @@ from garments import Body, sstep
 
 ONLY = [x for x in os.environ.get("HONLY", "").split(",") if x]
 CAP_V = (0.02, 0.23)
+FADE_V, FADE = (1 - 385.5 / 512, 1 - 393 / 512), 0.016  # atlas rows 385-393: alpha 0 -> 1
 
 
 class Head:
@@ -157,11 +158,30 @@ def cap(bm, uv, H, region, off=0.0025):
     bm.from_mesh(tmp)
     bpy.data.meshes.remove(tmp)
     uvl = bm.loops.layers.uv.verify()
+    # distance from the cap's own edge (edge-walk): the last FADE metres use the atlas fade strip so the hairline
+    # thins out instead of ending on a hard line
+    bm.verts.ensure_lookup_table()
+    cv = bm.verts[start:]
+    dist = {v: (0.0 if v.is_boundary else 1.0) for v in cv}
+    front = [v for v in cv if v.is_boundary]
+    while front:
+        nxt = []
+        for v in front:
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                d = dist[v] + e.calc_length()
+                if o in dist and d < dist[o] - 1e-6:
+                    dist[o] = d
+                    nxt.append(o)
+        front = nxt
     for fa in bm.faces:
-        if True:
+        if fa.verts[0] in dist:
             for l in fa.loops:
                 c = l.vert.co
-                l[uvl].uv = ((math.atan2(c.x, -(c.y - H.c.y)) / 6.283 * 3) % 1.0, CAP_V[0] + (CAP_V[1] - CAP_V[0]) * ((c.z * 6) % 1.0))
+                u = (math.atan2(c.x, -(c.y - H.c.y)) / 6.283 * 3) % 1.0
+                d = dist[l.vert]
+                v = FADE_V[0] + (FADE_V[1] - FADE_V[0]) * d / FADE if d < FADE else CAP_V[0] + (CAP_V[1] - CAP_V[0]) * ((c.z * 6) % 1.0)
+                l[uvl].uv = (u, v)
 
 
 # hairline regions (>0 inside), head-local

@@ -95,6 +95,13 @@ const WALK = { hip: 21, hip0: 2, knee: 50, knee0: 6, kneeLag: 0.35, load: 10, an
 const RUN = { hip: 36, hip0: 12, knee: 88, knee0: 18, kneeLag: 0.15, load: 22, ankle: 16, ankle0: 4, toe: 25, arm: 36, arm0: -4,
   armOut: 9, elbow0: 78, elbow: 14, twist: 8, roll: 3, lean: 22, bob: 2.5, fist: 65 };
 
+// flight phase: the grounding pins the lowest foot to the floor, so the airborne part of each step is an extra
+// root lift (metres at a ~0.92 m hip height; the page scales it by leg length). Mid-stance is at u = 0.064.
+function runLift(t, dur, H = 0.055, stance = 0.55) {
+  const u = ((2 * t / dur) % 1 + 1 - 0.064 + stance / 2) % 1;
+  return u < stance ? 0 : H * Math.pow(sn(Math.PI * (u - stance) / (1 - stance)), 1.3);
+}
+
 // ---------- gestures ----------
 function idle(t) {
   const w = TAU * t / 8;
@@ -113,7 +120,7 @@ function idle(t) {
 function wave(t) {
   const P = relaxed();
   add(P, 'upperarm_r', [-12, 86 + 16 * sn(TAU * t * 1.5), 84]);
-  add(P, 'lowerarm_r', [-80, 0, 0]);
+  add(P, 'lowerarm_r', [-66, 0, 0]);
   add(P, 'hand_r', [0, 0, 8 * sn(TAU * t * 1.5 - 0.6)]);
   hands(P, -4, 'r', -6);
   add(P, 'spine_02', [0, 3, 2]); add(P, 'spine_03', [-2, 3, 2]);
@@ -343,7 +350,7 @@ function dance4(t) { // shuffle: alternate heel taps, arms swing across
 const CLIPS = {
   idle: { dur: 8, loop: 1, amp: 1, ground: 'feet', f: idle, label: 'Idle' },
   walk: { dur: 1.1, loop: 1, amp: 1, ground: 'feet', f: t => gait(t, 1.1, WALK), label: 'Walk' },
-  run: { dur: 0.68, loop: 1, amp: 1, ground: 'feet', f: t => gait(t, 0.68, RUN), label: 'Run' },
+  run: { dur: 0.68, loop: 1, amp: 1, ground: 'feet', f: t => gait(t, 0.68, RUN), lift: t => runLift(t, 0.68), label: 'Run' },
   wave: { dur: 2, loop: 1, amp: 0, ground: 'feet', f: wave, label: 'Wave' },
   hands_up: { dur: 2, loop: 1, amp: 0, ground: 'feet', f: handsUp, label: 'Hands up' },
   talk1: { dur: 10, loop: 1, amp: 1, ground: 'feet', f: talk1, label: 'Talk 1' },
@@ -405,7 +412,8 @@ for (const [name, c] of Object.entries(CLIPS)) {
     tracks[b] = Buffer.from(arr.buffer).toString('base64');
     nkeys += k.length;
   }
-  out.clips[name] = { dur: c.dur, loop: c.loop, amp: c.amp, ground: c.ground, pin: c.pin || 0, prop: c.prop || '', next: c.next || '', label: c.label, posture: c.posture ?? 1, frames: n, tracks };
+  const lift = c.lift ? { lift: frames.map((_, i) => Math.round(c.lift(c.loop ? (i % n) / FPS : i / FPS) * 1000)) } : {};
+  out.clips[name] = { ...lift, dur: c.dur, loop: c.loop, amp: c.amp, ground: c.ground, pin: c.pin || 0, prop: c.prop || '', next: c.next || '', label: c.label, posture: c.posture ?? 1, frames: n, tracks };
 }
 fs.writeFileSync(OUT, JSON.stringify(out));
 console.log('clips', Object.keys(CLIPS).length, 'keys', nkeys, 'bytes', fs.statSync(OUT).size);
