@@ -85,3 +85,4 @@ Scratch: /private/tmp/claude-501/s/125481234388/scratchpad/h1d
 - Coat shows a soft fold where the lofted skirt joins the body shell (~hips) at rest (pre-existing).
 - Sheer gowns: tank-top straps can show beside the gown neckline (natural layering, not z-fight).
 - Bra is a plain bralette shape; bikini halter strings are ~2.2 cm (thinner strips break the clipper).
+- Commits: 3fc5b2be (blinds), 3b1c2c8b (pipeline+assets), df92d8bb (notes+sheets). H1d DONE.
