@@ -277,3 +277,14 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   night; warehouse tabs are still icon-only.
 - 2026-12-08: **H1d launched**: human clothing tidy-up (tee, shorts, scarf, skirt skinning, teeth/tongue, run
   flight phase, wave), plus an optional fix for the night-blinds white glow. Notes: docs/notes/humans_H1d.md.
+- 2026-12-09: **H1d DONE** (3fc5b2be, 3b1c2c8b, df92d8bb, 275f91e0; pushed + deployed). Fixed:
+  - clean tank top; tee no longer flickers;
+  - exact-cut hems, no shorts notch;
+  - wrapped scarf;
+  - skirt/coat skinning pelvis→thigh→calf;
+  - CC0 teeth and tongue;
+  - run flight phase; wave straightened;
+  - night blinds; soft hairline.
+  Liver average download is now 4.31 MB, over the 4 MB budget. Cheap cuts: teeth decimation 0.08, scarf 8 sides.
+  Known issues: skirt hems web between the legs on big strides; tank straps show under sheer gowns.
+  Next big step is **H2** (humans into the game), which needs Aaron's go.
