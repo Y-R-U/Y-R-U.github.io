@@ -44,7 +44,8 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
   float t = uWinT, n = uWinNight;
   float s1 = wh( cell + 1.7 ), s2 = wh( cell + 4.3 ), s3 = wh( cell + 8.9 );
   // night: most rooms go warm (lamps, not daylight-balanced panels) and a touch brighter
-  vec3 tint = mix( vec3( 1.0, 0.74, 0.46 ), vec3( 0.72, 0.84, 1.0 ), step( mix( 0.55, 0.85, n ), s1 ) ) * ( 0.75 + 0.4 * s2 );
+  float cool = step( mix( 0.55, 0.85, n ), s1 );
+  vec3 tint = mix( vec3( 1.0, 0.74, 0.46 ), vec3( 0.72, 0.84, 1.0 ), cool ) * ( 0.75 + 0.4 * s2 );
   tint = mix( tint, tint * vec3( 1.12, 0.92, 0.7 ), n * 0.6 ) * ( 1.0 + 0.35 * n );
   float lit = step( 0.5, st ), blind = 0.0, blindLit = 1.0;
   if ( st > 1.5 && st < 2.5 ) { blind = 0.35 + 0.65 * s3; lit = step( 0.35, s2 ); }
@@ -123,7 +124,8 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
     float sl = fract( q.y / 0.085 ), gap = smoothstep( 0.72, 0.86, sl ) * ( 1.0 - smoothstep( 0.9, 1.0, sl ) );
     float tilt = 0.25 + 0.6 * s3;
     // at night a lit room turns its blinds into a warm glowing screen; unlit blinds go dark instead of moonlit-pale
-    vec3 glowB = room * vec3( 1.05, 0.82, 0.55 ) * ( 0.55 + 0.25 * ( 1.0 - gap ) );
+    // (cool daylight-panel rooms keep a dim blue-grey glow; warming them read as near-white)
+    vec3 glowB = room * mix( vec3( 1.05, 0.82, 0.55 ) * ( 0.55 + 0.25 * ( 1.0 - gap ) ), vec3( 0.5, 0.6, 0.78 ) * ( 0.36 + 0.14 * ( 1.0 - gap ) ), cool );
     em = mix( room * ( 0.22 + gap * tilt * 0.9 ), glowB + room * gap * tilt * 0.6, n ) * lit * blindLit;
     alb = vec4( mix( vec3( 0.55, 0.53, 0.5 ), vec3( 0.25 ), gap * 0.6 ) * mix( 1.0, 0.18, n ), 1.0 );
   }
