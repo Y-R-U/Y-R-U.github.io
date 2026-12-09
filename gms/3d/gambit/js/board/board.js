@@ -160,6 +160,7 @@ export async function createBoard(container, opts = {}) {
     if (sun?.shadow?.map) { try { sun.shadow.map.dispose(); } catch {} sun.shadow.map = null; }
     try { old.dispose(); } catch {}
     resize();
+    kit.refreshCanvasTextures();
     try { bakeEnv(); } catch (e) { console.error('[board] env re-bake failed', e); }
     rebuildPieces(); shadowDirty = true; wake();
     emit('renderer', { canvas });
@@ -176,7 +177,7 @@ export async function createBoard(container, opts = {}) {
   const onLost = () => { lostAt = 0; if (!document.hidden) checkLost(); };
   const onVisibility = () => {
     if (document.hidden) { hiddenAt = hiddenAt || performance.now(); return; }
-    if (hiddenAt && performance.now() - hiddenAt > 15000) rebuildPieces();
+    if (hiddenAt && performance.now() - hiddenAt > 15000) { kit.refreshCanvasTextures(); rebuildPieces(); }
     hiddenAt = 0; shadowDirty = true; wake();
     // some phones hand the page back before the compositor is ready: draw again shortly after
     setTimeout(() => { shadowDirty = true; wake(); }, 400);
@@ -195,7 +196,7 @@ export async function createBoard(container, opts = {}) {
     envTex = pmrem.fromScene(envSrc, 0.04).texture;
     scene.environment = envTex;
   }
-  const onRestored = () => { try { bakeEnv(); } catch (e) { console.error('[board] env re-bake failed', e); } rebuildPieces(); shadowDirty = true; wake(); };
+  const onRestored = () => { kit.refreshCanvasTextures(); try { bakeEnv(); } catch (e) { console.error('[board] env re-bake failed', e); } rebuildPieces(); shadowDirty = true; wake(); };
   const onRestored2 = () => { lostAt = 0; clearTimeout(lostTimer); lostTimer = 0; onRestored(); };
   onCanvas('webglcontextrestored', onRestored2);
   onCanvas('webglcontextlost', onLost);

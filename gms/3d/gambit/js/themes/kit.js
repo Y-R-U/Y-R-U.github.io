@@ -797,6 +797,23 @@ export function fixWinding(g) {
 // ---------------------------------------------------------------------------
 // Canvas textures (boards)
 // ---------------------------------------------------------------------------
+// Android Chrome can throw away a backgrounded page's 2D canvas pixels (big GPU-backed canvases),
+// so a texture re-uploaded later came out blank: invisible Plain 2D pieces. Every canvas texture
+// keeps its draw fn; refreshCanvasTextures() repaints them all and the canvas repaints itself
+// when the browser says its 2D context came back.
+const canvasTexs = new Set();
+function repaint(rec) {
+  const t = rec.ref.deref();
+  if (!t) { canvasTexs.delete(rec); return; }
+  try {
+    const ctx = t.image.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, rec.w, rec.h);
+    rec.draw(ctx, rec.w, rec.h);
+    t.needsUpdate = true;
+  } catch (e) { console.warn('[kit] canvas repaint failed', e); }
+}
+export function refreshCanvasTextures() { for (const rec of [...canvasTexs]) repaint(rec); }
 export function canvasTexture(w, h, draw, { srgb = true, repeat = false } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -804,6 +821,12 @@ export function canvasTexture(w, h, draw, { srgb = true, repeat = false } = {}) 
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
+  if (typeof WeakRef === 'function') {
+    const rec = { ref: new WeakRef(t), draw, w, h };
+    canvasTexs.add(rec);
+    c.addEventListener('contextrestored', () => repaint(rec));
+    t.addEventListener('dispose', () => canvasTexs.delete(rec));
+  }
   return t;
 }
 /** Draw wood grain into a rect of a 2D context. */
