@@ -651,6 +651,7 @@ export async function createHuman(opts = {}) {
     if (chair.visible) measureSeat();
     mats.skin.map = tex(base, manifest.skins.find((s) => s.id === state.skin.tex).tex);
     mats.skin.color.set(state.skin.tone);
+    if (opts.skinGrade) mats.skin.color.multiply(opts.skinGrade);
     mats.skin.userData.pallor.value = state.skin.pallor || 0;
     mats.skin.userData.shadows.value = state.skin.shadows || 0;
     mats.skin.needsUpdate = true;

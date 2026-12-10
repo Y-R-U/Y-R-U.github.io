@@ -45,7 +45,8 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
       await savedLook(m);
       if (my !== gen) return;
       if (!human) {
-        const h = await m.createHuman({ props: false, shadows: false, a2c: world.tier.msaa > 0, fx: { pores: lowTier() ? 0 : 1, eyes: 1, sheen: 1 }, breathe: 1 });
+        // the warm room lights push the skin's wrap-lit red too far; grade it back toward the creator's neutral look
+        const h = await m.createHuman({ props: false, shadows: false, skinGrade: new THREE.Color(0.84, 0.93, 1.0), a2c: world.tier.msaa > 0, fx: { pores: lowTier() ? 0 : 1, eyes: 1, sheen: 1 }, breathe: 1 });
         if (my !== gen) { h.dispose(); return; }
         human = h;
         human.face.open = 0;

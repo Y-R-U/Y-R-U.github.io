@@ -1084,13 +1084,13 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   }
   function leaveHome() { if (sandbox) S.sandbox.home = false; }
   // H2 body drift: linked minutes vs minutes in your own body (js/sim/body.js)
-  function bodyTime(linked, rest) { const b = S.sandbox.body; b.drift = driftStep(b.drift, linked, rest); }
+  function bodyTime(linked, rest) { const b = (S.sandbox.body ??= { look: null, drift: 0 }); b.drift = driftStep(b.drift, linked, rest); }
   function bodyState() {
     if (!sandbox) return null;
-    const b = S.sandbox.body;
+    const b = (S.sandbox.body ??= { look: null, drift: 0 });
     return { look: b.look, drift: b.drift, label: driftLabel(b.drift) };
   }
-  function setBodyLook(look) { if (sandbox && look && typeof look === 'object') S.sandbox.body.look = look; }
+  function setBodyLook(look) { if (sandbox && look && typeof look === 'object') (S.sandbox.body ??= { look: null, drift: 0 }).look = look; }
 
   // ---- The Socket: taste-feed buffs on game time, booth charging (S5) ------------------------------
   function absMin() { return S.shiftIndex * 1440 + S.shiftClock / GAME_MIN; }
