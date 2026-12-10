@@ -19,6 +19,7 @@ import { CHIP_WEEK_CAP, CHIP_ENDINGS, LEADS, NOTES } from '../../js/data/chip.js
 import { chipRate } from '../../js/sim/chip.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { driftStep, driftLabel, driftLook, DRIFT_DAYS } from '../../js/sim/body.js';
+import { activityStep, activityCut, ACTIVITIES, newHumanSide, noteDue, tieTalk, TIE_MAX } from '../../js/sim/humans.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
 import { generateBoard, validateMission, sitesFor, missionLevel } from '../../js/sim/missions.js';
@@ -1323,6 +1324,37 @@ test('H2 body drift: pure, bounded, reversible, slow; sim ticks it in Sandbox on
   eq([back.bodyState().look, back.bodyState().drift], [null, 0], 'older saves get an empty body slot (game seeds a default look)');
   const st = createGame({ seed: 4, store: createSaveStore(memoryStorage()) }); st.noAutosave = true;
   eq(st.bodyState(), null, 'story has no body');
+});
+
+test('H3 human side: activities undo drift gently, cost time, diminish; note after day 4 or the chip thread; ties once a day', () => {
+  eq(activityStep(0.5, 'meal', 0), 0.45, 'a meal takes 0.05 off');
+  eq(activityStep(0.01, 'meal', 0), 0, 'floors at 0');
+  assert(activityCut('meal', 1) === 0.025 && activityCut('meal', 5) === 0.0125, 'same activity again: half, then a quarter');
+  eq(activityCut('nope', 0), 0, 'unknown activity does nothing');
+  assert(ACTIVITIES.meal.cut <= 0.05 && ACTIVITIES.stretch.cut < ACTIVITIES.dance.cut, 'gentle: one meal undoes about one fully linked day');
+  const h = newHumanSide();
+  assert(!noteDue(h, 3, false) && noteDue(h, 4, false) && noteDue(h, 1, true), 'note from day 4, or once the chip thread has ended');
+  h.note = 4; assert(!noteDue(h, 9, true), 'only once');
+  eq(tieTalk(h, 'mari', 2).tier, 0, 'first talk speaks tier 0');
+  eq([tieTalk(h, 'mari', 2).raised, h.ties.mari], [false, 1], 'a second talk the same day does not raise the tie');
+  eq(tieTalk(h, 'mari', 3).tier, 1, 'next day speaks tier 1');
+  for (let d = 4; d < 20; d++) tieTalk(h, 'mari', d);
+  eq(h.ties.mari, TIE_MAX, 'capped');
+  const g = createGame({ seed: 7, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true;
+  g.state.sandbox.body.drift = 0.4;
+  const m0 = g.sandboxClock().minute, r = g.humanAct('meal');
+  assert(r.ok && Math.abs(r.drift - (0.35 - 45 * 3 / 36000)) < 1e-6, `meal + 45 min out of the Link (${r.drift})`);
+  eq((g.sandboxClock().minute - m0 + 1440) % 1440, 45, 'costs 45 game minutes');
+  const r2 = g.humanAct('meal');
+  assert(r.drift - r2.drift < 0.03 && r.drift - r2.drift > 0.02, 'second meal the same day helps half as much');
+  assert(!g.humanNote(), 'no note on day 1');
+  g.state.sandbox.chip.ending = { id: 'keep' };
+  assert(g.humanNote() && !g.humanNote(), 'chip ending brings the note, once');
+  const old = JSON.parse(JSON.stringify(g.state)); delete old.sandbox.human;
+  const back = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  eq(back.humanState().found, false, 'older saves get a human-side slot');
+  const st = createGame({ seed: 4, store: createSaveStore(memoryStorage()) }); st.noAutosave = true;
+  eq([st.humanState(), st.humanAct('meal').ok], [null, false], 'story has no human side');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

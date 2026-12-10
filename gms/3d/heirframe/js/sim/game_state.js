@@ -2,6 +2,7 @@
 // The real-time runtime (movement, AI, step runner) lives in js/game/* and calls these actions.
 import { createRng, rngFor } from './rng.js';
 import { driftStep, driftLabel } from './body.js';
+import { newHumanSide, noteDue, tieTalk, actsToday, activityStep, activityCut, ACTIVITIES } from './humans.js';
 import { createEmitter, deepClone, clamp } from './util.js';
 import { computeStats, makeCombatant, restat, resolveHit, tickCombatant, useSkill, skillReady, heal, addStatus } from './stats.js';
 import { newFrame, frameDef, frameSkills, chooseMod, maxSync, tierName, canEquipItem } from './frames.js';
@@ -59,6 +60,7 @@ function sandboxDefaults(sb, S) {
   sb.chip ??= newChip();
   sb.race ??= { best: null, ghost: null, runs: 0, wins: 0, earned: 0, spent: 0, entered: null };
   sb.body ??= { look: null, drift: 0 };
+  sb.human ??= newHumanSide();
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -1090,6 +1092,32 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     const b = (S.sandbox.body ??= { look: null, drift: 0 });
     return { look: b.look, drift: b.drift, label: driftLabel(b.drift) };
   }
+  // H3 the human side (js/sim/humans.js)
+  const hs = () => (S.sandbox.human ??= newHumanSide());
+  function humanState() { return sandbox ? { ...hs(), day: sandboxClock().day, drift: bodyState().drift } : null; }
+  function humanNote() {
+    if (!sandbox) return false;
+    const h = hs();
+    if (!noteDue(h, sandboxClock().day, !!S.sandbox.chip?.ending)) return false;
+    h.note = sandboxClock().day;
+    return true;
+  }
+  function humanRead() { if (sandbox) hs().read = true; }
+  function humanFound() { if (!sandbox) return 0; const h = hs(); h.found = true; return ++h.visits; }
+  function humanTalk(id) { return sandbox ? tieTalk(hs(), id, sandboxClock().day) : null; }
+  function humanNeighbour() { if (sandbox) hs().neighbour++; }
+  function humanAct(kind) {
+    const a = ACTIVITIES[kind];
+    if (!sandbox || !a) return { ok: false };
+    if (S.contract) return { ok: false, reason: 'contract' };
+    const day = sandboxClock().day, n = actsToday(hs(), day), k = n[kind] || 0, b = S.sandbox.body ??= { look: null, drift: 0 };
+    const before = b.drift, nights = advanceMinutes(a.min);
+    bodyTime(0, a.min);
+    const cut = activityCut(kind, k);
+    b.drift = activityStep(b.drift, kind, k);
+    actsToday(hs(), sandboxClock().day)[kind] = (actsToday(hs(), sandboxClock().day)[kind] || 0) + 1;
+    return { ok: true, min: a.min, cut, before, drift: b.drift, nights, clock: sandboxClock(), label: driftLabel(b.drift) };
+  }
   function setBodyLook(look) { if (sandbox && look && typeof look === 'object') (S.sandbox.body ??= { look: null, drift: 0 }).look = look; }
 
   // ---- The Socket: taste-feed buffs on game time, booth charging (S5) ------------------------------
@@ -1765,7 +1793,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     homes: () => Object.keys(HOMES).map(homeState), paintsList: () => PAINTS.map(p => paintState(p.id)),
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
-    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome, bodyState, setBodyLook, bodyTime,
+    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome, bodyState, setBodyLook, bodyTime, humanState, humanNote, humanRead, humanFound, humanTalk, humanAct, humanNeighbour,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
