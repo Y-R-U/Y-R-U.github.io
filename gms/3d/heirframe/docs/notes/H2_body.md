@@ -12,9 +12,9 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
 - [x] 2 Linkday body creator step (card, not modal) after name/pronouns; default school leaver; Randomise; Skip; saved in sandbox save; old saves seeded default
 - [x] 3 Mirror in room terminal re-opens creator
 - [x] 5 body drift (pure fn + node test), terminal line "Body: rested / pale / wasting"
-- [ ] perf: fps heaviest tier before/after (headless Metal); download size
-- [ ] Story check (0 console errors), node tools/sim/test.mjs
-- [ ] sheet docs/notes/H2_body.jpg; final report
+- [x] perf: fps heaviest tier before/after (headless Metal); download size
+- [x] Story check (0 console errors), node tools/sim/test.mjs
+- [x] sheet docs/notes/H2_body.jpg; final report
 
 ## Progress log
 - 2026-12-11 start; read SANDBOX.md, MANAGER_STATE tail, H1-H1d notes.
