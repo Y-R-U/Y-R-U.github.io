@@ -288,3 +288,10 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   Liver average download is now 4.31 MB, over the 4 MB budget. Cheap cuts: teeth decimation 0.08, scarf 8 sides.
   Known issues: skirt hems web between the legs on big strides; tank straps show under sheer gowns.
   Next big step is **H2** (humans into the game), which needs Aaron's go.
+- 2026-12-11: **Aaron:**
+  - Racing payout is my call. **Decision: keep the 0.6× contract-income/min cap.** Racing stays a fun side earner,
+    never better than contracts or bots. Aaron will review in play.
+  - Go-ahead for humans in the game. H2–H4 added to SANDBOX.md §9.
+  - Bug: you can walk off the edge just behind the start → barrier (H2 task 0).
+  - The camera see-through fade is a bit glitchy; a friend suggests dithering → improve if possible (H2 task 0).
+  - One agent at a time. **Auto-resume after 5h resets is now ALLOWED**, via an hourly session cron.

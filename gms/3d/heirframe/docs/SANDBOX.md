@@ -78,7 +78,18 @@ phase without Aaron's go-ahead.
 | S10 | **Property + investing**: let out your old rooms, buy a share of a venue, the Exchange. | Late-game money sink/earner balanced in harness |
 | S11 | **Telemetry-chip thread**: weekly stipend + the optional "who is watching" side story. | Ignorable; pays; thread completes |
 | S12 | **Tier 6–7 + arena / frame racing** (Portside sky suite, Starwell observatory after Story). | — |
-| H | **Human bodies + character creator** (§8). Needs Aaron's go-ahead (Blender + MPFB licence). | — |
+| H | **Human bodies + character creator** (§8). DONE as H1–H1d (tools/humans/, tools/character_creator.html, assets/humans/). | — |
+| H2 | **Your body in the game** (Aaron 2026-12-11).
+- **Task 0:** a barrier at the start-area edge the player can walk off; smoother camera see-through (stable dither/fade).
+- **Module:** a `js/actors/human.js` loader shared with the creator.
+- **Creator:** a Linkday body creator after name and pronouns. Existing saves get a default and can edit it at a room "Mirror".
+- **Room:** your body lies in its rig in every room tier (lazy-loaded, breathing).
+- **Body drift:** a gentle, reversible body-condition stat. Long Link time drifts you toward the Lock-in look. | Body visible in every room tier, both orientations; Story untouched; fps OK |
+| H3 | **The human side** (Aaron's backstory brief).
+- **Backstories:** docs/HUMANS.md (Lock-ins vs Livers, a few named humans).
+- **Hidden meet-up:** the first hidden Liver meet-up place (rooftop garden or bathhouse) with animated, talking NPC humans, found through hints and the telemetry thread.
+- **Undoing drift:** human activities that reverse body drift. | Found, visited and talked to; ignorable |
+| H4 | **More human places + Lock-in neighbours**: clinic, gym, bathhouse; glimpses of neighbours in their pods. | — |
 
 ## 10. Rules for every phase agent
 - Read this file, then `docs/MANAGER_STATE.md` (Sandbox section), `docs/DECISIONS.md`, and the code you touch.
