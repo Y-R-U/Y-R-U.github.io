@@ -295,3 +295,17 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
   - Bug: you can walk off the edge just behind the start → barrier (H2 task 0).
   - The camera see-through fade is a bit glitchy; a friend suggests dithering → improve if possible (H2 task 0).
   - One agent at a time. **Auto-resume after 5h resets is now ALLOWED**, via an hourly session cron.
+- 2026-12-11: **H2 DONE** (512c84fe..c1a67103, 8 commits; pushed + DEPLOYED).
+  - Aurum terrace west rail. See-through: a screen-space dithered ellipse round the player, eased.
+  - Shared runtime: js/actors/human.js.
+  - Body drift: js/sim/body.js. Fully linked, rested to wasting takes 25 days; 18 h/day linked holds steady.
+  - Body in the rig in all 7 tiers; Linkday body card; Mirror; Body line.
+  - Room fps 178→147, still 60 at the cap. First room visit downloads 4.7 MB lazily. Tests: 44/0.
+  - Known issues:
+    - long hair fans out when lying down;
+    - stiff midi skirts;
+    - arms float slightly;
+    - cold first load takes about 9 s;
+    - the drift-sheet tee shows brown blotches (check);
+    - arms lie spread wide.
+- 2026-12-11: **H3 launched** (the human side). Notes: docs/notes/H3_human_side.md.
