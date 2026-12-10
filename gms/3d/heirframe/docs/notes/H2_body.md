@@ -7,7 +7,7 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
 ## Plan / checklist (commit order if short on time: 0a, 0b, 1, 4, 2, 3, 5)
 - [x] 0a start-area edge: railing/barrier w/ collision near Story + Sandbox spawns (+ districts after leaving room)
 - [x] 0b see-through: screen-anchored dither, smooth 150-250 ms fade, soft ellipse round the player; MSAA on/off; before/after frames
-- [ ] 1 js/actors/human.js (load+cache, applyState, re-seat joints, hide masks, materials, clips incl. lying idle, dispose); creator uses it
+- [x] 1 js/actors/human.js (load+cache, applyState, re-seat joints, hide masks, materials, clips incl. lying idle, dispose); creator uses it
 - [ ] 4 body in room tiers 1-7 (lying idle+breathing), lazy, dispose on leave; wake beat; check both orientations
 - [ ] 2 Linkday body creator step (card, not modal) after name/pronouns; default school leaver; Randomise; Skip; saved in sandbox save; old saves seeded default
 - [ ] 3 Mirror in room terminal re-opens creator
@@ -27,3 +27,9 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
   ~= 200 ms), same Bayer gl_FragCoord dither / A2C path. Benches beside the player no longer vanish. Strips:
   h2/bt_strip.jpg (before), at_strip (after high MSAA), am_strip (med no MSAA), ap_strip (portrait). fps 60/60 (vsync).
   Scripts in h2/: start.mjs, views.mjs, dview.mjs, walk.mjs, fps.mjs, strip.py.
+- 1 DONE: js/actors/human.js = createHuman({base,fx,keyView,props,shadows,a2c,breathe}) -> h.object (place it),
+  h.apply(json) (serialised, normaliseState fills old/partial looks, underwear minimum), h.play(clip), h.update(dt),
+  h.headY(), h.face.open (<1 = eyes shut), h.breathe (chest-rise layer), h.dispose({textures}). Exports blankState,
+  randomState (creator randomiser), schoolLeaver (Linkday default), lookBytes, palettes, releaseHumanCache. Bytes cached
+  per URL (fetch -> loader.parse), textures cached; atOrigin detaches the inner root so any parent transform is fine.
+  Creator rewired onto it: before/after shots pixel-identical (h2/cc_before*/cc_after*). window.__human() added.

@@ -62,13 +62,13 @@
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from '../js/lib/GLTFLoader.js';
+import { createHuman, randomState, SK, LAYERS, HAIR_MODES, STYLE, SKIN_TONES, EYES, HAIR, NEON, TINTS, UNDER_TINTS, VIVID, SOCKS, GOWN_TINTS } from '../js/actors/human.js';
 
 const Q = new URLSearchParams(location.search);
 // realism switches (H1b experiments); defaults are the kept winners
 const FX = { tm: 'aces', pores: 1, eyes: 1, sheen: 1 };
 for (const k in FX) if (Q.has(k)) FX[k] = typeof FX[k] === 'number' ? +Q.get(k) : Q.get(k);
-const BASE = '../assets/humans/';
+const BASE = new URL('../assets/humans/', location.href).href;
 const $ = s => document.querySelector(s);
 const status = t => { $('#status').textContent = t || ''; };
 
@@ -108,378 +108,31 @@ const disc = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.57, 96), new THREE.Me
 disc.rotation.x = -Math.PI / 2; disc.position.y = 0.002; scene.add(disc);
 
 const keyView = { value: new THREE.Vector3() };
-const root = new THREE.Group();
-scene.add(root);
-
-const loader = new GLTFLoader();
-const texLoader = new THREE.TextureLoader();
-const texCache = {};
-function tex(path, srgb = true) {
-  if (!texCache[path]) {
-    const t = texLoader.load(BASE + path);
-    t.flipY = false;
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = 4;
-    if (/fabric_|gown_/.test(path)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    texCache[path] = t;
-  }
-  return texCache[path];
-}
-
-function skinMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.58, specularIntensity: 0.42, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9b85) });
-  if (FX.pores) {
-    const n = tex('tex/skin_pores.jpg', false);
-    n.wrapS = n.wrapT = THREE.RepeatWrapping;
-    n.repeat.set(70, 70);
-    m.normalMap = n;
-    m.normalScale.set(0.3, 0.3);
-    m.roughness = 0.52;
-  }
-  m.userData.pallor = { value: 0 };
-  m.userData.shadows = { value: 0 };
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uPallor = m.userData.pallor;
-    sh.uniforms.uShadows = m.userData.shadows;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      #ifdef USE_MAP
-        float lum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
-        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.03, 0.97, 0.98 ) * 1.1, uPallor * 0.6 );
-        vec2 e1 = ( vMapUv - vec2( 0.854, 0.476 ) ) / vec2( 0.015, 0.024 );
-        vec2 e2 = ( vMapUv - vec2( 0.854, 0.558 ) ) / vec2( 0.015, 0.024 );
-        float ring = clamp( exp( -dot( e1, e1 ) ) + exp( -dot( e2, e2 ) ), 0.0, 1.0 );
-        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.52, 0.4, 0.46 ), ring * uShadows );
-      #endif`);
-    sh.fragmentShader = 'uniform float uPallor, uShadows;\n#define SKIN_SSS\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
-      THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-        'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n}',
-        `#ifdef SKIN_SSS
-          float nl = dot( geometryNormal, directLight.direction );
-          vec3 w = clamp( ( vec3( nl ) + vec3( 0.5, 0.28, 0.18 ) ) / vec3( 1.5, 1.28, 1.18 ), 0.0, 1.0 );
-          reflectedLight.directDiffuse += w * w * directLight.color * BRDF_Lambert( material.diffuseColor );
-        #else
-          reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
-        #endif
-        }`));
-  };
-  return m;
-}
-function eyeMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ map: tex('tex/eye.webp'), roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05 });
-  m.userData.iris = { value: new THREE.Color(0x6b4a2b) };
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uIris = m.userData.iris;
-    sh.fragmentShader = 'uniform vec3 uIris;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      float dI = min( distance( vMapUv, vec2( 0.703, 0.293 ) ), distance( vMapUv, vec2( 0.293, 0.703 ) ) );
-      float iris = smoothstep( 0.125, 0.105, dI );
-      float pupil = smoothstep( 0.038, 0.03, dI );
-      diffuseColor.rgb = mix( diffuseColor.rgb * 1.22, diffuseColor.rgb * uIris * 1.6, iris * ( 1.0 - pupil ) );
-      #ifdef EYE_FX
-        float limbal = smoothstep( 0.085, 0.112, dI ) * smoothstep( 0.135, 0.112, dI );
-        diffuseColor.rgb *= 1.0 - 0.55 * limbal;
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.88, 0.86 ), ( 1.0 - iris ) * smoothstep( 0.16, 0.3, dI ) );
-      #endif`);
-    if (FX.eyes) sh.fragmentShader = '#define EYE_FX\n' + sh.fragmentShader;
-  };
-  if (FX.eyes) { m.envMapIntensity = 3.0; m.specularIntensity = 1; m.ior = 1.38; m.roughness = 0.12; }
-  return m;
-}
-const hairMat = (map, a2c = true) => new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, alphaTest: a2c ? 0.0 : 0.4, alphaToCoverage: a2c, transparent: false });
-function toneHairMat(map, geo) {
-  const m = hairMat(map);
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox;
-  m.userData.u = { c2: { value: new THREE.Color() }, mode: { value: 0 }, range: { value: new THREE.Vector2(bb.max.y - 0.03, Math.max(bb.min.y, bb.max.y - 0.45)) } };
-  m.onBeforeCompile = sh => {
-    const u = m.userData.u;
-    Object.assign(sh.uniforms, { uC2: u.c2, uMode: u.mode, uRange: u.range, uKey: keyView });
-    if (FX.sheen) sh.fragmentShader = '#define HAIR_SHEEN\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
-      vec3 Vd = normalize( vViewPosition );
-      vec3 down = normalize( ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz );
-      vec3 T = normalize( down - normal * dot( down, normal ) );
-      vec3 Hh = normalize( uKey + Vd );
-      float th = dot( T, Hh );
-      float s1 = pow( sqrt( max( 0.0, 1.0 - th * th ) ), 90.0 );
-      float th2 = dot( T, normalize( Hh + T * 0.12 ) );
-      float s2 = pow( sqrt( max( 0.0, 1.0 - th2 * th2 ) ), 24.0 );
-      outgoingLight += ( vec3( 0.16 ) * s1 + diffuseColor.rgb * 0.35 * s2 ) * max( 0.0, dot( normal, uKey ) * 0.6 + 0.4 );
-      #include <opaque_fragment>`);
-    sh.vertexShader = 'varying vec3 vHairP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairP = position;');
-    sh.fragmentShader = 'uniform vec3 uC2; uniform float uMode; uniform vec2 uRange; varying vec3 vHairP;\nfloat ls( float a, float b, float x ) { float t = clamp( ( x - a ) / ( b - a ), 0.0, 1.0 ); return t * t * ( 3.0 - 2.0 * t ); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if ( uMode > 0.5 ) {
-        float t = ls( uRange.x, uRange.y, vHairP.y );
-        if ( uMode > 1.5 && uMode < 2.5 ) t = 1.0 - ls( uRange.x + 0.01, uRange.x - 0.06, vHairP.y );
-        if ( uMode > 2.5 ) t = ls( -0.004, 0.004, vHairP.x );
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb / max( diffuse, vec3( 0.02 ) ) * uC2, t );
-      }`);
-  };
-  return m;
-}
-function sheerMat(map) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.86, side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  m.userData.sheer = { value: 0.35 };
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uSheer = m.userData.sheer;
-    sh.fragmentShader = 'uniform float uSheer;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
-      float ndv = abs( dot( normalize( normal ), normalize( vViewPosition ) ) );
-      diffuseColor.a = mix( 1.0 - uSheer, 1.0, pow( 1.0 - ndv, 2.5 ) );
-      #include <opaque_fragment>`);
-  };
-  return m;
-}
-
-let charScene, manifest, bones = {}, rest = {}, skeletons = [], morphMeshes = [], bodyMesh, baseIndex, hideAttr;
-const mats = { skin: skinMaterial(), eye: null, brows: null, lashes: null };
-const items = {};
-const state = {
-  v: 2, type: 'any', body: {}, face: {}, posture: 0, skin: { tex: 'skin_medium', tone: '#ffffff', pallor: 0, shadows: 0 }, eyes: '#6b4a2b',
-  hair: { id: 'hair_short02', color: '#3b2a1e', color2: '#3b2a1e', mode: 'solid' },
-  under: { id: 'under_singlet_briefs', tint: '#e9e4dc' },
-  outfit: { id: 'outfit_male_casualsuit02', tint: '#ffffff', sheer: 0.35 }, shoes: { id: 'shoes_shoes01', tint: '#ffffff' },
-  top: { id: '', tint: '#ffffff' }, lower: { id: '', tint: '#30343c' },
-  outer: { id: '', tint: '#ffffff' }, neck: { id: '', tint: '#ffffff' }, head: { id: '', tint: '#ffffff' }, glasses: { id: '', tint: '#30343c' },
-};
-// item kind -> state key ('face' kind is glasses; state.face holds the face sliders)
-const SK = k => k === 'face' ? 'glasses' : k;
-const SLOTS = ['hair', 'under', 'outfit', 'shoes', 'top', 'lower', 'outer', 'neck', 'head', 'face'];
-const SEPARATES = ['top', 'lower'];
-const LAYERS = [['top', 'Top'], ['lower', 'Skirt / shorts'], ['outer', 'Jacket / coat'], ['neck', 'Scarf'], ['head', 'Hat'], ['face', 'Glasses']];
-// sock tile per shoe GLB (UV rect u0,v0,u1,v1): kept out of the shoe tint, coloured by shoes.sock
-const SOCK_UV = { 'shoes_shoes01.glb': [0.86, 0, 1, 0.26], 'shoes_shoes06.glb': [0.8, 0.86, 1, 1], 'shoes_shoes03.glb': [0.1, 0, 0.45, 0.22] };
-const BIG_HAIR = /afro|mohawk|curly|messy|dreads|wavy|bun|long|ponytail|braid|bob01/;
-const HAIR_MODES = ['solid', 'tips', 'roots', 'split'];
-
-async function loadGLB(name) {
-  return new Promise((res, rej) => loader.load(BASE + name, res, undefined, rej));
-}
+let H = null, manifest = null, state = null, anim = null;
 
 async function init() {
-  manifest = await (await fetch(BASE + 'humans.json', { cache: 'no-cache' })).json();
-  const g = await loadGLB(manifest.body);
-  root.add(g.scene); charScene = g.scene;
-  g.scene.traverse(o => {
-    if (o.isBone) bones[o.name] = o;
-    if (o.isSkinnedMesh) {
-      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      if (!skeletons.includes(o.skeleton)) skeletons.push(o.skeleton);
-      morphMeshes.push(o);
-      if (/^body/.test(o.name)) bodyMesh = o;
-    }
-  });
-  for (const o of morphMeshes) {
-    if (o === bodyMesh) o.material = mats.skin;
-    else if (/eye/i.test(o.name)) o.material = mats.eye = eyeMaterial();
-    else if (/brow/i.test(o.name)) { o.material = mats.brows = hairMat(tex('tex/brows.webp')); o.castShadow = false; }
-    else if (/lash/i.test(o.name)) { o.material = mats.lashes = hairMat(tex('tex/lashes.webp')); mats.lashes.color.set(0x1a1410); o.castShadow = false; }
-    else if (/teeth/i.test(o.name)) { o.material = new THREE.MeshStandardMaterial({ color: 0xc9bea9, roughness: 0.45, envMapIntensity: 0.5 }); o.castShadow = false; }
-    else if (/tongue/i.test(o.name)) { o.material = new THREE.MeshStandardMaterial({ color: 0xa84a52, roughness: 0.45 }); o.castShadow = false; }
-  }
-  baseIndex = bodyMesh.geometry.index.array.slice();
-  hideAttr = bodyMesh.geometry.attributes._hide;
-  atOrigin(() => { for (const [n, b] of Object.entries(bones)) rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), head: b.getWorldPosition(new THREE.Vector3()) }; });
-  footVerts();
-  atOrigin(armPose);
-  anim.clips = decodeClips(await (await fetch(BASE + 'clips.json', { cache: 'no-cache' })).json());
-  setupNeutral();
-  pickContacts();
-  mouthCavity();
-  for (const s of manifest.body_sliders) state.body[s[0]] = 0;
-  for (const s of manifest.face_sliders) state.face[s[0]] = 0;
+  H = await createHuman({ base: BASE, fx: FX, keyView });
+  manifest = H.manifest; state = H.state; anim = H.anim;
+  anim.text = 'Hello there. Welcome to Linkday, my name is Wren.';
+  H.frozen = Q.has('ct'); H.frozenVis = Q.has('vis') ? JSON.parse(Q.get('vis')) : null;
+  H.onClip = () => buildAnimUI();
+  H.onApplied = () => view(curView);
+  scene.add(H.object);
   buildUI();
   if (Q.has('type')) state.type = Q.get('type');
-  if (Q.has('seed')) await randomise(+Q.get('seed')); else await applyAll();
-  if (Q.has('clip')) { playClip(Q.get('clip'), true); anim.t = +(Q.get('ct') || 0); }
+  if (Q.has('seed')) await randomise(+Q.get('seed')); else await H.apply();
+  if (Q.has('clip')) { H.play(Q.get('clip'), true); anim.t = +(Q.get('ct') || 0); }
   if (Q.has('talk')) { anim.talk = true; if (Q.get('talk')) anim.text = Q.get('talk'); }
   status('');
   window.__ready = true;
-}
-
-let lowVerts = [];
-function footVerts() {
-  const p = bodyMesh.geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.06) lowVerts.push(i);
-}
-
-const poseQ = {};
-function armPose() {
-  const aim = (bn, en, target) => {
-    const b = bones[bn], e = bones[en];
-    if (!b || !e) return;
-    b.parent.updateMatrixWorld(true);
-    const dir = e.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize();
-    target.x = Math.abs(target.x) * Math.sign(dir.x);
-    const qW = new THREE.Quaternion().setFromUnitVectors(dir, target.normalize());
-    const parentQ = b.parent.getWorldQuaternion(new THREE.Quaternion());
-    poseQ[bn] = parentQ.clone().invert().multiply(qW).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
-    b.quaternion.copy(poseQ[bn]);
-    b.updateMatrixWorld(true);
-  };
-  for (const sd of ['l', 'r']) {
-    aim('upperarm_' + sd, 'lowerarm_' + sd, new THREE.Vector3(0.12, -1, 0.02));
-    aim('lowerarm_' + sd, 'hand_' + sd, new THREE.Vector3(0.1, -1, 0.22));
-  }
-  for (const n in poseQ) bones[n].quaternion.copy(rest[n].q);
-}
-
-function weights() {
-  const w = {};
-  for (const [n, neg, pos] of manifest.body_sliders) {
-    let v = state.body[n] || 0;
-    if (n === 'height') v *= 0.4;
-    if (n === 'weight' || n === 'muscle') v *= 1.35;
-    if (neg && v < 0) w[neg] = -v;
-    if (pos && v > 0) w[pos] = v;
-  }
-  for (const [n, neg, pos] of manifest.face_sliders) {
-    const v = state.face[n] || 0;
-    if (v < 0) w[neg] = -v; else if (v > 0) w[pos] = v;
-  }
-  return w;
-}
-
-function setMorphs(mesh, w) {
-  const d = mesh.morphTargetDictionary;
-  if (!d) return;
-  mesh.morphTargetInfluences.fill(0);
-  for (const [k, v] of Object.entries(w)) if (k in d) mesh.morphTargetInfluences[d[k]] = v;
-}
-
-function atOrigin(fn) {
-  const ry = root.rotation.y, py = root.position.y;
-  root.rotation.y = 0; root.position.y = 0; root.updateMatrixWorld(true);
-  const r = fn();
-  root.rotation.y = ry; root.position.y = py;
-  return r;
-}
-function rebindSkeleton(w) { return atOrigin(() => rebind(w)); }
-function rebind(w) {
-  const heads = {};
-  for (const [n, r] of Object.entries(rest)) {
-    const h = r.head.clone();
-    for (const [k, v] of Object.entries(w)) {
-      const d = manifest.boneDeltas[k]?.[n];
-      if (d) h.x += d[0] * v, h.y += d[1] * v, h.z += d[2] * v;
-    }
-    heads[n] = h;
-  }
-  for (const [n, b] of Object.entries(bones)) b.quaternion.copy(rest[n].q);
-  const order = Object.values(bones).sort((a, b) => depth(a) - depth(b));
-  for (const b of order) {
-    b.parent.updateMatrixWorld(true);
-    b.position.copy(b.parent.worldToLocal(heads[b.name].clone()));
-    b.updateMatrixWorld(true);
-  }
-  for (const s of skeletons) s.calculateInverses();
-  let minY = 0;
-  const p = bodyMesh.geometry.attributes.position, mp = bodyMesh.geometry.morphAttributes.position, d = bodyMesh.morphTargetDictionary;
-  minY = Infinity;
-  for (const i of lowVerts) {
-    let y = p.getY(i);
-    for (const [k, v] of Object.entries(w)) if (k in d) y += mp[d[k]].getY(i) * v;
-    if (y < minY) minY = y;
-  }
-  return -minY;
-}
-const depth = b => { let n = 0; while (b.parent && b.parent.isBone) { n++; b = b.parent; } return n; };
-
-function applyHide() {
-  let mask = 0;
-  for (const o of Object.values(items)) if (o.mesh.visible) mask |= o.it.hide;
-  const h = hideAttr.array, out = [];
-  for (let i = 0; i < baseIndex.length; i += 3) {
-    const a = baseIndex[i], b = baseIndex[i + 1], c = baseIndex[i + 2];
-    if ((h[a] & mask) && (h[b] & mask) && (h[c] & mask)) continue;
-    out.push(a, b, c);
-  }
-  bodyMesh.geometry.setIndex(out);
-}
-
-async function ensureItem(id) {
-  if (items[id]) return items[id];
-  const it = manifest.items.find(i => i.id === id);
-  const g = await loadGLB(it.glb);
-  let mesh;
-  g.scene.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
-  const sk = new THREE.Skeleton(mesh.skeleton.bones.map(b => bones[b.name]));
-  mesh.removeFromParent();
-  charScene.add(mesh);
-  atOrigin(() => { mesh.updateMatrixWorld(true); mesh.bind(sk, mesh.matrixWorld); });
-  skeletons.push(sk);
-  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-  const map = tex(it.tex);
-  mesh.material = it.kind === 'hair' ? toneHairMat(map, mesh.geometry) : it.sheer ? sheerMat(map)
-    : new THREE.MeshStandardMaterial({ map, roughness: it.kind === 'face' ? 0.25 : it.kind === 'under' ? 0.9 : 0.82, metalness: it.kind === 'face' ? 0.3 : 0, side: THREE.DoubleSide });
-  if (SOCK_UV[it.glb]) sockPatch(mesh.material, SOCK_UV[it.glb]);
-  // layered cloth sits only mm apart; bias outer layers forward in depth so skinning wobble doesn't flicker through
-  const LAYER = { top: 1, outer: 2, neck: 3 }[it.kind] || (it.sheer ? 1 : 0);
-  if (LAYER) Object.assign(mesh.material, { polygonOffset: true, polygonOffsetFactor: -LAYER, polygonOffsetUnits: -2 * LAYER });
-  if (it.sheer) { mesh.renderOrder = 2; mesh.castShadow = false; }
-  items[id] = { mesh, it };
-  morphMeshes.push(mesh);
-  return items[id];
-}
-
-function sockPatch(m, r0) {
-  const r = r0.map(v => v.toFixed(3));
-  m.userData.sock = { value: new THREE.Color(0xe9e4dc) };
-  m.customProgramCacheKey = () => 'sock' + r.join();
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uSock = m.userData.sock;
-    sh.fragmentShader = 'uniform vec3 uSock;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if ( vMapUv.x > ${r[0]} && vMapUv.y > ${r[1]} && vMapUv.x < ${r[2]} && vMapUv.y < ${r[3]} )
-        diffuseColor.rgb = diffuseColor.rgb / max( diffuse, vec3( 0.02 ) ) * uSock;`);
-  };
-}
-
-const hiddenBy = (slot, covers) => (slot === 'under' || SEPARATES.includes(slot)) && covers;
-async function applyAll() {
-  const covers = manifest.items.find(i => i.id === state.outfit.id)?.covers;
-  for (const slot of SLOTS) if (state[SK(slot)]?.id && !hiddenBy(slot, covers)) await ensureItem(state[SK(slot)].id);
-  for (const [id, o] of Object.entries(items)) {
-    const slot = o.it.kind;
-    o.mesh.visible = state[SK(slot)]?.id === id && !hiddenBy(slot, covers);
-  }
-  const w = weights();
-  for (const m of morphMeshes) setMorphs(m, w);
-  const lift = rebindSkeleton(w);
-  root.position.y = lift;
-  view(curView);
-  applyHide();
-  if (chair.visible) measureSeat();
-  mats.skin.map = tex(manifest.skins.find(s => s.id === state.skin.tex).tex);
-  mats.skin.color.set(state.skin.tone);
-  mats.skin.userData.pallor.value = state.skin.pallor || 0;
-  mats.skin.userData.shadows.value = state.skin.shadows || 0;
-  mats.skin.needsUpdate = true;
-  mats.eye.userData.iris.value.set(state.eyes);
-  const hc = new THREE.Color(state.hair.color);
-  const hm = items[state.hair.id]?.mesh.material;
-  if (hm) { hm.color.copy(hc); hm.userData.u.c2.value.set(state.hair.color2 || state.hair.color); hm.userData.u.mode.value = Math.max(0, HAIR_MODES.indexOf(state.hair.mode)); }
-  mats.brows.color.copy(hc).multiplyScalar(0.8);
-  if (state.hair.mode === 'roots') mats.brows.color.set(state.hair.color2).multiplyScalar(0.8);
-  for (const slot of SLOTS.slice(1)) { const st = state[SK(slot)]; if (items[st.id]) items[st.id].mesh.material.color.set(st.tint); }
-  const sm = items[state.shoes.id]?.mesh.material;
-  if (sm?.userData.sock) sm.userData.sock.value.set(state.shoes.sock || '#e9e4dc');
-  const om = items[state.outfit.id]?.mesh.material;
-  if (om?.userData.sheer) om.userData.sheer.value = state.outfit.sheer ?? 0.35;
 }
 
 let applyQueued = false;
 function refresh() {
   if (applyQueued) return;
   applyQueued = true;
-  requestAnimationFrame(async () => { applyQueued = false; await applyAll(); });
+  requestAnimationFrame(async () => { applyQueued = false; await H.apply(); });
 }
-
-const SKIN_TONES = ['#ffffff', '#f3ddd0', '#e7c2a6', '#c99a78', '#9c6c4d', '#6e4a35'];
-const EYES = ['#6b4a2b', '#3d2a1a', '#4f7a3a', '#3f6f9c', '#7aa6c8', '#7c7f86', '#8a6a2a'];
-const HAIR = ['#141110', '#2e2119', '#5a3b24', '#8a5a33', '#b98a56', '#d9bd86', '#a3401f', '#8d8d8d', '#e9e4dc'];
-const NEON = ['#39ff14', '#ff2bd6', '#00e5ff', '#ff7a00', '#b388ff', '#ffe600', '#ff3355', '#2b6bff', '#00ffa8', '#ff9ad5'];
-const TINTS = ['#ffffff', '#30343c', '#8c2f2f', '#2f5e8c', '#3f7a4a', '#c9a26b', '#e7e2d8', '#d8452b', '#6a3fa0', '#e8b400', '#1b8f8a', '#ff5fa2'];
-const UNDER_TINTS = ['#f4f1ea', '#e9e4dc', '#bdbdbd', '#8a8c90', '#e3c7b0', '#c9a084', '#8f6a52', '#5a4236'];
-const VIVID = ['#ff2d55', '#ff8a00', '#ffd400', '#28e07a', '#00c2ff', '#3d5afe', '#b000ff', '#ff4fd8', '#00e5c0', '#e8ff3a', '#ff5a36', '#7c4dff'];
-const SOCKS = ['#e9e4dc', '#f6f6f2', '#9a9ca2', '#2a2b30', '#c9c2b4', '#ff2d55', '#ffd400', '#00c2ff'];
-const GOWN_TINTS = ['#cfe3f2', '#e9eef2', '#d5e8dd', '#d9d6ea', '#f1f0ea', '#bfc6cc'];
 
 const TABS = ['body', 'face', 'skin', 'hair', 'clothes', 'anim'];
 const ARCH = [['any', 'Any'], ['lockin', 'Lock-in'], ['liver', 'Liver']];
@@ -552,10 +205,10 @@ function buildUI() {
       for (const n of list) {
         const b = document.createElement('button');
         b.textContent = C[n].label.replace('Dance: ', ''); b.dataset.clip = n;
-        b.className = anim.cur === n || C[anim.cur]?.next === n && false ? 'on' : '';
+        b.className = anim.cur === n ? 'on' : '';
         if (n === 'sit_down' && anim.cur === 'sit_idle' || n === 'lie_down' && anim.cur === 'lie_idle') b.className = 'on';
         if ((n === 'stand_up' && !seated) || (n === 'get_up' && !lying)) b.disabled = true, b.style.opacity = 0.4;
-        b.onclick = () => playClip(n);
+        b.onclick = () => H.play(n);
         c.appendChild(b);
       }
       el.appendChild(c);
@@ -569,13 +222,13 @@ function buildUI() {
     };
     row('speed', 'speed', 0.25, 2);
     row('energy', 'energy', 0.3, 1.7);
-    const st = STYLE[kindOf()];
-    el.insertAdjacentHTML('beforeend', `<h4>Playback</h4><div class=chips><button id=aloop class="${anim.loop ? 'on' : ''}">Loop</button><span style="color:var(--dim);font-size:11px;align-self:center">${st ? (kindOf() === 'lockin' ? 'Lock-in: slower, smaller, slumped' : 'Liver: quicker, bigger moves') : 'Neutral style'} (+ posture slider)</span></div>`);
+    const kind = H.kindOf(), st = STYLE[kind];
+    el.insertAdjacentHTML('beforeend', `<h4>Playback</h4><div class=chips><button id=aloop class="${anim.loop ? 'on' : ''}">Loop</button><span style="color:var(--dim);font-size:11px;align-self:center">${st ? (kind === 'lockin' ? 'Lock-in: slower, smaller, slumped' : 'Liver: quicker, bigger moves') : 'Neutral style'} (+ posture slider)</span></div>`);
     el.querySelector('#aloop').onclick = () => { anim.loop = !anim.loop; buildUI(); };
     el.insertAdjacentHTML('beforeend', `<h4>Talk</h4><div class=chips><button id=atalk class="${anim.talk ? 'on' : ''}">${anim.talk ? 'Talking' : 'Talk'}</button></div><textarea id=atext rows=2 style="width:100%;background:#1b1f29;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px system-ui"></textarea>`);
     const ta = el.querySelector('#atext'); ta.value = anim.text;
-    ta.oninput = () => { anim.text = ta.value; face.tl = []; face.tt = 0; };
-    el.querySelector('#atalk').onclick = () => { anim.talk = !anim.talk; face.tl = []; face.tt = 0; buildUI(); };
+    ta.oninput = () => { anim.text = ta.value; H.resetTalk(); };
+    el.querySelector('#atalk').onclick = () => { anim.talk = !anim.talk; H.resetTalk(); buildUI(); };
   }
   if (tab === 'skin') {
     chips('Base skin', manifest.skins.map(s => [s.id, s.id.replace('skin_', '')]), state.skin.tex, id => state.skin.tex = id);
@@ -606,113 +259,24 @@ function buildUI() {
     }
   }
 }
+const buildAnimUI = () => { if (tab === 'anim') buildUI(); };
 
-function rng(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0, ((s ^ (s >>> 13)) >>> 0) / 4294967296));
-}
-const clamp = (v, a = -1, b = 1) => Math.round(Math.max(a, Math.min(b, v)) * 100) / 100;
 function randomise(seed, type = state.type) {
-  const r = seed != null ? rng(seed * 7919 + 13 + (type === 'liver' ? 101 : type === 'lockin' ? 211 : 0)) : Math.random;
-  const pick = a => a[Math.floor(r() * a.length)];
-  const g = (s = 1) => (r() + r() + r() - 1.5) / 1.5 * s;
-  const kind = type === 'any' ? (r() < 0.65 ? 'lockin' : 'liver') : type;
-  state.type = type; state.kind = kind;
-  const B = state.body, F = state.face;
-  for (const k in B) B[k] = 0;
-  const female = r() < 0.5;
-  B.gender = (female ? -1 : 1) * (0.65 + r() * 0.35);
-  B.height = g(0.8);
-  B.proportions = r() * 0.8;
-  for (const [n] of manifest.face_sliders) F[n] = clamp(g(0.6));
-  const hairs = manifest.items.filter(i => i.kind === 'hair').map(i => i.id);
-  const femHair = hairs.filter(h => /bob|ponytail|long|afro|braid|wavy|curly|bun|pixie|messy|dread/.test(h));
-  const maleHair = hairs.filter(h => /short|afro|buzz|mohawk|messy|dread|curly|undercut/.test(h));
-  const unders = manifest.items.filter(i => i.kind === 'under').map(i => i.id);
-  const skinTex = () => { const t = r(); return t < 0.38 ? 'skin_light' : t < 0.7 ? 'skin_medium' : 'skin_dark'; };
-  if (kind === 'lockin') {
-    B.age = clamp(Math.abs(g(0.6)), 0, 1);
-    B.weight = clamp(-(0.7 + r() * 0.3)); B.muscle = clamp(-(0.65 + r() * 0.35));
-    B.firmness = clamp(-(0.3 + r() * 0.7)); B.bust = female ? clamp(g(0.5) - 0.25) : 0;
-    B.belly = r() < 0.3 ? clamp(0.15 + r() * 0.35) : clamp(-0.4 * r());
-    B.butt = clamp(-0.3 - r() * 0.6); B.breast_lift = female ? clamp(-r() * 0.8) : 0;
-    B.pecs = clamp(-0.3 - r() * 0.5); B.vshape = clamp(-0.2 - r() * 0.5); B.hips = clamp(-0.3 * r());
-    F.cheeks = clamp(-0.4 - r() * 0.6); F.cheek_hollow = clamp(-0.3 - r() * 0.7); F.eye_bags = clamp(0.3 + r() * 0.7);
-    state.posture = clamp(-(0.35 + r() * 0.65));
-    state.skin.tex = skinTex(); state.skin.tone = pick(['#ffffff', '#f3ddd0', '#ecdcd6', '#e6e0dc']);
-    state.skin.pallor = clamp(0.4 + r() * 0.55, 0, 1); state.skin.shadows = clamp(0.3 + r() * 0.65, 0, 1);
-    state.eyes = pick(EYES);
-    const plain = hairs.filter(h => /short|buzz|bob|long|ponytail|messy|pixie/.test(h));
-    state.hair.id = r() < 0.08 ? '' : pick(plain.filter(h => (female ? femHair : maleHair).includes(h)).concat(plain.filter(h => /messy|long/.test(h))));
-    state.hair.color = B.age > 0.5 && r() < 0.6 ? pick(HAIR.slice(7, 9)) : pick(HAIR.slice(0, 6));
-    state.hair.mode = r() < 0.12 ? 'roots' : 'solid'; state.hair.color2 = pick(HAIR.slice(0, 3));
-    state.under.id = pick(unders.filter(u => female ? /bra|bikini|singlet_briefs/.test(u) : /boxers|briefs|singlet/.test(u) && !/bra|bikini/.test(u)));
-    state.under.tint = pick(UNDER_TINTS);
-    const gowns = manifest.items.filter(i => i.sheer).map(i => i.id);
-    state.outfit.id = r() < 0.65 && gowns.length ? pick(gowns) : '';
-    state.outfit.tint = pick(GOWN_TINTS); state.outfit.sheer = clamp(0.12 + r() * 0.38, 0, 1);
-    state.shoes.id = r() < 0.8 ? '' : pick(manifest.items.filter(i => i.kind === 'shoes').map(i => i.id));
-    state.shoes.tint = pick(UNDER_TINTS.slice(0, 4));
-    for (const [slot] of LAYERS) state[SK(slot)].id = '';
-    state.shoes.sock = pick(['#e9e4dc', '#f6f6f2', '#9a9ca2', '#c9c2b4']);
-  } else {
-    B.age = clamp(Math.abs(g(0.5)), 0, 1);
-    const build = r();
-    if (build < 0.32) { B.weight = clamp(0.6 + r() * 0.4); B.muscle = clamp(r() * 0.6); B.belly = clamp(0.3 + r() * 0.7); B.double_chin = clamp(r() * 0.8); }
-    else if (build < 0.62) { B.weight = clamp(0.1 + r() * 0.4); B.muscle = clamp(0.8 + r() * 0.2); B.pecs = clamp(0.5 + r() * 0.5); B.vshape = female ? clamp(r() * 0.4) : clamp(0.6 + r() * 0.4); }
-    else if (build < 0.85 && female) { B.weight = clamp(0.3 + r() * 0.5); B.muscle = clamp(r() * 0.4); B.bust = 1; B.hips = clamp(0.6 + r() * 0.4); B.butt = clamp(0.6 + r() * 0.4); B.waist = clamp(-0.3 - r() * 0.5); }
-    else { B.weight = clamp(g(0.4)); B.muscle = clamp(0.2 + r() * 0.5); }
-    B.firmness = clamp(0.3 + r() * 0.7); if (female && !B.bust) B.bust = clamp(0.2 + r() * 0.8);
-    if (!B.butt) B.butt = clamp(r() * 0.9);
-    B.breast_lift = female ? clamp(0.2 + r() * 0.6) : 0;
-    if (!B.hips && female) B.hips = clamp(r() * 0.7);
-    F.cheeks = clamp(0.1 + r() * 0.5); F.eye_bags = clamp(-0.3 * r()); F.cheek_hollow = clamp(0.3 * r());
-    state.posture = clamp(0.2 + r() * 0.6);
-    state.skin.tex = skinTex(); state.skin.tone = pick(SKIN_TONES.slice(0, 4)); state.skin.pallor = 0; state.skin.shadows = 0;
-    state.eyes = state.skin.tex === 'skin_light' ? pick(EYES) : pick(EYES.slice(0, 3));
-    const any = k => manifest.items.filter(i => i.kind === k).map(i => i.id);
-    const vivid = () => r() < 0.7 ? pick(VIVID) : pick(TINTS);
-    state.head.id = r() < 0.3 ? pick(any('head')) : '';
-    const wild = hairs.filter(h => BIG_HAIR.test(h));
-    state.hair.id = state.head.id ? pick(hairs.filter(h => !BIG_HAIR.test(h)))
-      : r() < 0.7 ? pick(wild) : pick(female ? femHair : maleHair);
-    const neon = r() < 0.6;
-    state.hair.color = neon ? pick(NEON) : pick(HAIR.slice(0, 7));
-    state.hair.mode = r() < 0.5 ? pick(['tips', 'roots', 'split', 'tips']) : 'solid';
-    state.hair.color2 = pick(r() < 0.7 ? NEON : HAIR);
-    state.under.id = pick(unders);
-    state.under.tint = r() < 0.5 ? pick(UNDER_TINTS) : pick(VIVID);
-    // ~half wear separates (tee/underwear top + skirt/shorts), the rest a suit; jeans suits are down-weighted
-    const outs = manifest.items.filter(i => i.kind === 'outfit' && !i.sheer && (manifest.bytes[i.glb] || 0) < 900000).map(i => i.id);
-    const jeans = id => /jeans/i.test(manifest.items.find(i => i.id === id).label);
-    state.top.id = state.lower.id = state.outfit.id = '';
-    if (r() < 0.5) {
-      state.lower.id = pick(any('lower'));
-      state.top.id = r() < 0.6 ? pick(any('top')) : '';
-      if (!state.top.id) state.under.id = pick(unders.filter(u => /bra|bikini|singlet/.test(u)));
-    } else {
-      const pool = outs.filter(o => !jeans(o) || r() < 0.3);
-      state.outfit.id = pick(pool.filter(o => female ? /female/.test(o) || r() < 0.3 : !/female/.test(o) || r() < 0.15).concat(pool.length ? [] : outs));
-    }
-    state.outfit.tint = r() < 0.25 ? '#ffffff' : vivid();
-    state.shoes.id = pick(any('shoes'));
-    state.shoes.tint = vivid(); state.shoes.sock = pick(SOCKS);
-    state.outer.id = r() < 0.5 ? pick(any('outer')) : '';
-    state.neck.id = r() < 0.4 ? pick(any('neck')) : '';
-    state.glasses.id = r() < 0.45 ? pick(any('face')) : '';
-    for (const [slot] of LAYERS) state[SK(slot)].tint = vivid();
-    state.glasses.tint = pick(['#30343c', '#c9a26b', '#ffffff', '#ff3355', '#00c2ff', '#ffd400']);
-  }
-  for (const k of ['body', 'face']) for (const n in state[k]) state[k][n] = clamp(state[k][n]);
+  randomState(manifest, state, seed, type);
   buildUI();
-  return applyAll();
+  return H.apply();
 }
 window.__randomise = (s, t) => randomise(s, t);
-window.__apply = () => { buildUI(); return applyAll(); };
-window.__state = state;
-window.__meshes = () => ({ bodyMesh, items });
-window.__armDir = () => { const a = new THREE.Vector3(), b = new THREE.Vector3(); return ['l','r'].map(sd => b.copy(bones['lowerarm_'+sd].getWorldPosition(new THREE.Vector3())).sub(bones['upperarm_'+sd].getWorldPosition(a)).normalize().toArray().map(x=>+x.toFixed(2))); };
-window.__dbg = () => ({ yaw: root.rotation.y, bones: Object.keys(bones).length, poseQ: Object.keys(poseQ), skel: skeletons.length, rootKids: root.children.map(c => c.type + ':' + c.name), headY: bones.head?.getWorldPosition(new THREE.Vector3()).y, ua: bones.upperarm_l?.quaternion.toArray(), uaRest: rest.upperarm_l?.q.toArray(), pq: poseQ.upperarm_l?.toArray() });
+window.__apply = () => { buildUI(); return H.apply(); };
+Object.defineProperty(window, '__state', { get: () => state });
+window.__human = () => H;
+window.__meshes = () => ({ bodyMesh: H._dbg.bodyMesh, items: H.items });
+window.__armDir = () => { const a = new THREE.Vector3(), b = new THREE.Vector3(), bones = H.bones; return ['l','r'].map(sd => b.copy(bones['lowerarm_'+sd].getWorldPosition(new THREE.Vector3())).sub(bones['upperarm_'+sd].getWorldPosition(a)).normalize().toArray().map(x=>+x.toFixed(2))); };
+window.__dbg = () => ({ yaw: H.object.rotation.y, bones: Object.keys(H.bones).length, poseQ: Object.keys(H._dbg.poseQ), skel: H._dbg.skeletons.length, rootKids: H.root.children.map(c => c.type + ':' + c.name), headY: H.bones.head?.getWorldPosition(new THREE.Vector3()).y });
+window.__ms = () => { H._dbg.measureSeat(); return anim.seat; }; window.__cp = i => H._dbg.contactPos(i, new THREE.Vector3()).toArray();
+Object.defineProperty(window, '__anim', { get: () => anim });
+window.__bones = () => H.bones;
+window.__play = (n, t) => { H.play(n, true); if (t != null) anim.t = t; };
 
 window.__cam = (y, d, h) => { yaw = y; if (d) want.dist = d; if (h != null) want.y = h; dist = want.dist; camTarget.y = want.y; };
 $('#rand').onclick = () => randomise();
@@ -729,7 +293,7 @@ let yaw = -0.55, dist = 4.9, camTarget = new THREE.Vector3(0, 0.88, 0), want = {
 let curView = 'body';
 function view(v) {
   curView = v;
-  const h = bones.head ? atOrigin(() => bones.head.getWorldPosition(new THREE.Vector3()).y) + root.position.y + 0.1 : 1.6;
+  const h = H ? H.headY() : 1.6;
   if (v === 'face') { want.dist = 1.5; want.y = h - 0.07; want.face = 1; }
   else { want.dist = Math.max(4.2, h * 2.95); want.y = h * 0.52; want.face = 0; }
 }
@@ -758,307 +322,16 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-// ---------- animation (H1c): clips.json char-frame deltas, contact grounding, props, visemes ----------
-const anim = { clips: null, cur: 'idle', t: 0, postW: 1, prev: null, fade: 1, fadeDur: 0.35, speed: 1, energy: 1, loop: true, pinW: 0,
-  neutral: {}, A: {}, B: {}, Q: {}, contacts: null, seat: null, talk: false, text: 'Hello there. Welcome to Linkday, my name is Wren.' };
-const ID = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
-function decodeClips(j) {
-  for (const c of Object.values(j.clips)) {
-    c.tr = {};
-    for (const [b, s64] of Object.entries(c.tracks)) {
-      const bin = atob(s64), u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      const a = new Int16Array(u8.buffer), n = a[0];
-      c.tr[b] = { f: a.subarray(1, 1 + n), q: Float32Array.from(a.subarray(1 + n), v => v / 32767) };
-    }
-  }
-  return j;
-}
-function setupNeutral() {
-  // neutral = rest + arm-down poseQ; Wn = its world orientation (root frame). local = n.q * Wn^-1 * Q * Wn
-  atOrigin(() => {
-    for (const [n, b] of Object.entries(bones)) b.quaternion.copy(poseQ[n] || rest[n].q);
-    root.updateMatrixWorld(true);
-    for (const [n, b] of Object.entries(bones)) {
-      const wn = b.getWorldQuaternion(new THREE.Quaternion());
-      anim.neutral[n] = b.quaternion.clone();
-      anim.A[n] = b.quaternion.clone().multiply(wn.clone().invert());
-      anim.B[n] = wn;
-    }
-  });
-}
-function sampleClip(c, t, out) {
-  const fr = t * anim.clips.fps;
-  for (const [b, tr] of Object.entries(c.tr)) {
-    const f = tr.f, n = f.length;
-    let i = 0;
-    while (i < n - 1 && f[i + 1] <= fr) i++;
-    const o = out[b] || (out[b] = new THREE.Quaternion());
-    o.fromArray(tr.q, i * 4);
-    if (i < n - 1) {
-      const k = (fr - f[i]) / (f[i + 1] - f[i]);
-      if (k > 0) o.slerp(_q1.fromArray(tr.q, (i + 1) * 4), Math.min(1, k));
-    }
-  }
-  return out;
-}
-const buildAnimUI = () => { if (tab === 'anim') buildUI(); };
-function playClip(name, now = false) {
-  const c = anim.clips?.clips[name];
-  if (!c) return;
-  anim.prev = {};
-  for (const [b, q] of Object.entries(anim.Q)) anim.prev[b] = q.clone();
-  anim.cur = name; anim.t = 0; anim.fade = now ? 1 : 0;
-  props();
-  buildAnimUI();
-}
-window.__ms = () => { measureSeat(); return anim.seat; }; window.__cp = i => contactPos(i, new THREE.Vector3()).toArray(); window.__anim = anim; window.__bones = () => bones; window.__dbgC = () => ({ c: contactIdx, rest: Object.fromEntries(["thigh_l","calf_l","foot_l","spine_02","head"].map(n => [n, rest[n].head.toArray().map(x => +x.toFixed(3))])), seat: anim.seat, butt: contactIdx.butt.map(i => bodyMesh.geometry.attributes.position.array.slice(i*3, i*3+3)), knee: contactIdx.knee.map(i => contactPos(i, new THREE.Vector3()).toArray()) });
-window.__play = (n, t) => { playClip(n, true); if (t != null) anim.t = t; };
-
-let contactIdx = null;
-function pickContacts() {
-  const p = bodyMesh.geometry.attributes.position, n = p.count, H = n => rest[n].head;
-  const best = (filter, score) => { let bi = -1, bs = -Infinity; for (let i = 0; i < n; i++) { const v = _v.fromBufferAttribute(p, i); if (filter(v)) { const s = score(v); if (s > bs) { bs = s; bi = i; } } } return bi; };
-  const C = { feet: [], all: [], butt: [], knee: [] };
-  for (const [sd, sg] of [['l', 1], ['r', -1]]) {
-    const side = v => Math.sign(v.x) === sg;
-    const ank = H('foot_' + sd), kn = H('calf_' + sd), th = H('thigh_' + sd), el = H('lowerarm_' + sd), hd = H('hand_' + sd);
-    const feet = [best(v => side(v) && v.y < 0.05, v => -v.z), best(v => side(v) && v.y < 0.05, v => v.z), best(side, v => -v.y),
-      best(v => side(v) && v.y < 0.04 && Math.abs(v.z - ank.z) < 0.04, v => -v.y)];
-    C.feet.push(...feet);
-    const knee = best(v => side(v) && v.distanceTo(kn) < 0.1, v => v.z);
-    const butt = best(v => side(v) && Math.abs(v.y - (th.y - 0.1)) < 0.025 && Math.abs(v.x - th.x) < 0.06, v => -v.z);
-    const thighB = best(v => side(v) && Math.abs(v.y - (th.y + kn.y) / 2) < 0.02, v => -v.z);
-    const blade = best(v => side(v) && Math.abs(v.y - (H('spine_03').y + 0.08)) < 0.02 && Math.abs(v.x) > 0.05 && Math.abs(v.x) < 0.12, v => -v.z);
-    const elbow = best(v => side(v) && v.distanceTo(el) < 0.07, v => -v.z);
-    const tip = best(v => side(v) && v.distanceTo(hd) < 0.24, v => v.distanceTo(el));
-    C.knee.push(knee); C.butt.push(butt, thighB);
-    C.all.push(...feet, knee, butt, thighB, blade, elbow, tip);
-  }
-  const sp = H('spine_02'), hdC = H('head');
-  C.all.push(best(v => Math.abs(v.x) < 0.04 && Math.abs(v.y - sp.y) < 0.02, v => -v.z),
-    best(v => Math.abs(v.x) < 0.04 && Math.abs(v.y - (hdC.y + 0.08)) < 0.02, v => -v.z),
-    best(v => Math.abs(v.x) < 0.04 && Math.abs(v.y - (H('pelvis').y + 0.02)) < 0.03, v => -v.z));
-  for (const k in C) C[k] = C[k].filter(i => i >= 0);
-  contactIdx = C;
-}
-const _cp = new THREE.Vector3();
-function contactPos(i, out) {
-  bodyMesh.getVertexPosition(i, out);
-  return root.worldToLocal(bodyMesh.localToWorld(out));
-}
-function minY(list) { let m = Infinity; for (const i of list) m = Math.min(m, contactPos(i, _cp).y); return m; }
-function footMid(out) {
-  out.set(0, 0, 0);
-  for (const i of contactIdx.feet) out.add(contactPos(i, _cp));
-  return out.multiplyScalar(1 / contactIdx.feet.length);
-}
-
-const MORPH_ARM = () => { const B = state.body; return 7 * Math.max(0, B.weight || 0) + 4 * Math.max(0, B.muscle || 0) + 3 * Math.max(0, B.belly || 0) + 2 * Math.max(0, B.hips || 0); };
-const _qz = new THREE.Quaternion(), Zax = new THREE.Vector3(0, 0, 1);
-function applyPose(Q) {
-  const armOut = MORPH_ARM() * Math.PI / 180;
-  for (const [n, b] of Object.entries(bones)) {
-    if (!anim.A[n]) continue;
-    let q = Q[n] || ID;
-    if (n === 'upperarm_l' || n === 'upperarm_r') q = _qz.setFromAxisAngle(Zax, n.endsWith('l') ? armOut : -armOut).multiply(q);
-    b.quaternion.copy(anim.A[n]).multiply(q).multiply(anim.B[n]);
-  }
-}
-const scene0 = () => charScene;
-let floorH = 0;
-function ground(c, pinW) {
-  const sc = scene0();
-  sc.position.set(0, 0, 0);
-  root.updateMatrixWorld(true);
-  const F = (c.prop === 'mat' ? MAT_H : 0) - root.position.y;
-  const m = minY(c.ground === 'all' ? contactIdx.all : contactIdx.feet);
-  let dx = 0, dz = 0;
-  if (pinW > 0 && anim.footRef) { const fm = footMid(_v); dx = (anim.footRef.x - fm.x) * pinW; dz = (anim.footRef.z - fm.z) * pinW; }
-  sc.position.set(dx, F - m + (c.lift ? liftAt(c) : 0), dz);
-  root.updateMatrixWorld(true);
-}
-// run flight phase: per-frame root lift in mm (clips.json), scaled by hip height
-function liftAt(c) {
-  const fr = (anim.tc ?? 0) * anim.clips.fps, i = Math.floor(fr), k = fr - i, L = c.lift, n = L.length - 1;
-  const a = L[Math.min(i, n)], b = L[Math.min(i + 1, n)];
-  return (a + (b - a) * k) / 1000 * (rest.thigh_l.head.y / 0.92);
-}
-function postureLayer(w = 1) {
-  const p = (state.posture || 0) * w, sl = Math.max(0, -p), up = Math.max(0, p);
-  bendWorld('spine_01', 0.08 * sl - 0.02 * up);
-  bendWorld('spine_02', 0.14 * sl - 0.04 * up);
-  bendWorld('spine_03', 0.18 * sl - 0.04 * up);
-  bendWorld('clavicle_l', 0.3 * sl - 0.1 * up, Yax);
-  bendWorld('clavicle_r', -0.3 * sl + 0.1 * up, Yax);
-  bendWorld('neck_01', 0.3 * sl - 0.03 * up);
-  bendWorld('head', -0.2 * sl + 0.04 * up);
-}
-const kindOf = () => state.kind || (state.type === 'any' ? '' : state.type);
-const STYLE = { lockin: { speed: 0.72, energy: 0.65 }, liver: { speed: 1.12, energy: 1.25 } };
-const Qtmp = {};
-function animate(dt) {
-  if (!anim.clips || !contactIdx) return;
-  const c = anim.clips.clips[anim.cur];
-  const st = STYLE[kindOf()] || { speed: 1, energy: 1 };
-  if (!FROZEN) anim.t += dt * anim.speed * st.speed;
-  let t = anim.t;
-  if (t >= c.dur) {
-    if (c.next && !FROZEN) { playClip(c.next); return animate(0); }
-    t = c.loop && anim.loop ? t % c.dur : c.dur - 1e-4;
-  }
-  for (const k in Qtmp) Qtmp[k].copy(ID);
-  anim.tc = t;
-  sampleClip(c, t, Qtmp);
-  const amp = c.amp ? anim.energy * st.energy : 1;
-  anim.fade = Math.min(1, anim.fade + dt / anim.fadeDur);
-  const k = FROZEN ? 1 : smoothK(anim.fade);
-  for (const [b, q] of Object.entries(Qtmp)) {
-    if (amp !== 1) q.slerpQuaternions(ID, _q2.copy(q), amp);
-    const o = anim.Q[b] || (anim.Q[b] = new THREE.Quaternion());
-    if (k < 1 && anim.prev) o.slerpQuaternions(anim.prev[b] || ID, q, k); else o.copy(q);
-  }
-  applyPose(anim.Q);
-  anim.postW += ((c.posture ?? 1) - anim.postW) * (FROZEN ? 1 : Math.min(1, dt * 4));
-  postureLayer(anim.postW);
-  anim.pinW += ((c.pin ? 1 : 0) - anim.pinW) * (FROZEN ? 1 : Math.min(1, dt * 6));
-  ground(c, anim.pinW);
-  if (c.prop === 'chair' && chair.visible && anim.seat) placeChair();
-  faceAnim(dt);
-}
-const smoothK = x => x * x * (3 - 2 * x);
-
-// ---------- props ----------
-const MAT_H = 0.05;
-const propMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3c, roughness: 0.75 });
-const chair = new THREE.Group();
-{
-  const seatM = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), propMat); seatM.name = 'seat';
-  const legs = [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.035), propMat));
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.03), propMat); back.name = 'back';
-  chair.add(seatM, back, ...legs);
-  chair.userData = { seatM, legs, back };
-  chair.traverse(o => { o.castShadow = o.receiveShadow = true; });
-  chair.visible = false;
-  root.add(chair);
-}
-const mat = new THREE.Mesh(new THREE.BoxGeometry(0.95, MAT_H, 2.05), new THREE.MeshStandardMaterial({ color: 0x6d7f8f, roughness: 0.95 }));
-mat.position.set(0, MAT_H / 2, -0.25); mat.receiveShadow = true; mat.visible = false; root.add(mat);
-function placeChair() {
-  const lift = root.position.y, y = anim.seat.y - lift, { zb, zf } = anim.seat, d = Math.max(0.3, zf - zb), w = 0.46;
-  const { seatM, legs, back } = chair.userData;
-  seatM.scale.set(w, 0.04, d); seatM.position.set(0, y - 0.02, (zb + zf) / 2);
-  legs.forEach((l, i) => { l.scale.y = y - 0.04 + lift; l.position.set((i & 1 ? 1 : -1) * (w / 2 - 0.03), (y - 0.04 - lift) / 2, (i & 2 ? zb + 0.03 : zf - 0.03)); });
-  back.scale.set(w, 0.44, 1); back.position.set(0, y + 0.2, zb - 0.02);
-}
-function measureSeat() {
-  // pose the seated clip once to find where the thighs rest -> chair height/depth follow the body
-  const c = anim.clips.clips.sit_idle, Q = sampleClip(c, 0, {});
-  atOrigin(() => {
-    applyPose({}); scene0().position.set(0, 0, 0); root.updateMatrixWorld(true);
-    anim.footRef = footMid(new THREE.Vector3());
-    applyPose(Q); postureLayer(c.posture ?? 1);
-    ground(c, 1);
-    let y = Infinity, zb = Infinity, zf = -Infinity;
-    for (const i of contactIdx.butt) { const p = contactPos(i, _cp); y = Math.min(y, p.y); zb = Math.min(zb, p.z); }
-    for (const i of contactIdx.knee) zf = Math.max(zf, contactPos(i, _cp).z - 0.06);
-    anim.seat = { y: y - 0.004, zb: zb - 0.02, zf };
-  });
-}
-function props() {
-  const c = anim.clips?.clips[anim.cur];
-  chair.visible = c?.prop === 'chair';
-  mat.visible = c?.prop === 'mat';
-  if (chair.visible) { measureSeat(); placeChair(); }
-}
-
-// ---------- face: visemes from text + blinks ----------
-const VIS = ['v_aa', 'v_oo', 'v_ee', 'v_mbp', 'v_fv'];
-const face = { cur: {}, tl: [], tt: 0, blink: 0, nextBlink: 2 };
-function textToVisemes(text) {
-  const tl = [];
-  let t = 0;
-  const push = (v, d) => { tl.push({ t, v }); t += d; };
-  const s = text.toLowerCase();
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i], two = s.slice(i, i + 2);
-    if (two === 'th' || two === 'sh' || two === 'ch') { push({ v_ee: 0.35, v_aa: 0.15 }, 0.08); i++; continue; }
-    if (two === 'oo' || two === 'ou' || two === 'ow') { push({ v_oo: 1, v_aa: 0.25 }, 0.14); i++; continue; }
-    if ('aá'.includes(ch)) push({ v_aa: 0.75 }, 0.12);
-    else if ('ei'.includes(ch)) push({ v_ee: 0.9, v_aa: 0.25 }, 0.1);
-    else if (ch === 'y') push({ v_ee: 0.7 }, 0.07);
-    else if ('ou'.includes(ch)) push({ v_oo: 0.85, v_aa: 0.3 }, 0.12);
-    else if (ch === 'w' || ch === 'q') push({ v_oo: 0.9 }, 0.08);
-    else if ('mbp'.includes(ch)) push({ v_mbp: 1 }, 0.08);
-    else if ('fv'.includes(ch)) push({ v_fv: 1 }, 0.08);
-    else if ('lntdszckgjxrh'.includes(ch)) push({ v_aa: 0.22, v_ee: 0.2 }, 0.06);
-    else if (/[.!?]/.test(ch)) push({}, 0.4);
-    else if (/[,;:]/.test(ch)) push({}, 0.22);
-    else if (ch === ' ') push({ v_aa: 0.05 }, 0.04);
-  }
-  push({}, 0.7);
-  return { tl, dur: t };
-}
-let faceMeshes = null;
-function faceAnim(dt) {
-  if (!faceMeshes) faceMeshes = () => morphMeshes.filter(m => m.morphTargetDictionary && ('blink' in m.morphTargetDictionary || 'v_aa' in m.morphTargetDictionary));
-  const tgt = {};
-  if (anim.talk) {
-    if (!face.tl.tl) face.tl = textToVisemes(anim.text || ' ');
-    face.tt = (face.tt + dt) % face.tl.dur;
-    const tl = face.tl.tl;
-    let i = 0; while (i < tl.length - 1 && tl[i + 1].t <= face.tt) i++;
-    Object.assign(tgt, tl[i].v);
-  }
-  const k = Math.min(1, dt * 22);
-  for (const v of VIS) face.cur[v] = (face.cur[v] || 0) + ((tgt[v] || 0) - (face.cur[v] || 0)) * (FROZEN ? 1 : k);
-  if (FROZEN && FROZEN_VIS) Object.assign(face.cur, FROZEN_VIS);
-  face.nextBlink -= dt;
-  if (face.nextBlink < 0) { face.blink = 0.16; face.nextBlink = 1.8 + Math.random() * 3.5; }
-  face.blink = Math.max(0, face.blink - dt);
-  const bl = face.blink > 0 ? Math.sin(Math.PI * face.blink / 0.16) : 0;
-  for (const m of faceMeshes()) {
-    const d = m.morphTargetDictionary;
-    for (const v of VIS) if (v in d) m.morphTargetInfluences[d[v]] = face.cur[v];
-    if ('blink' in d) m.morphTargetInfluences[d.blink] = FROZEN_VIS?.blink ?? bl;
-  }
-}
-function mouthCavity() {
-  const d = bodyMesh.morphTargetDictionary.v_aa, mp = bodyMesh.geometry.morphAttributes.position?.[d];
-  if (d == null || !mp) return;
-  const p = bodyMesh.geometry.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
-  let mx = 0, n = 0, zf = -Infinity;
-  for (let i = 0; i < mp.count; i++) mx = Math.max(mx, v.fromBufferAttribute(mp, i).length());
-  for (let i = 0; i < mp.count; i++) if (v.fromBufferAttribute(mp, i).length() > mx * 0.5) { c.add(v.fromBufferAttribute(p, i)); zf = Math.max(zf, p.getZ(i)); n++; }
-  c.multiplyScalar(1 / n);
-  mouthBox.scale.set(0.024, 0.02, 0.022);
-  mouthBox.position.set(0, c.y + 0.012, zf - 0.045);
-  atOrigin(() => { root.updateMatrixWorld(true); root.add(mouthBox); mouthBox.updateMatrixWorld(true); bones.head.attach(mouthBox); });
-}
-// mouth interior: a dark shell behind the lips so an open mouth doesn't show the inside of the head
-const mouthBox = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x1a0c0c }));
-const FROZEN = Q.has('ct'), FROZEN_VIS = Q.has('vis') ? JSON.parse(Q.get('vis')) : null;
-
-const Xax = new THREE.Vector3(1, 0, 0), Yax = new THREE.Vector3(0, 1, 0), _pq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
-function bendWorld(n, ang, axis = Xax) {
-  const b = bones[n];
-  if (!b || !ang) return;
-  b.parent.updateWorldMatrix(true, false);
-  b.parent.getWorldQuaternion(_pq).premultiply(root.getWorldQuaternion(_rq).invert());
-  _bq.setFromAxisAngle(axis, ang);
-  b.quaternion.premultiply(_pq.clone().invert().multiply(_bq).multiply(_pq));
-}
-
 const clock = new THREE.Clock(), headW = new THREE.Vector3();
 let faceMix = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
-  if (window.__ready) animate(FROZEN ? 0 : dt);
+  if (window.__ready) H.update(H.frozen ? 0 : dt);
   dist += (want.dist - dist) * 0.12;
   camTarget.y += (want.y - camTarget.y) * 0.12;
-  root.rotation.y = yaw;
+  if (H) H.object.rotation.y = yaw;
   faceMix += ((want.face || 0) - faceMix) * 0.12;
-  if (bones.head) { bones.head.getWorldPosition(headW); camTarget.x = headW.x * faceMix; camTarget.z = headW.z * faceMix; }
+  if (H?.bones.head) { H.bones.head.getWorldPosition(headW); camTarget.x = headW.x * faceMix; camTarget.z = headW.z * faceMix; }
   camera.position.set(camTarget.x, camTarget.y + 0.1 * (dist / 4.9), camTarget.z + dist);
   camera.lookAt(camTarget);
   camera.updateMatrixWorld();
