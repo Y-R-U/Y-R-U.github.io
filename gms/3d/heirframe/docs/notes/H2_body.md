@@ -5,8 +5,8 @@ Scratch: /private/tmp/claude-501/s/125481234388/scratchpad/h2
 cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; server http://localhost:8841/gms/3d/heirframe/
 
 ## Plan / checklist (commit order if short on time: 0a, 0b, 1, 4, 2, 3, 5)
-- [ ] 0a start-area edge: railing/barrier w/ collision near Story + Sandbox spawns (+ districts after leaving room)
-- [ ] 0b see-through: screen-anchored dither, smooth 150-250 ms fade, soft ellipse round the player; MSAA on/off; before/after frames
+- [x] 0a start-area edge: railing/barrier w/ collision near Story + Sandbox spawns (+ districts after leaving room)
+- [x] 0b see-through: screen-anchored dither, smooth 150-250 ms fade, soft ellipse round the player; MSAA on/off; before/after frames
 - [ ] 1 js/actors/human.js (load+cache, applyState, re-seat joints, hide masks, materials, clips incl. lying idle, dispose); creator uses it
 - [ ] 4 body in room tiers 1-7 (lying idle+breathing), lazy, dispose on leave; wake beat; check both orientations
 - [ ] 2 Linkday body creator step (card, not modal) after name/pronouns; default school leaver; Randomise; Skip; saved in sandbox save; old saves seeded default
@@ -18,3 +18,12 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
 
 ## Progress log
 - 2026-12-11 start; read SANDBOX.md, MANAGER_STATE tail, H1-H1d notes.
+- 0a DONE (512c84fe): drop scan (groundAt jumps between unblocked cells) + raycast void scan round every district's
+  spawn points: the only walk-off was the Aurum terrace's open WEST end (x=-50, z 52-80) into the void. Story spawn (0,24)
+  and Sandbox relay spawn (27.5,34.5) both have the terrace stairs/wall behind them. Fix in plaza.js buildTerrace: stone
+  fascia + gold band + glass railing + col.custom. Helm dais 1.2 m step left (intended, Story late).
+- 0b DONE: FADE_GLSL now = soft screen-space ellipse round the player's projected body (uFadeVP/uFadeS), only fragments
+  nearer than the player (uFadeD-0.8..1.6) and above feet+0.2..0.55 (stairs/floor never cut), x eased uFadeK (tau 70 ms
+  ~= 200 ms), same Bayer gl_FragCoord dither / A2C path. Benches beside the player no longer vanish. Strips:
+  h2/bt_strip.jpg (before), at_strip (after high MSAA), am_strip (med no MSAA), ap_strip (portrait). fps 60/60 (vsync).
+  Scripts in h2/: start.mjs, views.mjs, dview.mjs, walk.mjs, fps.mjs, strip.py.

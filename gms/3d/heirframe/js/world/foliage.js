@@ -200,20 +200,19 @@ export function addVines(batch, M, x0, z0, x1, z1, y, drop, { seed = 1, side = 1
   if (bl.length) batch.add(cards(bl, hub, BLOOM, 0.62, tone, R, { upBias: 0.1 }), M.leaves, { vcolor: true, cast: false });
 }
 
-// Dithered see-through for occluders standing between the camera and the player.
-// See-through for anything between the camera and the player: a world-space capsule along camera→player (wide near the
-// player, so props next to them clear; a fixed width near the lens, so a canopy grazing the camera opens a big hole) plus a
-// near-lens fade. Ordered dither, so the cut reads as a clean screen-door rather than noise.
+// See-through for whatever stands between the camera and the player: a soft screen-space ellipse round the player's
+// projected body (uFadeS = ndc centre xy, ndc radii zw), only for fragments nearer the camera than the player (uFadeD)
+// and above their feet (uFadeY), plus a near-lens fade. uFadeK eases 0..1 over ~0.2 s so nothing pops; the cut is an
+// ordered dither on gl_FragCoord, so it is pinned to screen pixels and never crawls with the world.
 export const FADE_GLSL = `
-uniform vec3 uFadeA, uFadeB; uniform float uFadeOn;
+uniform mat4 uFadeVP; uniform vec4 uFadeS; uniform float uFadeD, uFadeY, uFadeK, uFadeOn;
 float hfFade( vec3 p, float depth ) {
   if ( uFadeOn < 0.5 ) return 0.0;
-  vec3 ab = uFadeB - uFadeA; float L = max( length( ab ), 1e-3 ); vec3 dir = ab / L;
-  float s = dot( p - uFadeA, dir );
-  float d = length( p - uFadeA - dir * clamp( s, 0.0, L ) );
-  float R = mix( 1.6, 2.7, clamp( s / L, 0.0, 1.0 ) );
-  float a = ( 1.0 - smoothstep( R * 0.55, R, d ) ) * ( 1.0 - smoothstep( L - 0.9, L - 0.3, s ) ) * step( 0.0, s );
-  return max( a, 1.0 - smoothstep( 1.5, 3.5, depth ) );
+  vec4 c = uFadeVP * vec4( p, 1.0 );
+  vec2 q = ( c.xy / max( c.w, 1e-3 ) - uFadeS.xy ) / uFadeS.zw;
+  float a = ( 1.0 - smoothstep( 0.45, 1.0, length( q ) ) ) * ( 1.0 - smoothstep( uFadeD - 1.6, uFadeD - 0.8, depth ) )
+    * smoothstep( uFadeY + 0.2, uFadeY + 0.55, p.y ) * step( 0.0, c.w );
+  return uFadeK * max( a, 1.0 - smoothstep( 1.5, 3.5, depth ) );
 }
 float hfBayer( vec2 f ) {
   vec2 p = mod( floor( f ), 4.0 ), a = mod( p, 2.0 ), b = floor( p / 2.0 );

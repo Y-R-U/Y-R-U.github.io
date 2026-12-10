@@ -158,8 +158,9 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
   scene.add(hemi);
 
   const M = createMaterials(reflection, tier, time);
-  const fade = { uFadeA: { value: new THREE.Vector3() }, uFadeB: { value: new THREE.Vector3() }, uFadeOn: { value: 0 } };
-  let fadeSet = false;
+  const fade = { uFadeVP: { value: new THREE.Matrix4() }, uFadeS: { value: new THREE.Vector4(0, 0, 1, 1) }, uFadeD: { value: 0 }, uFadeY: { value: 0 }, uFadeK: { value: 0 }, uFadeOn: { value: 0 } };
+  let fadeSet = false, fadeK = 0;
+  const fadeAt = new THREE.Vector3(), _fv = new THREE.Vector3();
   swayFoliage(M.foliage, time, fade);
   M.leaves = createLeafMaterial(makeLeafAtlas(), time, fade);
   M.leaves.name = 'leaves';
@@ -348,7 +349,7 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
     },
     // see-through capsule from the camera to a world point (the player); call every frame, or the fade switches off
     setFadeTarget(p) {
-      fade.uFadeB.value.set(p.x, p.y + 1.0, p.z);
+      fadeAt.set(p.x, p.y + 1.0, p.z);
       fadeSet = true;
     },
     resize(w, h, dpr) {
@@ -429,8 +430,18 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
       renderer.info.reset();
       fade.uFadeOn.value = 0;
       reflection.update(scene, camera);
-      camera.getWorldPosition(fade.uFadeA.value);
-      fade.uFadeOn.value = fadeSet ? 1 : 0; fadeSet = false;
+      fadeK += ((fadeSet ? 1 : 0) - fadeK) * (1 - Math.exp(-(dt || 0.016) / 0.07));
+      if (fadeK < 0.003) fadeK = 0;
+      fadeSet = false;
+      fade.uFadeK.value = fadeK; fade.uFadeOn.value = fadeK > 0 ? 1 : 0;
+      if (fadeK > 0) {
+        camera.updateMatrixWorld();
+        fade.uFadeVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const D = Math.max(0.5, -_fv.copy(fadeAt).applyMatrix4(camera.matrixWorldInverse).z), pe = camera.projectionMatrix.elements;
+        _fv.copy(fadeAt).applyMatrix4(fade.uFadeVP.value);
+        fade.uFadeS.value.set(_fv.x, _fv.y, 1.6 * pe[0] / D, 1.95 * pe[5] / D);
+        fade.uFadeD.value = D; fade.uFadeY.value = fadeAt.y - 1.0;
+      }
       // the skyline only shows in the mirror while the view's top edge is below the horizon
       camera.getWorldDirection(_v);
       const hideSky = Math.asin(Math.max(-1, Math.min(1, _v.y))) + camera.fov * D2R * 0.5 < -0.04;
