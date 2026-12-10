@@ -323,3 +323,20 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     humans read small; Pell's skin reads tan; the meal teleports; no phone fps measured yet.
 - 2026-12-11: **H4 launched**: task 0 = the review items above; then clinic/gym/bathhouse and Lock-in neighbours.
   Notes: docs/notes/H4_places.md.
+- 2026-12-11: **H4 DONE** (b4fea81d, c795d64f, 0832e39f; pushed + DEPLOYED).
+  - Human dialogue portraits (js/game/humanface.js).
+  - Glasshouse camera closer. Lock-ins read pale. Activities walk you to the spot.
+  - Phone caps: 3–4 animated humans; off-screen humans skip skinning.
+  - Corridor neighbours (2211 Ottilie, 2213 Tobin, Edda, Hollis, Wren) plus drone and shuffle moments.
+  - **Rest Clinic** (lift; 08–18; body scan with an honest readout; walking bars).
+  - **Boiler Room** gym (Glasshouse back stairs at tie 2; treadmill; bar with Tam). Bathhouse skipped (it would
+    undress the Livers).
+  - "Pell stands up" 4-beat arc.
+  - Tests 46/0. Every place holds 60 capped.
+  - Known issues:
+    - long hair fans up when lying;
+    - 2211's door leaf blocks the view;
+    - no clinic closing kick-out;
+    - subtle scan sweep;
+    - portrait cutaway shows the backdrop.
+  - **H2–H4 plan COMPLETE. Hourly cron deleted.** Next steps need Aaron.
