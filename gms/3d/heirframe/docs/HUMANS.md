@@ -1,6 +1,6 @@
 # HEIRFRAME — the human side (Sandbox bible)
 
-Status: v1, 2026-12-11 (H3). Sandbox only; nothing here touches Story. Consistent with docs/SANDBOX.md §2, §4, §7.
+Status: v2, 2026-12-11 (H4: neighbours, the Rest Clinic, the Boiler Room, the Pell arc). Sandbox only; nothing here touches Story. Consistent with docs/SANDBOX.md §2, §4, §7.
 No Story material: no Vael, no heir-key, no ark. Live presets and lines: `js/data/humans.js`; pure rules: `js/sim/humans.js`.
 
 ## 1. Halcyon's people
@@ -53,7 +53,16 @@ Two kinds of real humans come out of that.
 - **The Glasshouse** (*garden*, the first hidden human place): a rooftop greenhouse above the Lullaby Rest. Quiet-glass
   walls on the city lights, raised beds, a long table with real food, Bram's grill, a dance floor by a crackly speaker,
   string lights. Livers are up there every evening (17:00–03:00); by day only Mari and Bram.
-- **Later (H4):** clinic, gym, bathhouse; more neighbours in their pods.
+- **More pods (H4):** 2211 is ajar (Ottilie), 2213 has a frosted "wellness window" so staff can check without going in
+  (Tobin), 2215 is shut (Edda). A shared washroom (WC) sits between your door and Pell's. Nutrient packs wait at doors.
+  Rare moments: a delivery drone drops packs along the ceiling; Edda shuffles to the washroom in her gown.
+- **The Rest Clinic** (*clinic*, H4, 1F, lift at the west end of the corridor, open 08:00–18:00): Quietlight's free
+  "body check". White panels, cold light, a desk, a scanner ring, walking bars, chairs where Lock-ins wait still half
+  linked. A wall chart: *Linger Index · Lullaby Rest · outliers: 6 (bodies leaving rigs)*. Clinical, polite, cold.
+- **The Boiler Room** (*gym*, H4, under the building, down the Glasshouse back stairs, open 06:00–09:00 and
+  18:00–02:00): two old boilers, copper pipes, a treadmill to nowhere, a bar and plates, a punch bag, a radio, a
+  hand-painted sign: *BOILER ROOM · bodies only · no frames*. Warm, loud, sweaty.
+- Not built: a bathhouse (warmth again, but it would undress the Livers whose point is their clothes).
 
 ## 4. Finding the Glasshouse (hidden, findable, ignorable)
 1. From **game day 4** (or the morning after the telemetry thread closes, if that is sooner), a folded **note** lies
@@ -74,6 +83,10 @@ same game day helps half as much, then a quarter. Scale: one fully linked game d
 | Dance with June | Glasshouse | 30 min | 0.04 |
 | Work the beds with Mari | Glasshouse | 40 min | 0.03 |
 | A long stretch | your room or the Glasshouse | 15 min | 0.015 |
+| A body scan (the ring sweeps you; honest readout: drift, muscle, bone, colour, days to "wasting" fully linked) | Rest Clinic | 10 min | 0 |
+| The walking bars (a slow walk between rails, Sena counting) | Rest Clinic | 25 min | 0.02 |
+| The old treadmill (run in place, Rosa laps you) | Boiler Room | 30 min | 0.045 |
+| The bar with Tam (overhead lifts) | Boiler Room | 20 min | 0.03 |
 
 Any time out of the Link also counts as rest (H2), so the trip up there helps a little on its own.
 
@@ -130,9 +143,65 @@ rises by one (max 5) and they say the next tier of their lines. Presets are char
 - **Lines (if you wake him):** "...Is it rent day?" · "...Close the door. The light gets into the frame." ·
   (second visit) "...The loud ones go up to the roof at night. Through the maintenance door. Don't tell the hostel."
 
-### Ottilie Marsh · pod 2211 (Lock-in, H4)
-- **Backstory:** never seen yet. A hum through the door and a feed jingle on loop. June thinks Ottilie is her age.
-- **Look (preset ready for H4):** thin, long brown hair, lilac shift gown over underwear.
+### Ottilie Marsh · pod 2211 (Lock-in)
+- **Backstory:** linked 1,290 days. Her frame lives at the seaside, as far as she knows. June thinks Ottilie is her age
+  and waves at her frame on the street.
+- **Look:** thin, long brown hair, lilac shift gown over underwear. Lies **awake**, eyes open, staring at nothing.
+- **Lines:** "...Oh. A face. A real one." · "...I'm at the seaside. Well. My frame is. It's lovely there." ·
+  "...You're not June, are you? June waves at my frame on the street. I wave back. I think."
+
+### Tobin Rusk · pod 2213 (Lock-in, generated look)
+- **Backstory:** linked 77 days, the newest on the floor. Plays a frame sport all night. Twitches in the rig, like a dream
+  of catching something. Seen only through the frosted wellness window.
+- **Look:** lock-in generator (seed 2213), singlet and boxers, no gown.
+- **Lines:** "...Not now. Match point." · "...Is someone out there? The door says nobody's out there."
+
+### Edda Lom · pod 2215 (Lock-in, generated look)
+- **Seen:** rarely, shuffling barefoot to the shared washroom in a ward gown, slow, one hand on the wall.
+- **Line:** "...Washroom. Back in a minute. Don't let it unlink me."
+
+## 6b. The Rest Clinic (H4)
+### Sena Voss · body tech, Quietlight (neither Liver nor Lock-in)
+- **Backstory:** measures Lock-in bodies for Quietlight Human Factors all day, in person, because bodies need hands.
+  Kind, exact, increasingly uneasy. Goes up to "a roof" after shift.
+- **Look:** medium skin, black bun, pale tee, grey midi skirt, white coat. Upright.
+- **Voice:** precise and soft, like a nurse reading a meter.
+- **Lines:** "Stand in the ring, look straight ahead, try not to have a thought. Thoughts skew the numbers." · "We call it
+  maintenance. Like a building." · "The numbers they like best are the flat ones. Flat means nobody's minding." · "Your file
+  is getting very interesting to them. I'd make it boring, if I were you."
+### Hollis Pryor · waiting (Lock-in, generated look)
+- Old, ward gown, slumped in a waiting chair, half linked. "...My frame's in a meeting. I can wait. I'm very good at
+  waiting." · "...They give you a biscuit after. A real one. I come for the biscuit."
+### Wren Adair · on the bed (Lock-in, generated look)
+- Thin, in her underwear on the measuring bed. "...Cold. It's always cold in here. Is that on purpose?" · "...My frame
+  wins prizes. For dancing. I've never seen them."
+
+## 6c. The Boiler Room (H4, Livers)
+### Ivo Brandt · runs the Boiler Room
+- **Backstory:** twenty years a loader-frame jockey "lifting crates with somebody else's arms". First crate with his own,
+  he cried. Opens the boiler room mornings and evenings; the hostel thinks it is just a boiler room.
+- **Look:** old, big, strong; dark skin; white crop; orange tee, navy shorts, yellow scarf.
+- **Lines:** "Frames don't get tired, so they never get stronger. Think about that." · "Bring someone down one day.
+  Somebody still in a gown. Slowly."
+### Rosa Quill · runs nowhere, fast
+- Ex-sponsored marathon frame; now runs on a belt to nowhere. Neon green ponytail, pink tee, cyan shorts, yellow shades.
+  "Nobody can sell you an ad on a treadmill to nowhere." · "This blister's mine, though."
+### Tam Osei · lifts, laughs
+- Big, fat, cheerful; violet dreads with gold tips under a green beanie. "I'm not down here to get thin. I'm down here
+  to get here."
+
+## 6d. How the places connect (H4 through-line; all optional)
+- **Clinic:** always reachable on foot in hours. Hints: the corridor notice board ("FREE body check · Rest Clinic, lift to
+  1F"), and June at tie 2+ ("They measure the Lock-ins downstairs... go and see what they see").
+- **Boiler Room:** the Glasshouse back-stairs padlock opens once Bram or Kesh reaches tie 2; Bram (or Kesh) tells you.
+- **"Pell stands up"** (4 beats, js/sim/humans.js arcNext):
+  1. Pell, third look in, once you have found the roof: "...What's it like? Walking."
+  2. Mari gives you her spare coat for him: "Don't make a speech when you give it to him."
+  3. Sena, off the record: "His legs can still take him. A minute standing would do more than any drip."
+  4. You leave the coat on his bed. He puts it on, stands in his own doorway, looks down the corridor: "...It's long. I
+     thought it was shorter. ...That's enough for today. ...Thank you." Then back to the rig, the coat on him.
+  Afterwards his lines change ("...I stood up. Tuesday, I think.") and some evenings Mari says the coat came back, folded.
+  He never goes to the roof. That is the point: one minute, his own.
 
 ### Example preset (Pell, as stored)
 ```json
@@ -149,3 +218,6 @@ rises by one (max 5) and they say the next tier of their lines. Presets are char
 - Livers are never preachy and Lock-ins are never mocked. The contrast does the talking.
 - One shared asset cache; reuse garments across NPCs (H3 uses tee, coat, jacket, scarf, shorts, two skirts, beanie, shades).
 - NPC humans: no shadows, phone-fps first. A scene with 6 humans must hold 60 fps at the cap.
+- H4 phone cap: low tier 3 animated humans per place, mobile or DPR >= 2.5 four with far ones posed every other frame;
+  off-screen humans are hidden (no pose, no draw, no GPU skinning). Dialogue portraits are a one-off face render per
+  person (js/game/humanface.js), cached as a jpeg for the session.

@@ -23,3 +23,5 @@
   `teeth/teeth_base` and `tongue/tongue01` (**CC0**, same 2020 release and copyright holders as above), decimated
   and re-matched to the base mesh's teeth/tongue helpers by `garments.build_mouth()`. No textures are shipped for them.
 - **H1d rebuilds** of the underwear, tank top, tee, shorts, skirts, gowns, coat and scarf remain HEIRFRAME-authored CC0.
+- **H4 (clinic, Boiler Room, corridor neighbours):** no new asset files. All props (scanner ring, walking bars, treadmills,
+  barbell, boilers, drone) are code-built geometry with canvas textures, HEIRFRAME's own work. Humans reuse the H1 CC0 set.

@@ -377,10 +377,11 @@ export function createHumanSide(G, { world, ui, audio, player, overlay, rig }) {
     const d = CELLS[2209].door, x = (d[0] + d[1]) / 2;
     await fade(async () => {
       if (look) { look.u = 0; look.dir = -1; lookStep(1); }
-      await h.apply({ ...HUMANS.pell.look, outer: { id: 'outer_coat', tint: '#1b8f8a' } });
       h.breathe = 0; h.armAdd = null; h.face.open = 1;
       h.object.position.set(x, 0, -HZ_HALL + 0.15); h.object.rotation.set(0, 0, 0);
-      h.play('idle', true); h.anim.speed = 0.5;
+      h.play('idle', true); h.anim.speed = 0.5; h.update(0); h.update(0.016);
+      await h.apply({ ...HUMANS.pell.look, outer: { id: 'outer_coat', tint: '#1b8f8a' } });
+      h.update(0.016);
       const q = G.nav?.nearest?.(x + 1.1, 0.35) || { x: x + 1.1, z: 0.35 };
       player.teleport(q.x, q.z, -Math.PI / 2 - 0.5);
       if (player.actor?.root) player.actor.root.visible = true;

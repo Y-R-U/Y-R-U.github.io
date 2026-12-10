@@ -32,7 +32,7 @@ export const CLINIC_LAYOUT = {
   bounds: { x0: -KX + 0.35, x1: KX - 0.35, z0: -KZ + 0.35, z1: KZ - 0.25 },
   spawn: { x: -KX + 1.3, z: 2.4 }, door: { x: -KX + 0.7, z: 2.4 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -KX + 1.3, z: 2.4 },
-  cam: { x0: -KX + 2.2, x1: KX - 2.2, z0: -KZ + 1.2, z1: KZ - 2.0 }, anchor: { x: 0, z: 0, k: 0.3, kp: 0.6 }, dist: 0.8, distP: 1.45, pitch: -18, pitchP: -2,
+  cam: { x0: -KX + 2.2, x1: KX - 2.2, z0: -KZ + 1.2, z1: KZ - 2.0 }, anchor: { x: 0, z: 0, k: 0.3, kp: 0.6 }, dist: 0.8, distP: 1.0, pitch: -18, pitchP: -12,
 };
 export const CLINIC_SPOTS = {
   desk: { x: -3.0, z: -1.45, yaw: 0 },
@@ -141,7 +141,7 @@ export const GYM_LAYOUT = {
   bounds: { x0: -YX + 0.35, x1: YX - 0.35, z0: -YZ + 0.35, z1: YZ - 0.25 },
   spawn: { x: -YX + 1.3, z: 2.8 }, door: { x: -YX + 0.7, z: 2.8 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -YX + 1.3, z: 2.8 },
-  cam: { x0: -YX + 2.2, x1: YX - 2.2, z0: -YZ + 1.2, z1: YZ - 2.0 }, anchor: { x: 0, z: 0, k: 0.3, kp: 0.6 }, dist: 0.8, distP: 1.45, pitch: -18, pitchP: -2,
+  cam: { x0: -YX + 2.2, x1: YX - 2.2, z0: -YZ + 1.2, z1: YZ - 2.0 }, anchor: { x: 0, z: 0, k: 0.3, kp: 0.6 }, dist: 0.8, distP: 1.0, pitch: -18, pitchP: -12,
 };
 export const GYM_SPOTS = {
   ivo: { x: -2.6, z: 0.2, yaw: 0.5 },

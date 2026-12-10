@@ -176,7 +176,7 @@ export const GARDEN_LAYOUT = {
   bounds: { x0: -GX + 0.35, x1: GX - 0.35, z0: -GZ + 0.35, z1: GZ - 0.25 },
   spawn: { x: -GX + 1.3, z: GZ - 1.2 }, door: { x: -GX + 0.7, z: GZ - 1.2 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -GX + 1.3, z: GZ - 1.2 },
-  cam: { x0: -GX + 2.2, x1: GX - 2.2, z0: -GZ + 1.2, z1: GZ - 2.0 }, anchor: { x: 0, z: 0.2, k: 0.3, kp: 0.6 }, dist: 0.78, distP: 1.45, pitch: -20, pitchP: -2,
+  cam: { x0: -GX + 2.2, x1: GX - 2.2, z0: -GZ + 1.2, z1: GZ - 2.0 }, anchor: { x: 0, z: 0.2, k: 0.3, kp: 0.6 }, dist: 0.78, distP: 1.0, pitch: -20, pitchP: -12,
   stairs: { x: GX - 0.9, z: -2.55 },
 };
 // where the Livers stand or sit (x, z, facing yaw, seat height for sitters)

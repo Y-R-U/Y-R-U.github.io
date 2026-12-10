@@ -44,7 +44,8 @@ export function createFaceCam(world) {
       const dist = 0.2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       const side = new THREE.Vector3().crossVectors(_u, _f).normalize();
       cam.up.copy(_u);
-      cam.position.copy(c).addScaledVector(_f, dist).addScaledVector(side, dist * 0.18);
+      const slump = lying ? 0 : Math.max(0, -(h.state?.posture || 0)) * (/sit/.test(h.anim?.cur || '') ? 0.5 : 0.25);
+      cam.position.copy(c).addScaledVector(_f, dist).addScaledVector(side, dist * 0.18).addScaledVector(_u, -dist * slump);
       cam.lookAt(c);
       key.position.copy(c).addScaledVector(_f, 2).addScaledVector(side, 1.4).addScaledVector(_u, 1.6); key.target.position.copy(c);
       rim.position.copy(c).addScaledVector(_f, -2).addScaledVector(side, -1.5).addScaledVector(_u, 1); rim.target.position.copy(c);
