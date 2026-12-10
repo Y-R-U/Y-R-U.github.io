@@ -168,7 +168,7 @@ export function createHumanSide(G, { world, ui, audio, player, overlay, rig }) {
   // ---------- NPC humans ----------
   async function spawnHuman(id, { clip = 'idle', x, z, yaw = 0, lie = null }) {
     const m = await humanMod(), my = gen;
-    const h = await m.createHuman({ props: false, shadows: false, a2c: world.tier.msaa > 0, fx: { pores: 0, eyes: 1, sheen: 1 }, breathe: lie ? 1 : 0, skinGrade: new THREE.Color(0.8, 0.93, 1.05) });
+    const h = await m.createHuman({ props: false, shadows: false, a2c: world.tier.msaa > 0, fx: { pores: 0, eyes: 1, sheen: 0 }, breathe: lie ? 1 : 0, skinGrade: new THREE.Color(0.8, 0.93, 1.05) });
     if (my !== gen) { h.dispose({ textures: false }); return null; }
     await h.apply(HUMANS[id].look);
     if (my !== gen) { h.dispose({ textures: false }); return null; }
@@ -186,8 +186,10 @@ export function createHumanSide(G, { world, ui, audio, player, overlay, rig }) {
   }
   async function gardenCast() {
     const evening = eveningAt(sim.sandboxClock().minute), my = gen;
+    let cap = world.tier.name === 'low' ? 3 : 5;
     for (const c of GARDEN_CAST) {
       if (!evening && !c.always) continue;
+      if (cap-- <= 0) break;
       const s = GARDEN_SPOTS[c.spot], H = HUMANS[c.id];
       const n = { id: c.id, clip: c.clip, spot: s, h: null, x: s.x, z: s.z };
       npcs.push(n);
@@ -228,7 +230,7 @@ export function createHumanSide(G, { world, ui, audio, player, overlay, rig }) {
     busy = true;
     const b = world.ctx.pellBed, c = world.camera;
     const from = { pos: c.position.clone(), look: c.position.clone().addScaledVector(c.getWorldDirection(new THREE.Vector3()), 6), fov: c.fov };
-    const to = { pos: new THREE.Vector3(b.x + 0.55, 1.65, -0.35), look: new THREE.Vector3(b.x - 0.25, 0.75, b.z), fov: c.aspect < 1 ? 62 : 48 };
+    const to = { pos: new THREE.Vector3(b.x + 0.75, 1.75, -0.15), look: new THREE.Vector3(b.x - (c.aspect < 1 ? 0.8 : 0.35), 0.7, b.z), fov: c.aspect < 1 ? 66 : 54 };
     look = { u: 0, dir: 1, from, to, cur: { pos: from.pos.clone(), look: from.look.clone(), fov: from.fov } };
     rig.fixed = look.cur;
     if (player.actor?.root) player.actor.root.visible = false;

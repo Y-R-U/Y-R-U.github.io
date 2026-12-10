@@ -100,9 +100,9 @@ function buildHall(ctx) {
   for (const k of [0, 1]) cable(ctx, [P.x0 + 0.45, mTop + 0.4, bedZ - 0.1 + k * 0.2], [P.x0 + 0.1, HH - 0.2, P.z0 + 0.3 + k * 0.3], 0.25, 0.02, M.darkMetal);
   const vit = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.24), createHoloMaterial(HOLO_ART.sign('HR 49 • LINKED 412 d', 1024, 300), { bright: 2.0, alpha: 0.9, time: ctx.time, tint: [0.6, 1.0, 1.2] }));
   vit.position.set(P.x1 - 0.06, 1.4, bedZ); vit.rotation.y = -Math.PI / 2; scene.add(vit);
-  const blue = new THREE.PointLight(0x8fb4ff, 5, 4.5, 2); blue.position.set(P.x0 + 0.7, 1.9, bedZ); scene.add(blue);
+  const blue = new THREE.PointLight(0xb8d0ff, 9, 4.5, 2); blue.position.set(cx, 2.2, bedZ + 0.2); scene.add(blue);
   col.box(cx, cz, (P.x1 - P.x0) / 2, (-HZ - P.z0) / 2, 0, 'cell');
-  ctx.pellBed = { x: bedX, y: mTop, z: bedZ, head: { x: P.x0 + 0.38, z: bedZ }, yaw: -Math.PI / 2 };
+  ctx.pellBed = { x: bedX, y: mTop, z: bedZ, head: { x: P.x0 + 0.38, z: bedZ }, yaw: Math.PI / 2 };
   // the roof door (east end wall): maintenance, a stair sign
   batch.put(box(0.06, 2.24, 1.2), M.darkMetal, V(HX - 0.03, 1.12, 0), 0, null, { cast: false, color: C(0.5, 0.18, 0.12) });
   batch.put(box(0.05, 0.08, 1.3), M.warmGlow, V(HX - 0.05, 2.3, 0), 0, null, { cast: false, color: C(1.4, 0.4, 0.15) });
@@ -139,7 +139,7 @@ export const GARDEN_LAYOUT = {
   bounds: { x0: -GX + 0.35, x1: GX - 0.35, z0: -GZ + 0.35, z1: GZ - 0.25 },
   spawn: { x: -GX + 1.3, z: GZ - 1.2 }, door: { x: -GX + 0.7, z: GZ - 1.2 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -GX + 1.3, z: GZ - 1.2 },
-  cam: { x0: -GX + 2.8, x1: GX - 2.8, z0: -GZ + 1.6, z1: GZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.55, kp: 0.85 }, dist: 1.45, distP: 2.3,
+  cam: { x0: -GX + 2.8, x1: GX - 2.8, z0: -GZ + 1.6, z1: GZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.45, kp: 0.8 }, dist: 1.1, distP: 2.0,
 };
 // where the Livers stand or sit (x, z, facing yaw, seat height for sitters)
 export const GARDEN_SPOTS = {
