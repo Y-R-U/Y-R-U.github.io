@@ -27,6 +27,7 @@ const BIG_HAIR = /afro|mohawk|curly|messy|dreads|wavy|bun|long|ponytail|braid|bo
 const SOCK_UV = { 'shoes_shoes01.glb': [0.86, 0, 1, 0.26], 'shoes_shoes06.glb': [0.8, 0.86, 1, 1], 'shoes_shoes03.glb': [0.1, 0, 0.45, 0.22] };
 export const STYLE = { lockin: { speed: 0.72, energy: 0.65 }, liver: { speed: 1.12, energy: 1.25 } };
 const MAT_H = 0.05;
+const RANK = { under: 1, lower: 2, top: 3, outer: 4 };
 
 // ---------- caches (bytes per URL, manifest, decoded clips, textures) ----------
 const bytes = new Map(), json = new Map(), texCache = new Map();
@@ -383,7 +384,7 @@ export function schoolLeaver(manifest, seed = 1, pronouns = 'they') {
 
 // ---------- the instance ----------
 const ID = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _cp = new THREE.Vector3();
-const _qz = new THREE.Quaternion(), Xax = new THREE.Vector3(1, 0, 0), Yax = new THREE.Vector3(0, 1, 0), Zax = new THREE.Vector3(0, 0, 1);
+const _qz = new THREE.Quaternion(), _qx = new THREE.Quaternion(), Xax = new THREE.Vector3(1, 0, 0), Yax = new THREE.Vector3(0, 1, 0), Zax = new THREE.Vector3(0, 0, 1);
 const _pq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _bq = new THREE.Quaternion();
 const smoothK = (x) => x * x * (3 - 2 * x);
 const depthOf = (b) => { let n = 0; while (b.parent && b.parent.isBone) { n++; b = b.parent; } return n; };
@@ -591,14 +592,77 @@ export async function createHuman(opts = {}) {
   }
   function applyHide() {
     let mask = 0;
-    for (const o of Object.values(items)) if (o.mesh.visible) mask |= o.it.hide;
+    const vis = Object.entries(items).filter(([, o]) => o.mesh.visible);
+    for (const [, o] of vis) mask |= o.it.hide;
+    // separates and jackets have no baked mask: hide what sits under them (skin, and lower layers that poke through)
+    const over = (r) => vis.filter(([, o]) => (RANK[o.it.kind] || 0) > r && RANK[o.it.kind] >= 2);
+    const merged = (target, tid, r) => {
+      let m = null;
+      for (const [cid, o] of over(r)) {
+        const c = coverMask(cid, o.mesh, tid, target);
+        if (!m) m = c.slice(); else for (let i = 0; i < m.length; i++) m[i] |= c[i];
+      }
+      return m;
+    };
+    const dyn = merged(bodyMesh, 'body', 0);
     const hd = hideAttr.array, out = [];
     for (let i = 0; i < baseIndex.length; i += 3) {
       const a = baseIndex[i], b = baseIndex[i + 1], c = baseIndex[i + 2];
       if ((hd[a] & mask) && (hd[b] & mask) && (hd[c] & mask)) continue;
+      if (dyn && dyn[a] && dyn[b] && dyn[c]) continue;
       out.push(a, b, c);
     }
     bodyMesh.geometry.setIndex(out);
+    for (const [id, o] of vis) {
+      if (!o.base || !RANK[o.it.kind]) continue;
+      const m = merged(o.mesh, id, RANK[o.it.kind]);
+      if (!m && !o.cut) continue;
+      const idx = [];
+      for (let i = 0; i < o.base.length; i += 3) { const a = o.base[i], b = o.base[i + 1], c = o.base[i + 2]; if (!(m && m[a] && m[b] && m[c])) idx.push(a, b, c); }
+      o.mesh.geometry.setIndex(idx);
+      o.cut = !!m;
+    }
+  }
+  // bind-pose vertex positions (root frame), boundary-aware cover test: a target vertex is covered when the nearest
+  // coverer vertex is within 4 cm and well inside its hems; then eroded one ring so nothing opens at a hem
+  const posCache = new Map(), coverCache = new Map();
+  function bindPos(key, mesh) {
+    if (posCache.has(key)) return posCache.get(key);
+    const p = mesh.geometry.attributes.position, out = new Float32Array(p.count * 3);
+    atOrigin(() => { charScene.position.set(0, 0, 0); root.updateMatrixWorld(true); for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld); out[i * 3] = _v.x; out[i * 3 + 1] = _v.y; out[i * 3 + 2] = _v.z; } });
+    posCache.set(key, out);
+    return out;
+  }
+  const tris = (mesh, o) => o?.base || (mesh === bodyMesh ? baseIndex : mesh.geometry.index?.array);
+  function grid(P, idxs, cell) {
+    const g = new Map();
+    for (const i of idxs) { const k = `${Math.floor(P[i * 3] / cell)},${Math.floor(P[i * 3 + 1] / cell)},${Math.floor(P[i * 3 + 2] / cell)}`; (g.get(k) || g.set(k, []).get(k)).push(i); }
+    return (x, y, z, r, fn) => { const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const i of g.get(`${cx + a},${cy + b},${cz + c}`) || []) fn(i); };
+  }
+  function coverMask(cid, cmesh, tid, tmesh) {
+    const key = cid + '>' + tid;
+    if (coverCache.has(key)) return coverCache.get(key);
+    const C = bindPos(cid, cmesh), T = bindPos(tid, tmesh), nc = C.length / 3, nt = T.length / 3;
+    // coverer hems: edges used by one triangle once vertices are welded by position
+    const weld = new Int32Array(nc), wk = new Map();
+    for (let i = 0; i < nc; i++) { const k = `${Math.round(C[i * 3] * 1000)},${Math.round(C[i * 3 + 1] * 1000)},${Math.round(C[i * 3 + 2] * 1000)}`; if (!wk.has(k)) wk.set(k, i); weld[i] = wk.get(k); }
+    const ci = tris(cmesh, items[cid]), ec = new Map();
+    for (let i = 0; i < ci.length; i += 3) for (let e = 0; e < 3; e++) { const a = weld[ci[i + e]], b = weld[ci[i + (e + 1) % 3]], k = a < b ? a + ',' + b : b + ',' + a; ec.set(k, (ec.get(k) || 0) + 1); }
+    const hem = new Set();
+    for (const [k, n] of ec) if (n === 1) for (const v of k.split(',')) hem.add(+v);
+    const all = Array.from({ length: nc }, (_, i) => i), near = grid(C, all, 0.04), hemQ = grid(C, [...hem], 0.02);
+    const inner = new Uint8Array(nc);
+    for (let i = 0; i < nc; i++) { let ok = 1; hemQ(C[i * 3], C[i * 3 + 1], C[i * 3 + 2], 0, (j) => { if (ok && (C[j * 3] - C[i * 3]) ** 2 + (C[j * 3 + 1] - C[i * 3 + 1]) ** 2 + (C[j * 3 + 2] - C[i * 3 + 2]) ** 2 < 0.0002) ok = 0; }); inner[i] = ok; }
+    const cov = new Uint8Array(nt);
+    for (let t = 0; t < nt; t++) {
+      let best = 0.0025, bi = -1;
+      near(T[t * 3], T[t * 3 + 1], T[t * 3 + 2], 0, (j) => { const d = (C[j * 3] - T[t * 3]) ** 2 + (C[j * 3 + 1] - T[t * 3 + 1]) ** 2 + (C[j * 3 + 2] - T[t * 3 + 2]) ** 2; if (d < best) { best = d; bi = j; } });
+      cov[t] = bi >= 0 && inner[bi] ? 1 : 0;
+    }
+    const ti = tris(tmesh, items[tid]), out = cov.slice();
+    for (let i = 0; i < ti.length; i += 3) { const a = ti[i], b = ti[i + 1], c = ti[i + 2]; if (!(cov[a] && cov[b] && cov[c])) out[a] = out[b] = out[c] = 0; }
+    coverCache.set(key, out);
+    return out;
   }
   async function ensureItem(id) {
     if (items[id]) return items[id];
@@ -623,8 +687,14 @@ export async function createHuman(opts = {}) {
     // layered cloth sits only mm apart; bias outer layers forward in depth so skinning wobble doesn't flicker through
     const LAYER = { top: 1, outer: 2, neck: 3 }[it.kind] || (it.sheer ? 1 : 0);
     if (LAYER) Object.assign(mesh.material, { polygonOffset: true, polygonOffsetFactor: -LAYER, polygonOffsetUnits: -2 * LAYER });
+    // tops and jackets ride a few mm proud of whatever is under them (a skirt waist would otherwise poke through)
+    const puff = { top: 0.004, outer: 0.007 }[it.kind];
+    if (puff && !mesh.material.onBeforeCompile.toString().includes('uSock')) {
+      mesh.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>\n  transformed += normalize( objectNormal ) * ${puff};`); };
+      mesh.material.customProgramCacheKey = () => 'puff' + puff;
+    }
     if (it.sheer) { mesh.renderOrder = 2; mesh.castShadow = false; }
-    items[id] = { mesh, it };
+    items[id] = { mesh, it, base: mesh.geometry.index ? mesh.geometry.index.array.slice() : null };
     morphMeshes.push(mesh);
     faceMeshes = null;
     return items[id];
@@ -711,7 +781,11 @@ export async function createHuman(opts = {}) {
     for (const [n, b] of Object.entries(bones)) {
       if (!anim.A[n]) continue;
       let q = Q[n] || ID;
-      if (n === 'upperarm_l' || n === 'upperarm_r') q = _qz.setFromAxisAngle(Zax, n.endsWith('l') ? armOut : -armOut).multiply(q);
+      if (n === 'upperarm_l' || n === 'upperarm_r') {
+        const sd = n.endsWith('l') ? 1 : -1, ad = h.armAdd;
+        q = _qz.setFromAxisAngle(Zax, sd * (armOut - (ad ? ad.z : 0))).multiply(q);
+        if (ad?.x) q = _qx.setFromAxisAngle(Xax, ad.x).multiply(q);
+      }
       b.quaternion.copy(anim.A[n]).multiply(q).multiply(anim.B[n]);
     }
   }

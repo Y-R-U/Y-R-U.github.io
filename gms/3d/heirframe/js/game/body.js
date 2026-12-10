@@ -5,6 +5,8 @@ import { driftLook } from '../sim/body.js';
 
 const humanMod = () => import('../actors/human.js');
 const seedOf = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 99991 + 1; };
+// lie_idle spreads the arms for the floor mat; in the rig they rest along the sides, down on the mattress
+const LIE_ARMS = { z: 0.12, x: 0.2 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 
 export function createSandboxBody(G, { world, ui, audio, player }) {
@@ -50,6 +52,7 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
         if (my !== gen) { h.dispose(); return; }
         human = h;
         human.face.open = 0;
+        human.armAdd = LIE_ARMS;
         human.play('lie_idle', true);
       }
       const key = JSON.stringify(liveLook());
