@@ -33,3 +33,10 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
   randomState (creator randomiser), schoolLeaver (Linkday default), lookBytes, palettes, releaseHumanCache. Bytes cached
   per URL (fetch -> loader.parse), textures cached; atOrigin detaches the inner root so any parent transform is fine.
   Creator rewired onto it: before/after shots pixel-identical (h2/cc_before*/cc_after*). window.__human() added.
+- 5 (sim part) DONE: js/sim/body.js driftStep/driftLabel/driftLook (pure); DRIFT_DAYS 25 fully linked -> 1, rest x3
+  (steady at 18 h linked/day). game_state: sb.body {look, drift} default, tick (home = rest), unlink travel + sleep = rest,
+  sim.bodyState()/setBodyLook(). Test 'H2 body drift' in tools/sim/test.mjs (44 pass).
+- 4 IN PROGRESS: capsule.js now builds the sleeper stand-in (pillow/head/hair/blanket) as separate meshes in
+  ctx.homeBed.sleeper + hidden ctx.homeBed.props (flat pillow, folded blanket); ctx.homeBed = {x,y(mattress top),z,head,len}.
+  NEXT: js/game/body.js (lazy import human.js on 'home' district, lie_idle + breathe, eyes shut, wake beat, dispose
+  on leave), wire in game.js next to createSandboxHome.

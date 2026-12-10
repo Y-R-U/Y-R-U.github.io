@@ -18,6 +18,7 @@ import { newEx, exAdvance } from '../../js/sim/property.js';
 import { CHIP_WEEK_CAP, CHIP_ENDINGS, LEADS, NOTES } from '../../js/data/chip.js';
 import { chipRate } from '../../js/sim/chip.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
+import { driftStep, driftLabel, driftLook, DRIFT_DAYS } from '../../js/sim/body.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
 import { generateBoard, validateMission, sitesFor, missionLevel } from '../../js/sim/missions.js';
@@ -1292,6 +1293,36 @@ test('Sandbox S12: sky suite + observatory gates (finale flag), letable; lane ru
     assert(ob >= 42, `observatory is the last goal (day ${ob})`);
   }
   eq(store.storage.getItem(SAVE_PREFIX + 'main'), storyText, 'story save untouched');
+});
+
+test('H2 body drift: pure, bounded, reversible, slow; sim ticks it in Sandbox only; old saves get a body slot', () => {
+  eq(driftStep(0, 0, 0), 0, 'no time, no drift');
+  eq(driftStep(0.5, 0, 1e9), 0, 'floors at 0');
+  eq(driftStep(0.5, 1e9, 0), 1, 'caps at 1');
+  let d = 0; for (let day = 0; day < 10; day++) d = driftStep(d, 18 * 60, 6 * 60);
+  assert(Math.abs(d) < 1e-9, `18 h linked / 6 h rest holds steady (${d})`);
+  d = 0; for (let day = 0; day < 5; day++) d = driftStep(d, 24 * 60, 0);
+  assert(d > 0.15 && d < 0.25, `five game days fully linked is only a little pale (${d.toFixed(3)})`);
+  eq(driftLabel(d), 'pale', 'label');
+  for (let n = 0; n < 7; n++) d = driftStep(d, 14 * 60, 10 * 60);
+  assert(d < 0.05, `a week of normal days with sleep brings it back (${d.toFixed(3)})`);
+  eq(driftStep(driftStep(0, 24 * 60 * DRIFT_DAYS, 0), 0, 0), 1, 'DRIFT_DAYS fully linked = wasting');
+  const look = { body: { weight: 0.2, muscle: 0.3 }, face: { eye_bags: 0 }, skin: { pallor: 0, shadows: 0 }, posture: 0.2 };
+  eq(driftLook(look, 0), look, 'zero drift returns the look itself');
+  const w = driftLook(look, 1);
+  assert(w.body.weight < 0 && w.body.muscle < 0 && w.face.eye_bags > 0.5 && w.skin.pallor > 0.5 && w.posture < 0, 'full drift reads Lock-in');
+  eq(look.body.weight, 0.2, 'driftLook does not mutate the save');
+  const g = createGame({ seed: 4, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true;
+  eq(g.bodyState().drift, 0, 'fresh sandbox starts rested');
+  g.tick(GAME_MIN * 600);
+  assert(g.bodyState().drift > 0, 'linked play drifts');
+  const before = g.bodyState().drift; g.sleep();
+  assert(g.bodyState().drift < before, 'sleeping recovers');
+  const old = JSON.parse(JSON.stringify(g.state)); delete old.sandbox.body;
+  const back = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  eq([back.bodyState().look, back.bodyState().drift], [null, 0], 'older saves get an empty body slot (game seeds a default look)');
+  const st = createGame({ seed: 4, store: createSaveStore(memoryStorage()) }); st.noAutosave = true;
+  eq(st.bodyState(), null, 'story has no body');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);

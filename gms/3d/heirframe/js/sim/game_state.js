@@ -1,6 +1,7 @@
 // The single top-level game state + actions. Pure (no DOM/three). Emits events for UI/engine.
 // The real-time runtime (movement, AI, step runner) lives in js/game/* and calls these actions.
 import { createRng, rngFor } from './rng.js';
+import { driftStep, driftLabel } from './body.js';
 import { createEmitter, deepClone, clamp } from './util.js';
 import { computeStats, makeCombatant, restat, resolveHit, tickCombatant, useSkill, skillReady, heal, addStatus } from './stats.js';
 import { newFrame, frameDef, frameSkills, chooseMod, maxSync, tierName, canEquipItem } from './frames.js';
@@ -57,6 +58,7 @@ function sandboxDefaults(sb, S) {
   sb.ex ??= newEx();
   sb.chip ??= newChip();
   sb.race ??= { best: null, ghost: null, runs: 0, wins: 0, earned: 0, spent: 0, entered: null };
+  sb.body ??= { look: null, drift: 0 };
   if (sb.dayBase != null) return;
   Object.assign(sb, { dayBase: S.shiftIndex, rentDebt: 0, unlinkAsk: true, home: false, from: null });
   sb.nightsPrepaid ??= SANDBOX_NIGHTS;
@@ -947,7 +949,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function tick(dt, opts = {}) {
     S.playSeconds += dt;
     S.shiftClock += dt;
-    if (sandbox) { botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); propLive(S.sandbox.prop, S.sandbox.ex, dt / GAME_MIN, S.seed); chipLive(S.sandbox.chip, dt / GAME_MIN); feedActive(); }
+    if (sandbox) { bodyTime(S.sandbox.home ? 0 : dt / GAME_MIN, S.sandbox.home ? dt / GAME_MIN : 0); botsOnline(S.sandbox.bots, dt / GAME_MIN, botCtx); kioskOnline(S.sandbox.kiosk, dt / GAME_MIN, botCtx); propLive(S.sandbox.prop, S.sandbox.ex, dt / GAME_MIN, S.seed); chipLive(S.sandbox.chip, dt / GAME_MIN); feedActive(); }
     if (S.contract) S.contract.elapsed += dt;
     const h = tickHeat(S.factions, dt * (1 + feedFx('calm')));
     if (h.changed) emit('heat', h);
@@ -1065,6 +1067,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (!sandbox) return { ok: false };
     if (S.contract) return { ok: false, reason: 'contract' };
     const nights = advanceMinutes(min);
+    bodyTime(0, min);
     Object.assign(S.sandbox, { home: true, from: from && from !== 'home' ? from : S.sandbox.from });
     return { ok: true, nights, clock: sandboxClock() };
   }
@@ -1073,12 +1076,21 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     if (S.contract) return { ok: false, reason: 'contract' };
     const away = (SHIFT_SECONDS - S.shiftClock) / GAME_MIN + SANDBOX_WAKE_MIN;
     botsAway(S.sandbox.bots, away, botCtx); kioskAway(S.sandbox.kiosk, away, botCtx); propAway(S.sandbox.prop, S.sandbox.ex, away, S.seed);
+    bodyTime(0, away);
     S.shiftClock = SHIFT_SECONDS;
     const nights = rollShifts();
     S.shiftClock = SANDBOX_WAKE_MIN * GAME_MIN;
     return { ok: true, nights, clock: sandboxClock() };
   }
   function leaveHome() { if (sandbox) S.sandbox.home = false; }
+  // H2 body drift: linked minutes vs minutes in your own body (js/sim/body.js)
+  function bodyTime(linked, rest) { const b = S.sandbox.body; b.drift = driftStep(b.drift, linked, rest); }
+  function bodyState() {
+    if (!sandbox) return null;
+    const b = S.sandbox.body;
+    return { look: b.look, drift: b.drift, label: driftLabel(b.drift) };
+  }
+  function setBodyLook(look) { if (sandbox && look && typeof look === 'object') S.sandbox.body.look = look; }
 
   // ---- The Socket: taste-feed buffs on game time, booth charging (S5) ------------------------------
   function absMin() { return S.shiftIndex * 1440 + S.shiftClock / GAME_MIN; }
@@ -1753,7 +1765,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     homes: () => Object.keys(HOMES).map(homeState), paintsList: () => PAINTS.map(p => paintState(p.id)),
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
-    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome,
+    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome, bodyState, setBodyLook, bodyTime,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,
