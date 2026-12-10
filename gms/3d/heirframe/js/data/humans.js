@@ -132,7 +132,7 @@ export const HUMANS = {
       skin: { tex: 'skin_medium', tone: '#e7c2a6' }, eyes: '#3f6f9c',
       hair: { id: 'hair_bun', color: '#141110', color2: '#141110', mode: 'solid' },
       under: { id: 'under_bra_briefs', tint: '#e9e4dc' }, top: { id: 'top_tee', tint: '#dfe9ee' }, lower: { id: 'lower_skirt_midi', tint: '#8a97a0' },
-      outer: { id: 'outer_coat', tint: '#f4f7f8' }, shoes: { id: 'shoes_shoes02', tint: '#e9eef2', sock: '#f6f6f2' } }),
+      outer: { id: 'outer_coat', tint: '#f4f7f8' }, shoes: { id: 'shoes_shoes01', tint: '#e9eef2', sock: '#f6f6f2' } }),
     lines: [
       ['Rest Clinic. Free body check, courtesy of Quietlight Human Factors.', 'Stand in the ring, look straight ahead, try not to have a thought. Thoughts skew the numbers.'],
       ['Most of my patients come in still linked. Their frames are at work. I measure what\'s left.', 'We call it maintenance. Like a building.'],
@@ -164,8 +164,8 @@ export const HUMANS = {
       face: { jaw_width: 0.6, brow_height: -0.3, nose_width: 0.4 }, posture: 0.4,
       skin: { tex: 'skin_dark', tone: '#ffffff' }, eyes: '#3d2a1a',
       hair: { id: 'hair_short01', color: '#e9e4dc', color2: '#e9e4dc', mode: 'solid' },
-      under: { id: 'under_singlet_boxers', tint: '#ffffff' }, top: { id: 'top_tee', tint: '#ff5a36' }, lower: { id: 'lower_shorts', tint: '#1b2a6a' },
-      neck: { id: 'neck_scarf', tint: '#ffd400' }, shoes: { id: 'shoes_shoes03', tint: '#ffffff', sock: '#ff2d55' } }),
+      under: { id: 'under_boxers', tint: '#ffffff' }, top: { id: 'top_tee', tint: '#ff5a36' }, lower: { id: 'lower_shorts', tint: '#1b2a6a' },
+      neck: { id: 'neck_scarf', tint: '#ffd400' }, shoes: { id: 'shoes_shoes01', tint: '#ffffff', sock: '#ff2d55' } }),
     lines: [
       ['Bram sent you? Good. Bram never sends anyone. He just shouts about them until they come.', 'Boiler Room. Warmest room in the building, and nobody wants to rent it. Perfect.'],
       ['Frames don\'t get tired, so they never get stronger. Think about that.', 'You get tired. Then you get stronger. That\'s the whole trick. Nobody can sell it to you.'],
@@ -180,8 +180,8 @@ export const HUMANS = {
       face: { cheekbones: 0.5, eye_size: 0.2 }, posture: 0.7,
       skin: { tex: 'skin_light', tone: '#f3ddd0' }, eyes: '#4f7a3a',
       hair: { id: 'hair_ponytail01', color: '#00ffa8', color2: '#2b6bff', mode: 'tips' },
-      under: { id: 'under_bikini', tint: '#2b6bff' }, top: { id: 'top_tee', tint: '#ff4fd8' }, lower: { id: 'lower_shorts', tint: '#00c2ff' },
-      glasses: { id: 'face_shades', tint: '#ffd400' }, shoes: { id: 'shoes_shoes05', tint: '#e8ff3a', sock: '#ff2d55' } }),
+      under: { id: 'under_bra_briefs', tint: '#2b6bff' }, top: { id: 'top_tee', tint: '#ff4fd8' }, lower: { id: 'lower_shorts', tint: '#00c2ff' },
+      glasses: { id: 'face_shades', tint: '#ffd400' }, shoes: { id: 'shoes_shoes01', tint: '#e8ff3a', sock: '#ff2d55' } }),
     lines: [
       ['Hi! Can\'t stop. Well, I can. I just don\'t want to.'],
       ['This belt goes nowhere. I love it. Nobody can sell you an ad on a treadmill to nowhere.'],

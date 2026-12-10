@@ -36,3 +36,11 @@ Status: STARTED 2026-12-11. Agent: H4 builder.
   camera; portrait-orientation camera tightened (distP 1.0, pitchP -12) for garden/clinic/gym. Story: aurum_plaza, 0 errs.
 - Perf note: this machine's WindowServer/replayd load makes uncapped fps noisy (clinic same scene 100–222 between runs).
 - HUMANS.md v2 + CREDITS note done. NEXT: perf numbers, sheet, final commit.
+- Perf (headless Metal, vsync off, 915x412, high tier DPR 1.75): hall 126 (3 NPCs), clinic 138 (3), Glasshouse 120 (5),
+  Boiler Room 146 (3); all 60 flat at the cap. Low tier (DPR 1): 177 / 161 / 202 / 226. Machine was noisy (one clinic
+  run read 60-100; WindowServer at 80% CPU), the numbers above are the clean pass.
+- Bytes: 0 new asset files. Code +56 kB raw (humanplaces2 19 kB, humanface 5 kB, humanside +21 kB, data +10 kB).
+  New lazily cached garments first time you meet these people: corridor ~1.7 MB (long hair, shift gown, short04, singlet),
+  clinic ~1.3 MB (hair_short01, singlet_briefs, + generator hair), gym ~1.2 MB (ponytail, dreads) after swapping shoes/
+  underwear to already-cached items.
+- Sheet docs/notes/H4_places.jpg. DONE except known issues (see final report).
