@@ -35,6 +35,7 @@ import { HOME } from './home.js';
 import { SOCKET, buildSocketFront } from './socket.js';
 import { SALON } from './salon.js';
 import { HALL, GARDEN } from './humanplaces.js';
+import { CLINIC, GYM } from './humanplaces2.js';
 import { SHOWROOM, buildShowroomFront } from './showroom.js';
 import { SPINE } from './spine.js';
 import { HULLSIDE } from './hullside.js';
@@ -101,6 +102,8 @@ export const DISTRICT_DEFS = {
   salon: SALON,
   hall: HALL,
   garden: GARDEN,
+  clinic: CLINIC,
+  gym: GYM,
   showroom: SHOWROOM,
   spine: SPINE,
   hullside: HULLSIDE,

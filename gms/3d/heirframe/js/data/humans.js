@@ -105,7 +105,102 @@ export const HUMANS = {
       skin: { tex: 'skin_medium', tone: '#ecdcd6', pallor: 0.7, shadows: 0.6 }, eyes: '#6b4a2b',
       hair: { id: 'hair_long01', color: '#5a3b24', color2: '#5a3b24', mode: 'solid' },
       under: { id: 'under_bra_briefs', tint: '#e9e4dc' }, outfit: { id: 'gown_shift', tint: '#d9d6ea', sheer: 0.3 }, shoes: { id: '' } }),
-    lines: [],
+    lines: [
+      ['...Oh. A face. A real one.', '...I\'m at the seaside. Well. My frame is. It\'s lovely there.'],
+      ['...You\'re not June, are you? June waves at my frame on the street. I wave back. I think.', '...Tell her the seaside is lovely.'],
+    ],
+  },
+  // H4 corridor neighbours: looks from the H1 lock-in generator (randomState, 'lockin') with the seed, then the overrides
+  tobin: {
+    name: 'Tobin Rusk', role: 'Pod 2213 · behind the frosted glass', kind: 'lockin', hue: 200, voice: 'Clipped, distracted, mid-match.',
+    gen: { seed: 2213, female: false, over: { outfit: { id: '' }, under: { id: 'under_singlet_boxers', tint: '#bdbdbd' }, hair: { id: 'hair_short04', color: '#2e2119' } } },
+    lines: [
+      ['(through the glass, without opening his eyes) ...Not now. Match point.'],
+      ['...Is someone out there? The door says nobody\'s out there.'],
+    ],
+  },
+  edda: {
+    name: 'Edda Lom', role: 'Pod 2215', kind: 'lockin', hue: 190, voice: 'Polite, faraway, in a hurry to be back.',
+    gen: { seed: 2215, female: true, over: { outfit: { id: 'gown_ward', tint: '#e9eef2', sheer: 0.25 }, shoes: { id: '' } } },
+    lines: [['...Washroom. Back in a minute. Don\'t let it unlink me.']],
+  },
+  // H4 Rest Clinic (Quietlight, 1F)
+  sena: {
+    name: 'Sena Voss', role: 'Body tech · Quietlight', kind: 'staff', hue: 188, voice: 'Precise and soft, like a nurse reading a meter.',
+    look: look({ kind: 'staff', body: { gender: -0.7, age: 0.4, weight: -0.1, muscle: 0.1, firmness: 0.3, height: 0.2 },
+      face: { cheekbones: 0.3, jaw_width: -0.2 }, posture: 0.3,
+      skin: { tex: 'skin_medium', tone: '#e7c2a6' }, eyes: '#3f6f9c',
+      hair: { id: 'hair_bun', color: '#141110', color2: '#141110', mode: 'solid' },
+      under: { id: 'under_bra_briefs', tint: '#e9e4dc' }, top: { id: 'top_tee', tint: '#dfe9ee' }, lower: { id: 'lower_skirt_midi', tint: '#8a97a0' },
+      outer: { id: 'outer_coat', tint: '#f4f7f8' }, shoes: { id: 'shoes_shoes02', tint: '#e9eef2', sock: '#f6f6f2' } }),
+    lines: [
+      ['Rest Clinic. Free body check, courtesy of Quietlight Human Factors.', 'Stand in the ring, look straight ahead, try not to have a thought. Thoughts skew the numbers.'],
+      ['Most of my patients come in still linked. Their frames are at work. I measure what\'s left.', 'We call it maintenance. Like a building.'],
+      ['The numbers they like best are the flat ones. Flat means nobody\'s minding.', '...That came out wrong. Or right. I\'m not sure any more.'],
+      ['You keep walking in on your own legs. Your file is getting very interesting to them.', 'I\'d make it boring, if I were you. Boring files get left alone.'],
+      ['I go up to a roof sometimes, after shift. Don\'t ask which.', 'Measuring people all day, you start wanting to be one.'],
+    ],
+  },
+  hollis: {
+    name: 'Hollis Pryor', role: 'Waiting · pod 1804', kind: 'lockin', hue: 200, voice: 'Slow and courteous, half here.',
+    gen: { seed: 1804, female: false, over: { outfit: { id: 'gown_ward', tint: '#cfe3f2', sheer: 0.2 }, hair: { id: 'hair_short01', color: '#8d8d8d' }, body: { age: 0.8 } } },
+    lines: [
+      ['...Is it my turn? My frame\'s in a meeting. I can wait. I\'m very good at waiting.'],
+      ['...They give you a biscuit after. A real one. I come for the biscuit.'],
+    ],
+  },
+  wren: {
+    name: 'Wren Adair', role: 'On the bed · being measured', kind: 'lockin', hue: 200, voice: 'Thin, polite, cold.',
+    gen: { seed: 1911, female: true, over: { outfit: { id: '' }, under: { id: 'under_singlet_briefs', tint: '#e9e4dc' } } },
+    lines: [
+      ['...Cold. It\'s always cold in here. Is that on purpose?'],
+      ['...My frame wins prizes. For dancing. Did you know? I\'ve never seen them.'],
+    ],
+  },
+  // H4 the Boiler Room (basement gym, Livers)
+  ivo: {
+    name: 'Ivo Brandt', role: 'Runs the Boiler Room', kind: 'liver', hue: 24, voice: 'Deep, dry, slow to smile and then won\'t stop.',
+    look: look({ kind: 'liver', body: { gender: 0.95, age: 0.85, weight: 0.6, muscle: 0.85, pecs: 0.6, belly: 0.4, height: 0.3, firmness: 0.5 },
+      face: { jaw_width: 0.6, brow_height: -0.3, nose_width: 0.4 }, posture: 0.4,
+      skin: { tex: 'skin_dark', tone: '#ffffff' }, eyes: '#3d2a1a',
+      hair: { id: 'hair_short01', color: '#e9e4dc', color2: '#e9e4dc', mode: 'solid' },
+      under: { id: 'under_singlet_boxers', tint: '#ffffff' }, top: { id: 'top_tee', tint: '#ff5a36' }, lower: { id: 'lower_shorts', tint: '#1b2a6a' },
+      neck: { id: 'neck_scarf', tint: '#ffd400' }, shoes: { id: 'shoes_shoes03', tint: '#ffffff', sock: '#ff2d55' } }),
+    lines: [
+      ['Bram sent you? Good. Bram never sends anyone. He just shouts about them until they come.', 'Boiler Room. Warmest room in the building, and nobody wants to rent it. Perfect.'],
+      ['Frames don\'t get tired, so they never get stronger. Think about that.', 'You get tired. Then you get stronger. That\'s the whole trick. Nobody can sell it to you.'],
+      ['I was a loader-frame jockey. Twenty years lifting crates with somebody else\'s arms.', 'First crate I lifted with my own, I cried. Bram cries too. It\'s a thing up here. Down here. Wherever.'],
+      ['The hostel thinks this is a boiler room. It is a boiler room. We just happen to be in it.'],
+      ['You\'re steady on your feet now. Bring someone down one day. Somebody still in a gown. Slowly.'],
+    ],
+  },
+  rosa: {
+    name: 'Rosa Quill', role: 'Runs nowhere, fast', kind: 'liver', hue: 160, voice: 'Breathless, cheerful, never finishes a stride.',
+    look: look({ kind: 'liver', body: { gender: -0.85, age: 0.3, weight: -0.1, muscle: 0.7, firmness: 0.9, height: 0.3, waist: -0.3, butt: 0.5 },
+      face: { cheekbones: 0.5, eye_size: 0.2 }, posture: 0.7,
+      skin: { tex: 'skin_light', tone: '#f3ddd0' }, eyes: '#4f7a3a',
+      hair: { id: 'hair_ponytail01', color: '#00ffa8', color2: '#2b6bff', mode: 'tips' },
+      under: { id: 'under_bikini', tint: '#2b6bff' }, top: { id: 'top_tee', tint: '#ff4fd8' }, lower: { id: 'lower_shorts', tint: '#00c2ff' },
+      glasses: { id: 'face_shades', tint: '#ffd400' }, shoes: { id: 'shoes_shoes05', tint: '#e8ff3a', sock: '#ff2d55' } }),
+    lines: [
+      ['Hi! Can\'t stop. Well, I can. I just don\'t want to.'],
+      ['This belt goes nowhere. I love it. Nobody can sell you an ad on a treadmill to nowhere.'],
+      ['My frame ran marathons for sponsors. I\'d wake up with the medal on a screen.', 'This blister\'s mine, though. Look. Actually, don\'t look.'],
+    ],
+  },
+  tam: {
+    name: 'Tam Osei', role: 'Lifts, laughs', kind: 'liver', hue: 280, voice: 'Big laugh first, words second.',
+    look: look({ kind: 'liver', body: { gender: 0.6, age: 0.35, weight: 0.95, belly: 0.9, muscle: 0.5, double_chin: 0.5, height: 0.1, firmness: 0.4 },
+      face: { cheeks: 0.7, lips: 0.3 }, posture: 0.5,
+      skin: { tex: 'skin_dark', tone: '#ffffff' }, eyes: '#3d2a1a',
+      hair: { id: 'hair_dreads', color: '#b000ff', color2: '#ffd400', mode: 'tips' },
+      under: { id: 'under_boxers', tint: '#ffd400' }, top: { id: 'top_tee', tint: '#7c4dff' }, lower: { id: 'lower_shorts', tint: '#ff8a00' },
+      head: { id: 'head_beanie', tint: '#28e07a' }, shoes: { id: 'shoes_shoes01', tint: '#ff2d55', sock: '#ffffff' } }),
+    lines: [
+      ['Ha! New legs. Welcome to the sweatiest secret in the building.'],
+      ['I\'m not down here to get thin. I\'m down here to get here. You know?'],
+      ['Took me three goes to get down those stairs the first time. Now I race Rosa up them. I lose. Loudly.'],
+    ],
   },
 };
 
@@ -117,6 +212,40 @@ export const GARDEN_CAST = [
   { id: 'kesh', spot: 'bench', clip: 'sit_idle' },
   { id: 'dagny', spot: 'table', clip: 'sit_idle' },
 ];
+export const CLINIC_CAST = [
+  { id: 'sena', spot: 'desk', clip: 'idle' },
+  { id: 'hollis', spot: 'wait', clip: 'sit_idle' },
+  { id: 'wren', spot: 'bed', clip: 'lie_idle', lie: true },
+];
+export const GYM_CAST = [
+  { id: 'ivo', spot: 'ivo', clip: 'talk3' },
+  { id: 'rosa', spot: 'rosa', clip: 'run' },
+  { id: 'tam', spot: 'tam', clip: 'hands_up', bar: true },
+];
+// the corridor neighbours in their pods; 'awake' = eyes open, staring; 'twitch' = the odd jerk in the rig
+export const HALL_CAST = [
+  { id: 'pell', pod: 2209 },
+  { id: 'ottilie', pod: 2211, awake: true },
+  { id: 'tobin', pod: 2213, twitch: true },
+];
+
+// H4 through-line: the "Pell stands up" arc (js/sim/humans.js arcNext) and the Livers pointing at the new places
+export const ARC_LINES = {
+  1: { who: 'pell', lines: ['...You go up there. The roof. I can smell it on you. Grass.', '...What\'s it like? Walking. I know what it\'s like. I mean what\'s it like now.'] },
+  2: { who: 'mari', lines: ['Pell? In 2209? Oh, love. I\'ve walked past that door a thousand times.', 'Here. My spare coat. Everybody\'s first coat is mine. Don\'t make a speech when you give it to him. Just leave it on the bed.'] },
+  3: { who: 'sena', lines: ['2209. Varga. I know his file by heart. "Stable", we call it.', 'Off the record: his legs can still take him. A minute standing would do more than any drip. Don\'t write that down anywhere.'] },
+  4: { who: 'pell', lines: ['...Is that a coat?', '...Help me with the arm. No. The other arm.'], after: ['...It\'s long. The corridor. I thought it was shorter.', '...That\'s enough. That\'s enough for today.', '...Thank you.'] },
+};
+export const PELL_AFTER = [
+  ['...I stood up. Tuesday, I think. Was it Tuesday?', '...The coat smells of tomatoes.'],
+  ['...Tell the one with the coat... Mari. Tell her it fits.'],
+];
+export const HINTS = {
+  june: { when: 'clinic', lines: ['They measure the Lock-ins downstairs, you know. The Rest Clinic, by the lift.', 'Go and see what they see. In your own body, not your frame.'] },
+  bram: { when: 'gym', lines: ['Hey. You\'ve got legs on you now. Boiler Room, down the back stairs by my grill.', 'Ivo runs it. Evenings, and stupid-early mornings. Tell him I sent you. He\'ll know I didn\'t.'] },
+  kesh: { when: 'gym', lines: ['Ivo got me on the treadmill downstairs. Four minutes. I nearly died.', 'I\'m going back Thursday. Come and watch me nearly die again. Back stairs, by the grill.'] },
+};
+
 export const EVENING = [17 * 60, 3 * 60];
 export const eveningAt = (m) => m >= EVENING[0] || m < EVENING[1];
 

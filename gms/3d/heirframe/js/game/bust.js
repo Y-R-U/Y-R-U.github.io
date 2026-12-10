@@ -81,6 +81,16 @@ export function createBust({ world, robots, tier, ui, audio }) {
 
   function setSpeaker(o) {
     const p = typeof o.portrait === 'string' ? { kind: /[/.]/.test(o.portrait) ? 'unknown' : o.portrait } : (o.portrait || { kind: 'unknown' });
+    // Sandbox humans in their own bodies: a cached face still (humanside.js), shown by the plain <img> under the canvas
+    if (p.img) {
+      wantLive = true;
+      if (curKey === 'img|' + p.img) return;
+      clear(); curKey = 'img|' + p.img; mode = 'still'; ready = true;
+      const acc = p.hue != null ? new THREE.Color().setHSL(p.hue / 360, 0.85, 0.62).getHexString() : '66d8ff';
+      accStr = '#' + acc; box.style.setProperty('--acc', accStr); dlg.el.style.setProperty('--acc-tag', accStr);
+      box.classList.remove('live');
+      return;
+    }
     const kind = p.model || MODEL[p.kind] || (robots.ROBOT_KINDS?.includes(p.kind) ? p.kind : null);
     const unv = p.unveiled && p.veil && UNVEILED[p.veil];
     const k = unv ? 'unveiled|' + p.veil : kind ? `${kind}|${p.seed ?? 1}|${p.tier ?? 0}|${p.hue ?? ''}|${p.veil ?? ''}` : 'emblem|' + (p.hue ?? '');
@@ -168,7 +178,7 @@ export function createBust({ world, robots, tier, ui, audio }) {
     t += dt;
     veils.U.uT.value = t;
     if (!dlg.open && !dlg.el.classList.contains('show')) { if (wantLive) { wantLive = false; box.classList.remove('live'); stopVideo(); } return; }
-    if (mode === 'off' || mode === 'video') return;
+    if (mode === 'off' || mode === 'video' || mode === 'still') return;
     if (!ready) { if (!linked()) return; ready = true; stats.compileMs = performance.now() - compileT0; }
     const lv = audio?.voLevel?.() ?? 0;
     level += (lv - level) * (1 - Math.exp(-dt * (lv > level ? 30 : 8)));

@@ -1,4 +1,5 @@
 import { SPEAKERS, TALK, CHOICES, AFTER, rueOpenAt, FIRM } from '../data/chip.js';
+import { HUMAN_PLACES } from './humanside.js';
 
 // S11 telemetry chip (sandbox only): the offer message, the Quietlight booth, the thread's talks, Rue's night meeting,
 // the journal panel and the tracked lead. All of it is optional; ignoring it costs nothing.
@@ -10,7 +11,7 @@ export function createChip(G, { world, ui, audio, player, overlay }) {
 
   const free = () => G.state === 'free' && !G.runner.active && !G.fighting && !G.districts.busy && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
   function offer() {
-    if (here() === 'home' || here() === 'hall' || here() === 'garden' || !free()) return;
+    if (here() === 'home' || HUMAN_PLACES.has(here()) || !free()) return;
     const r = sim.chipOffer();
     if (!r.ok) return;
     sim.save();

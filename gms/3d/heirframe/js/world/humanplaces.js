@@ -14,13 +14,20 @@ const C = (r, g, b) => new THREE.Color(r, g, b);
 
 // ---------------------------------------------------------------- the corridor
 const HX = 8.2, HZ = 1.35, HH = 2.7;
-export const PELL_CELL = { x0: -3.7, x1: -1.1, z0: -HZ - 2.5, door: [-3.0, -1.7] };
+// pods you can see into: 2209 sticks open (Pell), 2211 ajar (Ottilie), 2213 has a frosted wellness window (Tobin)
+export const CELLS = {
+  2209: { x0: -3.7, x1: -1.1, door: [-3.0, -1.7], light: 0xb8d0ff },
+  2211: { x0: 0.15, x1: 2.75, door: [1.0, 1.72], leaf: true, light: 0xa8c8ff },
+  2213: { x0: 3.75, x1: 6.0, door: null, win: [5.12, 5.86, 0.85, 1.95], light: 0xc8d8ff },
+};
+export const PELL_CELL = { ...CELLS[2209], z0: -HZ - 2.5 };
 export const HALL_LAYOUT = {
   bounds: { x0: -HX + 0.35, x1: HX - 0.35, z0: -HZ + 0.3, z1: HZ - 0.1 },
-  spawn: { x: -6.2, z: 0.1 }, door: { x: -6.2, z: -0.5 }, roof: { x: HX - 1.0, z: 0.1 },
+  spawn: { x: -6.2, z: 0.1 }, door: { x: -6.2, z: -0.5 }, roof: { x: HX - 1.0, z: 0.1 }, lift: { x: -HX + 0.9, z: 0.55 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -6.2, z: 0.1 },
   cam: { x0: -HX + 3.2, x1: HX - 3.2, z0: -0.4, z1: 0.2 }, anchor: null, dist: 0.95, distP: 1.5,
   pell: { x: (PELL_CELL.x0 + PELL_CELL.x1) / 2, z: -HZ - 1.25 },
+  wash: { x: -4.55, z: -HZ + 0.25 }, d2215: { x: 6.75, z: -HZ + 0.25 }, doorZ: -HZ,
 };
 
 function noticeCanvas() {
@@ -30,7 +37,7 @@ function noticeCanvas() {
   g.fillStyle = '#fff'; g.font = 'bold 34px sans-serif'; g.fillText('LULLABY REST', 24, 44);
   g.fillStyle = '#222'; g.font = 'bold 26px sans-serif'; g.fillText('SLEEP WELL · LINK WELL', 24, 112);
   g.font = '21px sans-serif';
-  ['Quiet hours: always.', 'Corridors are for deliveries and staff.', 'Please keep your body in its rig.', 'Rent is due at 06:00. Thank you!'].forEach((t, i) => g.fillText(t, 24, 160 + i * 36));
+  ['Quiet hours: always.', 'Please keep your body in its rig.', 'Rent is due at 06:00. Thank you!', 'FREE body check · Rest Clinic, lift to 1F', '08:00-18:00 · with thanks to Quietlight'].forEach((t, i) => g.fillText(t, 24, 160 + i * 36));
   return c;
 }
 function plate(text, sub, bg = '#1a2030') {
@@ -53,10 +60,11 @@ function buildHall(ctx) {
 
   const wallTex = canvasTexture(wallCanvas(['#b9ab95', '#a29580', 'panel'], 23)); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.8, envMapIntensity: 0.6 });
-  const DOORS = [[-6.2, '2207'], [-2.35, '2209'], [1.4, '2211'], [5.0, '2213']];
-  const [p0, p1] = PELL_CELL.door;
+  const DOORS = [[-6.2, '2207'], [-4.55, 'WASH'], [-2.35, '2209'], [1.4, '2211'], [4.4, '2213'], [6.75, '2215']];
+  const holes = [];
+  for (const c of Object.values(CELLS)) { if (c.door) holes.push([c.door[0], c.door[1], 0, 2.15]); if (c.win) holes.push(c.win); }
   const panel = (len, h, u, v) => { const g = new THREE.PlaneGeometry(len, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (u + uv.getX(i) * len) / 1.6, (v + uv.getY(i) * h) / 1.6); return g; };
-  for (const [a, b, y0, y1] of wallSegs(-HX, HX, 0, HH, [[p0, p1, 0, 2.15]])) {
+  for (const [a, b, y0, y1] of wallSegs(-HX, HX, 0, HH, holes)) {
     const g = panel(b - a, y1 - y0, a, y0); g.translate((a + b) / 2, (y0 + y1) / 2, -HZ);
     const m = new THREE.Mesh(g, wallMat); m.receiveShadow = true; scene.add(m);
     batch.add(box(b - a, y1 - y0, 0.2, (a + b) / 2, (y0 + y1) / 2, -HZ - 0.105), M.stone, { cast: false, color: C(0.1, 0.1, 0.12) });
@@ -73,36 +81,63 @@ function buildHall(ctx) {
     batch.put(box(1.2, 0.05, 0.16), M.warmGlow, V(x, HH - 0.05, -0.2), 0, null, { cast: false, color: C(1.0, 0.72, 0.45) });
     batch.put(box(1.3, 0.03, 0.22), M.darkMetal, V(x, HH - 0.01, -0.2), 0, null, { cast: false });
   }
-  // pod doors on the north wall
+  const frameC = C(0.22, 0.2, 0.24);
   for (const [x, n] of DOORS) {
-    const pell = n === '2209';
-    if (!pell) batch.put(box(1.36, 2.24, 0.06), M.darkMetal, V(x, 1.12, -HZ + 0.02), 0, null, { cast: false, color: C(0.22, 0.2, 0.24) });
-    else { for (const ex of [p0 - 0.04, p1 + 0.04]) batch.put(box(0.08, 2.24, 0.1), M.darkMetal, V(ex, 1.12, -HZ), 0, null, { cast: false, color: C(0.22, 0.2, 0.24) }); batch.put(box(p1 - p0 + 0.16, 0.1, 0.1), M.darkMetal, V((p0 + p1) / 2, 2.2, -HZ), 0, null, { cast: false, color: C(0.22, 0.2, 0.24) }); }
-    if (!pell) batch.put(box(1.2, 2.1, 0.05), M.stone, V(x, 1.05, -HZ + 0.05), 0, null, { cast: false, color: n === '2207' ? C(0.62, 0.5, 0.36) : C(0.42, 0.44, 0.48) });
-    else batch.put(box(0.55, 2.1, 0.05), M.stone, V(p0 + 0.27, 1.05, -HZ + 0.06), 0, null, { cast: false, color: C(0.42, 0.44, 0.48) });
-    batch.put(box(1.1, 0.03, 0.03), M.warmGlow, V(x, 0.02, -HZ + 0.09), 0, null, { cast: false, color: n === '2211' ? C(0.4, 0.8, 1.6) : C(0.5, 0.35, 0.2) });
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: canvasTexture(plate(n, n === '2207' ? 'you' : 'occupied')), emissive: 0xffffff, emissiveIntensity: 0.35, emissiveMap: null, roughness: 0.6 }));
+    const cell = CELLS[n], d = cell?.door;
+    if (d) {
+      for (const ex of [d[0] - 0.04, d[1] + 0.04]) batch.put(box(0.08, 2.24, 0.1), M.darkMetal, V(ex, 1.12, -HZ), 0, null, { cast: false, color: frameC });
+      batch.put(box(d[1] - d[0] + 0.16, 0.1, 0.1), M.darkMetal, V((d[0] + d[1]) / 2, 2.2, -HZ), 0, null, { cast: false, color: frameC });
+      if (cell.leaf) batch.put(box(0.05, 2.1, 0.72), M.stone, V(d[0] + 0.1, 1.05, -HZ - 0.36), 0.3, null, { cast: false, color: C(0.42, 0.44, 0.48) });
+      else batch.put(box(0.55, 2.1, 0.05), M.stone, V(d[0] + 0.27, 1.05, -HZ + 0.06), 0, null, { cast: false, color: C(0.42, 0.44, 0.48) });
+    } else {
+      batch.put(box(1.36, 2.24, 0.06), M.darkMetal, V(x, 1.12, -HZ + 0.02), 0, null, { cast: false, color: frameC });
+      batch.put(box(1.2, 2.1, 0.05), M.stone, V(x, 1.05, -HZ + 0.05), 0, null, { cast: false, color: n === '2207' ? C(0.62, 0.5, 0.36) : n === 'WASH' ? C(0.5, 0.56, 0.58) : C(0.42, 0.44, 0.48) });
+    }
+    batch.put(box(1.1, 0.03, 0.03), M.warmGlow, V(d ? (d[0] + d[1]) / 2 : x, 0.02, -HZ + 0.09), 0, null, { cast: false, color: n === '2211' || n === '2213' ? C(0.4, 0.8, 1.6) : C(0.5, 0.35, 0.2) });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: canvasTexture(n === 'WASH' ? plate('WC', 'shared', '#20302c') : plate(n, n === '2207' ? 'you' : 'occupied')), emissive: 0xffffff, emissiveIntensity: 0.35, emissiveMap: null, roughness: 0.6 }));
     pl.material.emissiveMap = pl.material.map;
-    pl.position.set(x + (pell ? 0.95 : 0.9), 1.55, -HZ + 0.03); scene.add(pl);
+    pl.position.set((d ? d[1] + 0.3 : x + 0.9), 1.55, -HZ + 0.03); scene.add(pl);
   }
-  // Pell's pod behind the sticky door: a cell with the rig bed, dim blue light
-  const P = PELL_CELL, cx = (P.x0 + P.x1) / 2, cz = (P.z0 - HZ) / 2;
-  const cellFloor = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, -HZ - P.z0), new THREE.MeshStandardMaterial({ color: 0x3a3c44, roughness: 0.6 }));
-  cellFloor.rotation.x = -Math.PI / 2; cellFloor.position.set(cx, 0.002, cz); scene.add(cellFloor);
-  batch.put(box(P.x1 - P.x0, HH, 0.1), M.stone, V(cx, HH / 2, P.z0), 0, null, { cast: false, color: C(0.5, 0.52, 0.58) });
-  for (const x of [P.x0, P.x1]) batch.put(box(0.1, HH, -HZ - P.z0), M.stone, V(x, HH / 2, cz), 0, null, { cast: false, color: C(0.46, 0.48, 0.54) });
-  const bedX = cx, bedZ = cz - 0.05, bedLen = 2.1, mTop = 0.62;
-  batch.put(box(bedLen + 0.1, 0.5, 1.0), M.stone, V(bedX, 0.25, bedZ), 0, null, { cast: false, color: C(0.8, 0.8, 0.82) });
-  batch.put(box(bedLen - 0.1, 0.12, 0.86), fabric, V(bedX, 0.56, bedZ), 0, null, { cast: false, color: C(0.62, 0.66, 0.72) });
-  batch.put(box(0.36, 0.07, 0.58), fabric, V(P.x0 + 0.35, mTop + 0.035, bedZ), 0, null, { cast: false, color: C(0.9, 0.9, 0.92) });
-  batch.put(new THREE.TorusGeometry(0.17, 0.03, 6, 20, Math.PI), M.chrome, V(P.x0 + 0.5, mTop + 0.3, bedZ), 0, null, { cast: false });
-  batch.put(box(0.04, 0.04, 0.2), M.blueGlow, V(P.x0 + 0.5, mTop + 0.45, bedZ), 0, null, { cast: false });
-  for (const k of [0, 1]) cable(ctx, [P.x0 + 0.45, mTop + 0.4, bedZ - 0.1 + k * 0.2], [P.x0 + 0.1, HH - 0.2, P.z0 + 0.3 + k * 0.3], 0.25, 0.02, M.darkMetal);
-  const vit = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.24), createHoloMaterial(HOLO_ART.sign('HR 49 • LINKED 412 d', 1024, 300), { bright: 2.0, alpha: 0.9, time: ctx.time, tint: [0.6, 1.0, 1.2] }));
-  vit.position.set(P.x1 - 0.06, 1.4, bedZ); vit.rotation.y = -Math.PI / 2; scene.add(vit);
-  const blue = new THREE.PointLight(0xb8d0ff, 9, 4.5, 2); blue.position.set(cx, 2.2, bedZ + 0.2); scene.add(blue);
-  col.box(cx, cz, (P.x1 - P.x0) / 2, (-HZ - P.z0) / 2, 0, 'cell');
-  ctx.pellBed = { x: bedX, y: mTop, z: bedZ, head: { x: P.x0 + 0.38, z: bedZ }, yaw: Math.PI / 2 };
+  // the pods behind: cell, rig bed, dim cool light. ctx.podBeds[n] = where a Lock-in lies
+  ctx.podBeds = {};
+  const frost = new THREE.MeshStandardMaterial({ color: 0xdfe8f0, roughness: 0.2, transparent: true, opacity: 0.62, depthWrite: false, emissive: 0x6a7c8c, emissiveIntensity: 0.25 });
+  ctx.disposers.push(() => frost.dispose());
+  for (const [n, P] of Object.entries(CELLS)) {
+    const z0 = -HZ - 2.5, cx = (P.x0 + P.x1) / 2, cz = (z0 - HZ) / 2;
+    const cellFloor = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, -HZ - z0), new THREE.MeshStandardMaterial({ color: 0x3a3c44, roughness: 0.6 }));
+    cellFloor.rotation.x = -Math.PI / 2; cellFloor.position.set(cx, 0.002, cz); scene.add(cellFloor);
+    batch.put(box(P.x1 - P.x0, HH, 0.1), M.stone, V(cx, HH / 2, z0), 0, null, { cast: false, color: C(0.5, 0.52, 0.58) });
+    for (const x of [P.x0, P.x1]) batch.put(box(0.1, HH, -HZ - z0), M.stone, V(x, HH / 2, cz), 0, null, { cast: false, color: C(0.46, 0.48, 0.54) });
+    const bedX = cx, bedZ = cz - 0.05, bedLen = 2.1, mTop = 0.62;
+    batch.put(box(bedLen + 0.1, 0.5, 1.0), M.stone, V(bedX, 0.25, bedZ), 0, null, { cast: false, color: C(0.8, 0.8, 0.82) });
+    batch.put(box(bedLen - 0.1, 0.12, 0.86), fabric, V(bedX, 0.56, bedZ), 0, null, { cast: false, color: C(0.62, 0.66, 0.72) });
+    batch.put(box(0.36, 0.07, 0.58), fabric, V(P.x0 + 0.35, mTop + 0.035, bedZ), 0, null, { cast: false, color: C(0.9, 0.9, 0.92) });
+    batch.put(new THREE.TorusGeometry(0.17, 0.03, 6, 20, Math.PI), M.chrome, V(P.x0 + 0.5, mTop + 0.3, bedZ), 0, null, { cast: false });
+    batch.put(box(0.04, 0.04, 0.2), M.blueGlow, V(P.x0 + 0.5, mTop + 0.45, bedZ), 0, null, { cast: false });
+    for (const k of [0, 1]) cable(ctx, [P.x0 + 0.45, mTop + 0.4, bedZ - 0.1 + k * 0.2], [P.x0 + 0.1, HH - 0.2, z0 + 0.3 + k * 0.3], 0.25, 0.02, M.darkMetal);
+    const days = { 2209: 412, 2211: 1290, 2213: 77 }[n];
+    const vit = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.24), createHoloMaterial(HOLO_ART.sign(`HR ${n === '2213' ? 71 : 52} • LINKED ${days} d`, 1024, 300), { bright: 2.0, alpha: 0.9, time: ctx.time, tint: [0.6, 1.0, 1.2] }));
+    vit.position.set(P.x1 - 0.06, 1.4, bedZ); vit.rotation.y = -Math.PI / 2; scene.add(vit);
+    const blue = new THREE.PointLight(P.light, 9, 4.5, 2); blue.position.set(cx, 2.2, bedZ + 0.2); scene.add(blue);
+    col.box(cx, cz, (P.x1 - P.x0) / 2, (-HZ - z0) / 2, 0, 'cell');
+    ctx.podBeds[n] = { x: bedX, y: mTop, z: bedZ, head: { x: P.x0 + 0.38, z: bedZ }, yaw: Math.PI / 2 };
+    if (P.win) {
+      const [a, b, y0, y1] = P.win, g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y1 - y0), frost);
+      g.position.set((a + b) / 2, (y0 + y1) / 2, -HZ + 0.01); g.renderOrder = 3; scene.add(g);
+      batch.put(box(b - a + 0.08, 0.06, 0.14), M.darkMetal, V((a + b) / 2, y0 - 0.03, -HZ), 0, null, { cast: false, color: frameC });
+      batch.put(box(b - a + 0.08, 0.06, 0.14), M.darkMetal, V((a + b) / 2, y1 + 0.03, -HZ), 0, null, { cast: false, color: frameC });
+    }
+  }
+  ctx.pellBed = ctx.podBeds[2209];
+  // nutrient packs left at a couple of doors
+  for (const x of [1.95, 7.3]) batch.put(box(0.32, 0.2, 0.24), M.stone, V(x, 0.1, -HZ + 0.25), 0.2, null, { color: C(0.85, 0.88, 0.9) });
+  // the lift down to the Rest Clinic (west end wall)
+  const lz = HALL_LAYOUT.lift.z;
+  batch.put(box(0.06, 2.24, 1.3), M.darkMetal, V(-HX + 0.03, 1.12, lz), 0, null, { cast: false, color: C(0.6, 0.64, 0.68) });
+  batch.put(box(0.04, 2.1, 0.02), M.darkMetal, V(-HX + 0.06, 1.05, lz), 0, null, { cast: false, color: C(0.2, 0.22, 0.24) });
+  batch.put(box(0.05, 0.08, 1.3), M.blueGlow, V(-HX + 0.05, 2.3, lz), 0, null, { cast: false });
+  const ls = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.3), createHoloMaterial(HOLO_ART.sign('LIFT · REST CLINIC 1F'), { bright: 2.0, alpha: 0.9, time: ctx.time, tint: [0.7, 1.1, 1.3] }));
+  ls.position.set(-HX + 0.06, 2.55, lz); ls.rotation.y = Math.PI / 2; scene.add(ls);
   // the roof door (east end wall): maintenance, a stair sign
   batch.put(box(0.06, 2.24, 1.2), M.darkMetal, V(HX - 0.03, 1.12, 0), 0, null, { cast: false, color: C(0.5, 0.18, 0.12) });
   batch.put(box(0.05, 0.08, 1.3), M.warmGlow, V(HX - 0.05, 2.3, 0), 0, null, { cast: false, color: C(1.4, 0.4, 0.15) });
@@ -111,15 +146,17 @@ function buildHall(ctx) {
   // notice board, a water dispenser, a cleaning bot dock
   const nb = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.69), new THREE.MeshStandardMaterial({ map: canvasTexture(noticeCanvas()), roughness: 0.8 }));
   nb.position.set(3.2, 1.55, -HZ + 0.03); scene.add(nb);
-  batch.put(box(0.38, 1.1, 0.34), M.stone, V(-HX + 0.3, 0.55, -0.6), 0, null, { color: C(0.85, 0.86, 0.88) });
-  batch.put(cyl(0.12, 0.12, 0.34, -HX + 0.3, 1.1, -0.6, 12), M.glassDark, V(0, 0, 0), 0, null, { cast: false });
-  col.box(-HX + 0.3, -0.6, 0.22, 0.2, 0, 'water');
-  lightPools(ctx, [[-6.2, -0.4, 1.6, [0.5, 0.38, 0.25]], [-2.35, -0.6, 1.4, [0.2, 0.3, 0.55]], [1.4, -0.4, 1.4, [0.25, 0.4, 0.7]], [HX - 1, 0, 1.5, [0.6, 0.25, 0.12]], [3.2, -0.5, 1.4, [0.35, 0.3, 0.22]]]);
+  batch.put(box(0.38, 1.1, 0.34), M.stone, V(-HX + 0.3, 0.55, -0.75), 0, null, { color: C(0.85, 0.86, 0.88) });
+  batch.put(cyl(0.12, 0.12, 0.34, -HX + 0.3, 1.1, -0.75, 12), M.glassDark, V(0, 0, 0), 0, null, { cast: false });
+  col.box(-HX + 0.3, -0.75, 0.22, 0.2, 0, 'water');
+  lightPools(ctx, [[-6.2, -0.4, 1.6, [0.5, 0.38, 0.25]], [-2.35, -0.6, 1.4, [0.2, 0.3, 0.55]], [1.36, -0.5, 1.2, [0.22, 0.36, 0.66]], [5.4, -0.6, 1.2, [0.3, 0.4, 0.6]], [HX - 1, 0, 1.5, [0.6, 0.25, 0.12]], [3.2, -0.5, 1.2, [0.35, 0.3, 0.22]], [-HX + 0.9, 0.5, 1.1, [0.2, 0.45, 0.6]]]);
   for (const x of [-5.5, -1.8, 1.8, 5.5]) { const l = new THREE.PointLight(0xffd2a0, 5.5, 6, 2); l.position.set(x, 2.3, 0.2); scene.add(l); }
   ctx.interactables.push({ id: 'h_home', label: 'Pod 2207 · back to your room', x: -6.2, z: -0.45, r: 1.0 });
-  ctx.interactables.push({ id: 'h_pell', label: 'Pod 2209 · the door sticks open', x: (p0 + p1) / 2, z: -0.5, r: 1.0 });
-  ctx.interactables.push({ id: 'h_ottilie', label: 'Pod 2211 · a hum, a feed jingle', x: 1.4, z: -0.5, r: 0.9 });
-  ctx.interactables.push({ id: 'h_notice', label: 'Notice board', x: 3.2, z: -0.5, r: 0.8 });
+  ctx.interactables.push({ id: 'h_pell', label: 'Pod 2209 · the door sticks open', x: -2.35, z: -0.5, r: 1.0 });
+  ctx.interactables.push({ id: 'h_ottilie', label: 'Pod 2211 · ajar, a feed jingle', x: 1.36, z: -0.5, r: 0.9 });
+  ctx.interactables.push({ id: 'h_tobin', label: 'Pod 2213 · the wellness window', x: 5.3, z: -0.55, r: 0.85 });
+  ctx.interactables.push({ id: 'h_lift', label: 'Lift · Rest Clinic 1F', x: HALL_LAYOUT.lift.x, z: HALL_LAYOUT.lift.z, r: 0.95 });
+  ctx.interactables.push({ id: 'h_notice', label: 'Notice board', x: 3.2, z: -0.5, r: 0.7 });
   ctx.interactables.push({ id: 'h_roof', label: 'Maintenance · staff only', x: HX - 0.9, z: 0, r: 1.0 });
   ctx.breakables = createBreakables(ctx, []);
   ctx.sites = [['hl_door', 'relay', -6.2, 0.1, 1], ['hl_roof', 'relay', HX - 1, 0, 1]].map(([id, tag, x, z, r]) => ({ id, tag, x, z, r, y: 0, district: 'hall', indoor: true }));
@@ -130,7 +167,7 @@ export const HALL = {
   build: buildHall, crowd: { loops: [[[0, 0], [1, 1]]], talk: [], count: 0 }, farCrowd: 0, adCount: 0, adOrigins: [],
   env: (r, tier) => sandboxEnv(r, { ...tier, room: 'capsule' }),
   ambience: venueAmbience([0.05, 0.05, 0.07], { sunI: 0.5, hemiI: 1.1, hemiSky: 0x9a8f80, sat: 1.05, contrast: 1.08, exposure: 1.0 }),
-  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], relay: [L.relay.x, L.relay.z], door: [L.door.x, L.door.z], roof: [L.roof.x, L.roof.z], kiosk: [0, 0], pad: [0, 0] }),
+  spawnPoints: (L) => ({ player: [L.spawn.x, L.spawn.z], relay: [L.relay.x, L.relay.z], door: [L.door.x, L.door.z], roof: [L.roof.x, L.roof.z], lift: [L.lift.x, L.lift.z], kiosk: [0, 0], pad: [0, 0] }),
 };
 
 // ---------------------------------------------------------------- the Glasshouse
@@ -139,7 +176,8 @@ export const GARDEN_LAYOUT = {
   bounds: { x0: -GX + 0.35, x1: GX - 0.35, z0: -GZ + 0.35, z1: GZ - 0.25 },
   spawn: { x: -GX + 1.3, z: GZ - 1.2 }, door: { x: -GX + 0.7, z: GZ - 1.2 },
   kiosk: { x: 0, z: 0 }, pad: { x: 0, z: 0 }, relay: { x: -GX + 1.3, z: GZ - 1.2 },
-  cam: { x0: -GX + 2.8, x1: GX - 2.8, z0: -GZ + 1.6, z1: GZ - 2.6 }, anchor: { x: 0, z: 0.2, k: 0.45, kp: 0.8 }, dist: 1.1, distP: 2.0,
+  cam: { x0: -GX + 2.2, x1: GX - 2.2, z0: -GZ + 1.2, z1: GZ - 2.0 }, anchor: { x: 0, z: 0.2, k: 0.3, kp: 0.6 }, dist: 0.78, distP: 1.45, pitch: -20, pitchP: -2,
+  stairs: { x: GX - 0.9, z: -2.55 },
 };
 // where the Livers stand or sit (x, z, facing yaw, seat height for sitters)
 export const GARDEN_SPOTS = {
@@ -265,6 +303,14 @@ function buildGarden(ctx) {
     disco.color.setHSL((t * 0.07) % 1, 0.8, 0.6);
   });
   ctx.disposers.push(() => { steamM.dispose(); for (const m of puffs) m.geometry.dispose(); });
+  // the back stairs down to the Boiler Room (east wall, by the grill)
+  const sz = GARDEN_LAYOUT.stairs.z;
+  batch.put(box(0.08, 2.2, 1.1), M.darkMetal, V(GX - 0.04, 1.1, sz), 0, null, { cast: false, color: C(0.2, 0.24, 0.2) });
+  batch.put(box(0.06, 2.06, 0.96), M.darkMetal, V(GX - 0.08, 1.03, sz), 0, null, { cast: false, color: C(0.36, 0.28, 0.2) });
+  batch.put(box(0.06, 0.1, 0.07), M.gold, V(GX - 0.12, 1.0, sz - 0.35), 0, null, { cast: false });
+  const bs = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.26), createHoloMaterial(HOLO_ART.sign('BACK STAIRS ↓'), { bright: 1.8, alpha: 0.85, time: ctx.time, tint: [1.2, 0.8, 0.5] }));
+  bs.position.set(GX - 0.1, 2.45, sz); bs.rotation.y = -Math.PI / 2; scene.add(bs);
+  ctx.interactables.push({ id: 'g_stairs', label: 'Back stairs · down', x: GX - 0.8, z: sz, r: 0.85 });
   ctx.interactables.push({ id: 'g_meal', label: 'Eat with them · 45 min', x: S.meal.x, z: S.meal.z + 0.6, r: 0.9 });
   ctx.interactables.push({ id: 'g_dance', label: 'Dance with June · 30 min', x: S.dance.x, z: S.dance.z, r: 0.8 });
   ctx.interactables.push({ id: 'g_garden', label: 'Work the beds · 40 min', x: S.garden.x, z: S.garden.z, r: 0.8 });

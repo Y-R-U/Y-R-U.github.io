@@ -22,7 +22,7 @@ import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
 import { createSandboxBody } from './body.js';
 import { createVenues } from './venues.js';
-import { createHumanSide } from './humanside.js';
+import { createHumanSide, HUMAN_PLACES } from './humanside.js';
 import { createChip } from './chip.js';
 import { createRace } from './race.js';
 import { createBotViz } from './botviz.js';
@@ -918,7 +918,7 @@ export async function createGame(api) {
     if (ro) return ro;
     const co = !G.runner?.active && G.chip?.objective();
     if (co) return co;
-    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || world.district?.id === 'hall' || world.district?.id === 'garden' || G.venues?.inVenue)) return null;
+    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || HUMAN_PLACES.has(world.district?.id) || G.venues?.inVenue)) return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
     // between contracts the board is always the next place to go

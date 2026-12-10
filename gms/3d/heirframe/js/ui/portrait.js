@@ -111,6 +111,7 @@ export function portrait(p = {}) {
     if (/[/.]/.test(p)) return `<img class="hf-portrait-img" src="${p}" alt="">`;
     p = { kind: p };
   }
+  if (p.img) return `<img class="hf-portrait-img" src="${p.img}" alt="">`;
   const id = ++uid;
   const kind = p.kind || 'human';
   const hue = p.hue ?? (kind === 'human' ? 196 : 190);

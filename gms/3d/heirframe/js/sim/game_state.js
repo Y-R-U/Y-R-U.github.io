@@ -2,7 +2,7 @@
 // The real-time runtime (movement, AI, step runner) lives in js/game/* and calls these actions.
 import { createRng, rngFor } from './rng.js';
 import { driftStep, driftLabel } from './body.js';
-import { newHumanSide, noteDue, tieTalk, actsToday, activityStep, activityCut, ACTIVITIES } from './humans.js';
+import { newHumanSide, noteDue, tieTalk, actsToday, activityStep, activityCut, ACTIVITIES, arcNext, gymUnlocked, scanReport } from './humans.js';
 import { createEmitter, deepClone, clamp } from './util.js';
 import { computeStats, makeCombatant, restat, resolveHit, tickCombatant, useSkill, skillReady, heal, addStatus } from './stats.js';
 import { newFrame, frameDef, frameSkills, chooseMod, maxSync, tierName, canEquipItem } from './frames.js';
@@ -1093,7 +1093,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     return { look: b.look, drift: b.drift, label: driftLabel(b.drift) };
   }
   // H3 the human side (js/sim/humans.js)
-  const hs = () => (S.sandbox.human ??= newHumanSide());
+  const hs = () => { const h = (S.sandbox.human ??= newHumanSide()); h.arc ??= 0; h.scans ??= []; h.clinic ??= 0; h.gym ??= false; return h; };
   function humanState() { return sandbox ? { ...hs(), day: sandboxClock().day, drift: bodyState().drift } : null; }
   function humanNote() {
     if (!sandbox) return false;
@@ -1106,6 +1106,17 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
   function humanFound() { if (!sandbox) return 0; const h = hs(); h.found = true; return ++h.visits; }
   function humanTalk(id) { return sandbox ? tieTalk(hs(), id, sandboxClock().day) : null; }
   function humanNeighbour() { if (sandbox) hs().neighbour++; }
+  // H4: the Pell arc, the Boiler Room door, clinic scans
+  function humanArc(who) { if (!sandbox) return null; const h = hs(), n = arcNext(h, who); if (n == null) return null; h.arc = n; return n; }
+  function humanGym() { if (!sandbox) return false; const h = hs(); if (!h.gym && gymUnlocked(h)) { h.gym = true; return 'new'; } return h.gym; }
+  function humanScan() {
+    if (!sandbox) return null;
+    const h = hs(), r = humanAct('scan');
+    if (!r.ok) return null;
+    const rep = { ...scanReport(r.drift), day: sandboxClock().day, prev: h.scans.at(-1) || null };
+    h.scans.push({ day: rep.day, drift: Math.round(rep.drift * 1000) / 1000 }); if (h.scans.length > 12) h.scans.shift();
+    return { ...r, report: rep };
+  }
   function humanAct(kind) {
     const a = ACTIVITIES[kind];
     if (!sandbox || !a) return { ok: false };
@@ -1793,7 +1804,7 @@ export function createGame({ seed = 1, state = null, store = null, sites = null,
     homes: () => Object.keys(HOMES).map(homeState), paintsList: () => PAINTS.map(p => paintState(p.id)),
     setSites(districtId, sites) { live.sitesRegistry[districtId] = sites; },
     checkCrackdown, installHeirCore,
-    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome, bodyState, setBodyLook, bodyTime, humanState, humanNote, humanRead, humanFound, humanTalk, humanAct, humanNeighbour,
+    get mode() { return sandbox ? 'sandbox' : 'story'; }, districtLock, setStoryClear, sandboxClock, advanceMinutes, unlink, sleep, leaveHome, bodyState, setBodyLook, bodyTime, humanState, humanNote, humanRead, humanFound, humanTalk, humanAct, humanNeighbour, humanArc, humanGym, humanScan,
     roomState, buyRoomItem, moveRoom, homeDistrict, roomRent,
     botsState, buyBot, upgradeBot, repairBot, sellBot, renameBot, upgradeDock, botsWake,
     kioskState, leaseKiosk, postKiosk, kioskSlot, payKiosk, kioskWake,

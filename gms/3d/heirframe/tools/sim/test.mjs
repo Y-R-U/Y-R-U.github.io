@@ -19,7 +19,7 @@ import { CHIP_WEEK_CAP, CHIP_ENDINGS, LEADS, NOTES } from '../../js/data/chip.js
 import { chipRate } from '../../js/sim/chip.js';
 import { createRng, rngFor } from '../../js/sim/rng.js';
 import { driftStep, driftLabel, driftLook, DRIFT_DAYS } from '../../js/sim/body.js';
-import { activityStep, activityCut, ACTIVITIES, newHumanSide, noteDue, tieTalk, TIE_MAX } from '../../js/sim/humans.js';
+import { activityStep, activityCut, ACTIVITIES, newHumanSide, noteDue, tieTalk, TIE_MAX, openAt, HOURS, gymUnlocked, scanReport, arcNext, ARC_END } from '../../js/sim/humans.js';
 import { createSaveStore, memoryStorage, serialize, deserialize, migrate, SAVE_VERSION, SAVE_PREFIX } from '../../js/sim/save.js';
 import { rollItem, rollKillLoot, rarityWeights, newLootState, itemFR, salvageYield } from '../../js/sim/loot.js';
 import { generateBoard, validateMission, sitesFor, missionLevel } from '../../js/sim/missions.js';
@@ -1355,6 +1355,38 @@ test('H3 human side: activities undo drift gently, cost time, diminish; note aft
   eq(back.humanState().found, false, 'older saves get a human-side slot');
   const st = createGame({ seed: 4, store: createSaveStore(memoryStorage()) }); st.noAutosave = true;
   eq([st.humanState(), st.humanAct('meal').ok], [null, false], 'story has no human side');
+});
+
+test('H4 places: opening hours wrap midnight, Boiler Room unlocks on a tie, honest scan, Pell arc in order', () => {
+  assert(openAt('clinic', 8 * 60) && openAt('clinic', 17 * 60 + 59) && !openAt('clinic', 18 * 60) && !openAt('clinic', 3 * 60), 'clinic 08-18');
+  assert(openAt('gym', 23 * 60) && openAt('gym', 60) && !openAt('gym', 2 * 60) && openAt('gym', 7 * 60) && !openAt('gym', 12 * 60), 'gym evenings past midnight + early mornings');
+  assert(openAt('gym', 1440 + 7 * 60) && openAt('nowhere', 5), 'minutes wrap; unknown places are always open');
+  const h = newHumanSide();
+  assert(!gymUnlocked(h), 'locked at first');
+  h.ties.bram = 2; assert(gymUnlocked(h), 'Bram tie 2 opens it');
+  const s0 = scanReport(0), s1 = scanReport(0.5);
+  eq([s0.muscle, s0.toWasting], [100, 14], 'rested body: full marks, 14 fully linked days to wasting');
+  assert(s1.muscle < s0.muscle && s1.colour < s0.colour && s1.toWasting === 2, 'drift shows honestly');
+  eq(scanReport(0.9).toWasting, 0, 'already wasting');
+  const a = newHumanSide();
+  eq([arcNext(a, 'pell'), arcNext(a, 'mari')], [null, null], 'nothing before the roof is found and Pell has been looked in on');
+  a.found = true; a.neighbour = 3;
+  eq(arcNext(a, 'sena'), null, 'beats cannot be skipped');
+  const order = ['pell', 'mari', 'sena', 'pell'];
+  for (const w of order) { const n = arcNext(a, w); assert(n === a.arc + 1, 'step ' + w); a.arc = n; }
+  eq([a.arc, arcNext(a, 'pell')], [ARC_END, null], 'ends quietly, once');
+  const g = createGame({ seed: 9, mode: 'sandbox', store: createSaveStore(memoryStorage()) }); g.noAutosave = true;
+  g.state.sandbox.body.drift = 0.3;
+  const r = g.humanScan();
+  assert(r && r.report.drift <= 0.3 && r.min === 10 && g.humanState().scans.length === 1, 'scan costs 10 min and is recorded');
+  const p = g.humanAct('physio');
+  assert(p.ok && p.drift < r.drift - 0.015, 'walking bars cut drift');
+  eq(g.humanGym(), false, 'gym door shut'); g.state.sandbox.human.ties.kesh = 2; eq([g.humanGym(), g.humanGym()], ['new', true], 'opens once, stays open');
+  const old = JSON.parse(JSON.stringify(g.state)); delete old.sandbox.human.arc; delete old.sandbox.human.scans;
+  const back = createGame({ state: old, store: createSaveStore(memoryStorage()) });
+  eq([back.humanState().arc, back.humanArc('pell')], [0, null], 'H3 saves get the H4 slots');
+  const st = createGame({ seed: 4, store: createSaveStore(memoryStorage()) }); st.noAutosave = true;
+  eq([st.humanScan(), st.humanArc('pell'), st.humanGym()], [null, null, false], 'story has none of it');
 });
 
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + failures.join(', ') : ''}`);
