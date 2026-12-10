@@ -22,6 +22,7 @@ import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
 import { createSandboxBody } from './body.js';
 import { createVenues } from './venues.js';
+import { createHumanSide } from './humanside.js';
 import { createChip } from './chip.js';
 import { createRace } from './race.js';
 import { createBotViz } from './botviz.js';
@@ -278,7 +279,7 @@ export async function createGame(api) {
 
   let kitCd = 0;
   function useKit() {
-    if (blocked() || kitCd > 0) return;
+    if (blocked() || kitCd > 0 || G.human?.form) return;
     const pc = G.sim.playerCombatant();
     if (pc.hp >= pc.stats.hp - 0.5) { ui?.toast('Frame already at full HP', 'info', { ms: 1200 }); return; }
     const r = G.sim.useConsumable('repairKit');
@@ -293,10 +294,10 @@ export async function createGame(api) {
 
   function wireUi() {
     if (!ui) return;
-    ui.on('attack', () => { if (!blocked()) G.combat.attack(); });
-    ui.on('skill', (id) => { if (!blocked()) { G.combat.skill(id); G.coach?.finish('skill'); } });
+    ui.on('attack', () => { if (!blocked() && !G.human?.form) G.combat.attack(); });
+    ui.on('skill', (id) => { if (!blocked() && !G.human?.form) { G.combat.skill(id); G.coach?.finish('skill'); } });
     ui.on('dodge', () => {
-      if (blocked()) return;
+      if (blocked() || G.human?.form) return;
       G.coach?.finish('dodge');
       const m = ui.controls.move;
       G.combat.dodge(Math.hypot(m.x, m.y) > 0.2 ? rig.screenToWorld(m.x, -m.y) : null);
@@ -423,6 +424,7 @@ export async function createGame(api) {
   function interact() {
     if (blocked()) return;
     if (G.runner.interact()) return;
+    if (G.human?.interact(G.near)) return;
     const n = G.near;
     if (!n) return;
     if (G.chip?.interact(n)) return;
@@ -796,6 +798,8 @@ export async function createGame(api) {
     G.body?.dispose?.();
     G.body = sandbox && ui ? createSandboxBody(G, { world, ui, audio, player }) : null;
     ctx.districtOverride = G.sandbox ? () => (G.sandbox.viewing ? `Viewing · ${ROOM_TIER[G.sandbox.viewing]?.label || ''}` : null) : null;
+    G.human?.dispose?.();
+    G.human = sandbox && ui ? createHumanSide(G, { world, ui, audio, player, overlay, rig }) : null;
     G.venues?.dispose?.();
     G.venues = sandbox && ui ? createVenues(G, { world, ui, audio, player, rig, overlay, robots: api.robots, tier: api.tier, openWarehouse }) : null;
     G.chip?.dispose?.();
@@ -914,7 +918,7 @@ export async function createGame(api) {
     if (ro) return ro;
     const co = !G.runner?.active && G.chip?.objective();
     if (co) return co;
-    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || G.venues?.inVenue)) return null;
+    if (G.sandbox && (world.district?.id === 'home' || world.district?.id === 'socket' || world.district?.id === 'hall' || world.district?.id === 'garden' || G.venues?.inVenue)) return null;
     const k = world.spawnPoints.kiosk;
     if (G.introMarker && !G.runner?.active) return { x: k.x, z: k.z, label: 'Mara\'s kiosk' };
     // between contracts the board is always the next place to go
@@ -947,7 +951,7 @@ export async function createGame(api) {
     }
     if (G.spawnShield > 0 && G.state === 'free') { pc.invulnerable = true; if ((G.spawnShield -= dt) <= 0) pc.invulnerable = false; }
     const W = world.district || {};
-    player.speedMult = G.finale.human ? 0.35 : (pc.stats.moveSpeed / 4.2) * statusMult(pc, 'moveMult') * (G.carrying === 'case' ? 0.9 : 1) * (W.magBoots ? 0.88 : 1);
+    player.speedMult = G.human?.form ? G.human.speedMult() : G.finale.human ? 0.35 : (pc.stats.moveSpeed / 4.2) * statusMult(pc, 'moveMult') * (G.carrying === 'case' ? 0.9 : 1) * (W.magBoots ? 0.88 : 1);
     const canMove = G.state === 'free' && !panelOpen() && !ui?.dialogue.open && !overlay.cardOpen && !G.frames.busy;
     G.frames.update(dt);
     if (G.finale.human && !G.runner.active && G.state === 'free') G.finale.humanOff();
@@ -958,7 +962,7 @@ export async function createGame(api) {
     if (G.hitstopT > 0) { G.hitstopT -= rawDt; hs = 0.15; }
     player.update(dt * (hs < 1 ? 0.5 : 1), canMove ? stick : null);
     autoWalkUpdate(dt, stick);
-    if (canMove && !G.finale.human) G.combat.update(dt, { attackHeld: !!ui?.controls.attackHeld || G.auto?.attackHeld });
+    if (canMove && !G.finale.human && !G.human?.form) G.combat.update(dt, { attackHeld: !!ui?.controls.attackHeld || G.auto?.attackHeld });
     if (!paused) G.enemies.update(dt * hs, { playerDead: G.state === 'down', sneaking: !!ui?.controls.sneak });
     if (!paused && G.state === 'free' && !ui?.dialogue.open && !overlay.cardOpen) G.runner.update(dt);
     if (!paused) G.boss.update(dt);
@@ -972,6 +976,7 @@ export async function createGame(api) {
     G.districts.update(dt);
     G.sandbox?.update(dt);
     G.body?.update(dt);
+    G.human?.update(dt);
     G.venues?.update(dt);
     G.chip?.update(dt);
     G.race?.update(dt);

@@ -8,6 +8,7 @@ import { SHOWROOM_LAYOUT } from '../world/showroom.js';
 import { socketOpenAt } from '../data/socket.js';
 import { ROOM_SPECS } from '../world/capsule.js';
 import * as THREE from 'three';
+import { HUMAN_PLACES } from './humanside.js';
 
 // Sandbox home loop (docs/SANDBOX.md §4–5): ⌂ Unlink home, sleep, rent toasts, the room terminal (upgrades + letting), head out.
 export function createSandboxHome(G, { world, ui, audio, player, overlay, rig }) {
@@ -32,7 +33,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     const r = world.spawnPoints.relay || world.spawnPoints.player;
     return unlinkMinutes(id, r ? Math.hypot(r.x - player.pos.x, r.z - player.pos.z) : 0, homeD);
   }
-  const canUnlink = () => G.state === 'free' && !atHome() && !G.runner.active && !G.fighting && !G.districts.busy && !G.frames.busy
+  const canUnlink = () => G.state === 'free' && !atHome() && !G.human?.form && !HUMAN_PLACES.has(world.district?.id) && !G.runner.active && !G.fighting && !G.districts.busy && !G.frames.busy
     && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
 
   function dock() { const pc = sim.playerCombatant(); pc.hp = pc.stats.hp; pc.shield = pc.stats.shield; }
@@ -309,7 +310,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     } else Object.assign(rig, { bounds: null, anchor: null, lookLift: 0, view: null });
   }
   const off = world.onDistrict?.((w, id) => {
-    if (id !== 'home') { sim.leaveHome(); viewing = null; if (preview) { preview = null; syncHome(); } }
+    if (id !== 'home' && !HUMAN_PLACES.has(id)) { sim.leaveHome(); viewing = null; if (preview) { preview = null; syncHome(); } }
     if (id !== 'socket') sim.socketLeave();
     else { const b = world.interactables?.find((i) => i.id === 'booth'); if (b) { const c = sim.socketState().charge; b.label = c.left > 0 ? `Charge · ${c.cost} cr` : 'Booths cooling down'; } }
     if (id === 'stacks') relabel();
@@ -378,5 +379,5 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (m !== shown) { shown = m; ui.hud.unlink(m); }
   }
 
-  return { ownerNote, lookOut, get looking() { return !!look; }, request, go, enterDoor, leave, sleep, terminal, brokerage, kiosk, exchange, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); if (look && rig.fixed === look.cur) rig.fixed = null; ui.root?.classList.remove('hf-looking'); ui.hud.lookout?.(null); for (const u of subs) u?.(); } };
+  return { reframe: () => frame(world.district?.id), ownerNote, lookOut, get looking() { return !!look; }, request, go, enterDoor, leave, sleep, terminal, brokerage, kiosk, exchange, agency, get viewing() { return viewing; }, enterSocket, leaveSocket, bar, charge, regular, update, minutes, get preview() { return preview; }, dispose: () => { off?.(); frame(null); if (look && rig.fixed === look.cur) rig.fixed = null; ui.root?.classList.remove('hf-looking'); ui.hud.lookout?.(null); for (const u of subs) u?.(); } };
 }

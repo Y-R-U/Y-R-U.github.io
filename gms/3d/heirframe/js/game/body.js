@@ -11,7 +11,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 
 export function createSandboxBody(G, { world, ui, audio, player }) {
   const sim = G.sim, sb = sim.state.sandbox;
-  let human = null, gen = 0, wake = null, applied = '', bedRef = null, hinted = false;
+  let human = null, gen = 0, wake = null, applied = '', bedRef = null, hinted = false, standing = false;
   const atHome = () => world.district?.id === 'home';
   const lowTier = () => world.tier.name === 'low';
 
@@ -40,6 +40,7 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
   }
 
   async function show() {
+    if (standing) return;
     const my = ++gen, bed = world.ctx.homeBed;
     if (!bed) return;
     try {
@@ -68,6 +69,7 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
   }
   function hide() {
     gen++;
+    if (standing) return;
     wake = null; bedRef = null; applied = '';
     if (human) { human.dispose({ textures: true }); human = null; }
   }
@@ -77,7 +79,7 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
   // waking from the Link: eyes open, a deeper breath, then back under to walk the frame round the room
   function wakeBeat() { wake = { t: 0 }; }
   function update(dt) {
-    if (!human || !bedRef) return;
+    if (standing || !human || !bedRef) return;
     if (wake) {
       const t = (wake.t += dt);
       human.face.open = t < 0.6 ? 0 : t < 1.2 ? (t - 0.6) / 0.6 : t < 4.6 ? 1 : t < 6 ? 1 - (t - 4.6) / 1.4 : 0;
@@ -111,8 +113,23 @@ export function createSandboxBody(G, { world, ui, audio, player }) {
     return null;
   }
 
+  // H3: hand the body to js/game/humanside.js while you walk around in it, and take it back when you lie down
+  function takeHuman() {
+    gen++; standing = true; wake = null; bedRef = null; applied = '';
+    const b = world.ctx.homeBed; if (b) { b.sleeper.visible = false; b.props.visible = true; }
+    human.object.removeFromParent();
+    return human;
+  }
+  async function returnHuman() {
+    standing = false;
+    if (!human) return show();
+    human.armAdd = LIE_ARMS; human.face.open = 0; human.breathe = 1; human.anim.talk = false;
+    human.play('lie_idle', true);
+    await show();
+  }
+
   return {
-    creator, wake: wakeBeat, update,
+    creator, wake: wakeBeat, update, takeHuman, returnHuman, get standing() { return standing; },
     get loaded() { return !!(human && bedRef); }, get human() { return human; },
     dispose() { off?.(); hide(); },
   };

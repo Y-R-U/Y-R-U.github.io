@@ -291,3 +291,5 @@
 .hf-msgcard { width: 280px; }
 .hf-msgcard p span { display: block; }
 .hf-looking .hf-chipst { opacity: 0 !important; pointer-events: none !important; }
+/* H3: walking in your own body — no frame weapons */
+.hf-humanside .hf-actions .hf-skill, .hf-humanside .hf-attack, .hf-humanside .hf-kit { opacity: 0 !important; pointer-events: none !important; }

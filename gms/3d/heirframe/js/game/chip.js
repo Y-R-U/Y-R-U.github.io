@@ -10,7 +10,7 @@ export function createChip(G, { world, ui, audio, player, overlay }) {
 
   const free = () => G.state === 'free' && !G.runner.active && !G.fighting && !G.districts.busy && !ui.dialogue.open && !ui.panel.current && !overlay.cardOpen;
   function offer() {
-    if (here() === 'home' || !free()) return;
+    if (here() === 'home' || here() === 'hall' || here() === 'garden' || !free()) return;
     const r = sim.chipOffer();
     if (!r.ok) return;
     sim.save();
