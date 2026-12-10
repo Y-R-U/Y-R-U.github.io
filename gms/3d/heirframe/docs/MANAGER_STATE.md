@@ -309,3 +309,17 @@ preferences (S8 human bodies needs his go-ahead: Blender not installed).
     - the drift-sheet tee shows brown blotches (check);
     - arms lie spread wide.
 - 2026-12-11: **H3 launched** (the human side). Notes: docs/notes/H3_human_side.md.
+- 2026-12-11: **H3 DONE** (1543b6fc..f4aa2dc6, 6 commits; pushed + DEPLOYED).
+  - docs/HUMANS.md bible plus 8 named humans (js/data/humans.js).
+  - "Get up" in your own body (human walk speed falls with drift).
+  - Lullaby Rest corridor (`hall`) and The Glasshouse (`garden`) rooftop. The roof door unlocks after a note that
+    appears from day 4 or after the chip thread.
+  - Livers: 5 in the evening, 2 by day. They talk with visemes, and ties tick at most once a day.
+  - Activities: meal, dance, beds, stretch.
+  - Pell Varga, a Lock-in in pod 2209.
+  - Fixed: skirt waistband poking through the tee (hide masks across garments); lying arms.
+  - Tests 45/0. Garden: 60 fps capped, about 128 uncapped.
+  - My review: dialogue uses the ROBOT portrait for humans (needs human portraits); the Glasshouse camera is high, so
+    humans read small; Pell's skin reads tan; the meal teleports; no phone fps measured yet.
+- 2026-12-11: **H4 launched**: task 0 = the review items above; then clinic/gym/bathhouse and Lock-in neighbours.
+  Notes: docs/notes/H4_places.md.
