@@ -8,10 +8,10 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
 - [x] 0a start-area edge: railing/barrier w/ collision near Story + Sandbox spawns (+ districts after leaving room)
 - [x] 0b see-through: screen-anchored dither, smooth 150-250 ms fade, soft ellipse round the player; MSAA on/off; before/after frames
 - [x] 1 js/actors/human.js (load+cache, applyState, re-seat joints, hide masks, materials, clips incl. lying idle, dispose); creator uses it
-- [ ] 4 body in room tiers 1-7 (lying idle+breathing), lazy, dispose on leave; wake beat; check both orientations
-- [ ] 2 Linkday body creator step (card, not modal) after name/pronouns; default school leaver; Randomise; Skip; saved in sandbox save; old saves seeded default
-- [ ] 3 Mirror in room terminal re-opens creator
-- [ ] 5 body drift (pure fn + node test), terminal line "Body: rested / pale / wasting"
+- [x] 4 body in room tiers 1-7 (lying idle+breathing), lazy, dispose on leave; wake beat; check both orientations
+- [x] 2 Linkday body creator step (card, not modal) after name/pronouns; default school leaver; Randomise; Skip; saved in sandbox save; old saves seeded default
+- [x] 3 Mirror in room terminal re-opens creator
+- [x] 5 body drift (pure fn + node test), terminal line "Body: rested / pale / wasting"
 - [ ] perf: fps heaviest tier before/after (headless Metal); download size
 - [ ] Story check (0 console errors), node tools/sim/test.mjs
 - [ ] sheet docs/notes/H2_body.jpg; final report
@@ -40,3 +40,24 @@ cdp: `~/.claude/bin/cdp start --port 9397 --max 3000 -- --use-angle=metal`; serv
   ctx.homeBed.sleeper + hidden ctx.homeBed.props (flat pillow, folded blanket); ctx.homeBed = {x,y(mattress top),z,head,len}.
   NEXT: js/game/body.js (lazy import human.js on 'home' district, lie_idle + breathe, eyes shut, wake beat, dispose
   on leave), wire in game.js next to createSandboxHome.
+
+## 2026-12-11 wrap-up
+- 4 DONE: js/game/body.js createSandboxBody. Lazy import('../actors/human.js') on the first 'home' district load only
+  (Story never loads it; Story imports only the tiny game/body.js + sim/body.js). One human reused across home rebuilds
+  (tier previews / item buys), disposed on leaving home. lie_idle + breathe, eyes shut, shoes off in bed, laid by
+  measuring head/feet bones -> head on ctx.homeBed.head. Stand-in sleeper shows until loaded (pop-in, never blocks).
+  shadows:false (saves ~0.6 ms), skinGrade (0.78,0.93,1.06) because warm room lights + skin wrap-SSS went crimson.
+  Wake beat: G.body.wake() on unlink / door / sleep: eyes open ~1.2-4.6 s + deeper breaths, then back under.
+  On a first visit it plays once the body has loaded (~9 s headless cold).
+- 2 DONE: ui.screen('body') card (screens.js, .hf-bodyc; portrait bottom sheet in portrait.css) with its own small
+  WebGLRenderer preview (disposed + forceContextLoss on close). Tabs Body/Face/Skin/Hair/Clothes; underwear always
+  on (normaliseState); no nude option. Randomise / Skip / Link up. Default = schoolLeaver seeded from name+save seed.
+  Old saves: sb.body slot via sandboxDefaults; look seeded lazily on first room visit + a one-off toast pointing at Mirror.
+- 3 DONE: room terminal head shows "Body: rested|pale|wasting" + Mirror button -> same card (Cancel/Done).
+- Perf (headless Metal, vsync off, observatory, 915x412, high tier, dpr 1.75): no body 178 fps; body w/ shadows
+  133 fps; body w/o shadows (shipped) 147 fps (~1.2 ms/frame; +11 calls, +27k tris). At 60 fps cap: 60 either way.
+- Download on first room visit: 20 requests, 4.68 MB encoded (manifest, clips, body + worn item GLBs, textures).
+- Story: from title, 0 console errors, no human assets fetched. node tools/sim/test.mjs: 44 passed.
+- Known: long hair is posed for standing, so it fans out on the pillow; skirt reads stiff lying down; arms rest
+  slightly off the mattress in lie_idle; wake beat is hard to see from the default room camera.
+- Sheet: docs/notes/H2_body.jpg
