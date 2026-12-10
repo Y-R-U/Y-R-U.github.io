@@ -258,6 +258,12 @@ function buildTerrace(ctx) {
   batch.put(box(tw, 0.3, 0.2), M.warmGlow, V(tcx, T.y + 4.2, 79.95), 0, null, { cast: false });
   railing(ctx, [[T.x1 - 0.2, T.z + 0.5], [T.x1 - 0.2, 79.8]], T.y);
   col.custom((x, z, r) => z > T.z - 0.2 && x + r > T.x1 - 0.3);
+  // west end: past the Atrium the deck used to stop in mid-air
+  const wz0 = 52;
+  batch.put(box(0.6, T.y + 2, 80.5 - wz0), M.stone, V(T.x0 - 0.3, T.y / 2 - 1, (wz0 + 80.5) / 2));
+  batch.put(box(0.64, 0.08, 80.5 - wz0), M.gold, V(T.x0 - 0.3, T.y - 0.05, (wz0 + 80.5) / 2));
+  railing(ctx, [[T.x0 + 0.2, wz0], [T.x0 + 0.2, 79.8]], T.y);
+  col.custom((x, z, r) => z > T.z - 0.2 && x - r < T.x0 + 0.3);
   // terrace dressing
   for (let i = 0; i < 5; i++) planter(ctx, -40 + i * 17, 62, 7, 1.8, 0, 90 + i, 2, T.y);
   for (let i = 0; i < 4; i++) { const seats = bench(ctx, -32 + i * 17, 55, 0, T.y); ctx.gather.push({ x: -32 + i * 17, z: 55, kind: 'sit', seats, y: T.y }); }
