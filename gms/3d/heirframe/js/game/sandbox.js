@@ -72,6 +72,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (!await G.districts.travel('home', { via: 'door', spawn: 'pad', quiet: true })) return;
     waking = true;
     const r = sim.unlink(from, min);
+    G.body?.wake();
     dock();
     wakeToast(`${r.clock.label} · ${min} min home · ${nightsText(sb.nightsPrepaid)}`);
     sim.save();
@@ -83,6 +84,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     if (!await G.districts.travel('home', { via: 'door', quiet: true })) return;
     waking = true;
     sim.unlink('stacks', 0);
+    G.body?.wake();
     wakeToast(nightsText(sb.nightsPrepaid));
     sim.save();
   }
@@ -118,6 +120,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     dock();
     audio.sfx('power_down', { vol: 0.4 });
     await overlay.card([tierDef().label.toUpperCase(), `${r.clock.label}`, nightsText(sb.nightsPrepaid)], 2200);
+    G.body?.wake();
     wakeToast(`Morning, ${sim.state.player.name}. ${nightsText(sb.nightsPrepaid)}`);
     sim.save();
   }
@@ -187,7 +190,7 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     player.teleport(q.x, q.z, p ? Math.PI : h);
     rig.target.copy(player.pos); rig.snap();
   }
-  const panelData = (tab) => ({ ...sim.roomState(), bots: sim.botsState(), kiosk: sim.kioskState(), prop: sim.propertyState(), ex: sim.exchangeState(), preview, tab, agency: !atHome() || !!viewing, viewing });
+  const panelData = (tab) => ({ ...sim.roomState(), body: sim.bodyState(), bots: sim.botsState(), kiosk: sim.kioskState(), prop: sim.propertyState(), ex: sim.exchangeState(), preview, tab, agency: !atHome() || !!viewing, viewing });
   const exData = () => ({ ex: sim.exchangeState(), prop: sim.propertyState() });
   function terminal(tab) { ui.panel.open('room', panelData(viewing ? 'letting' : tab)); }
   function brokerage() { ui.panel.open('bots', sim.botsState()); }
@@ -258,6 +261,13 @@ export function createSandboxHome(G, { world, ui, audio, player, overlay, rig })
     rebuild({ spawn: 'player' });
     ui.panel.close();
     ui.toast(preview ? `Preview · ${ROOM_TIER[id].name}` : 'Your room', 'info', { sub: preview ? 'Look around · the room terminal moves you in or takes you back' : '', ms: 3600 });
+  }));
+  subs.push(ui.on('room:mirror', async () => {
+    if (!atHome() || viewing || !G.body) return;
+    ui.panel.close();
+    const was = G.state; G.state = 'intro'; player.frozen = true; player.setTarget(null);
+    try { if (await G.body.creator()) ui.toast('Looking good', 'good', { sub: 'Your body in the rig wears it now', ms: 2200 }); }
+    finally { G.state = was === 'intro' ? 'free' : was; player.frozen = false; }
   }));
   subs.push(ui.on('room:back', () => { if (viewing) { ui.panel.close(); endViewing(); return; } preview = null; rebuild({ spawn: 'player' }); refreshPanel(); }));
   subs.push(ui.on('room:move', ({ id }) => {

@@ -368,7 +368,7 @@ export function createWorld(canvas, { quality, toneMapping = 'aces', onProgress 
         if (!tier.msaa) return false;
         tier.msaa = 0;
         const rt = post.composer.renderTarget2; rt.samples = 0; rt.dispose();
-        for (const m of mats()) if (m.alphaToCoverage) { m.alphaToCoverage = false; if (m.defines) delete m.defines.HF_A2C; m.needsUpdate = true; }
+        for (const m of mats()) if (m.alphaToCoverage) { m.alphaToCoverage = false; if (m.defines) delete m.defines.HF_A2C; if (m.userData.cutout) m.alphaTest = m.userData.cutout; m.needsUpdate = true; }
         // the far crowd's a2c shader needs MSAA: use its cutout copy everywhere, mirror included
         const cut = M.farCrowdMirror;
         if (cut) {

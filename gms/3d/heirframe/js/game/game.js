@@ -20,6 +20,7 @@ import { createAutopilot } from './auto.js';
 import { createNav } from './nav.js';
 import { createDistricts } from './districts.js';
 import { createSandboxHome } from './sandbox.js';
+import { createSandboxBody } from './body.js';
 import { createVenues } from './venues.js';
 import { createChip } from './chip.js';
 import { createRace } from './race.js';
@@ -792,6 +793,8 @@ export async function createGame(api) {
     G.hud = createHudSync(ctx);
     G.sandbox?.dispose?.();
     G.sandbox = sandbox && ui ? createSandboxHome(G, { world, ui, audio, player, overlay, rig }) : null;
+    G.body?.dispose?.();
+    G.body = sandbox && ui ? createSandboxBody(G, { world, ui, audio, player }) : null;
     ctx.districtOverride = G.sandbox ? () => (G.sandbox.viewing ? `Viewing · ${ROOM_TIER[G.sandbox.viewing]?.label || ''}` : null) : null;
     G.venues?.dispose?.();
     G.venues = sandbox && ui ? createVenues(G, { world, ui, audio, player, rig, overlay, robots: api.robots, tier: api.tier, openWarehouse }) : null;
@@ -861,6 +864,7 @@ export async function createGame(api) {
     setMusic('explore');
     const r = await ui.screen('linkday', { pronouns: S.sandbox.pronouns });
     if (r?.name) { S.player.name = r.name; S.sandbox.pronouns = r.pronouns; }
+    await G.body?.creator({ linkday: true });
     S.sandbox.linkday = true;
     G.state = 'free';
     player.frozen = false;
@@ -967,6 +971,7 @@ export async function createGame(api) {
     for (const it of G.districts.residents) if (Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) G.near = it;
     G.districts.update(dt);
     G.sandbox?.update(dt);
+    G.body?.update(dt);
     G.venues?.update(dt);
     G.chip?.update(dt);
     G.race?.update(dt);

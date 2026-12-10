@@ -522,6 +522,11 @@
 /* sandbox room terminal */
 .hf-room { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
 .rm-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; color: var(--ink-dim); }
+.rm-body { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.rm-body b { color: #9fe7b0; text-transform: capitalize; }
+.rm-b-pale b { color: #e8dcc0; }
+.rm-b-wasting b { color: #ffb08a; }
+.rm-body .hf-btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
 .rm-cr { display: inline-flex; align-items: center; gap: 5px; color: var(--gold); font-size: 15px; }
 .rm-cr b { font-size: 17px; }
 .rm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }

@@ -24,7 +24,8 @@ export function roomPanel(body, d, ctx) {
   ctx.extra.querySelectorAll('.wh-tab').forEach((b) => onTap(b, () => { st.tab = b.dataset.tab; ctx.bus.emit('sfx', 'click'); ctx.rerender(); }));
   const cur = (d.tiers || []).find((t) => t.current) || {};
   const head = `<div class="rm-head"><span class="rm-cr">${icon('credits')}<b class="hf-num">${fmt(d.credits || 0)}</b> cr</span>
-    <span>${esc(cur.name || '')} · <b class="hf-num">${d.rent}</b> cr a night${d.nights ? ` · ${d.nights} prepaid` : ''}</span></div>`;
+    <span>${esc(cur.name || '')} · <b class="hf-num">${d.rent}</b> cr a night${d.nights ? ` · ${d.nights} prepaid` : ''}</span>
+    ${d.body && !d.agency ? `<span class="rm-body rm-b-${esc(d.body.label)}">Body: <b>${esc(d.body.label)}</b><button class="hf-btn ghost hf-live" data-a="mirror">${icon('user')}Mirror</button></span>` : ''}</div>`;
   if (st.tab === 'bots') { body.innerHTML = botsHtml(d.bots); bindBots(body, ctx.bus); return; }
   if (st.tab === 'property' && d.prop) { body.innerHTML = propertyHtml(d.prop, d.ex); bindProperty(body, ctx.bus, st, ctx.rerender); return; }
   if (st.tab === 'kiosk' && d.kiosk) { body.innerHTML = kioskHtml(d.kiosk); bindKiosk(body, ctx.bus); return; }

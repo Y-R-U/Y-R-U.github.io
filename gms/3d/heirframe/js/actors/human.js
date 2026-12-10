@@ -153,7 +153,11 @@ function eyeMaterial(base, fx) {
   if (fx.eyes) { m.envMapIntensity = 3.0; m.specularIntensity = 1; m.ior = 1.38; m.roughness = 0.12; }
   return m;
 }
-const hairMat = (map, a2c = true) => new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, alphaTest: a2c ? 0.0 : 0.4, alphaToCoverage: a2c, transparent: false });
+const hairMat = (map, a2c = true) => {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, alphaTest: a2c ? 0.0 : 0.4, alphaToCoverage: a2c, transparent: false });
+  if (a2c) m.userData.cutout = 0.4;   // the game's governor drops MSAA → world.degrade switches these to a cut-out
+  return m;
+};
 function toneHairMat(map, geo, fx, keyView, a2c) {
   const m = hairMat(map, a2c);
   geo.computeBoundingBox();

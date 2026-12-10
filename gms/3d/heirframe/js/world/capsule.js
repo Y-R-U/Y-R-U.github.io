@@ -720,11 +720,20 @@ export function buildSandboxHome(ctx, sb) {
   const mattress = bed ? C(0.93, 0.9, 0.84) : C(0.55, 0.57, 0.6);
   batch.put(box(1.25, bed ? 0.24 : 0.12, bl - 0.15), fabric, V(bx, 0.62 - (tier === 'capsule' && bed !== 'rigbed' ? 0 : 0.22) + by, bz), 0, null, { color: mattress });
   const top = tier === 'capsule' && bed !== 'rigbed' ? 0.75 : 0.55;
-  batch.put(new THREE.CapsuleGeometry(0.2, 0.3, 4, 10).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), fabric, V(bx, top + 0.08 + by, bz - bl / 2 + 0.35), 0, null, { color: C(0.96, 0.94, 0.9) });
-  batch.put(new THREE.SphereGeometry(0.13, 12, 10), ceramic, V(bx, top + 0.18 + by, bz - bl / 2 + 0.55), 0, null, { color: C(0.78, 0.6, 0.5) });
-  batch.put(new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fabric, V(bx, top + 0.2 + by, bz - bl / 2 + 0.52), 0, null, { color: C(0.14, 0.09, 0.07) });
+  // the sleeper stand-in (pillow, head, blanket) shows until the real body (js/game/body.js, Sandbox) has loaded
+  const sleeper = new THREE.Group(), bodyProps = new THREE.Group(), blanketCol = bed ? C(0.62, 0.32, 0.3) : C(0.35, 0.42, 0.55);
+  const part = (grp, g, m, col, x, y, z) => { const o = new THREE.Mesh(g, m.clone()); o.material.color.copy(col); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+  part(sleeper, new THREE.CapsuleGeometry(0.2, 0.3, 4, 10).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), fabric, C(0.96, 0.94, 0.9), bx, top + 0.08 + by, bz - bl / 2 + 0.35);
+  part(sleeper, new THREE.SphereGeometry(0.13, 12, 10), ceramic, C(0.78, 0.6, 0.5), bx, top + 0.18 + by, bz - bl / 2 + 0.55);
+  part(sleeper, new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fabric, C(0.14, 0.09, 0.07), bx, top + 0.2 + by, bz - bl / 2 + 0.52);
   const blanket = new THREE.CapsuleGeometry(0.34, 1.0, 4, 12); blanket.rotateX(Math.PI / 2); blanket.scale(1.45, 0.45, 1);
-  batch.put(blanket, fabric, V(bx, top + 0.1 + by, bz + 0.25), 0, null, { color: bed ? C(0.62, 0.32, 0.3) : C(0.35, 0.42, 0.55) });
+  part(sleeper, blanket, fabric, blanketCol, bx, top + 0.1 + by, bz + 0.25);
+  const mTop = 0.62 - (tier === 'capsule' && bed !== 'rigbed' ? 0 : 0.22) + by + (bed ? 0.12 : 0.06);
+  part(bodyProps, new THREE.BoxGeometry(0.62, 0.07, 0.36), fabric, C(0.96, 0.94, 0.9), bx, mTop + 0.035, bz - bl / 2 + 0.3);
+  part(bodyProps, new THREE.BoxGeometry(1.18, 0.07, 0.42), fabric, blanketCol, bx, mTop + 0.035, bz + bl / 2 - 0.34);
+  bodyProps.visible = false;
+  scene.add(sleeper, bodyProps);
+  ctx.homeBed = { x: bx, y: mTop, z: bz, head: { x: bx, y: mTop + 0.17, z: bz - bl / 2 + 0.36 }, len: bl, sleeper, props: bodyProps, tier };
   batch.put(new THREE.TorusGeometry(0.17, 0.03, 6, 20, Math.PI), M.chrome, V(bx, top + 0.3 + by, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
   batch.put(box(0.18, 0.04, 0.04), M.blueGlow, V(bx, top + 0.44 + by, bz - bl / 2 + 0.55), Math.PI / 2, null, { cast: false });
   for (const k of [0, 1]) cable(ctx, [bx - 0.1 + k * 0.2, top + 0.35 + by, bz - bl / 2 + 0.5], [bx - 0.3 + k * 0.5, RH - 0.3, -RZ + 0.05], 0.3, 0.02, M.darkMetal);

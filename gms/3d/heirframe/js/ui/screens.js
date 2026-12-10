@@ -112,6 +112,28 @@ export function createScreens(bus, root) {
       form.addEventListener('submit', e => { e.preventDefault(); go(); });
       return s;
     },
+    // Sandbox body card (H2: Linkday step 2 + the room Mirror): a sheet over the live scene, no dimmer. The game fills
+    // .bd-view / .bd-tabs / .bd-ctl through d.mount(); resolves 'done' | 'skip' | null.
+    body(d) {
+      const s = h('div.hf-scr.hf-bodyc', {
+        html: `<div class="bd-card hf-glass hf-brackets">
+          <div class="bd-hd"><span class="hf-label lk-k">${esc(d.kicker || 'Linkday')}</span><b>${esc(d.title || 'Your body')}</b><p>${esc(d.sub || '')}</p></div>
+          <div class="bd-view"><canvas></canvas><span class="bd-load hf-label">Waking your body…</span></div>
+          <div class="bd-tabs"></div>
+          <div class="bd-ctl"></div>
+          <div class="bd-ft"><button type="button" class="hf-btn ghost hf-live" data-a="random">${icon('reroll')}Randomise</button><button type="button" class="hf-btn ghost hf-live" data-a="skip">${esc(d.skipLabel || 'Skip')}</button><button type="button" class="hf-btn gold hf-live" data-a="done">${esc(d.doneLabel || 'Done')}${icon('chevron')}</button></div>
+        </div>`,
+      });
+      s.querySelectorAll('.bd-ft [data-a]').forEach(b => onTap(b, () => {
+        haptic(); bus.emit('sfx', b.dataset.a === 'done' ? 'confirm' : 'click');
+        if (b.dataset.a === 'random') { d.onRandom && d.onRandom(); return; }
+        const r = resolveFn; resolveFn = null;
+        hide();
+        r && r(b.dataset.a);
+      }));
+      requestAnimationFrame(() => d.mount && d.mount({ root: s, view: s.querySelector('.bd-view'), canvas: s.querySelector('.bd-view canvas'), tabs: s.querySelector('.bd-tabs'), ctl: s.querySelector('.bd-ctl') }));
+      return s;
+    },
     loading(d) {
       const s = h('div.hf-scr.hf-loading', {
         html: `${emblem('ld-em spin')}
