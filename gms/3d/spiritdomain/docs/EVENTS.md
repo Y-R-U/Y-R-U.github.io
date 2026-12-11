@@ -7,8 +7,13 @@
 |---|---|---|
 | `windup` | combo, shape, dur | a swing's anticipation starts |
 | `slash` | x, z, yaw, combo, shape, range, arc, width, fwd, heavy, color, cls | a swing goes active. **This is the attack shape**: `arc`, `thrust`, `slam` or `shot` |
-| `breakHit` | id, dmg, x, z, team | an attack touched breakable `id`. Nothing is damaged yet: lane 3 owns collapse |
-| `crush` | id, x, z | a boss walked through breakable `id`; it is already non-solid |
+| `breakHit` | id, dmg, x, z, team | a hit landed on breakable `id` (not emitted for fire ticks) |
+| `break` | id, stage, from, x, y, z, team, big | breakable `id` moved to stage 1 cracked, 2 broken or 3 rubble |
+| `rumble` | id, x, y, z, delay, depth | an unsupported piece will fall in `delay` s |
+| `crash` | id, x, y, z, r, big | a falling piece landed; it is rubble now |
+| `ignite` / `burnout` | id, x, y, z | a piece caught fire / its fire went out |
+| `fuse` | id, x, z, fuse | a car or explosive prop is armed and blows in `fuse` s |
+| `explode` | id, x, z, r, kind | it blew; things within `r` were hurt and set alight |
 | `hit` | id, x, z, r, h, dmg, crit, el, src, heavy, boss | an anomaly took damage (`src` hit, skill, boon, dot) |
 | `kill` | id, kind, x, z, yaw, elite, el, crit, purify, big | an anomaly died; `purify` = the domain did it |
 | `spawn` / `hop` / `gridStep` / `foeStrike` | id, kind, x, z... | it appeared / teleported / moved a square / struck |

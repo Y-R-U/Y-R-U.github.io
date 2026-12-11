@@ -11,7 +11,7 @@ const EL = { burn: 'ff9440', chill: '8ae4ff', shock: 'd8a0ff', bleed: 'ff5478', 
 const GOO = { anomaly: ['8474cc', 'ff4fd8'], swift: ['2c8c98', '8ff4e4'], brute: ['8c5868', 'ff4a3c'], lodger: ['34504e', 'f4ecdc'], stoker: ['5c5878', 'ffa040'], floorplan: ['3c6cd0', 'e4f0ff'], scrap: ['8474cc', '9dff5a'], bailiff: ['4c4070', 'f0c058'], landlord: ['b05a48', 'd8c4a0'] };
 const DANGER = 'ff2a50', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts }) {
+export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts, debris }) {
   const sprites = createSprites(pipe), over = createOverlay(pipe), bodies = {}, views = new Map(), ghosts = [], flung = [], fires = new Map();
   const big = createActors(pipe, { capacity: 140, verts: 60000, atlas: world.atlas, tex: world.atlasTex, flag: FLAG.LIT });
   for (const k in BODIES) bodies[k] = { ...BODIES[k], wear: BODIES[k].parts(actors), rig: { slots: BODIES[k].slots, animate: BODIES[k].animate } };
@@ -39,8 +39,8 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     g.on = true; g.t = 0; g.L = 0.3; g.a.scale = v.e.scale; g.a.tint = kind; g.a.dissolve = 0; const ox = v.x, oz = v.z; v.x = x; v.z = z; const keep = v.a; v.a = g.a; pose(v, v.e, now); v.a = keep; v.x = ox; v.z = oz;
   };
   const fling = (part, x, y, z, vx, vy, vz, o = {}) => {
-    let f = flung.find((q) => !q.on); if (!f) { if (flung.length > 26) return null; f = { a: big.spawn({ rig: tumble, parts: { p: part } }) }; flung.push(f); } else f.a.setPart('p', part);
-    Object.assign(f, { on: true, x, y, z, vx, vy, vz, t: 0, L: o.life || 2.6, rx: 0, ry: o.ry || 0, rz: 0, wx: o.wx ?? (Math.random() - 0.5) * 7, wy: (Math.random() - 0.5) * 4, wz: o.wz ?? (Math.random() - 0.5) * 7, held: !!o.held, s: o.scale || 1, dust: o.dust !== false }); f.a.scale = f.s; f.a.dissolve = 0; return f;
+    let f = flung.find((q) => !q.on); if (!f) { if (flung.length > 48) return null; f = { a: big.spawn({ rig: tumble, parts: { p: part } }) }; flung.push(f); } else f.a.setPart('p', part);
+    Object.assign(f, { on: true, keep: !!o.keep, x, y, z, vx, vy, vz, t: 0, L: o.life || 2.6, rx: 0, ry: o.ry || 0, rz: 0, wx: o.wx ?? (Math.random() - 0.5) * 7, wy: (Math.random() - 0.5) * 4, wz: o.wz ?? (Math.random() - 0.5) * 7, held: !!o.held, s: o.scale || 1, dust: o.dust !== false }); f.a.scale = f.s; f.a.dissolve = 0; return f;
   };
   const dust = (x, z, n, r = 1, c = 'a898a0') => { for (let i = 0; i < n; i += 6) { const a = Math.random() * 6.283; fx.burst({ x: x + Math.cos(a) * r * Math.random(), z: z + Math.sin(a) * r * Math.random(), y: 0.1, n: 6, color: i % 12 ? c : 'd8c8c0', speed: 2.6 + r * 0.7, up: 2.4, size: 2, life: 0.7, grav: 5 }); } };
   const shake = (k) => { cam.shake = Math.min(1.1, Math.max(cam.shake, k * opts.shake)); };
@@ -52,19 +52,23 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       const c = e.crit ? 'ffd23c' : EL[e.el] || 'fff4dc'; if (near(e.x, e.z)) over.number(e.x, Math.min(e.h || 1.7, 5), e.z, e.dmg, c, e.crit ? 2 : 1, e.src === 'dot' ? -e.id - 9999 : e.id + 1);
       if (e.src === 'dot') return; const v = views.get(e.id), g = GOO[v?.e.kind] || GOO.anomaly, p = sim.state.player, d = Math.hypot(p.x - e.x, p.z - e.z) || 1, x = e.x + (p.x - e.x) / d * e.r * 0.8, z = e.z + (p.z - e.z) / d * e.r * 0.8;
       fx.burst({ x, y: 0.9, z, n: e.crit ? 12 : 6, color: g[0], speed: e.crit ? 6 : 4, up: 3, size: 2, life: 0.4, grav: 12 }); fx.burst({ x, y: 1, z, n: e.crit ? 8 : 3, color: EL[e.el] || g[1], speed: 6, up: 2.5, size: 1, life: 0.3, grav: 6, e: 0.8 });
-      if (e.src === 'hit') { kick(Math.atan2(e.x - p.x, e.z - p.z), e.crit || e.heavy ? 0.16 : 0.07); if (e.crit || e.heavy) shake(0.14); }
+      if (e.src === 'hit') { kick(Math.atan2(e.x - p.x, e.z - p.z), e.crit || e.heavy ? 0.16 : 0.07); if (e.crit || e.heavy) shake(0.14); ring(x, z, 0.55 + (e.heavy ? 0.3 : 0), e.crit ? 'fff4c0' : EL[e.el] || 'fff0e0', 0.14, 0.4); }
+      if (e.crit) { ring(x, z, 1.25, 'ffffff', 0.2, 0.2); ring(x, z, 0.8, 'ffd23c', 0.3, 0.1); lights.flash({ x, z, r: 3.4, color: 'fff4d8', i: 2.2, life: 0.12 }); fx.burst({ x, y: 1, z, n: 14, color: 'ffffff', speed: 8, up: 1.5, size: 1, life: 0.18, grav: 0, e: 1 }); }
     },
     kill(e) {
       const v = views.get(e.id), g = GOO[e.kind] || GOO.anomaly; if (!near(e.x, e.z)) return; if (v) { v.dying = 1e-3; v.dur = e.purify ? 0.75 : e.big ? 0.8 : 0.5; v.rise = e.purify ? 2.2 : 0; const p = sim.state.player, d = Math.hypot(e.x - p.x, e.z - p.z) || 1, k = e.purify ? 1 : 5; v.vx = (e.x - p.x) / d * k; v.vz = (e.z - p.z) / d * k; }
-      fx.burst({ x: e.x, y: 0.8, z: e.z, n: e.big ? 26 : 12, color: g[0], speed: 4.5, up: 4.5, size: e.big ? 3 : 2, life: 0.6, grav: 11 }); fx.burst({ x: e.x, y: 0.8, z: e.z, n: e.big ? 18 : 8, color: e.purify ? 'ffe9a0' : g[1], speed: 2.4, up: 5, size: 1, life: 0.9, grav: -1.5, e: 0.9 });
+      debris.shatter(e.x, 0.4, e.z, e.purify ? ['ffe9a0', 'fff8e0', g[0]] : [g[0], g[1], 'ff4fd8', '58f0ff'], e.big ? 22 : 11, e.purify ? 2.5 : 4.5);
+      fx.burst({ x: e.x, y: 0.8, z: e.z, n: e.big ? 16 : 6, color: g[0], speed: 4.5, up: 4.5, size: e.big ? 3 : 2, life: 0.6, grav: 11 }); fx.burst({ x: e.x, y: 0.8, z: e.z, n: e.big ? 18 : 8, color: e.purify ? 'ffe9a0' : g[1], speed: 2.4, up: 5, size: 1, life: 0.9, grav: -1.5, e: 0.9 });
       lights.flash({ x: e.x, z: e.z, r: e.big ? 5 : 2.8, color: e.purify ? 'ffe0a0' : g[1], i: e.big ? 1.4 : 0.7, life: 0.3 }); if (e.big) { ring(e.x, e.z, 2.6, g[1], 0.4); shake(0.25); }
     },
     hop(e) { const v = views.get(e.id); if (!v || !near(e.x, e.z)) return; const n = Math.hypot(e.x - e.x0, e.z - e.z0) > 3 ? 4 : 1; for (let i = 0; i < n; i++) ghost(v, e.x0 + (e.x - e.x0) * i / n, e.z0 + (e.z - e.z0) * i / n, (i + (v.e.id & 1)) & 1 ? KIND.ghost2 : KIND.ghost); v.next = 0; },
     spawn(e) { if (!near(e.x, e.z)) return; const g = GOO[e.kind] || GOO.anomaly; ring(e.x, e.z, 1.1, e.elite ? 'ff6cc8' : '7c50e0', 0.5); fx.burst({ x: e.x, y: 0.1, z: e.z, n: 6, color: g[0], speed: 1.4, up: 3.5, size: 2, life: 0.5, grav: 7 }); if (e.from) { const v = { x0: e.from.x, z0: e.from.z, y0: e.from.y }; pend.set(e.id, v); } },
     slash(e) {
       const c = e.color || '8fe8ff', p = sim.state.player;
-      if (e.shape === 'arc') fx.slash(p.x, p.z, e.yaw, e.combo, c, e.range, e.arc, e.heavy); else if (e.shape === 'thrust') over.bolt(p.x, p.z, p.x + Math.sin(e.yaw) * e.range, p.z + Math.cos(e.yaw) * e.range, c, { jag: 0, w: 4, life: 0.14, y0: 0.8, y1: 0.8 });
-      else if (e.shape === 'slam') { const x = p.x + Math.sin(e.yaw) * e.fwd, z = p.z + Math.cos(e.yaw) * e.fwd; ring(x, z, e.range, c, 0.35); dust(x, z, 18, e.range * 0.6); shake(0.3); }
+      if (e.shape === 'arc') { fx.slash(p.x, p.z, e.yaw, e.combo, c, e.range, e.arc, e.heavy, e.cls); if (e.cls === 'daggers') fx.slash(p.x, p.z, e.yaw + (e.combo & 1 ? 0.25 : -0.25), e.combo + 1, 'f4ffe0', e.range * 0.82, e.arc * 0.8, false, 'daggers'); if (e.cls === 'scythe') for (let i = 0; i < 6; i++) { const a = e.yaw + (i / 5 - 0.5) * e.arc; fx.burst({ x: p.x + Math.sin(a) * e.range * 0.9, y: 1, z: p.z + Math.cos(a) * e.range * 0.9, n: 2, color: '6c3c9c', speed: 0.6, up: 0.8, size: 2, life: 0.6, grav: -1 }); } if (e.cls === 'greatsword' && e.heavy) for (let i = 0; i < 5; i++) { const a = e.yaw + (i / 4 - 0.5) * e.arc; fx.burst({ x: p.x + Math.sin(a) * e.range, y: 0.9, z: p.z + Math.cos(a) * e.range, n: 3, color: 'ffd890', speed: 2, up: 2, size: 1, life: 0.35, grav: 6, e: 1 }); } }
+      else if (e.shape === 'thrust') { const tx = p.x + Math.sin(e.yaw) * e.range, tz = p.z + Math.cos(e.yaw) * e.range; over.bolt(p.x, p.z, tx, tz, 'ffffff', { jag: 0, w: 2, life: 0.1, y0: 0.85, y1: 0.85 }); fx.burst({ x: tx, y: 0.85, z: tz, n: 6, color: 'f0f8ff', speed: 3, up: 1, size: 1, life: 0.16, grav: 0, e: 1 }); }
+      if (e.shape === 'thrust') over.bolt(p.x, p.z, p.x + Math.sin(e.yaw) * e.range, p.z + Math.cos(e.yaw) * e.range, c, { jag: 0, w: 4, life: 0.14, y0: 0.8, y1: 0.8 });
+      else if (e.shape === 'slam') { const x = p.x + Math.sin(e.yaw) * e.fwd, z = p.z + Math.cos(e.yaw) * e.fwd; ring(x, z, e.range, c, 0.35); ring(x, z, e.range * 0.5, 'ffffff', 0.18); dust(x, z, 18, e.range * 0.6); debris.burst({ x, y: 0.1, z, hx: e.range * 0.4, hy: 0.1, hz: e.range * 0.3, pal: ['6c6478', '8a8094', 'a89ca8'], n: 10, power: 3.5, up: 4, size: 0.8, keep: false, life: 1.6 }); debris.ring(x, z, e.range * 0.8, 6); shake(e.heavy ? 0.4 : 0.3); }
       if (e.heavy) kick(e.yaw, 0.08);
     },
     blast(e) { const c = EL[e.el] || 'fff0c0'; ring(e.x, e.z, e.r, c, 0.36 + e.r * 0.025); lights.flash({ x: e.x, z: e.z, r: e.r * 1.3, color: c, i: 0.75, life: 0.3 }); fx.burst({ x: e.x, y: 0.4, z: e.z, n: 14, color: c, speed: e.r * 2.2, up: 2.5, size: 2, life: 0.45, grav: 5, e: 0.7 }); if (e.el === 'spin') fx.slash(e.x, e.z, sim.state.player.yaw, 0, 'c8f0ff', e.r, 6.2, true); shake(Math.min(0.3, e.r * 0.05)); },
@@ -92,11 +96,11 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     doorSlam(e) { shake(0.8); const x = e.x + Math.sin(e.yaw) * 3, z = e.z + Math.cos(e.yaw) * 3; ring(x, z, 5, 'ffb0a0', 0.4); for (let i = 1; i < 6; i++) dust(x + Math.sin(e.yaw) * i, z + Math.cos(e.yaw) * i, 8, i * 0.5); },
     bossPhase(e) {
       shake(1); ring(e.x, e.z, 9, 'ffb070', 0.7); dust(e.x, e.z, 60, 4); const v = [...views.values()].find((q) => q.e.kind === e.id); if (!v || !v.b.big) return; v.crack = 1;
-      for (const [slot, rep, part] of LL.breaks[e.phase] || []) { const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (Math.random() - 0.5) * 9, 9 + Math.random() * 4, 3 + Math.random() * 4, { life: 2.8, ry: v.yaw }); v.a.setPart(slot, rep); } v.burnt = e.phase === 2 ? 0.45 : 0;
+      for (const [slot, rep, part] of LL.breaks[e.phase] || []) { const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (Math.random() - 0.5) * 9, 9 + Math.random() * 4, 3 + Math.random() * 4, { life: 2.8, ry: v.yaw, keep: true }); v.a.setPart(slot, rep); } v.burnt = e.phase === 2 ? 0.45 : 0;
       for (let i = 0; i < 7; i++) fling('fu.bricks', e.x + (Math.random() - 0.5) * 5, 6, e.z + 2, (Math.random() - 0.5) * 12, 6 + Math.random() * 5, (Math.random() - 0.2) * 8, { scale: 0.5 + Math.random() * 0.4, life: 1.8 });
     },
     bossDying(e) { const v = [...views.values()].find((q) => q.e.kind === e.id); if (v) { v.script = 0; v.boom = 0; } shake(1); },
-    bossGone(e) { const r = e.mini ? 6 : 20; ring(e.x, e.z, r, 'ffe9a0', 1.1); ring(e.x, e.z, r * 0.6, 'ffffff', 0.7); shake(1.1); dust(e.x, e.z, e.mini ? 40 : 120, e.mini ? 2 : 6); fx.burst({ x: e.x, y: 2, z: e.z, n: e.mini ? 40 : 110, color: 'ffe9a0', speed: 7, up: 11, size: 2, life: 2, grav: 2, e: 0.9 }); lights.flash({ x: e.x, z: e.z, r: r * 1.5, color: 'ffe0a0', i: 3, life: 1.2 }); if (!e.mini) for (let i = 0; i < 12; i++) fling(i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4], e.x, 3, e.z, (Math.random() - 0.5) * 16, 8 + Math.random() * 8, (Math.random() - 0.5) * 14, { scale: 0.7, life: 3.4 }); },
+    bossGone(e) { const r = e.mini ? 6 : 20; ring(e.x, e.z, r, 'ffe9a0', 1.1); ring(e.x, e.z, r * 0.6, 'ffffff', 0.7); shake(1.1); dust(e.x, e.z, e.mini ? 40 : 120, e.mini ? 2 : 6); fx.burst({ x: e.x, y: 2, z: e.z, n: e.mini ? 40 : 110, color: 'ffe9a0', speed: 7, up: 11, size: 2, life: 2, grav: 2, e: 0.9 }); lights.flash({ x: e.x, z: e.z, r: r * 1.5, color: 'ffe0a0', i: 3, life: 1.2 }); if (!e.mini) for (let i = 0; i < 12; i++) fling(i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4], e.x, 3, e.z, (Math.random() - 0.5) * 16, 8 + Math.random() * 8, (Math.random() - 0.5) * 14, { scale: 0.7, life: 3.4, keep: true }); debris.burst({ x: e.x, y: 1.5, z: e.z, hx: 2.4, hy: 3, hz: 2, pal: ['b05a48', '8c4438', '3c5c9c', 'd8c4a0', '5c3a38'], n: 150, power: 7, up: 7, size: 1.5, keep: true }); },
     skill(e) { if (e.id === 'pulse') { lights.flash({ x: e.x, z: e.z, r: 9, color: 'ffe9a0', i: 1, life: 0.4 }); ring(e.x, e.z, 6.5, 'fff4d0', 0.5); } },
     shotEnd(e) { if (e.kind === 'ice' || e.kind === 'spark' || e.kind === 'bolt') fx.burst({ x: e.x, y: 0.8, z: e.z, n: 4, color: e.kind === 'ice' ? 'c8f4ff' : 'ffd080', speed: 2, up: 1.5, size: 1, life: 0.25, e: 0.6 }); },
     orbFull() { const p = sim.state.player; ring(p.x, p.z, 4, 'ffe9a0', 0.6); lights.flash({ x: p.x, z: p.z, r: 7, color: 'ffe0a0', i: 0.9, life: 0.5 }); },
@@ -105,7 +109,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
   const pend = new Map(), tmpV = new THREE_V3(); let dashT = 0, dashN = 0, lamp = -1, inhale = 0;
 
   return {
-    big, over, views, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); },
+    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); },
     // hero afterimages while dashing: the renderer supplies a ghost of itself
     get dashing() { return dashT > 0; },
     update(alpha, dt, time) {
@@ -156,8 +160,8 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       for (const [id, q] of lobs) if (q.keep !== stamp) { q.on = false; q.a.hide(); q.held = false; lobs.delete(id); }
       for (const f of flung) {
         if (!f.on) continue; f.t += dt; f.rx += f.wx * dt; f.ry += f.wy * dt; f.rz += f.wz * dt;
-        if (!f.held) { f.vy -= 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.y < 0.1 && f.vy < 0) { f.y = 0.1; if (f.vy < -5 && f.dust) dust(f.x, f.z, 12, 1.2 * f.s); f.vy *= -0.28; f.vx *= 0.5; f.vz *= 0.5; f.wx *= 0.3; f.wy *= 0.3; f.wz *= 0.3; } if (f.t > f.L) { f.on = false; f.a.hide(); continue; } }
-        const s = f.s * (f.held ? 1 : Math.min(1, (f.L - f.t) / 0.3)); ts.x = f.x; ts.y = f.y; ts.z = f.z; ts.rx = f.rx; ts.ry = f.ry; ts.rz = f.rz; f.a.scale = Math.max(0.01, s); f.a.pose(ts);
+        if (!f.held) { f.vy -= 22 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.y < 0.1 && f.vy < 0) { f.y = 0.1; if (f.vy < -5 && f.dust) dust(f.x, f.z, 12, 1.2 * f.s); f.vy *= -0.28; f.vx *= 0.5; f.vz *= 0.5; f.wx *= 0.3; f.wy *= 0.3; f.wz *= 0.3; } if (f.t > f.L && !f.keep) { f.on = false; f.a.hide(); continue; } }
+        const s = f.s * (f.held || f.keep ? 1 : Math.min(1, (f.L - f.t) / 0.3)); ts.x = f.x; ts.y = f.y; ts.z = f.z; ts.rx = f.rx; ts.ry = f.ry; ts.rz = f.rz; f.a.scale = Math.max(0.01, s); f.a.pose(ts);
       }
       for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / r.L; if (k >= 1) { rings.splice(i, 1); continue; } r.r = r.r1 * (r.from + (1 - r.from) * (1 - (1 - k) ** 3)); over.shape(r, k, STYLE.shock, r.color, 1); }
 
@@ -174,7 +178,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     dying(v, e, dt) {
       if ((v.boom -= dt) <= 0) { v.boom = e.mini ? 0.16 : 0.2; const x = e.x + (Math.random() - 0.5) * e.r * 2, z = e.z + e.r * 0.7 + Math.random(), y = Math.random() * e.h * 0.7; fx.burst({ x, y, z, n: 14, color: Math.random() < 0.5 ? 'ffb050' : 'd8c8c0', speed: 5, up: 4, size: 3, life: 0.5, grav: 8, e: 0.5 }); lights.flash({ x, z, r: 5, color: 'ff9a50', i: 1.2, life: 0.2 }); shake(0.35); if (!e.mini) fling('fu.bricks', x, y + 1, z, (Math.random() - 0.5) * 9, 5 + Math.random() * 5, 2 + Math.random() * 6, { scale: 0.4 + Math.random() * 0.4, life: 1.5 }); }
       if (!v.b.big) { v.a.dissolve = Math.max(0, e.t / e.dur); return; } v.burnt = Math.min(1, v.burnt + dt * 0.25);
-      while (v.script < LL.death.length && e.t >= LL.death[v.script][0]) { const slot = LL.death[v.script++][1], p = v.a.point(slot, 0, 0, 0, tmpV), part = { armL: 'll.arm', armR: 'll.arm', browL: 'll.brow', leafR: 'll.leafR', roofL: 'll.rafL', roofR: 'll.rafR', upL: 'll.upLx', upR: 'll.upRx' }[slot]; fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw }); v.a.setPart(slot, null); if (slot === 'upL') { v.a.setPart('pupL', null); } if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); shake(0.7); dust(p.x, p.z, 24, 2); }
+      while (v.script < LL.death.length && e.t >= LL.death[v.script][0]) { const slot = LL.death[v.script++][1], p = v.a.point(slot, 0, 0, 0, tmpV), part = { armL: 'll.arm', armR: 'll.arm', browL: 'll.brow', leafR: 'll.leafR', roofL: 'll.rafL', roofR: 'll.rafR', upL: 'll.upLx', upR: 'll.upRx' }[slot]; fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw, keep: true }); v.a.setPart(slot, null); if (slot === 'upL') { v.a.setPart('pupL', null); } if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); shake(0.7); dust(p.x, p.z, 24, 2); }
     },
     reset() { for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
     setSim(s) { sim = s; },

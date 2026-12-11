@@ -59,11 +59,11 @@ const brawl = (setup, secs = 14, loadout, harsh) => {
   const s = createSim({ seed: 9, zone: bz, stage: 2, loadout }), S = s.state, P = S.player, W = s.W; S.calm = true; P.x = P.px = harsh ? 22 : 2; P.z = P.pz = harsh ? 12.6 : 8; if (harsh) { s.W.takeBoon('cinder', 3); s.W.takeBoon('rime', 2); } setup?.(s); const seen = {};
   for (let i = 0; i < secs * 60; i++) {
     if (P.hp < 30 && !harsh) P.hp = 60; if (harsh) { P.dread = Math.min(P.dread, 60); if (i === 500) s.W.hurtPlayer(400, {}); } if (i % 100 === 0) for (let k = 0; k < 5; k++) W.spawnFoe(['anomaly', 'swift', 'anomaly', 'stoker', 'brute'][k], P.x + Math.cos(k * 1.26) * 4, P.z + Math.sin(k * 1.26) * 3, {});
-    if (i % 170 === 80 && !P.inv) s.W.hurtPlayer(22, { name: 'test' }); if (i === 300) { S.orb.v = S.orb.need; S.orb.full = true; } if (i % 120 === 60) W.put('mote', P.x + 1, P.z, 1);
+    if (i % 170 === 80 && !P.inv) s.W.hurtPlayer(22, { name: 'test', by: S.foes.find((e) => e.hp > 0 && !e.boss) }); if (i === 300) { S.orb.v = S.orb.need; S.orb.full = true; } if (i % 120 === 60) W.put('mote', P.x + 1, P.z, 1);
     s.step({ ...still, mx: Math.sin(i / 50) * 0.6, mz: Math.cos(i / 37) * 0.4, attack: true, dash: i % (harsh ? 15 : 90) === 10, skill1: i % 200 === 20, skill2: i % 260 === 130, expand: i === 301 }); if (S.choice) s.act({ t: 'pick', i: 0 });
     for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1;
   }
-  return { s, seen, dig: [P.hp, P.x, P.z, P.shield, P.dread, S.kills, S.foes.reduce((a, e) => a + e.hp + e.x, 0), S.stats.maxHp].map((v) => v.toFixed(4)).join() };
+  return { s, seen, dig: [P.hp, P.x, P.z, P.shield, P.dread, S.kills, S.foes.reduce((a, e) => a + e.hp + e.x, 0), S.stats.maxHp, S.orb.v].map((v) => v.toFixed(4)).join() };
 };
 const base = brawl(); ok(brawl().dig === base.dig, 'the brawl is deterministic'); ok(base.seen.hit > 20 && base.seen.kill > 5, 'the brawl really fights', `${base.seen.hit} hits ${base.seen.kill} kills`);
 ok(BOON_IDS.length - FUSIONS.length >= 45 && FUSIONS.length >= 10, 'boon and fusion counts', `${BOON_IDS.length - FUSIONS.length} + ${FUSIONS.length}`);
@@ -78,4 +78,57 @@ for (const k in ELITES) { const r = brawl((s) => { for (let i = 0; i < 3; i++) s
 for (const k in FOES) { const r = brawl((s) => { s.W.god = true; s.W.spawnFoe(k, 5, 8, {}); }, 6); ok(!/NaN/.test(r.dig), `${k} stays finite`); }
 for (const id in BOSSES) { const s = createSim({ seed: 4, zone: generateZone(1, 4), stage: id === 'landlord' ? 6 : 3, god: true }), S = s.state, seen = {}, o = {}; S.calm = true; S.player.x = 0; S.player.z = 9; const b = s.W.spawnBoss(id, 5, 6.5); for (let i = 0; i < 60 * 240 && !seen.bossGone; i++) { s.step(s.botInput(o)); for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1; } ok(seen.bossIntro === 1 && seen.bossPhase === b.def.phases.length - 1 && seen.bossGone === 1, `${id}: intro, every phase, dies`, `${seen.bossPhase} phase changes, ${Object.keys(b.def.moves).length} moves`); }
 { const s = createSim({ seed: 2, zone: bz, stage: 5, god: true }); s.state.calm = true; for (let i = 0; i < 120; i++) s.W.spawnFoe(Object.keys(FOES)[i % 6], Math.cos(i) * (4 + i / 12), 6 + Math.sin(i) * (3 + i / 16), {}); const n = s.state.foes.length, t0 = performance.now(); for (let i = 0; i < 600; i++) { s.step(s.botInput({})); s.drainEvents(); } ok(n >= 110, '120 alive, sim cost per step', `${n} alive, ${((performance.now() - t0) / 600).toFixed(3)} ms`); }
+
+// ---- breakage ----
+{
+  const Z = generateZone(1, 6), B = Z.breakables, mk = (stage = 3) => { const s = createSim({ seed: 3, zone: Z, stage, god: true }); s.state.calm = true; return s; };
+  const run = (s, secs, f) => { const seen = {}; for (let i = 0; i < secs * 60; i++) { f?.(i); s.step(still); for (const e of s.drainEvents()) (seen[e.t] ||= []).push(e); } return seen; };
+  const closure = (b, out = new Set()) => { for (const id of b.above) if (!out.has(id)) { out.add(id); closure(B[id], out); } return out; };
+  // A ground-floor front wall with a tall stack on it.
+  const wall = B.filter((b) => b.solid && b.y === 0 && b.bld !== undefined && b.kind.includes('.window') === false && b.shape.hz < 0.2).map((b) => [b, closure(b).size]).sort((a, c) => c[1] - a[1])[0][0];
+  let s = mk(); const up = [...closure(wall)], foe = s.W.spawnFoe('brute', wall.x, wall.z + 0.9, {}); foe.stun = 99; const hp0 = foe.hp;
+  s.W.hurtPiece(wall, 1e4, { team: 'player' }); let seen = run(s, 4);
+  ok(wall.stage === 3 && !wall.solid && Z.walkable(wall.x, wall.z, 0.1), 'a smashed wall becomes rubble you can walk over');
+  ok(up.length > 4 && up.every((id) => B[id].fallen && B[id].stage === 3 && B[id].restY === 0), 'everything it held up falls and lands as rubble', up.length + ' pieces');
+  ok((seen.rumble?.length || 0) >= up.length && (seen.crash?.length || 0) === up.length, 'each falling piece rumbles first, then crashes once', `${seen.rumble?.length} / ${seen.crash?.length}`);
+  ok(foe.hp < hp0, 'falling masonry hurts what stands under it', `${hp0.toFixed(0)} -> ${foe.hp.toFixed(0)}`);
+  const before = Z.reset(); ok(before.length > up.length && wall.solid && wall.stage === 0 + (wall.stage) && !Z.walkable(wall.x, wall.z, 0.1), 'zone.reset() puts it all back', before.length + ' restored');
+
+  // Heavy destruction never closes the map: flood from the Anchor before and after.
+  const flood = (s) => { s.W.nav.flood(Z.anchor.x, Z.anchor.z + 2.6, 400); const a = Z.size; let n = 0; for (let x = -a.w / 2; x < a.w / 2; x++) for (let z = -a.d / 2; z < a.d / 2; z++) if (s.W.nav.reachable(x + 0.5, z + 0.5)) n++; return n; };
+  s = mk(6); const r0 = flood(s); let t0 = performance.now();
+  seen = run(s, 12, (i) => { if (i % 6 === 0 && i < 400) { const a = i * 0.37, d = 3 + (i % 60) * 0.7; s.W.impact({ shape: 'circle', x: Math.cos(a) * d * 1.6, z: 2.5 + Math.sin(a) * d, r: 4, el: i % 12 ? '' : 'burn', owner: { boss: true } }, 400, 'foe'); } });
+  const ms = performance.now() - t0, gone = B.filter((b) => b.stage === 3).length, r1 = flood(s), A = s.state.zone.arena;
+  ok(gone > 250 && (seen.crash?.length || 0) > 20, 'the heavy-destruction run really wrecks the square', `${gone} rubble, ${seen.crash?.length} collapses, ${seen.explode?.length || 0} explosions, ${seen.ignite?.length || 0} fires`);
+  ok(r1 >= r0, 'destruction only ever opens ground', `${r0} -> ${r1} reachable cells`);
+  ok([[A.x0 + 2, A.z0 + 2], [A.x1 - 2, A.z1 - 2], [0, 6], [A.x0 + 2, A.z1 - 2], [A.x1 - 2, A.z0 + 2]].every(([x, z]) => s.W.nav.reachable(x, z)) && Z.walkable(Z.spawn.x, Z.spawn.z), 'the Anchor and the whole boss arena stay reachable');
+  ok(!s.state.falls.length && s.state.fires.length <= 60, 'nothing left hanging, fires within the cap', `${s.state.falls.length} falling, ${s.state.fires.length} fires`);
+  ok(ms < 1500, 'a 12 s wrecking run is cheap', ms.toFixed(0) + ' ms');
+  const dig = () => B.map((b) => b.stage + (b.burnt > 0.5 ? 4 : 0)).join('');
+  const d1 = dig(); Z.reset(); s = mk(6); run(s, 12, (i) => { if (i % 6 === 0 && i < 400) { const a = i * 0.37, d = 3 + (i % 60) * 0.7; s.W.impact({ shape: 'circle', x: Math.cos(a) * d * 1.6, z: 2.5 + Math.sin(a) * d, r: 4, el: i % 12 ? '' : 'burn', owner: { boss: true } }, 400, 'foe'); } });
+  ok(dig() === d1, 'destruction and fire are deterministic');
+
+  // Fire: catches, spreads, chars, goes out, never passes the cap.
+  s = mk(); const cafe = Z.buildings.find((b) => b.name === 'Cafe Cinder'), seed = cafe.segs.map((id) => B[id]).find((b) => b.flammable && b.y === 0 && b.burnt < 0.5);
+  s.W.ignite(seed, 1); let peak = 0; seen = run(s, 40, () => { peak = Math.max(peak, s.state.fires.length); });
+  const burnt = cafe.segs.filter((id) => B[id].burnt >= 1).length;
+  ok((seen.ignite?.length || 0) > 4 && burnt > 4, 'a fire spreads through a wooden building and chars it', `${seen.ignite?.length} ignitions, ${burnt} charred`);
+  Z.reset(); s = mk(); for (const b of B) if (b.flammable) s.W.ignite(b, 1); peak = 0; run(s, 3, () => { peak = Math.max(peak, s.state.fires.length); });
+  ok(peak === 60, 'simultaneous fires are capped at 60', peak);
+  run(s, 60); ok(s.state.fires.length < 60, 'fires burn out', s.state.fires.length + ' still burning after 63 s');
+
+  // Cars and gas bottles go off after a fuse; the blast hurts anomalies and the player (lightly) and spreads.
+  Z.reset(); s = mk(); const car = B.find((b) => b.kind === 'car.red' && Math.abs(b.x) < 40), cf = s.W.spawnFoe('anomaly', car.x, car.z + 2.4, {}); cf.stun = 99; const chp = cf.hp;
+  s.W.hurtPiece(car, 80, { team: 'player' }); seen = run(s, 0.8);
+  ok(car.fuse > 0 && !seen.explode, 'a wrecked car catches and waits on a fuse', car.fuse?.toFixed(2));
+  seen = run(s, 5); ok(seen.explode?.some((e) => e.id === car.id) && car.spent && car.stage === 2 && car.solid, 'then explodes and stays as a burnt shell');
+  ok(cf.hp < chp, 'the blast hurts anomalies near it');
+  Z.reset(); s = mk(); s.W.god = false; const can = B.find((b) => b.kind === 'canister'), P = s.state.player; P.x = P.px = can.x + 1.4; P.z = P.pz = can.z + 0.6; const php = P.hp;
+  s.W.ignite(can, 1); seen = run(s, 2); ok(seen.explode?.length >= 1 && P.hp < php && P.hp > php - 20, 'a gas bottle goes off quickly and hurts the player only a little', `${php.toFixed(0)} -> ${P.hp.toFixed(0)}`);
+
+  // The Landlord trashes the square.
+  Z.reset(); s = mk(6); s.state.player.x = 0; s.state.player.z = 9; const LL = s.W.spawnBoss('landlord', 5, 6.5); let br = 0; for (let i = 0; i < 60 * 70; i++) { s.step(s.botInput({})); for (const e of s.drainEvents()) if (e.t === 'break' && e.team === 'boss') br++; }
+  ok(br > 15, 'the Landlord breaks the square while he fights', br + ' pieces'); void LL; Z.reset();
+}
+
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

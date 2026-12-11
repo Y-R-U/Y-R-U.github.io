@@ -9,6 +9,8 @@ import { createActors } from './chibi.js';
 import { heroParts } from './hero.js';
 import { createFx } from './fx.js';
 import { createCombatView } from './combatview.js';
+import { createDebris } from './debris.js';
+import { createBreakView } from './breakview.js';
 
 // Owns everything on screen. Reads sim.state, never writes it. onEvent() receives every sim event.
 export function createRenderer({ canvas, sim, quality = 'high' }) {
@@ -21,13 +23,19 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
   const clouds = createClouds(pipe, lights, look);
   const actors = createActors(pipe);
   const hero = actors.spawn({ parts: heroParts(actors), scale: 1.12 }); let glint = -1;
+  // A depth-only twin of the hero for the see-through silhouette (pipe.heroScene). It mirrors every pose and part change.
+  const twin = createActors(pipe, { capacity: 48, verts: 40000 }); pipe.scene.remove(twin.mesh); pipe.heroScene.add(twin.mesh); twin.casters(true);
+  const ghost = twin.spawn({ parts: heroParts(twin), scale: 1.12 });
+  { const set = hero.setPart, pose = hero.pose; hero.setPart = (k, n) => { set(k, n); ghost.setPart(k, n); }; hero.pose = (s) => { pose(s); ghost.pose(s); }; }
+  const debris = createDebris(pipe, lights, q);
   const fx = createFx(pipe, lights, zone, look, q);
   for (const l of zone.lights) lights.add({ x: l.x, z: l.z, r: l.r, color: l.color, i: l.i ?? 1, flicker: l.f ?? 0 });
   const lantern = lights.add({ x: 0, z: 0, r: 3.4, color: 'ffcf80', i: 0.35, flicker: 0.05 });
   const anchorLight = lights.add({ x: zone.anchor.x, z: zone.anchor.z + 0.6, r: 6.5, color: 'ffd27a', i: 0.85, flicker: 0.04 });
 
   const cam = { x: sim.state.player.x, z: sim.state.player.z, shake: 0, sx: 0, sz: 0, kx: 0, kz: 0, zoom: 1 };
-  const view = createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts });
+  const view = createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts, debris });
+  const bview = createBreakView({ zone, world, fx, debris, lights, cam, opts, kit, view });
   const shades = Array.from({ length: 4 }, () => ({ a: actors.spawn({ parts: {}, scale: 1.12 }), t: 9 })); let shadeN = 0, shadeT = 0;
 
   const noShadow = []; pipe.scene.traverse((o) => { if (o.userData.noShadow) noShadow.push(o); });
@@ -37,7 +45,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
   const hs = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, phase: 0, action: 'idle', t: 0, dur: 0, combo: 0, time: 0, flash: 0 };
   const hole = { x: 0, y: 1.0, z: 0, r: 2.1 }, frame = { tx: 0, tz: 0, zoom: 1, time: 0, lights, hole }, sl = { x: 0, z: 0 }, al = { i: 0 };
   let fixed = null, pulse = 0, step = 0;
-  const smooth = (k) => k * k * (3 - 2 * k);
+  const smooth = (k) => k * k * (3 - 2 * k), s0 = () => sim.state;
 
   const wear = heroParts.last; for (const g of shades) { for (const k of ['head', 'hair', 'torso', 'cloak', 'armL', 'armR', 'legL', 'legR']) g.a.setPart(k, wear[k]); g.a.tint = 6; g.a.hide(); }
 
@@ -54,18 +62,20 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
   }
 
   return {
-    pipe, lights, world, clouds, actors, hero, shades, fx, cam, zone, view, opts, get sim() { return sim; },
+    pipe, lights, world, clouds, actors, hero, shades, fx, cam, zone, view, opts, debris, bview, get sim() { return sim; },
     get tier() { return tier; },
     onEvent(e) {
       const p = sim.state.player;
-      view.onEvent(e); if (e.t === 'dash') shadeT = 0.2;
+      view.onEvent(e); bview.onEvent(e); if (e.t === 'dash') shadeT = 0.2;
       if (e.t === 'domainCharge') pulse = 0.12;
       else if (e.t === 'domainWave') { pulse = 0.5; cam.shake = 0.7 * opts.shake; lights.flash({ x: zone.anchor.x, z: zone.anchor.z, r: 22, color: 'ffd890', i: 2.2, life: 0.9 }); }
     },
-    setQuality(t) { if (!QUALITY[t] || t === tier) return; tier = t; pipe.setQuality(QUALITY[t]); fx.setQuality(QUALITY[t]); },
+    setQuality(t) { if (!QUALITY[t] || t === tier) return; tier = t; pipe.setQuality(QUALITY[t]); fx.setQuality(QUALITY[t]); debris.setQuality(QUALITY[t]); },
+    // Run the moving effects forward without drawing (staged shots step the sim and want things mid-flight).
+    advance(dt) { const s = sim.state; view.update(1, dt, s.time); bview.update(dt, s); debris.update(dt); fx.update(dt, cam.x, cam.z, s.domain); },
     resize() { pipe.resize(); },
     // A new run on the same map: hand over the new sim and forget the old fight.
-    setSim(n) { sim = n; view.setSim(n); view.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
+    setSim(n) { sim = n; view.setSim(n); view.reset(); bview.reset(); debris.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
     // Freeze the view on a point {x, z, zoom} (staged shots, cutscenes). null hands it back to the player.
     fix(v) { fixed = v; },
     draw(alpha, dt) {
@@ -78,7 +88,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
       const zk = 1 - Math.exp(-dt * 3.2);
       cam.shake = Math.max(0, cam.shake - dt * 1.4); cam.sx = Math.sin(time * 61) * cam.shake * 0.22; cam.sz = Math.cos(time * 53) * cam.shake * 0.18;
       hs.x = x; hs.z = z; hs.yaw = p.yaw; hs.speed = p.speed; hs.phase = p.phase; hs.action = p.action; hs.t = p.t + alpha * STEP; hs.dur = p.dur; hs.combo = p.combo; hs.wind = p.wind; hs.shape = p.shape; hs.burnt = p.st.burn.t > 0 ? 1 : 0; hs.time = time; hs.flash = p.flash;
-      { const g = Math.floor(time / 0.9) % 6; if (g !== glint) { glint = g; hero.setPart('cloak', g & 1 ? 'hero.cloak' : 'hero.cloak' + (g >> 1)); } }   // a thread catches the light now and then
+      { const g = Math.floor(time / 0.6) % 6; if (g !== glint) { glint = g; hero.setPart('cloak', g & 1 ? 'hero.cloak' : 'hero.cloak' + (g >> 1)); } }   // a thread catches the light now and then
       hero.pose(hs);
       shadeT -= dt; if (shadeT > 0 && s.tick % 3 === 0 && shades[shadeN].t > 0.02) { const g = shades[shadeN]; shadeN = (shadeN + 1) % shades.length; g.t = 0; g.a.dissolve = 0; g.a.pose(hs); }
       for (const g of shades) if (g.t < 0.24 && ((g.t += dt) >= 0.24 || dt === 0)) { g.t = 9; g.a.hide(); }   // paused: no ghost left glued on
@@ -86,11 +96,11 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
       if (p.speed > 4 && Math.floor(p.phase / 3.14) !== step) { step = Math.floor(p.phase / 3.14); fx.burst({ x, z, y: 0.08, n: 2, color: 'a898a0', speed: 0.7, up: 0.7, size: 1, life: 0.35, grav: 1.5 }); }
       pulse = Math.max(0, pulse - dt * 1.3); pipe.grade.uPulse.value = pulse - d.charge * 0.22;
       const tx = fixed ? fixed.x : cam.x + cam.sx + cam.kx, tz = fixed ? fixed.z : cam.z + cam.sz + cam.kz;
-      view.update(alpha, dt, time);
+      view.update(alpha, dt, time); bview.update(dt, s); debris.update(dt);
       lights.update(dt, time, d, aura); clouds.update(d); fx.update(dt, tx, tz, d);
       frame.tx = tx; frame.tz = tz; const zw = wantZoom(d); cam.zoom = d.phase === 'idle' ? cam.zoom + (zw - cam.zoom) * zk : zw; frame.zoom = fixed?.zoom ?? cam.zoom; frame.time = time; hole.x = x; hole.z = z;
       pipe.render(frame);
     },
-    stats: () => ({ ...pipe.info(), tier }),
+    stats: () => ({ ...pipe.info(), tier, debris: debris.count, fires: s0().fires.length, alive: s0().foes.length }),
   };
 }

@@ -12,6 +12,7 @@ import { installFoes } from './foes.js';
 import { installBoss } from './boss.js';
 import { installDirector } from './director.js';
 import { createBot } from './bot.js';
+import { installBreakage } from './breakage.js';
 
 // createSim({ seed, zone, stage, loadout, god, level }) -> { state, step(input), act(action), drainEvents(), botInput(out), W }
 //   input  { mx, mz, aimX, aimZ, attack, dash, skill1, skill2, expand, interact }   aim 0,0 = auto-aim
@@ -19,6 +20,7 @@ import { createBot } from './bot.js';
 // While state.choice is set the world waits. Loadout shape and hooks: docs/HOOKS.md.
 export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false, level = 0 }) {
   loadout ||= {};
+  zone.reset?.();
   const events = [], zd = zoneData(zone.id), R = rng(seed * 977 + 5);
   const S = {
     time: 0, tick: 0, player: freshPlayer(zone.spawn), domain: null, stage, foes: [], shots: [], hazards: [], pickups: [], orb: { v: 0, need: zd.quota[stage] || 1, full: false }, stats: null,
@@ -31,7 +33,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
   W.domain.setStage(stage); W.nav = createNav(zone);
   let stopAt = -1; W.stop = (n, force) => { if (!force && S.time - stopAt < 0.1) return; stopAt = S.time; S.frozen = Math.max(S.frozen, n); };
   P.level = Math.max(1, level || loadout.level || 1); P.xp = loadout.xp || 0; P.xpNeed = xpFor(P.level); P.coins = loadout.coins || 0; P.weapon = loadout.weapon || 'sword';
-  installCombat(W); installPlayer(W); installEffects(W, loadout); installFoes(W); installBoss(W); installDirector(W);
+  installCombat(W); installPlayer(W); installEffects(W, loadout); installFoes(W); installBoss(W); installDirector(W); installBreakage(W, seed);
   const wear = (ids) => { P.skills = ids.filter((k) => SKILLS[k]).slice(0, 2).map((id) => ({ id, cd: SKILLS[id].cd, left: 0 })); }; wear(loadout.skills || ['pulse', 'swallows']);
   if (W.flag('orbStart', 0)) S.orb.v = S.orb.need * W.flag('orbStart', 0);
   if (stage >= 1 && level === 0 && !loadout.level) { P.level = 1 + stage * 2; P.runLevel = P.level; W.refresh(); P.hp = W.st.maxHp; P.xpNeed = xpFor(P.level); }
@@ -49,7 +51,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
     W.decoy = !!S.decoy; W.tx = S.decoy ? S.decoy.x : P.x; W.tz = S.decoy ? S.decoy.z : P.z;
     if (S.tick % 14 === 1) W.nav.flood(P.x, P.z);
     if (cur.expand) W.expand();
-    W.stepPlayer(cur); W.stepFoes(); W.stepShots(); W.stepHazards(); W.stepPickups(); W.domain.step(STEP); if (!S.over) W.fire('tick', null); W.stepDirector();
+    W.stepPlayer(cur); W.stepFoes(); W.stepShots(); W.stepHazards(); W.stepBreakage(); W.stepPickups(); W.domain.step(STEP); if (!S.over) W.fire('tick', null); W.stepDirector();
     const d = W.domain; S.slowmo = S.over === 'dead' && S.overT < 1 ? 0.35 : S.boss?.act === 'dying' && S.boss.t < 1.2 ? 0.4 : d.phase === 'charge' ? 0.7 : d.phase === 'wave' && d.t < 0.7 ? 0.5 : 1;
     if (S.picksDue > 0 && !S.over && !S.cine && d.phase === 'idle' && !(S.boss?.act === 'dying')) { S.picksDue--; S.choice = { opts: W.makeOffer(S.bonus ? 2 : 0), rerolls: P.rerolls, level: P.level, bonus: S.bonus > 0 }; S.bonus = 0; W.emit({ t: 'offer' }); }
   }

@@ -10,9 +10,9 @@ export const CELL_X = 2, CELL_Z = 2.5, STOREY = 10 / 3;   // one 32x32 px tile e
 export const STEP = 1 / 60;
 
 export const QUALITY = {
-  high: { shadow: 1024, ao: 1, ssr: 1, bloom: 3, grid: 4, ash: 420, motes: 90, texelScale: 1 },
-  med:  { shadow: 768,  ao: 1, ssr: 0, bloom: 2, grid: 3, ash: 240, motes: 50, texelScale: 1 },
-  low:  { shadow: 0,    ao: 0, ssr: 0, bloom: 1, grid: 2, ash: 110, motes: 20, texelScale: 1.25 },
+  high: { shadow: 1024, ao: 1, ssr: 1, bloom: 3, grid: 4, ash: 420, motes: 90, texelScale: 1, debris: 600 },
+  med:  { shadow: 768,  ao: 1, ssr: 0, bloom: 2, grid: 3, ash: 240, motes: 50, texelScale: 1, debris: 420 },
+  low:  { shadow: 0,    ao: 0, ssr: 0, bloom: 1, grid: 2, ash: 110, motes: 20, texelScale: 1.25, debris: 240 },
 };
 export const ZOOM_MAX = 1.75;                // furthest pull-out the render target is allocated for
 

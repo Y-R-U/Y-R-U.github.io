@@ -10,8 +10,8 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 |---|---|---|---|
 | 1 | look | pixel pipeline, light grid, domain + clouds, zone 1 city kit, hero, walkable | DONE, manager reviewed shots + reran tests |
 | 2 | combat | sim, weapons, enemies of zone 1, spirit/expand loop, boons, The Landlord, input, HUD | DONE, manager reviewed shots + reran tests |
-| 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | RUNNING |
-| 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | |
+| 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | DONE, manager reviewed |
+| 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | RUNNING |
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | |
 | 6 | zones A | zones 2–4 kits + bosses | |
 | 7 | zones B | zones 5–7 kits + bosses | |
@@ -32,3 +32,5 @@ Blind visual critic after 1, 3 and 8. First public milestone after 4.
 - 2026-12-12: Aaron approved local http server + headless Chrome testing for this and all later lanes. Controls fixed: Space=attack, E=expand, mobile expand button always visible showing charge. Lane 2 resumed.
 - 2026-12-12: lane 2 landed: boots, Dimension 1 plays through, bot 55/60, 60 fps with 116 alive. Pushed. Carry-forward: buried hero needs see-through silhouette; hood peak reads as topknot from behind; cloak glints near invisible; Soul Anchor cap unenforced (lane 4); real phone untested.
 - 2026-12-12: lane 3 (breakage) launched.
+- 2026-12-12: lane 3 landed (bot 28/30, 5:50; 32 draws/266k tris at 120 foes+60 fires+600 debris). Pushed. Carry-forward: one repeated flame sprite; lane-2 cross skill blooms to a white bar (given to lane 4); med/low tiers never looked at.
+- 2026-12-12: lane 4 (rpg) launched.

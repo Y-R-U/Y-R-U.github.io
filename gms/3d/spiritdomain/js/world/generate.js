@@ -42,5 +42,17 @@ export function generateZone(zoneId, seed = 1) {
     return Math.hypot(dx, dz) < zone.edge(Math.atan2(dz, dx)) - m;
   };
   zone.walkable = (x, z, r = 0.42) => zone.inside(x, z, 1.5) && col.free(x, z, r);
+  // Breakage writes straight into the records; reset() puts the district back as generated and returns the ids it touched.
+  const fresh = zone.breakables.map((b) => [b.stage, b.burnt, b.solid, b.hp]);
+  zone.reset = () => {
+    const out = [];
+    zone.breakables.forEach((b, i) => {
+      const f = fresh[i];
+      if (b.stage === f[0] && b.burnt === f[1] && b.solid === f[2] && b.hp === f[3] && !b.gone && !b.fire && !b.fallen && !b.falling && !b.spent) return;
+      if (f[2] && !b.solid) col.add(b); else if (!f[2] && b.solid) col.remove(b);
+      [b.stage, b.burnt, b.solid, b.hp] = f; b.gone = b.falling = b.fallen = b.spent = false; b.fire = b.fuse = 0; delete b.restY; out.push(i);
+    });
+    return out;
+  };
   return zone;
 }

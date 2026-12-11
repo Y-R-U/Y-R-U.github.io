@@ -35,8 +35,10 @@ A piece of gear that burns or chills should set `applies:'burn'|'chill'` on its 
 
 ## Breakables (lane 3)
 
-Listen for `breakHit` and `crush`. After changing `solid`, call `W.nav.rebuild(x0,z0,x1,z1)`. `js/main.js` `restore()`
-resets `stage, burnt, solid, gone, hp` between runs; extend it if you add state.
+`js/sim/breakage.js` owns them. `W.impact(h, dmg, team)` damages pieces inside any attack shape (combat calls it);
+`W.hurtPiece(b, dmg, {team, x, z, fiery})`, `W.ignite(b, chance)`, `W.explode(b)`, `W.crush(b)`. Live state:
+`S.fires` (cap `FIRE_CAP` 60) and `S.falls`. Props opt in with `explosive: radius` (blast) or `flammable`; cars are
+`VEHICLE` kinds. `zone.reset()` restores every piece between runs and returns the changed ids (main.js re-syncs them).
 
 ## Adding an anomaly or boss
 

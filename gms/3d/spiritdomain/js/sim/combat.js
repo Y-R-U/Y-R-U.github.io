@@ -108,7 +108,7 @@ export function installCombat(W) {
   W.chill = (e) => { let k = 1 - Math.min(5, e.st.chill.n) * 0.1; const h = W.flag('hoar', 0); if (h && Math.hypot(e.x - P.x, e.z - P.z) < 5.5) k *= 1 - h; return k; };
 
   W.blast = ({ x = P.x, z = P.z, r, dmg, knock = 0, el = '', afflict, src = 'boon', stun = 0 }) => {
-    W.emit({ t: 'blast', x, z, r, el }); W.impact({ shape: 'circle', x, z, r }, dmg, 'player');
+    W.emit({ t: 'blast', x, z, r, el }); W.impact({ shape: 'circle', x, z, r, el }, dmg, 'player');
     for (const e of W.foesIn(x, z, r)) { if (afflict) W.afflict(e, afflict[0], afflict[1]); if (stun && !e.boss) e.stun = Math.max(e.stun, stun); W.hurtFoe(e, dmg, { src, el, knock, kx: e.x - x, kz: e.z - z }); }
   };
   W.strike = (e, dmg) => { W.emit({ t: 'strike', x: e.x, z: e.z, r: e.r }); W.hurtFoe(e, dmg, { src: 'boon', el: 'shock', knock: 1 }); W.afflict(e, 'shock', 1); };
@@ -117,11 +117,8 @@ export function installCombat(W) {
     for (let i = 0; i < n; i++) { let b = null, bd = 5.2; for (const f of S.foes) { if (f.hp <= 0 || f.ghost || seen.includes(f)) continue; const d = Math.hypot(f.x - a.x, f.z - a.z); if (d < bd) { bd = d; b = f; } } if (!b) break; W.emit({ t: 'bolt', x0: a.x, z0: a.z, x1: b.x, z1: b.z, color: 'c890ff' }); seen.push(b); a = b; W.hurtFoe(b, dmg, { src: 'boon', el: 'shock', knock: 1 }); }
   };
 
-  // Breakables touched by an attack. Lane 3 turns these into damage; nothing here changes the scenery.
-  W.impact = (h, dmg, team) => {
-    const r = h.shape === 'line' || h.shape === 'cross' ? h.len : h.r + (h.w || 0); let n = 0;
-    W.zone.collider.near(h.x, h.z, r, (b) => { if (n > 10 || !touches(h, b.x, b.z, Math.min(1, (b.shape.hx + b.shape.hz) / 2))) return; n++; W.emit({ t: 'breakHit', id: b.id, dmg, x: b.x, z: b.z, team }); });
-  };
+  // Breakables touched by an attack: replaced by js/sim/breakage.js.
+  W.impact = () => {};
 
   let hid = 0;
   W.hazard = (o) => {

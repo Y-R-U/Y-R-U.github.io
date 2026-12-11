@@ -12,7 +12,7 @@ const SOLID = {
   lamp: [0.2, 0.2], bench: [0.85, 0.35], bin: [0.35, 0.3], phonebox: [0.55, 0.45], hydrant: [0.25, 0.22], postbox: [0.35, 0.3], bus: [5.4, 1.35],
   'car.red': [2.1, 0.95], 'car.blue': [2.1, 0.95], 'car.burnt': [2.1, 0.95], 'van.ice': [2.4, 1.05], barricade: [1, 0.25], trolley: [0.45, 0.35], crate: [0.5, 0.45], tree: [0.3, 0.3], barrel: [0.35, 0.3],
   sandbags: [1, 0.4], planter: [0.8, 0.4], skip: [1.4, 0.7], table: [0.5, 0.4], tramPole: [0.18, 0.18], grave: [0.4, 0.2], statue: [0.8, 0.6], fence: [1, 0.12],
-  trafficlight: [0.18, 0.18], anchor: [0.8, 0.65], bollard: [0.15, 0.15], kiosk: [1.1, 0.8],
+  trafficlight: [0.18, 0.18], anchor: [0.8, 0.65], bollard: [0.15, 0.15], kiosk: [1.1, 0.8], canister: [0.28, 0.28], fuel: [0.75, 0.45],
 };
 const FLAM = new Set(['bench', 'barricade', 'crate', 'tree', 'table', 'planter', 'kiosk', 'boxes', 'papers', 'fence']);
 const TOUGH = { bus: 220, 'car.red': 90, 'car.blue': 90, 'car.burnt': 60, 'van.ice': 110, anchor: 1e9, statue: 160, skip: 120, phonebox: 50 };
@@ -188,4 +188,9 @@ export function build(zone, R) {
   for (let n = 0; n < 34; n++) decals.push({ t: 'ash', x: R.range(-62, 62), z: R.range(-42, 44), r: R.range(0.8, 2.6) });
   for (let n = 0; n < 26; n++) decals.push({ t: 'pothole', x: R.range(-60, 60), z: R.pick([R.range(5.6, 10.8), R.range(-25, -22.5), R.range(34, 37.5)]), r: R.range(0.4, 1) });
   for (let n = 0; n < 46; n++) decals.push({ t: 'crack', x: R.range(-60, 60), z: R.range(-40, 40), r: R.range(1.5, 4) });
+
+  // ---- things that go bang: gas bottles by kitchens and yards, spilt fuel cans at the bus ----
+  for (const [x, z] of [[10.3, 5.7], [-44.2, 4.6], [53.6, 3.6], [-4.4, -26.4], [49.2, 27.6], [-12.4, -12.2], [24.6, 3.5], [-55.4, 3.5]]) prop('canister', x, z, { explosive: 2.8, hp: 10 });
+  for (const [x, z] of [[-15.2, 9.9], [-27.4, 7.2]]) prop('fuel', x, z, { explosive: 4.4, hp: 16 });
+  decals.push({ t: 'puddle', x: -15.6, z: 10.4, r: 1.2 }, { t: 'puddle', x: -27.6, z: 7.8, r: 1.1 });
 }

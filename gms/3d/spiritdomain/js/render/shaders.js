@@ -117,7 +117,7 @@ uniform vec2 uTexel, uUsed, uWorldTexel; uniform vec2 uHalf; // half view size i
 uniform vec3 uCam; uniform float uNear, uFar, uTime;
 uniform mat4 uShadowMat; uniform vec3 uSun; uniform float uShadowOn, uShadowTexel;
 uniform vec3 uInKey, uInAmb, uOutKey, uOutAmb, uFog, uRim, uEdgeGlow, uInk; uniform float uOutSat, uFogI;
-uniform vec4 uHole;
+uniform vec4 uHole; uniform highp sampler2D uHD;
 ${BAYER_GLSL}${NOISE_GLSL}${LIGHT_GLSL}
 const vec3 UP = vec3(0.0, 0.6, -0.8), FWD = vec3(0.0, -0.8, -0.6);
 vec3 posAt(vec2 uv, float d){ vec2 s = (uv/uUsed*2.0-1.0)*uHalf; return uCam + vec3(s.x,0.0,0.0) + UP*s.y + FWD*(uNear + d*(uFar-uNear)); }
@@ -139,7 +139,8 @@ void main(){
   vec3 n = normalize(N.xyz*2.0-1.0), P = posAt(vUv, d);
   bool actor = f > 0.7 && f < 0.9, unlit = f < 0.4, wet = f > 0.45 && f < 0.65;
 
-  float dark = 0.0, topRim = 0.0, lip = 0.0, ink = 0.0, who = 0.0, hink = 0.0, hedge = 0.0; bool me = actor && abs(f-0.80) < 0.015;
+  float dark = 0.0, topRim = 0.0, lip = 0.0, ink = 0.0, who = 0.0, hink = 0.0, hedge = 0.0, gedge = 0.0; bool me = actor && abs(f-0.80) < 0.015;
+  float hd = texture(uHD, vUv).r; bool hid = hd < 0.99999 && d < hd - 0.0016 && !me;
   vec2 o[4] = vec2[4](vec2(0.0,1.0), vec2(0.0,-1.0), vec2(1.0,0.0), vec2(-1.0,0.0));
   for (int i=0;i<4;i++){
     vec2 q = vUv + o[i]*uTexel; float dq = texture(uD, q).r; vec4 Nq = texture(uN, q);
@@ -150,6 +151,7 @@ void main(){
     if (me && (!aq || dq > d + 0.35/(uFar-uNear))) hedge = 1.0;
     if (aq && !actor && dq < d) { ink = 1.0; if (abs(Nq.a-0.80) < 0.015) hink = 1.0; who = max(who, abs(Nq.a-0.80) < 0.015 ? 0.0 : Nq.a); }
     if (i==1 && n.y > 0.6 && nq.z > 0.5 && abs(s) < 0.25) lip = 1.0;
+    if (hid && texture(uHD, q).r > 0.99999) gedge = 1.0;
   }
   if (unlit) { oC = vec4(alb*(1.0+3.0*A.a)*(1.0 - 0.16*dark*(1.0-topRim)), 1.0); return; }
   float holeD = length((vUv/uTexel - uHole.xy)*vec2(1.0,0.82));
@@ -212,6 +214,8 @@ void main(){
     else if (hink > 0.5 && who < 0.5) c = mix(vec3(0.15,0.19,0.34), c, m*0.75);
     else if (who > 0.5) c = mix(vec3(0.16,0.10,0.62)*(0.75 + 0.5*step(0.5, h21(floor(vUv/uTexel*0.25) + floor(uTime*7.0)))), c, smoothstep(0.15, 0.75, m));
   }
+  // Buried hero: a 1-texel outline and a screen-door ghost of him through whatever stands in front.
+  if (hid) { vec3 gh = vec3(0.60,0.80,1.0); if (gedge > 0.5) c = gh*1.15; else if (bayer4(gl_FragCoord.xy + uWorldTexel) < 0.5) c = mix(c, gh*0.42, 0.65); }
   oC = vec4(max(c, 0.0), 1.0);
 }
 `;

@@ -10,6 +10,7 @@ const quadGeo = (n) => {
 };
 const dyn = (g, name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
 const V3 = (h) => new THREE.Vector3(...rgb(h).map((v) => v / 255));
+const ARC = { sword: { T: 0.92, in: 0.75, L: 0.2, y: 0.95 }, greatsword: { T: 1, in: 0.4, L: 0.3, y: 1.05 }, daggers: { T: 0.62, in: 1.05, L: 0.13, y: 0.9 }, spear: { T: 0.8, in: 1.2, L: 0.22, y: 0.95 }, scythe: { T: 0.78, in: 1.5, L: 0.36, y: 1.0 }, foe: { T: 0.7, in: 0.8, L: 0.2, y: 0.9 } };
 const OUT = 'layout(location=0) out vec4 oA; layout(location=1) out vec4 oN;';
 const CARD = 'vec4 card(vec3 p, vec2 s){ return projectionMatrix*viewMatrix*vec4(p + vec3(1,0,0)*position.x*s.x + vec3(0.0,0.6,-0.8)*position.y*s.y, 1.0); }';
 const SPECK = 'oN = vec4(0.5,1.0,0.5,0.15);';      // flag < 0.2: the lighting pass leaves it alone
@@ -34,7 +35,7 @@ export function createFx(pipe, lights, zone, look, q) {
   const ash = weather(q.ash, false), motes = weather(q.motes, true);
 
   // Fires: pixel flames on cards, embers and smoke above them, a light in the grid.
-  const MAXF = 64, fg = quadGeo(MAXF * 2), fPos = dyn(fg, 'aPos', MAXF * 2), eg = quadGeo(MAXF * 9), ePos = dyn(eg, 'aPos', MAXF * 9), sg = quadGeo(MAXF * 6), sPos = dyn(sg, 'aPos', MAXF * 6);
+  const MAXF = 100, fg = quadGeo(MAXF * 2), fPos = dyn(fg, 'aPos', MAXF * 2), eg = quadGeo(MAXF * 9), ePos = dyn(eg, 'aPos', MAXF * 9), sg = quadGeo(MAXF * 6), sPos = dyn(sg, 'aPos', MAXF * 6);
   fg.instanceCount = eg.instanceCount = sg.instanceCount = 0;
   add(fg, `in vec4 aPos, aSeed; out vec2 v; out float s; ${CARD} void main(){ v = position.xy; s = aSeed.x*50.0; gl_Position = card(aPos.xyz + vec3(0.0,0.24+0.63*aPos.w,0.18-0.84*aPos.w+0.8), vec2(0.75,1.05)*aPos.w); }`,
     /* glsl */`${OUT} in vec2 v; in float s; uniform float uTime; ${NOISE_GLSL}
@@ -69,9 +70,9 @@ export function createFx(pipe, lights, zone, look, q) {
     { uRad: { value: lights.radTex }, uC: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: { value: V3(look.edgeGlow) } });
   const ag = strip(28);
   const arcs = Array.from({ length: 10 }, () => {
-    const m = addFx(ag, 'uniform vec4 uArc; uniform vec3 uYaw; out vec2 v; void main(){ v = position.xy; float a = uYaw.x + (position.x-0.5)*uYaw.z*uYaw.y; float r = mix(0.75, uArc.w, position.y)*(0.8+0.2*sin(position.x*3.14)); gl_Position = projectionMatrix*viewMatrix*vec4(uArc.xyz + vec3(sin(a)*r, 0.0, cos(a)*r),1.0); }',
-      `out vec4 o; in vec2 v; uniform float uK; uniform vec3 uCol; ${DEPTH}${BAYER_GLSL} void main(){ if (behind(0.004)) discard; float head = clamp(uK*2.4,0.0,1.0), tail = clamp(uK*2.2-0.75,0.0,1.0); if (v.x > head || v.x < tail) discard; float k = (v.x-tail)/(head-tail+0.001), w = 1.0 - 0.92*sqrt(k)*sqrt(max(sin(v.x*3.14),0.0)); if (v.y < w) discard; float e = (v.y-w)/(1.0-w); float a = (0.25+0.75*k)*(e>0.78?1.0:e>0.45?0.6:0.3)*(1.0-smoothstep(0.75,1.0,uK)); a = floor(a*5.0+bayer4(gl_FragCoord.xy)*0.9)/5.0; o = vec4(mix(uCol, vec3(1.0), e>0.78?0.75:0.0)*a*1.6, 0.0); }`,
-      { uArc: { value: new THREE.Vector4() }, uYaw: { value: new THREE.Vector3(0, 1, 2.9) }, uK: { value: 1 }, uCol: { value: V3('8fe8ff') } });
+    const m = addFx(ag, 'uniform vec4 uArc; uniform vec3 uYaw; uniform vec2 uShape; out vec2 v; void main(){ v = position.xy; float a = uYaw.x + (position.x-0.5)*uYaw.z*uYaw.y; float r = mix(uShape.y, uArc.w, position.y)*(0.8+0.2*sin(position.x*3.14)); gl_Position = projectionMatrix*viewMatrix*vec4(uArc.xyz + vec3(sin(a)*r, 0.0, cos(a)*r),1.0); }',
+      `out vec4 o; in vec2 v; uniform float uK; uniform vec3 uCol; uniform vec2 uShape; ${DEPTH}${BAYER_GLSL} void main(){ if (behind(0.004)) discard; float head = clamp(uK*2.4,0.0,1.0), tail = clamp(uK*2.2-0.75,0.0,1.0); if (v.x > head || v.x < tail) discard; float k = (v.x-tail)/(head-tail+0.001), w = 1.0 - uShape.x*sqrt(k)*sqrt(max(sin(v.x*3.14),0.0)); if (v.y < w) discard; float e = (v.y-w)/(1.0-w); float a = (0.25+0.75*k)*(e>0.78?1.0:e>0.45?0.6:0.3)*(1.0-smoothstep(0.75,1.0,uK)); a = floor(a*5.0+bayer4(gl_FragCoord.xy)*0.9)/5.0; o = vec4(mix(uCol, vec3(1.0), e>0.78?0.75:0.0)*a*1.6, 0.0); }`,
+      { uArc: { value: new THREE.Vector4() }, uYaw: { value: new THREE.Vector3(0, 1, 2.9) }, uK: { value: 1 }, uCol: { value: V3('8fe8ff') }, uShape: { value: new THREE.Vector2(0.92, 0.75) } });
     m.visible = false; m.userData.t = 9; return m;
   });
   let arcN = 0;
@@ -82,9 +83,10 @@ export function createFx(pipe, lights, zone, look, q) {
   const P = Array.from({ length: MAXP }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, l: 0, L: 1, s: 1, g: 9, c: [1, 1, 1], e: 0 })); let pn = 0;
 
   const fx = {
-    addFire(o) { const f = { x: o.x, y: o.y || 0, z: o.z, s: o.s || 1 }; f.light = lights.add({ x: f.x, z: f.z + 0.3, r: 5.5 * f.s + 1.2, color: 'ff8a3c', i: 1.5 * f.s, flicker: 0.35 }); fires.push(f); rebuild(); return f; },
+    addFire(o) { const f = { x: o.x, y: o.y || 0, z: o.z, s: o.s || 1 }; f.light = lights.add({ x: f.x, z: f.z + 0.3, r: (5.5 * f.s + 1.2) * (o.lr || 1), color: 'ff8a3c', i: 1.5 * f.s * (o.li || 1), flicker: 0.35 }); fires.push(f); rebuild(); return f; },
     removeFire(f) { const k = fires.indexOf(f); if (k < 0) return; lights.remove(f.light); fires.splice(k, 1); rebuild(); },
-    slash(x, z, yaw, combo, color = '8fe8ff', r = 2.4, span = 2.9, heavy = false) { const m = arcs[arcN++ % arcs.length], u = m.material.uniforms; m.userData.t = 0; m.visible = true; u.uArc.value.set(x, 0.95, z, r); u.uYaw.value.set(yaw, combo & 1 ? -1 : 1, span + 0.35); m.userData.L = heavy ? 0.3 : 0.2; u.uCol.value.copy(V3(color)); lights.flash({ x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4, r: 3.2, color, i: 0.9, life: 0.22 }); },
+    // cls shapes the trail: thickness (how much of the band is filled), inner radius, life.
+    slash(x, z, yaw, combo, color = '8fe8ff', r = 2.4, span = 2.9, heavy = false, cls = 'sword') { const c = ARC[cls] || ARC.sword, m = arcs[arcN++ % arcs.length], u = m.material.uniforms; m.userData.t = 0; m.visible = true; u.uArc.value.set(x, c.y, z, r); u.uYaw.value.set(yaw, combo & 1 ? -1 : 1, span + 0.35); u.uShape.value.set(Math.min(1, c.T * (heavy ? 1.08 : 1)), Math.min(r * 0.8, c.in)); m.userData.L = c.L * (heavy ? 1.45 : 1); u.uCol.value.copy(V3(color)); lights.flash({ x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4, r: 3.2 * (heavy ? 1.3 : 1), color, i: heavy ? 1.2 : 0.9, life: 0.22 }); },
     // burst({ x, y, z, n, color, speed, up, size (texels), life, grav, e (emissive 0..1) })
     burst({ x, y = 0.2, z, n = 8, color = 'c8b8b0', speed = 2, up = 2, size = 1, life = 0.5, grav = 7, e = 0 }) {
       const c = rgb(color).map((v) => v / 255);

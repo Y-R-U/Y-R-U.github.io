@@ -31,7 +31,7 @@ export function createPipeline(canvas, look, quality) {
   const mLit = pass(S.LIT_FRAG, {
     uA: u(null), uN: u(null), uD: u(null), uShadow: u(null), uHalf: u(new THREE.Vector2()), uCam: u(new THREE.Vector3()), uNear: u(0), uFar: u(1), uTime: shared.uTime, uWorldTexel: shared.uWorldTexel, uHole: shared.uHole,
     uShadowMat: u(new THREE.Matrix4()), uSun: u(sunDir), uShadowOn: u(1), uShadowTexel: u(1 / 1024),
-    uInKey: u(0), uInAmb: u(0), uOutKey: u(0), uOutAmb: u(0), uFog: u(0), uRim: u(0), uEdgeGlow: u(0), uInk: u(0), uOutSat: u(0), uFogI: u(0), uLightGrid: u(null), uGrid: u(new THREE.Vector4()),
+    uInKey: u(0), uInAmb: u(0), uOutKey: u(0), uOutAmb: u(0), uFog: u(0), uRim: u(0), uEdgeGlow: u(0), uInk: u(0), uOutSat: u(0), uFogI: u(0), uLightGrid: u(null), uGrid: u(new THREE.Vector4()), uHD: u(null),
   }, { AO: 1, SSR: 1 });
   const mBright = pass(S.BRIGHT_FRAG, { uT: u(null), uThresh: u(0.62) });
   const mBlur = pass(S.BLUR_FRAG, { uT: u(null), uDir: u(new THREE.Vector2()) });
@@ -60,7 +60,8 @@ export function createPipeline(canvas, look, quality) {
     const g = new THREE.WebGLRenderTarget(AW, AH, { ...near, count: 2, depthBuffer: true });
     g.depthTexture = new THREE.DepthTexture(AW, AH, THREE.UnsignedIntType); g.depthTexture.magFilter = g.depthTexture.minFilter = THREE.NearestFilter;
     const half = (k) => new THREE.WebGLRenderTarget(Math.ceil(AW / k), Math.ceil(AH / k), { ...soft, type: THREE.HalfFloatType });
-    T = { g, lit: new THREE.WebGLRenderTarget(AW, AH, { ...soft, type: THREE.HalfFloatType }), fin: new THREE.WebGLRenderTarget(AW, AH, soft), b0: half(2), t0: half(2), b1: half(4), t1: half(4), b2: half(8), t2: half(8) };
+    const hr = new THREE.WebGLRenderTarget(AW, AH, { ...near, depthBuffer: true }); hr.depthTexture = new THREE.DepthTexture(AW, AH, THREE.UnsignedIntType); hr.depthTexture.magFilter = hr.depthTexture.minFilter = THREE.NearestFilter;
+    T = { g, h: hr, lit: new THREE.WebGLRenderTarget(AW, AH, { ...soft, type: THREE.HalfFloatType }), fin: new THREE.WebGLRenderTarget(AW, AH, soft), b0: half(2), t0: half(2), b1: half(4), t1: half(4), b2: half(8), t2: half(8) };
     view = { W, H, N, AW, AH, DW, DH, dpr, q, w, h };
     if (shadowRT) { shadowRT.dispose(); shadowRT = null; }
     if (q.shadow) {
@@ -77,7 +78,7 @@ export function createPipeline(canvas, look, quality) {
   const used = new THREE.Vector2(), right = new THREE.Vector3(), upv = new THREE.Vector3(), snap = new THREE.Vector3();
 
   const pipe = {
-    renderer, scene, fx, camera, shared, sunDir, get view() { return view; }, get targets() { return T; }, setLook, resize,
+    renderer, scene, fx, camera, shared, heroScene: new THREE.Scene(), sunDir, get view() { return view; }, get targets() { return T; }, setLook, resize,
     setQuality(n) { q = n; view.q = null; resize(); },
     setCasters(list) { casters = list; },
     grade: mGrade.uniforms,
@@ -124,6 +125,8 @@ export function createPipeline(canvas, look, quality) {
       }
 
       T.g.viewport.set(0, 0, uw, uh); renderer.setRenderTarget(T.g); renderer.render(scene, camera);
+      // The hero alone, depth only: the lighting pass draws his silhouette wherever something nearer covers him.
+      T.h.viewport.set(0, 0, uw, uh); renderer.setRenderTarget(T.h); renderer.render(pipe.heroScene, camera); U.uHD.value = T.h.depthTexture;
 
       U.uA.value = T.g.textures[0]; U.uN.value = T.g.textures[1]; U.uD.value = T.g.depthTexture; U.uTexel.value.set(1 / view.AW, 1 / view.AH); U.uHalf.value.set(uw / 2 * PX, uh / 2 * PX);
       U.uCam.value.copy(camera.position); U.uNear.value = camera.near; U.uFar.value = camera.far; U.uLightGrid.value = lights.rt.texture; U.uGrid.value.copy(lights.uGrid);

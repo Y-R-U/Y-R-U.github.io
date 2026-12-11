@@ -21,11 +21,13 @@ export function heroParts(A) {
   const HD = { l: '565a7c', b: '2c2e44', s: '1c1c2c', d: '111119' }, HB = { l: '40465e', b: '1e1e2a', s: '121218' };
   const r = new Voxels(26, 26, 24);
   r.ball(13, 12.6, 9.6, 10.2, 9.8, 9.8, (x, y, z, n) => (n < -0.5 ? HD.d : x < 9 && y > 12 ? HD.l : n < 0 ? HD.s : HD.b), 2.6);
-  r.ball(13, 21.5, 6, 3.4, 3, 3.4, (x, y) => (y > 22 ? HD.l : HD.b), 2); r.ball(13.6, 24, 5.2, 1.8, 1.8, 1.8, HD.b, 2);
+  r.ball(13, 19.6, 2.4, 2.6, 2.4, 2.2, (x, y) => (y > 20 ? HD.l : HD.b), 2);   // the point lies back and down, never up
   for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) for (let z = 0; z < 24; z++) {
     if (r.get(x, y, z) < 0) continue; const X = Math.abs(x - 13), inner = ((x - 13) / 8.6) ** 2 + ((y - 12.4) / 8.4) ** 2 + ((z - 10) / 8.2) ** 2 < 1;
     if (inner || (z > 12 && X < 7.5 - Math.max(0, y - 13) * 0.45 && y < 18.5 && y > 3) || (y < 5 && z > 7) || y < 2) r.set(x, y, z, null);
   }
+  // From behind: a seam down the crown and the hood's point hanging down the back, so it reads as cloth, not hair.
+  for (let y = 4; y < 22; y++) { const tail = y < 13, w = tail ? 1 + (y - 4) * 0.3 : 0.5; for (let x = 0; x < 26; x++) { if (Math.abs(x - 13) > w) continue; for (let z = 0; z < 12; z++) if (r.get(x, y, z) >= 0) { r.set(x, y, z, x === 13 ? HD.d : tail ? ((x + y) % 3 ? HD.l : HD.b) : HD.s); break; } } }
   // the lip round the face is folded cloth, a shade lighter, so the opening reads as a hood and not a haircut
   for (let y = 3; y < 21; y++) for (let x = 0; x < 26; x++) for (let z = 23; z > 9; z--) { if (r.get(x, y, z) < 0) continue; const X = Math.abs(x - 13); if (X < 10 && (y > 17 || X > 6)) r.set(x, y, z, (x + y) % 5 ? '6a6e92' : '8a8eb4'); break; }
   for (let x = 7; x < 20; x++) { const k = [1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 2, 1][x - 7]; for (let i = 0; i < k; i++) for (let z = 15; z < 18; z++) r.set(x, 17 - i, z, i === 0 && x < 12 ? HB.l : (x + i) % 3 ? HB.b : HB.s); }
@@ -41,11 +43,11 @@ export function heroParts(A) {
   A.definePart('hero.torso', t, { pivot: [7, 0, 5] });
 
   // black cloak from the shoulders. Three copies differ only in which few threads glint; the renderer cycles them slowly.
-  const CK = { l: '3e4058', b: '23243a', s: '17172a', d: '0c0c16' }, GL = [[[3, 6], [10, 11], [6, 13]], [[9, 4], [4, 10], [11, 7]], [[6, 8], [2, 13], [8, 2]]];
+  const CK = { l: '3e4058', b: '23243a', s: '17172a', d: '0c0c16' }, GL = [[[3, 6], [10, 11], [6, 13], [12, 3]], [[9, 4], [4, 10], [11, 7], [1, 3]], [[6, 8], [2, 13], [8, 2], [12, 11]]];
   const cloak = (glints) => {
     const c = new Voxels(16, 16, 5);
     for (let y = 0; y < 16; y++) { const w = 5 + (15 - y) * 0.2; for (let x = 0; x < 16; x++) if (Math.abs(x - 7.5) < w) { if (y === 0 && x % 3 === 1) continue; const fold = (x + (y >> 3)) % 4, col = y < 2 ? CK.l : fold === 0 ? CK.s : fold === 2 ? CK.l : CK.b; c.set(x, y, 2 - (fold === 0 ? 1 : 0), col); c.set(x, y, 2, y < 2 ? CK.s : fold === 0 ? CK.d : col); } }
-    for (const [x, y] of glints) for (let z = 0; z < 5; z++) if (c.get(x + 1, y, z) >= 0) { c.set(x + 1, y, z, emis('6c78b0')); break; }
+    for (const [x, y] of glints) for (const [gx, gy, hex] of [[x + 1, y, 'c8d4ff'], [x + 1, y + 1, '7884c0']]) for (let z = 0; z < 5; z++) if (c.get(gx, gy, z) >= 0) { c.set(gx, gy, z, emis(hex)); break; }
     return c;
   };
   A.definePart('hero.cloak', cloak([])); GL.forEach((g, i) => A.definePart('hero.cloak' + i, cloak(g)));

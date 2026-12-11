@@ -12,7 +12,6 @@ import { SHOTS } from './shots.js';
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d), CSS = document.documentElement.style;
 const canvas = document.getElementById('view'), stage = document.getElementById('stage'), ui = document.getElementById('ui'), shot = SHOTS[Q.get('shot')], auto = Q.get('auto') === '1';
 const meta = createMeta(), zone = generateZone(num('zone', 1), num('seed', 1));
-const fresh = zone.breakables.map((b) => [b.stage, b.burnt, b.solid, b.gone, b.hp]);
 const opts = { seed: num('seed', 1), zone, god: Q.get('god') === '1', level: num('lvl', 0) };
 let sim = createSim({ ...opts, stage: num('stage', shot?.stage ?? 0), loadout: loadout(meta) });
 
@@ -45,11 +44,11 @@ const hud = createHud({ root: ui, input, getSim: () => sim, project: R.pipe.proj
 listeners.push((e) => hud.onEvent(e));
 function go(mode) { game.mode = mode; game.paused = mode === 'pause' || mode === 'boons'; input.enable(mode === 'play'); hud.show(mode !== 'title'); }
 function pause() { if (game.mode !== 'play' || sim.state.over) return; go('pause'); screens.pause(); }
-function restore() { zone.breakables.forEach((b, i) => { const f = fresh[i]; if (b.stage === f[0] && b.solid === f[2] && b.gone === f[3] && b.burnt === f[1]) return; if (f[2] && !b.solid) { b.solid = true; zone.collider.add(b); } [b.stage, b.burnt, b.solid, b.gone, b.hp] = f; R.world.sync(b); }); }
+function restore() { for (const id of zone.reset()) R.world.sync(zone.breakables[id]); }
 function load(o) { restore(); sim = createSim({ ...opts, ...o, loadout: loadout(meta) }); R.setSim(sim); hud.rebuild(); ended = 0; acc = 0; }
 function run(st) { opts.seed = opts.seed + (meta.runs ? 1 : 0); load({ stage: st }); screens.close(); R.fix(null); go('play'); }
 function toTitle() { load({ stage: 2 }); sim.state.calm = true; sim.state.player.x = sim.state.player.px = 1.6; sim.state.player.z = sim.state.player.pz = 6.4; go('title'); screens.title(); }
-let ended = 0, last = performance.now(), acc = 0, slow = 0, seen = 0, pan = 0;
+let ended = 0, last = performance.now(), acc = 0, slow = 0, seen = 0, pan = 0; const burn = num('slow', 0); game.tierLog = [];
 addEventListener('keydown', (e) => { if (e.target && /INPUT/.test(e.target.tagName) && e.code !== 'Escape') return; if (screens.open) { if (screens.key(e) && (e.code === 'Escape' || e.code === 'Space')) e.preventDefault(); } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); });
 addEventListener('blur', () => { if (!auto && !shot) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !auto) pause(); });
 
@@ -66,6 +65,7 @@ const botIn = {}, IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
 function tick(inp) { sim.step(inp); const ev = sim.drainEvents(); for (let i = 0; i < ev.length; i++) for (const f of listeners) f(ev[i]); }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (burn) { const t = performance.now() + burn; while (performance.now() < t); }   // ?slow=ms: a deliberately slow machine, to prove the step-down
   const raw = (now - last) / 1000, dt = Math.min(0.1, raw), t0 = performance.now(); last = now; const S = sim.state;
   if (!game.paused) { acc += dt * S.slowmo; while (acc >= STEP) { const bot = auto && game.mode === 'play'; tick(game.mode === 'title' ? IDLE : bot ? sim.botInput(botIn) : input.read()); acc -= STEP; if (S.choice) { acc = 0; break; } } }
   if (game.mode === 'play' && S.choice && !auto) { go('boons'); screens.boons(); }
@@ -75,6 +75,6 @@ function frame(now) {
   game.cpu += (performance.now() - t0 - game.cpu) * 0.05; game.fps += (1 / Math.max(raw, 1e-3) - game.fps) * 0.05;
   if (++game.frames === 2) { window.__bootReady = game.ready = true; document.getElementById('boot').classList.add('done'); }
   // Step quality down after three bad seconds; never back up mid-session.
-  if (!lockQ && game.frames > 120 && raw < 0.2) { seen++; if (raw > 1 / 48) slow++; if (seen > 180) { if (slow > 110) R.setQuality(R.tier === 'high' ? 'med' : 'low'); slow = seen = 0; } }
+  if (!lockQ && game.frames > 120 && raw < 0.2) { seen++; if (raw > 1 / 48) slow++; if (seen > 180) { if (slow > 110 && R.tier !== 'low') { const from = R.tier; R.setQuality(from === 'high' ? 'med' : 'low'); game.tierLog.push({ at: +(now / 1000).toFixed(1), from, to: R.tier }); console.info('quality stepped down', from, '->', R.tier); } slow = seen = 0; } }
 }
 requestAnimationFrame(frame);
