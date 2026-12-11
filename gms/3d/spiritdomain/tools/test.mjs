@@ -43,11 +43,39 @@ d.setStage(6); ok(!d.expand(), 'cannot expand past the last stage');
 const inBox = (b, x, zz, r) => { const c = Math.cos(b.rot), sn = Math.sin(b.rot), dx = x - b.x, dz = zz - b.z, lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c); return Math.hypot(Math.max(0, lx - b.shape.hx), Math.max(0, lz - b.shape.hz)) < r; };
 const solids = z.breakables.filter((b) => b.solid && b.stage < 3 && b.y <= 1.5);
 ok(solids.length > 300 && solids.every((b) => !z.walkable(b.x, b.z)), 'nobody can stand inside a solid', solids.length + ' solids');
-{ const s = createSim({ seed: 1, zone: z, stage: 6 }), p = s.state.player; let through = 0;
-  for (let k = 0; k < 48; k++) { p.x = z.spawn.x; p.z = z.spawn.z; p.vx = p.vz = 0; const a = k / 48 * 6.2832; for (let i = 0; i < 500; i++) { s.step({ mx: Math.cos(a), mz: Math.sin(a), dash: i % 50 === 0, aimX: 0, aimZ: 0 }); if (solids.some((b) => inBox(b, p.x, p.z, PLAYER.r * 0.5))) through++; } s.drainEvents(); }
+{ const s = createSim({ seed: 1, zone: z, stage: 6, god: true }), p = s.state.player; s.state.calm = true; let through = 0;
+  for (let k = 0; k < 48; k++) { p.x = z.spawn.x; p.z = z.spawn.z; p.vx = p.vz = 0; const a = k / 48 * 6.2832; for (let i = 0; i < 500; i++) { s.step({ mx: Math.cos(a), mz: Math.sin(a), dash: i % 50 === 0, aimX: 0, aimZ: 0 }); if (solids.some((b) => b.solid && inBox(b, p.x, p.z, PLAYER.r * 0.5))) through++; } s.drainEvents(); }
   ok(through < 24, 'running and dashing outwards in 48 directions stops at walls', through + ' of 24000 steps inside'); }
 
 const run = (n) => { const s = createSim({ seed: 5, zone: generateZone(1, 5), stage: 2 }), o = {}; let stuck = 0, worst = 0; for (let i = 0; i < n; i++) { s.step(s.botInput(o)); s.drainEvents(); const p = s.state.player; worst = Math.max(worst, Math.hypot(p.x - p.px, p.z - p.pz)); if (!s.zone.walkable(p.x, p.z, PLAYER.r * 0.8)) stuck++; } return { p: s.state.player, stuck, worst }; };
 const a = run(7200), b = run(7200);
 ok(a.p.x === b.p.x && a.p.z === b.p.z, 'two minutes of bot play is deterministic'); ok(a.stuck < 72, 'player does not end up inside things', a.stuck + ' of 7200 steps'); ok(a.worst < 0.8, 'collision never teleports', a.worst.toFixed(2) + ' m');
+
+// ---- combat ----
+const { BOONS, BOON_IDS, FUSIONS } = await import('../js/data/boons.js'), { WEAPONS } = await import('../js/data/weapons.js'), { FOES, ELITES } = await import('../js/data/foes.js'), { BOSSES } = await import('../js/data/bosses.js');
+const still = { mx: 0, mz: 0, aimX: 0, aimZ: 0 }, bz = generateZone(1, 3);
+// A fixed brawl: same seed, same scripted input, so any difference in the digest is the boon's doing.
+const brawl = (setup, secs = 14, loadout, harsh) => {
+  const s = createSim({ seed: 9, zone: bz, stage: 2, loadout }), S = s.state, P = S.player, W = s.W; S.calm = true; P.x = P.px = harsh ? 22 : 2; P.z = P.pz = harsh ? 12.6 : 8; if (harsh) { s.W.takeBoon('cinder', 3); s.W.takeBoon('rime', 2); } setup?.(s); const seen = {};
+  for (let i = 0; i < secs * 60; i++) {
+    if (P.hp < 30 && !harsh) P.hp = 60; if (harsh) { P.dread = Math.min(P.dread, 60); if (i === 500) s.W.hurtPlayer(400, {}); } if (i % 100 === 0) for (let k = 0; k < 5; k++) W.spawnFoe(['anomaly', 'swift', 'anomaly', 'stoker', 'brute'][k], P.x + Math.cos(k * 1.26) * 4, P.z + Math.sin(k * 1.26) * 3, {});
+    if (i % 170 === 80 && !P.inv) s.W.hurtPlayer(22, { name: 'test' }); if (i === 300) { S.orb.v = S.orb.need; S.orb.full = true; } if (i % 120 === 60) W.put('mote', P.x + 1, P.z, 1);
+    s.step({ ...still, mx: Math.sin(i / 50) * 0.6, mz: Math.cos(i / 37) * 0.4, attack: true, dash: i % (harsh ? 15 : 90) === 10, skill1: i % 200 === 20, skill2: i % 260 === 130, expand: i === 301 }); if (S.choice) s.act({ t: 'pick', i: 0 });
+    for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1;
+  }
+  return { s, seen, dig: [P.hp, P.x, P.z, P.shield, P.dread, S.kills, S.foes.reduce((a, e) => a + e.hp + e.x, 0), S.stats.maxHp].map((v) => v.toFixed(4)).join() };
+};
+const base = brawl(); ok(brawl().dig === base.dig, 'the brawl is deterministic'); ok(base.seen.hit > 20 && base.seen.kill > 5, 'the brawl really fights', `${base.seen.hit} hits ${base.seen.kill} kills`);
+ok(BOON_IDS.length - FUSIONS.length >= 45 && FUSIONS.length >= 10, 'boon and fusion counts', `${BOON_IDS.length - FUSIONS.length} + ${FUSIONS.length}`);
+// Fusions are compared with their two parents held, so the parents cannot pass for them.
+const HR = brawl(null, 14, null, true).dig, dead = [], T = (id) => (BOONS[id].need ? BOONS[id].need : []);
+for (const id of BOON_IDS) { const pre = (s) => T(id).forEach((n) => s.W.takeBoon(n, 1)); const ref = T(id).length ? brawl(pre).dig : base.dig, got = brawl((s) => { pre(s); if (process.env.SABOTAGE !== id) s.W.takeBoon(id, 2); }).dig; const add = (s) => { pre(s); if (process.env.SABOTAGE !== id) s.W.takeBoon(id, 3); }; if (got === ref && brawl(add, 14, null, true).dig === (T(id).length ? brawl(pre, 14, null, true).dig : HR)) dead.push(id); }
+ok(!dead.length, 'every boon and fusion changes the fight', dead.join(' ') || 'all');
+{ let badOffer = 0, n = 0; const ap = { burn: 0, chill: 0 }; for (let k = 1; k <= 60; k++) { const s = createSim({ seed: k, zone: bz, stage: 1 }); s.state.calm = true; for (let i = 0; i < 8; i++) for (const o of s.W.makeOffer()) { n++; const w = BOONS[o.id].wants; if (w) badOffer++; } s.W.takeBoon('cinder', 0); for (let i = 0; i < 8; i++) for (const o of s.W.makeOffer()) if (BOONS[o.id].wants) ap[BOONS[o.id].wants]++; }
+  ok(!badOffer && ap.burn > 0 && !ap.chill, 'amplifiers are only offered once something applies the status', `${badOffer} of ${n} early; after Cinder Touch burn ${ap.burn}, chill ${ap.chill}`); }
+ok(Object.keys(WEAPONS).length === 7, 'seven weapon classes'); for (const w in WEAPONS) { const r = brawl(null, 10, { weapon: w }); ok(r.seen.kill > 3, `weapon ${w} kills things`, r.seen.kill); }
+for (const k in ELITES) { const r = brawl((s) => { for (let i = 0; i < 3; i++) s.W.spawnFoe('anomaly', 4, 8 + i, { elite: k }); }, 10); ok(r.dig !== base.dig && Number.isFinite(+r.dig.split(',')[0]), `elite ${k} runs`); }
+for (const k in FOES) { const r = brawl((s) => { s.W.god = true; s.W.spawnFoe(k, 5, 8, {}); }, 6); ok(!/NaN/.test(r.dig), `${k} stays finite`); }
+for (const id in BOSSES) { const s = createSim({ seed: 4, zone: generateZone(1, 4), stage: id === 'landlord' ? 6 : 3, god: true }), S = s.state, seen = {}, o = {}; S.calm = true; S.player.x = 0; S.player.z = 9; const b = s.W.spawnBoss(id, 5, 6.5); for (let i = 0; i < 60 * 240 && !seen.bossGone; i++) { s.step(s.botInput(o)); for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1; } ok(seen.bossIntro === 1 && seen.bossPhase === b.def.phases.length - 1 && seen.bossGone === 1, `${id}: intro, every phase, dies`, `${seen.bossPhase} phase changes, ${Object.keys(b.def.moves).length} moves`); }
+{ const s = createSim({ seed: 2, zone: bz, stage: 5, god: true }); s.state.calm = true; for (let i = 0; i < 120; i++) s.W.spawnFoe(Object.keys(FOES)[i % 6], Math.cos(i) * (4 + i / 12), 6 + Math.sin(i) * (3 + i / 16), {}); const n = s.state.foes.length, t0 = performance.now(); for (let i = 0; i < 600; i++) { s.step(s.botInput({})); s.drainEvents(); } ok(n >= 110, '120 alive, sim cost per step', `${n} alive, ${((performance.now() - t0) / 600).toFixed(3)} ms`); }
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

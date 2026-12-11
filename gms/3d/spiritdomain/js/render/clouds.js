@@ -79,7 +79,8 @@ void main(){
   float lit = uEdgeKind < 0.5 ? exp(-sd*0.36) : 0.0;
   lit = max(lit, g.a*0.75*(uEdgeKind < 0.5 ? 0.6 : 1.0));
   float hgt = clamp(P.y*0.22, 0.0, 1.0);
-  float w = face*face*(0.10 + 1.02*lit*(1.0+0.35*uRecoil)) + 0.05*max(N.y,0.0) + (hgt-0.35)*0.16 + (fl0-0.5)*0.07 - b0*0.16 + min(0.3, dot(g.rgb, vec3(0.12)))*face;
+  float w = face*face*(0.10 + 1.02*lit*(1.0+0.35*uRecoil)) + 0.05*max(N.y,0.0) + (hgt-0.35)*0.16 + (fl0-0.5)*0.07 - b0*0.16 + min(0.3, dot(g.rgb, vec3(0.12)))*face*(1.0-0.8*lit);
+  float loc = dot(g.rgb, vec3(0.333)); w = min(w, mix(1.0, 0.70, smoothstep(0.5, 1.6, loc)));   // beside the cinema: stay off the top of the ramp
   float moon = smoothstep(0.35,0.95, dot(N, normalize(vec3(-0.5,0.75,-0.35))))*(1.0-lit);
   w += moon*0.13*(0.4+hgt);
   float fl = 0.0;                                        // flashes deep inside, never on the lit rim

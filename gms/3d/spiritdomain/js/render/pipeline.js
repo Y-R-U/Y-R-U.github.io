@@ -20,7 +20,7 @@ export function createPipeline(canvas, look, quality) {
   const sunCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 140);
 
   // Values every g-buffer material shares (the same uniform objects are handed out, so one write reaches all).
-  const shared = { uTime: { value: 0 }, uHole: { value: new THREE.Vector4() }, uWorldTexel: { value: new THREE.Vector2() } };
+  const shared = { uTime: { value: 0 }, uHole: { value: new THREE.Vector4() }, uWorldTexel: { value: new THREE.Vector2() }, uView: { value: new THREE.Vector2(1, 1) } };
 
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const quadScene = new THREE.Scene(), quad = new THREE.Mesh(tri); quad.frustumCulled = false; quadScene.add(quad);
@@ -97,7 +97,7 @@ export function createPipeline(canvas, look, quality) {
       renderer.info.reset();
       pipe.zoom = zoom; pipe.tx = tx; pipe.tz = tz; shared.uTime.value = time;
       const uw = Math.min(view.AW, Math.ceil((view.W * zoom) / 2) * 2), uh = Math.min(view.AH, Math.ceil((view.H * zoom) / 2) * 2);
-      used.set(uw / view.AW, uh / view.AH);
+      used.set(uw / view.AW, uh / view.AH); shared.uView.value.set(uw, uh);
       const fxp = tx * TPM, fyp = -tz * TPM * SIN_P, ix = Math.floor(fxp), iy = Math.floor(fyp);
       const sx = ix / TPM, sz = -iy / (TPM * SIN_P);
       camera.left = -uw / 2 * PX; camera.right = uw / 2 * PX; camera.top = uh / 2 * PX; camera.bottom = -uh / 2 * PX;

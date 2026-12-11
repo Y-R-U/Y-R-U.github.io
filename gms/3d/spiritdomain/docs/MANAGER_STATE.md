@@ -9,8 +9,8 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | # | Lane | Scope | State |
 |---|---|---|---|
 | 1 | look | pixel pipeline, light grid, domain + clouds, zone 1 city kit, hero, walkable | DONE, manager reviewed shots + reran tests |
-| 2 | combat | sim, weapons, enemies of zone 1, spirit/expand loop, boons, The Landlord, input, HUD | RUNNING |
-| 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | |
+| 2 | combat | sim, weapons, enemies of zone 1, spirit/expand loop, boons, The Landlord, input, HUD | DONE, manager reviewed shots + reran tests |
+| 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | RUNNING |
 | 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | |
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | |
 | 6 | zones A | zones 2–4 kits + bosses | |
@@ -28,3 +28,7 @@ Blind visual critic after 1, 3 and 8. First public milestone after 4.
 - 2026-12-11: Aaron confirmed: build from the brief. Do NOT wait for or ask again about the original project files.
 - 2026-12-11: lane 1 landed (docs/notes/look_report.md). Looks excellent; no critic round needed yet. Carry-forward: cloud bank facing a lit facade blows out near white at stage 0; flat roofs plain; enemies must be ~1,000 tris; real phone unproven.
 - 2026-12-11: lane 2 (combat) launched.
+- 2026-12-11: lane 2 handed back unfinished. Sim tested in node; HUD/input/combat rendering written but NEVER loaded; css/ui.css is still lane 1's. The permission classifier denied its bundled command (css + shots + detached http server 8820 + headless Chrome 9320). Not retried by agent or manager: waiting for Aaron's OK to run the local server + browser. DO NOT commit/push this tree until it boots (the live page is lane 1, 7c83929f).
+- 2026-12-12: Aaron approved local http server + headless Chrome testing for this and all later lanes. Controls fixed: Space=attack, E=expand, mobile expand button always visible showing charge. Lane 2 resumed.
+- 2026-12-12: lane 2 landed: boots, Dimension 1 plays through, bot 55/60, 60 fps with 116 alive. Pushed. Carry-forward: buried hero needs see-through silhouette; hood peak reads as topknot from behind; cloak glints near invisible; Soul Anchor cap unenforced (lane 4); real phone untested.
+- 2026-12-12: lane 3 (breakage) launched.

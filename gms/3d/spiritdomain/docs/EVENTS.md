@@ -5,8 +5,28 @@
 
 | t | fields | when |
 |---|---|---|
-| `slash` | x, z, yaw, combo | a swing starts (combo 0, 1, 2... alternates the arc direction) |
+| `windup` | combo, shape, dur | a swing's anticipation starts |
+| `slash` | x, z, yaw, combo, shape, range, arc, width, fwd, heavy, color, cls | a swing goes active. **This is the attack shape**: `arc`, `thrust`, `slam` or `shot` |
+| `breakHit` | id, dmg, x, z, team | an attack touched breakable `id`. Nothing is damaged yet: lane 3 owns collapse |
+| `crush` | id, x, z | a boss walked through breakable `id`; it is already non-solid |
+| `hit` | id, x, z, r, h, dmg, crit, el, src, heavy, boss | an anomaly took damage (`src` hit, skill, boon, dot) |
+| `kill` | id, kind, x, z, yaw, elite, el, crit, purify, big | an anomaly died; `purify` = the domain did it |
+| `spawn` / `hop` / `gridStep` / `foeStrike` | id, kind, x, z... | it appeared / teleported / moved a square / struck |
+| `tell` | id, shape, x, z, r, wind, team, lob, from | a hazard began its wind-up (the red shape) |
+| `land` | id, shape, x, z, yaw, r, arc, len, w, team, el, lob, shake | the wind-up ended and it hits now |
+| `live` | id, x, z, r, fx, live | it stays on the ground (fire pools) |
+| `blast` / `strike` / `bolt` / `sever` / `shotEnd` | positions | instant disc / falling strike / lightning / Severance line / projectile ended |
+| `hurt` / `dodge` / `heal` / `stand` | dmg, big / x, z / n / x, z | player hurt / a dash beat a hit / healed / Second Wind used |
+| `afflict` / `freeze` / `shield` / `block` | kind / id / on / x, z, r | status on player / foe frozen / ice plate up or down / hit refused (immune) |
 | `dash` | x, z, yaw | a dash starts |
+| `skill` / `decoy` | id, i, x, z, yaw / x, z, life | a skill fired / Left Lantern placed |
+| `pick` | kind (mote, xp, coin, heart), v, x, z | a pickup was collected |
+| `level` / `offer` / `reroll` / `boon` | level / - / - / id, tier, fusion | levelled / the choice opened / rerolled / taken |
+| `orbFull` / `denied` / `lean` / `surge` | - / what / - / n, stage | orb full / expand or skill refused / waited too long / post-expansion wave |
+| `bossIntro` | id, name, title, mini, dur, x, z | a boss arrives; `state.cine` is set for `dur` |
+| `bossMove` / `bossPhase` / `bossDying` / `bossGone` | id, move / phase / dur / mini | its script |
+| `quake` / `inhale` / `doorSlam` | x, z, k / on / x, z, yaw | Landlord footfall / doorway pull / door |
+| `death` / `complete` | cause, stage / zone, reward | the run ended |
 | `domainCharge` | stage (the one coming) | `domain.expand()` accepted; 0.6 s of anticipation, nothing has moved |
 | `domainWave` | stage, from, to (metres) | the front starts rolling. Sweep enemies as `domain.front` passes them; 2.3 s |
 | `domainSettled` | stage, full | outline is final, camera is back; `full` on the last stage |

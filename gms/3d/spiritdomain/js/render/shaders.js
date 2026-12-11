@@ -47,7 +47,8 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * p;
 }
 `;
-// instance vec4: x brightness, y burnt, z cracked, w flash
+// instance vec4, scenery: x brightness, y burnt, z cracked, w flash
+// instance vec4, actors:  x kind (KIND in chibi.js), y status tint (TINT in chibi.js), z dissolve 0..1, w flash
 export const GBUF_FRAG = /* glsl */`
 layout(location=0) out vec4 oA; layout(location=1) out vec4 oN;
 in vec2 vUv; in vec3 vN; in vec3 vW; in vec4 vTone; in vec4 vInst;
@@ -58,16 +59,34 @@ void main(){
   if (t.a < 0.003) discard;
   if (uCut > 0.5 && vW.y > 0.9 && holed()) discard;
   vec3 n = normalize(vN);
-  vec3 c = t.rgb * vTone.rgb * vInst.x;
+  bool actor = uFlag > 0.7 && uFlag < 0.9; float flag = uFlag;
+  vec3 c = t.rgb * vTone.rgb * (actor ? 1.0 : vInst.x);
   float e = max(vTone.a, t.a < 0.999 ? t.a : 0.0);
   vec2 p = abs(n.y) > 0.6 ? vW.xz*vec2(16.0,12.8) : vec2(vW.x*16.0 + vW.z*12.8, -vW.y*9.6);
   p = floor(p + 0.01);
-  if (vInst.z > 0.01) {
+  if (actor) {
+    float kind = floor(vInst.x + 0.5);
+    flag = kind < 1.5 ? 0.80 : kind < 2.5 ? 0.74 : kind < 3.5 ? 0.84 : kind < 4.5 ? 0.862 : kind < 5.5 ? 0.885 : 0.74;
+    if (kind > 5.5) { if (bayer4(gl_FragCoord.xy + uWorldTexel) > 0.42 - vInst.z*0.42) discard; float l = dot(c, vec3(0.5,0.6,0.5)); c = kind > 6.5 ? vec3(1.0,0.25,0.7)*(0.35+l) : vec3(0.2,0.9,1.0)*(0.35+l); e = 0.35; }
+    else if (vInst.z > 0.001) {
+      float dn = h21(floor(gl_FragCoord.xy*0.5) + floor(uWorldTexel*0.5) + 3.0)*0.62 + clamp(1.0 - vW.y*0.5, 0.0, 1.0)*0.38;
+      if (dn < vInst.z) discard; if (dn < vInst.z + 0.16) { c = mix(vec3(1.0,0.62,0.95), vec3(0.65,0.95,1.0), step(0.5, h21(p))); e = 0.8; }
+    }
+    float tt = floor(vInst.y + 0.5), l = dot(c, vec3(0.3,0.5,0.2));
+    if (tt > 0.5 && e < 0.3) {
+      if (tt < 1.5) { c = mix(c, vec3(1.0,0.45,0.12)*(0.35+l*1.5), 0.5 + 0.2*sin(uTime*14.0 + p.y*0.6)); e = max(e, 0.12); }
+      else if (tt < 2.5) c = mix(c, vec3(0.35,0.72,1.0)*(0.3+l*1.4), 0.55);
+      else if (tt < 3.5) { float z = step(0.93, h21(floor(p*0.34) + floor(uTime*13.0))); c = mix(c, vec3(0.62,0.40,1.0)*(0.3+l*1.4), 0.45); c = mix(c, vec3(1.0), z); e = max(e, z*0.8); }
+      else if (tt < 4.5) { c = mix(vec3(0.45,0.80,1.0), vec3(0.92,0.99,1.0), smoothstep(0.1,0.7,l + 0.3*step(0.8, h21(floor(p*0.5))))); e = max(e, 0.1); }
+      else if (tt < 5.5) c = mix(c, vec3(0.85,0.10,0.18)*(0.35+l*1.5), step(0.6, vn(p*0.35))*0.85);
+    }
+  }
+  if (!actor && vInst.z > 0.01) {
     vec2 ct = floor(p/32.0), cq = mod(p, 32.0); float ch0 = h21(ct+3.0); if (fract(ch0*8.0) > 0.5) cq.x = 31.0-cq.x; if (fract(ch0*16.0) > 0.5) cq.y = 31.0-cq.y;
     float k = ch0 > 0.8 ? 1.0 : texelFetch(uAtlas, ivec2(32.0 + cq.x, cq.y), 0).r;
     if (k < 0.2) c *= mix(1.0, 0.38, vInst.z); else if (k < 0.8) c = mix(c, c*1.25+0.04, vInst.z);
   }
-  if (vInst.y > 0.01) {
+  if (!actor && vInst.y > 0.01) {
     float l = dot(c, vec3(0.3,0.5,0.2));
     float g = vn(p*0.16);
     vec3 ch = mix(vec3(0.15,0.11,0.17), vec3(0.46,0.36,0.38), smoothstep(0.15,0.85,l));
@@ -78,7 +97,7 @@ void main(){
     if (em > 0.975 && g > 0.45) { c = vec3(1.0, 0.42 + 0.2*sin(uTime*2.0 + em*900.0), 0.16); e = 0.75; }
   }
   c = mix(c, vec3(1.0, 0.96, 0.88), vInst.w); e = max(e, vInst.w*0.7);
-  oA = vec4(c, e); oN = vec4(n*0.5+0.5, uFlag);
+  oA = vec4(c, e); oN = vec4(n*0.5+0.5, flag);
 }
 `;
 export const GROUND_FRAG = /* glsl */`
@@ -120,7 +139,7 @@ void main(){
   vec3 n = normalize(N.xyz*2.0-1.0), P = posAt(vUv, d);
   bool actor = f > 0.7 && f < 0.9, unlit = f < 0.4, wet = f > 0.45 && f < 0.65;
 
-  float dark = 0.0, topRim = 0.0, lip = 0.0, ink = 0.0;
+  float dark = 0.0, topRim = 0.0, lip = 0.0, ink = 0.0, who = 0.0, hink = 0.0, hedge = 0.0; bool me = actor && abs(f-0.80) < 0.015;
   vec2 o[4] = vec2[4](vec2(0.0,1.0), vec2(0.0,-1.0), vec2(1.0,0.0), vec2(-1.0,0.0));
   for (int i=0;i<4;i++){
     vec2 q = vUv + o[i]*uTexel; float dq = texture(uD, q).r; vec4 Nq = texture(uN, q);
@@ -128,7 +147,8 @@ void main(){
     bool aq = Nq.a > 0.7 && Nq.a < 0.9;
     if (dq > 0.9999) s = -1.0;
     if (s < -0.28 && Nq.a > 0.2) { dark = 1.0; if (i==0) topRim = 1.0; }
-    if (aq && !actor && dq < d) ink = 1.0;
+    if (me && (!aq || dq > d + 0.35/(uFar-uNear))) hedge = 1.0;
+    if (aq && !actor && dq < d) { ink = 1.0; if (abs(Nq.a-0.80) < 0.015) hink = 1.0; who = max(who, abs(Nq.a-0.80) < 0.015 ? 0.0 : Nq.a); }
     if (i==1 && n.y > 0.6 && nq.z > 0.5 && abs(s) < 0.25) lip = 1.0;
   }
   if (unlit) { oC = vec4(alb*(1.0+3.0*A.a)*(1.0 - 0.16*dark*(1.0-topRim)), 1.0); return; }
@@ -182,8 +202,16 @@ void main(){
     float gl = step(0.985, vn(floor(P.xz*vec2(16.0,12.8))*vec2(0.11,0.4) + uTime*vec2(0.5,0.9)));
     c = c*0.22 + R + gl*(0.10+0.5*m);
   }
+  // The hero wears black: a cool rim on his own edge texel and a cool outline around him, strongest in the dark.
+  if (hedge > 0.5) c = c*1.25 + vec3(0.09,0.13,0.26)*(1.0-0.55*m);
   c = mix(c, alb*(1.2+3.3*A.a*A.a), min(1.0, A.a*1.6));
-  if (ink > 0.5) c = mix(uInk*uInk*0.5, vec3(0.0), 0.2);
+  if (ink > 0.5) {
+    c = mix(uInk*uInk*0.5, vec3(0.0), 0.2);
+    // Anomalies are outlined in a colour that is not there: strongest in the murk, always on for elites.
+    if (who > 0.83) c = (who < 0.85 ? vec3(1.0,0.10,0.62) : who < 0.875 ? vec3(1.3,0.34,0.04) : vec3(0.30,1.0,0.10))*(0.75 + 0.35*sin(uTime*6.0 + P.x*2.0));
+    else if (hink > 0.5 && who < 0.5) c = mix(vec3(0.15,0.19,0.34), c, m*0.75);
+    else if (who > 0.5) c = mix(vec3(0.16,0.10,0.62)*(0.75 + 0.5*step(0.5, h21(floor(vUv/uTexel*0.25) + floor(uTime*7.0)))), c, smoothstep(0.15, 0.75, m));
+  }
   oC = vec4(max(c, 0.0), 1.0);
 }
 `;

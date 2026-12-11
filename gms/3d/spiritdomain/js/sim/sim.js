@@ -1,57 +1,65 @@
-import { PLAYER, STEP } from '../config.js';
+import { STEP } from '../config.js';
+import { zoneData } from '../data/zones.js';
+import { SKILLS } from '../data/skills.js';
 import { createDomain } from './domain.js';
 import { rng } from './rng.js';
+import { createNav } from './nav.js';
+import { xpFor } from './stats.js';
+import { freshPlayer, installPlayer } from './player.js';
+import { installCombat } from './combat.js';
+import { installEffects } from './effects.js';
+import { installFoes } from './foes.js';
+import { installBoss } from './boss.js';
+import { installDirector } from './director.js';
+import { createBot } from './bot.js';
 
-// The smallest sim that makes the world walkable. Lane 2 grows this; the shape (step / state / drainEvents) is the
-// contract. Input: {mx, mz, aimX, aimZ, attack, dash, expand}; attack/dash/expand are edge flags for this step.
-export function createSim({ seed = 1, zone, stage = 0 }) {
-  const events = [], emit = (e) => events.push(e);
-  const domain = createDomain({ cx: zone.anchor.x, cz: zone.anchor.z, radii: zone.radii, seed: seed * 31 + zone.id, edge: zone.edge, emit });
-  domain.setStage(stage);
-  const R = rng(seed * 977);
-  const player = { x: zone.spawn.x, z: zone.spawn.z, px: zone.spawn.x, pz: zone.spawn.z, vx: 0, vz: 0, yaw: 0, speed: 0, phase: 0, action: 'idle', t: 0, dur: 0, combo: 0, cool: 0, flash: 0, inside: true };
-  const state = { time: 0, tick: 0, player, domain };
-  const act = (a, dur) => { player.action = a; player.t = 0; player.dur = dur; };
-  const pos = { x: 0, z: 0 }, bot = { t: 0, a: 1.2 };
+// createSim({ seed, zone, stage, loadout, god, level }) -> { state, step(input), act(action), drainEvents(), botInput(out), W }
+//   input  { mx, mz, aimX, aimZ, attack, dash, skill1, skill2, expand, interact }   aim 0,0 = auto-aim
+//   act    { t:'pick', i } | { t:'reroll' } | { t:'skills', ids:[a, b] }            (UI actions; legal while a choice is open)
+// While state.choice is set the world waits. Loadout shape and hooks: docs/HOOKS.md.
+export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false, level = 0 }) {
+  loadout ||= {};
+  const events = [], zd = zoneData(zone.id), R = rng(seed * 977 + 5);
+  const S = {
+    time: 0, tick: 0, player: freshPlayer(zone.spawn), domain: null, stage, foes: [], shots: [], hazards: [], pickups: [], orb: { v: 0, need: zd.quota[stage] || 1, full: false }, stats: null,
+    boss: null, mini: null, cine: null, choice: null, picksDue: 0, bonus: 0, decoy: null, over: null, overT: 0, kills: 0, stageT: 0, lean: 0, surge: 0, fightT: 0, called: false, slowmo: 1, frozen: 0, zone: zd,
+    run: { kills: {}, by: {}, dealt: 0, taken: 0, coins: 0, skills: 0, stageT: [0], boons: [], cause: '', bossT: 0, reward: null },
+  };
+  const P = S.player, W = { S, P, R, zone, zd, dt: STEP, st: null, god, pull: null, pid: 0, tx: P.x, tz: P.z, decoy: false };
+  W.emit = (e) => { events.push(e); if (e.t === 'domainWave' || e.t === 'domainSettled') W.onDomain(e); };
+  S.domain = W.domain = createDomain({ cx: zone.anchor.x, cz: zone.anchor.z, radii: zone.radii, seed: seed * 31 + zone.id, edge: zone.edge, emit: W.emit });
+  W.domain.setStage(stage); W.nav = createNav(zone);
+  let stopAt = -1; W.stop = (n, force) => { if (!force && S.time - stopAt < 0.1) return; stopAt = S.time; S.frozen = Math.max(S.frozen, n); };
+  P.level = Math.max(1, level || loadout.level || 1); P.xp = loadout.xp || 0; P.xpNeed = xpFor(P.level); P.coins = loadout.coins || 0; P.weapon = loadout.weapon || 'sword';
+  installCombat(W); installPlayer(W); installEffects(W, loadout); installFoes(W); installBoss(W); installDirector(W);
+  const wear = (ids) => { P.skills = ids.filter((k) => SKILLS[k]).slice(0, 2).map((id) => ({ id, cd: SKILLS[id].cd, left: 0 })); }; wear(loadout.skills || ['pulse', 'swallows']);
+  if (W.flag('orbStart', 0)) S.orb.v = S.orb.need * W.flag('orbStart', 0);
+  if (stage >= 1 && level === 0 && !loadout.level) { P.level = 1 + stage * 2; P.runLevel = P.level; W.refresh(); P.hp = W.st.maxHp; P.xpNeed = xpFor(P.level); }
+  if (W.domain.full) W.onDomain({ t: 'domainSettled', full: true });
 
+  const latch = { attack: false, dash: false, skill1: false, skill2: false, expand: false }, cur = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
   function step(inp) {
-    const p = player, dt = STEP;
-    state.time += dt; state.tick++;
-    p.px = p.x; p.pz = p.z; p.cool = Math.max(0, p.cool - dt); p.flash = Math.max(0, p.flash - dt * 6); p.t += dt;
-    if (p.action !== 'idle' && p.action !== 'dead' && p.t >= p.dur) { p.action = 'idle'; p.t = 0; p.dur = 0; }
-    let { mx, mz } = inp; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    if (p.action === 'dead') mx = mz = 0;
-    if (inp.dash && p.cool <= 0 && p.action !== 'dead') {
-      act('dash', PLAYER.dashTime); p.cool = PLAYER.dashCool; if (l > 0.1) p.yaw = Math.atan2(mx, mz);
-      emit({ t: 'dash', x: p.x, z: p.z, yaw: p.yaw });
-    }
-    if (inp.attack && (p.action === 'idle' || (p.action === 'slash' && p.t > p.dur * 0.62))) {
-      p.combo = p.action === 'slash' ? p.combo + 1 : 0;
-      if (inp.aimX || inp.aimZ) p.yaw = Math.atan2(inp.aimX, inp.aimZ); else if (l > 0.1) p.yaw = Math.atan2(mx, mz);
-      act('slash', PLAYER.slashTime); emit({ t: 'slash', x: p.x, z: p.z, yaw: p.yaw, combo: p.combo });
-    }
-    if (inp.expand) domain.expand();
-    let tx, tz, k = PLAYER.accel;
-    if (p.action === 'dash') { tx = Math.sin(p.yaw) * PLAYER.dashSpeed; tz = Math.cos(p.yaw) * PLAYER.dashSpeed; k = 400; }
-    else { const s = PLAYER.speed * (p.action === 'slash' ? 0.45 : 1); tx = mx * s; tz = mz * s; }
-    const dx = tx - p.vx, dz = tz - p.vz, d = Math.hypot(dx, dz), m = Math.min(1, (k * dt) / (d || 1));
-    p.vx += dx * m; p.vz += dz * m;
-    if (p.action === 'idle' && l > 0.1) { let a = Math.atan2(mx, mz) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); p.yaw += a * Math.min(1, dt * 16); }
-    pos.x = p.x + p.vx * dt; pos.z = p.z + p.vz * dt;
-    zone.collider.push(pos, PLAYER.r);
-    const a = Math.atan2(pos.z - zone.anchor.z, pos.x - zone.anchor.x), far = zone.edge(a) - 1.6, dist = Math.hypot(pos.x - zone.anchor.x, pos.z - zone.anchor.z);
-    if (dist > far) { pos.x = zone.anchor.x + Math.cos(a) * far; pos.z = zone.anchor.z + Math.sin(a) * far; }
-    p.speed = Math.hypot(pos.x - p.x, pos.z - p.z) / dt; p.x = pos.x; p.z = pos.z;
-    p.phase += p.speed * dt * 1.75;
-    domain.step(dt);
-    p.inside = domain.contains(p.x, p.z);
+    if (S.choice) return;
+    // Hit-stop holds the world but never eats a press.
+    for (const k in latch) latch[k] = latch[k] || !!inp[k];
+    if (S.frozen > 0) { S.frozen--; return; }
+    cur.mx = inp.mx || 0; cur.mz = inp.mz || 0; cur.aimX = inp.aimX || 0; cur.aimZ = inp.aimZ || 0; for (const k in latch) { cur[k] = latch[k]; latch[k] = false; }
+    S.time += STEP; S.tick++; if (S.over) S.overT += STEP;
+    if (S.decoy && (S.decoy.t += STEP) > S.decoy.life) S.decoy = null;
+    W.decoy = !!S.decoy; W.tx = S.decoy ? S.decoy.x : P.x; W.tz = S.decoy ? S.decoy.z : P.z;
+    if (S.tick % 14 === 1) W.nav.flood(P.x, P.z);
+    if (cur.expand) W.expand();
+    W.stepPlayer(cur); W.stepFoes(); W.stepShots(); W.stepHazards(); W.stepPickups(); W.domain.step(STEP); if (!S.over) W.fire('tick', null); W.stepDirector();
+    const d = W.domain; S.slowmo = S.over === 'dead' && S.overT < 1 ? 0.35 : S.boss?.act === 'dying' && S.boss.t < 1.2 ? 0.4 : d.phase === 'charge' ? 0.7 : d.phase === 'wave' && d.t < 0.7 ? 0.5 : 1;
+    if (S.picksDue > 0 && !S.over && !S.cine && d.phase === 'idle' && !(S.boss?.act === 'dying')) { S.picksDue--; S.choice = { opts: W.makeOffer(S.bonus ? 2 : 0), rerolls: P.rerolls, level: P.level, bonus: S.bonus > 0 }; S.bonus = 0; W.emit({ t: 'offer' }); }
   }
-  // ?auto=1: wander, swing, expand now and then.
-  function botInput(out) {
-    const p = player; bot.t -= STEP;
-    if (bot.t <= 0 || (p.speed < 1 && bot.t < 1.2)) { bot.t = R.range(1.2, 3); bot.a = R.range(0, 6.283); if (Math.hypot(p.x, p.z) > domain.radius * 1.15) bot.a = Math.atan2(-p.z, -p.x) + R.range(-0.5, 0.5); }
-    out.mx = Math.cos(bot.a); out.mz = Math.sin(bot.a); out.attack = R.chance(0.02); out.dash = R.chance(0.004); out.expand = state.tick % 900 === 600; out.aimX = out.aimZ = 0;
-    return out;
+  function act(a) {
+    if (a.t === 'pick' && S.choice?.opts[a.i]) { const o = S.choice.opts[a.i]; S.choice = null; W.takeBoon(o.id, o.tier); P.inv = Math.max(P.inv, 0.8); return true; }
+    if (a.t === 'reroll' && S.choice && P.rerolls > 0) { P.rerolls--; S.choice.opts = W.makeOffer(S.choice.bonus ? 2 : 0); S.choice.rerolls = P.rerolls; W.emit({ t: 'reroll' }); return true; }
+    if (a.t === 'skills') { wear(a.ids); return true; }
+    return false;
   }
-  return { state, step, botInput, zone, drainEvents() { const e = events.slice(); events.length = 0; return e; }, emit };
+  const sim = { state: S, step, act, zone, W, emit: W.emit, drainEvents() { const e = events.slice(); events.length = 0; return e; } };
+  let bot = null; sim.botInput = (out) => (bot ??= createBot(sim, { mode: 'player' }))(out);
+  return sim;
 }

@@ -68,23 +68,23 @@ export function createFx(pipe, lights, zone, look, q) {
     `out vec4 o; in vec2 v; uniform float uK, uTime; uniform vec3 uCol; ${DEPTH}${BAYER_GLSL}${NOISE_GLSL} void main(){ if (uK < 0.01 || behind(0.0005)) discard; float s = vn(vec2(floor(v.x*8.0)/8.0*2.2, v.y*2.0 - uTime*3.0)); float a = (1.0-v.y)*(1.0-v.y)*(0.35+s)*uK; a = floor(a*5.0+bayer4(gl_FragCoord.xy))/5.0; o = vec4(uCol*uCol*a*0.8, 0.0); }`,
     { uRad: { value: lights.radTex }, uC: { value: new THREE.Vector2() }, uK: { value: 0 }, uCol: { value: V3(look.edgeGlow) } });
   const ag = strip(28);
-  const arcs = Array.from({ length: 6 }, () => {
-    const m = addFx(ag, 'uniform vec4 uArc; uniform vec2 uYaw; out vec2 v; void main(){ v = position.xy; float a = uYaw.x + (position.x-0.5)*2.9*uYaw.y; float r = mix(0.75, uArc.w, position.y)*(0.8+0.2*sin(position.x*3.14)); gl_Position = projectionMatrix*viewMatrix*vec4(uArc.xyz + vec3(sin(a)*r, 0.0, cos(a)*r),1.0); }',
+  const arcs = Array.from({ length: 10 }, () => {
+    const m = addFx(ag, 'uniform vec4 uArc; uniform vec3 uYaw; out vec2 v; void main(){ v = position.xy; float a = uYaw.x + (position.x-0.5)*uYaw.z*uYaw.y; float r = mix(0.75, uArc.w, position.y)*(0.8+0.2*sin(position.x*3.14)); gl_Position = projectionMatrix*viewMatrix*vec4(uArc.xyz + vec3(sin(a)*r, 0.0, cos(a)*r),1.0); }',
       `out vec4 o; in vec2 v; uniform float uK; uniform vec3 uCol; ${DEPTH}${BAYER_GLSL} void main(){ if (behind(0.004)) discard; float head = clamp(uK*2.4,0.0,1.0), tail = clamp(uK*2.2-0.75,0.0,1.0); if (v.x > head || v.x < tail) discard; float k = (v.x-tail)/(head-tail+0.001), w = 1.0 - 0.92*sqrt(k)*sqrt(max(sin(v.x*3.14),0.0)); if (v.y < w) discard; float e = (v.y-w)/(1.0-w); float a = (0.25+0.75*k)*(e>0.78?1.0:e>0.45?0.6:0.3)*(1.0-smoothstep(0.75,1.0,uK)); a = floor(a*5.0+bayer4(gl_FragCoord.xy)*0.9)/5.0; o = vec4(mix(uCol, vec3(1.0), e>0.78?0.75:0.0)*a*1.6, 0.0); }`,
-      { uArc: { value: new THREE.Vector4() }, uYaw: { value: new THREE.Vector2(0, 1) }, uK: { value: 1 }, uCol: { value: V3('8fe8ff') } });
+      { uArc: { value: new THREE.Vector4() }, uYaw: { value: new THREE.Vector3(0, 1, 2.9) }, uK: { value: 1 }, uCol: { value: V3('8fe8ff') } });
     m.visible = false; m.userData.t = 9; return m;
   });
   let arcN = 0;
 
   // Dust and sparks: opaque texel debris with simple ballistics.
-  const MAXP = 400, pg = quadGeo(MAXP), pp = dyn(pg, 'aPos', MAXP), pc = dyn(pg, 'aCol', MAXP); pg.instanceCount = 0;
+  const MAXP = 900, pg = quadGeo(MAXP), pp = dyn(pg, 'aPos', MAXP), pc = dyn(pg, 'aCol', MAXP); pg.instanceCount = 0;
   add(pg, `in vec4 aPos, aCol; out vec4 c; ${CARD} void main(){ c = aCol; gl_Position = card(aPos.xyz, vec2(aPos.w*0.03125)); }`, `${OUT} in vec4 c; void main(){ oA = c; ${SPECK} }`);
   const P = Array.from({ length: MAXP }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, l: 0, L: 1, s: 1, g: 9, c: [1, 1, 1], e: 0 })); let pn = 0;
 
   const fx = {
     addFire(o) { const f = { x: o.x, y: o.y || 0, z: o.z, s: o.s || 1 }; f.light = lights.add({ x: f.x, z: f.z + 0.3, r: 5.5 * f.s + 1.2, color: 'ff8a3c', i: 1.5 * f.s, flicker: 0.35 }); fires.push(f); rebuild(); return f; },
     removeFire(f) { const k = fires.indexOf(f); if (k < 0) return; lights.remove(f.light); fires.splice(k, 1); rebuild(); },
-    slash(x, z, yaw, combo, color = '8fe8ff', r = 2.4) { const m = arcs[arcN++ % arcs.length], u = m.material.uniforms; m.userData.t = 0; m.visible = true; u.uArc.value.set(x, 0.95, z, r); u.uYaw.value.set(yaw, combo & 1 ? -1 : 1); u.uCol.value.copy(V3(color)); lights.flash({ x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4, r: 3.2, color, i: 0.9, life: 0.22 }); },
+    slash(x, z, yaw, combo, color = '8fe8ff', r = 2.4, span = 2.9, heavy = false) { const m = arcs[arcN++ % arcs.length], u = m.material.uniforms; m.userData.t = 0; m.visible = true; u.uArc.value.set(x, 0.95, z, r); u.uYaw.value.set(yaw, combo & 1 ? -1 : 1, span + 0.35); m.userData.L = heavy ? 0.3 : 0.2; u.uCol.value.copy(V3(color)); lights.flash({ x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4, r: 3.2, color, i: 0.9, life: 0.22 }); },
     // burst({ x, y, z, n, color, speed, up, size (texels), life, grav, e (emissive 0..1) })
     burst({ x, y = 0.2, z, n = 8, color = 'c8b8b0', speed = 2, up = 2, size = 1, life = 0.5, grav = 7, e = 0 }) {
       const c = rgb(color).map((v) => v / 255);
@@ -93,7 +93,7 @@ export function createFx(pipe, lights, zone, look, q) {
     update(dt, camX, camZ, domain) {
       uCam.value.set(camX, 0, camZ);
       const u = curtain.material.uniforms; u.uC.value.set(domain.cx, domain.cz); u.uK.value = domain.phase === 'wave' ? Math.min(1, domain.recoil * 1.3) : domain.charge * 0.4; curtain.visible = u.uK.value > 0.01;
-      for (const m of arcs) if (m.visible) { const t = m.userData.t += dt; m.material.uniforms.uK.value = t / 0.26; if (t > 0.26) m.visible = false; }
+      for (const m of arcs) if (m.visible) { const t = m.userData.t += dt; m.material.uniforms.uK.value = t / m.userData.L; if (t > m.userData.L) m.visible = false; }
       let k = 0;
       for (let i = 0; i < MAXP; i++) {
         const p = P[i]; if (!p.on) continue;

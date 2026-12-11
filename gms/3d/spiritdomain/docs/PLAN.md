@@ -32,6 +32,10 @@ return mutated later), the slash is the starting sword attack, and there is a he
 - Hidden secrets in plain sight (ceremonial sword on a wall, fancy chest of drawers, a tapestry...). Click one for
   a special item / title / mini-boss / ability / helper. A grid of all of them; unfound ones are a black
   question mark. A good number of them.
+- **Hero look (Aaron, 2026-12-12):** short BLACK hair, wearing a BLACK hooded cloak (hood up, face still visible) with a
+  faint sparkle in the cloth, so the hair is mostly hidden. Gear changes go on top of this; the cloak slot recolours/reshapes it.
+- **Controls (Aaron, 2026-12-12):** desktop SPACE = attack, E = expand (Shift = dash, mouse aims/clicks attack too).
+  Mobile has a permanent EXPAND button that shows the spirit charge filling while not ready, and glows when ready.
 - Desktop (WASD + arrows) is the focus, landscape. Mobile landscape AND portrait also supported: mostly transparent
   virtual joystick bottom-left, simple attack button right, a setting to swap sides. Fullscreen toggle icon.
 - Optimised.

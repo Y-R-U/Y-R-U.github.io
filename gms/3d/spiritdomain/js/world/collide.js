@@ -45,6 +45,11 @@ export function createCollider(size) {
       }
       return hit;
     },
+    // Every solid whose centre lies within r, once each.
+    near(x, z, r, fn) {
+      const i0 = Math.max(0, Math.floor((x - r - ox) / CELL)), i1 = Math.min(W - 1, Math.floor((x + r - ox) / CELL)), j0 = Math.max(0, Math.floor((z - r - oz) / CELL)), j1 = Math.min(H - 1, Math.floor((z + r - oz) / CELL));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const b of cells[j * W + i]) if (b.y < 1.5 && Math.floor((b.x - ox) / CELL) === Math.max(i0, Math.min(i1, i)) && Math.floor((b.z - oz) / CELL) === j) fn(b);
+    },
     free(x, z, r = 0.1) { const p = { x, z }; return !col.push(p, r); },
   };
   return col;
