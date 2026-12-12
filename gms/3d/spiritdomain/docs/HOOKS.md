@@ -46,4 +46,4 @@ Row in `js/data/foes.js` (+ a brain in `js/sim/foes.js` if it moves in a new way
 `js/data/zones.js`. Bosses: `js/data/bosses.js`, phases and moves as cue lists run by `js/sim/boss.js`.
 Optional boss fields: `line` (intro dialogue), `obj` (HUD objective), `phaseLines[]`, `tick(W, b, dt)` every step,
 `beat(b)` = beat length in s (then cue times, `dur` and winds are in beats and moves start on a beat).
-`b.force = 'moveId'` makes the next pick that move (staged shots). Lieutenants of D2-4: `js/data/lieutenants.js`.
+`b.force = 'moveId'` makes the next pick that move (staged shots). Lieutenants of D2-4: `js/data/lieutenants.js`; D5-7: `js/data/lieutenantsB.js` (render in `js/render/lieutenants/viewB.js`). `def.dmgK` scales a boss and its adds' damage, `def.addHp` its adds' hp. `S.tether {x,z,len,t}` pulls the player back to a pin (cleared on boss death). Shots: `fz=` moves the fixed camera off the boss.

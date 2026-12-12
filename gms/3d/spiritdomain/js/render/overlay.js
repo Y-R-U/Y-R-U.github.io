@@ -12,7 +12,7 @@ const SHAPE = { circle: 0, cone: 1, line: 2, cross: 3, ring: 4 };
 export const STYLE = { danger: 0, shock: 1, friend: 2, pool: 3, shade: 4 };
 const DEPTH = 'uniform highp sampler2D uGD; uniform vec2 uGTexel; bool behind(float b){ return texture(uGD, gl_FragCoord.xy*uGTexel).r < gl_FragCoord.z - b; }';
 // 3x5 digits with a 1 px outline
-const DIG = { 0: '### #.# #.# #.# ###', 1: '.#. ##. .#. .#. ###', 2: '### ..# ### #.. ###', 3: '### ..# .## ..# ###', 4: '#.# #.# ### ..# ..#', 5: '### #.. ### ..# ###', 6: '### #.. ### #.# ###', 7: '### ..# ..# .#. .#.', 8: '### #.# ### #.# ###', 9: '### #.# ### ..# ###', '+': '... .#. ### .#. ...', '!': '.#. .#. .#. ... .#.', v: '### ### .#. ... ...' };
+const DIG = { 0: '### #.# #.# #.# ###', 1: '.#. ##. .#. .#. ###', 2: '### ..# ### #.. ###', 3: '### ..# .## ..# ###', 4: '#.# #.# ### ..# ..#', 5: '### #.. ### ..# ###', 6: '### #.. ### #.# ###', 7: '### ..# ..# .#. .#.', 8: '### #.# ### #.# ###', 9: '### #.# ### ..# ###', '+': '... .#. ### .#. ...', '!': '.#. .#. .#. ... .#.', v: '### ### .#. ... ...', ':': '... .#. ... .#. ...' };
 const GLYPHS = Object.keys(DIG);
 
 export function createOverlay(pipe) {

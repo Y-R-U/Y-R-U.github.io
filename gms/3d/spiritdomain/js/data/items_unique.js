@@ -1,4 +1,5 @@
 import { LT_LOOT } from './lieutenants.js';
+import { LT_LOOT_B } from './lieutenantsB.js';
 // Uniques and sets. An effect is a source def (docs/HOOKS.md): on:{hit kill swing dash dashEnd hurt skill mote wave tick},
 // mul(W, ctx, v, m), flags. v = the item's strength (rarity and +N upgrades); m = that item's own memory.
 // pal = [main, shade, glow] recolours the base's model so a unique looks like itself.
@@ -99,6 +100,13 @@ uq('echoStone', 'ward', 'The Echo Stone', ['c8c0ff', '5c4ca8', 'f0ecff'], 'A qua
 uq('wardheart', 'tooth', 'Wardheart', ['ffd890', '8c5c2c', 'fff4d0'], 'Every expansion blasts outwards from you, hard.', {
   on: { wave(W, c, v) { W.blast({ r: 9, dmg: W.st.dmg * 5 * v, knock: 18, el: 'light', stun: 1.2 }); } } });
 uq('ledger', 'keyChain', 'The Auditor’s Ledger', ['f4f0e0', '6c6c80', 'ffe060'], 'Coins found are doubled. You take a tenth more damage.', { mods: () => [{ s: 'coin', more: 2 }, { s: 'taken', more: 1.1 }] });
+// ---- lieutenants of Dimensions 5-7 ----
+uq('lastTrain', 'greaves', 'The Last Train', ['c8e8ff', '3c5c8c', 'fff4c0'], 'Every dash lays a rail; a ghost train runs down it a moment later, hitting and chilling all on it.', {
+  applies: 'chill', on: { dashEnd(W, c, v) { const dx = c.x - c.x0, dz = c.z - c.z0, l = Math.hypot(dx, dz); if (l < 1) return; W.hazard({ team: 'player', shape: 'line', x: c.x0 - dx / l, z: c.z0 - dz / l, yaw: Math.atan2(dx, dz), len: l + 2, w: 1.8, wind: 0.35, dmg: W.st.power * 2.2 * v, knock: 9, el: 'chill', status: ['chill', 2] }); } } }, { boss: 'lt5' });
+uq('foremansLadle', 'maul', 'The Foreman’s Ladle', ['ff8c3c', '5c3c34', 'ffd890'], 'Finishers pour a line of molten slag that burns anything standing in it for 4 s.', {
+  applies: 'burn', on: { swing(W, c, v) { if (!c.heavy) return; W.hazard({ team: 'player', shape: 'line', x: W.P.x, z: W.P.z, yaw: c.yaw, len: 6, w: 1.8, live: 4, dps: W.st.dmg * 1.6 * v, el: 'burn', fx: 'slag' }); } } }, { boss: 'lt6' });
+uq('sutureThread', 'signet', 'Sister Suture’s Thimble', ['f0e0d0', '8c3c48', 'ffb0c0'], 'Every third hit on an anomaly stitches it in place for a second and mends you 2.', {
+  on: { hit(W, c, v, m) { if (c.src !== 'hit') return; c.e.sewn = (c.e.sewn || 0) + 1; if (c.e.sewn % 3) return; if (!c.e.boss) c.e.stun = Math.max(c.e.stun || 0, 1); W.heal(2 * v, true); } } }, { boss: 'lt7' });
 export const UNIQUES = U;
 export const UNIQUE_IDS = Object.keys(U);
 
@@ -125,7 +133,16 @@ set('undertow', 'Undertow', ['7ce0d0', '2c6c70', 'c8fff4'], { trident: 'Undertow
 set('folded', 'The Folded Crown', ['c8a8ff', '3c2c6c', 'ffe0ff'], { reaper: 'Folded Scythe', hornHelm: 'Folded Horns', wardCoat: 'Folded Coat', jetRing: 'Folded Band', tooth: 'Folded Token' },
   { text: '+10% damage, +5% luck.', mods: () => [{ s: 'dmg', inc: 0.1 }, { s: 'luck', add: 0.05 }] },
   { text: 'Kills out in the Murk give a spirit mote and push the Dread back.', on: { kill(W, c) { if (!W.P.inside) { W.gainSpirit(0.8); W.P.dread = Math.max(0, W.P.dread - 3); } } } });
+set('platform', 'Last Platform', ['a8d0f0', '2c3c5c', 'fff0b0'], { halberd: 'Platform Signal Pole', cap: 'Guard’s Cap', longCoat: 'Guard’s Greatcoat', grips: 'Guard’s Mitts' },
+  { text: '+10% move speed. Chilled anomalies take +15%.', mods: () => [{ s: 'speed', inc: 0.1 }], mul: (W, c) => (c.e.st.chill.t > 0 ? 1.15 : 1) },
+  { text: 'Every 6th second, your next dash leaves you untouchable for an extra half second.', on: { dash(W, c, v, m) { if ((m.at || 0) > W.S.time) return; m.at = W.S.time + 6; W.P.inv = Math.max(W.P.inv, 0.8); } } });
+set('foundry', 'Foundry Shift', ['ff9c4c', '3c2c28', 'ffe0a0'], { mallet: 'Foundry Hammer', ironHelm: 'Foundry Hardhat', apron: 'Foundry Apron', ovenGloves: 'Foundry Gauntlets', boots: 'Foundry Boots' },
+  { text: '+12 armour. Burning anomalies take +12%.', applies: 'burn', mods: () => [{ s: 'armour', add: 12 }], mul: (W, c) => (c.e.st.burn.t > 0 ? 1.12 : 1) },
+  { text: 'Getting hit sprays slag round you: a burning ring, once every 3 s.', on: { hurt(W, c, v, m) { if ((m.at || 0) > W.S.time) return; m.at = W.S.time + 3; W.blast({ r: 3.2, dmg: W.st.dmg * 1.5, knock: 8, el: 'burn', afflict: ['burn', W.st.dmg * 0.3] }); } } });
+set('congregation', 'The Congregation', ['f0e8d8', '5c3c5c', 'ffd8f0'], { lanternStaff: 'Processional Lamp', circlet: 'Wimple', robe: 'Habit', silkGloves: 'Choir Gloves', candle: 'Votive' },
+  { text: '+20 life, and you mend 0.5 life a second anywhere.', mods: () => [{ s: 'maxHp', add: 20 }, { s: 'regen', add: 0.5 }] },
+  { text: 'Every 8th kill mends you 6 and leaves a lantern of light that burns anomalies.', on: { kill(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 8) return; m.n = 0; W.heal(6, true); W.hazard({ team: 'player', shape: 'circle', x: c.e.x, z: c.e.z, r: 2.6, live: 4, dps: W.st.dmg * 1.4, el: 'light' }); } } });
 export { SETS };
 export const SET_IDS = Object.keys(SETS);
 // Which bosses favour which uniques and sets. Anything not listed can still drop from any lieutenant.
-export const BOSS_LOOT = { ...LT_LOOT, landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };
+export const BOSS_LOOT = { ...LT_LOOT, ...LT_LOOT_B, landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };

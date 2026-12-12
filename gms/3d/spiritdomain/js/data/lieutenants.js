@@ -1,17 +1,17 @@
 // The lieutenants of Dimensions 2-4. Script shape: js/sim/boss.js. Ids stay lt<N> so zones, loot and saves keep working.
 // DJ Flatline counts in beats: def.beat(b) is the beat length, his cue times, durations and wind-ups are in beats, and
 // boss.js only lets him start a move on a beat, so everything he does lands on the pulse.
-const T = (W, b) => Math.atan2(W.P.x - b.x, W.P.z - b.z);
-const ahead = (b, d, yaw = b.yaw) => ({ x: b.x + Math.sin(yaw) * d, z: b.z + Math.cos(yaw) * d });
-const clamp = (v, a, c) => Math.max(a, Math.min(c, v));
-const inArena = (W, x, z, m = 2) => { const a = W.zd.arena; return { x: clamp(x, a.x0 + m, a.x1 - m), z: clamp(z, a.z0 + m, a.z1 - m) }; };
-const H = (W, b, o) => W.hazard({ team: 'foe', owner: b, name: b.kind, knock: 7, ...o, dmg: (o.dmg || 0) * b.dmg, dps: (o.dps || 0) * b.dmg * 0.75 });
-const lead = (W, k) => ({ x: W.P.x + W.P.vx * k, z: W.P.z + W.P.vz * k });
-const toward = (W, b, k) => { const dx = b.x - W.P.x, dz = b.z - W.P.z, d = Math.hypot(dx, dz) || 1; return d < 18 ? { x: dx / d * k, z: dz / d * k } : null; };
-const halt = (b) => { b.wx = b.wz = 0; };
-const call = (W, b, kinds, r = 5) => { if (W.S.foes.length > 30) return; kinds.forEach((k, i) => { const a = b.yaw + (i - (kinds.length - 1) / 2) * 0.8, p = inArena(W, b.x + Math.sin(a) * r, b.z + Math.cos(a) * r, 1); W.spawnFoe(k, p.x, p.z, { pop: true, from: { x: b.x, z: b.z, y: 5 } }); }); };
+export const T = (W, b) => Math.atan2(W.P.x - b.x, W.P.z - b.z);
+export const ahead = (b, d, yaw = b.yaw) => ({ x: b.x + Math.sin(yaw) * d, z: b.z + Math.cos(yaw) * d });
+export const clamp = (v, a, c) => Math.max(a, Math.min(c, v));
+export const inArena = (W, x, z, m = 2) => { const a = W.zd.arena; return { x: clamp(x, a.x0 + m, a.x1 - m), z: clamp(z, a.z0 + m, a.z1 - m) }; };
+export const H = (W, b, o) => W.hazard({ team: 'foe', owner: b, name: b.kind, knock: 7, ...o, dmg: (o.dmg || 0) * b.dmg, dps: (o.dps || 0) * b.dmg * 0.75 });
+export const lead = (W, k) => ({ x: W.P.x + W.P.vx * k, z: W.P.z + W.P.vz * k });
+export const toward = (W, b, k) => { const dx = b.x - W.P.x, dz = b.z - W.P.z, d = Math.hypot(dx, dz) || 1; return d < 18 ? { x: dx / d * k, z: dz / d * k } : null; };
+export const halt = (b) => { b.wx = b.wz = 0; };
+export const call = (W, b, kinds, r = 5) => { if (W.S.foes.length > 30) return; kinds.forEach((k, i) => { const a = b.yaw + (i - (kinds.length - 1) / 2) * 0.8, p = inArena(W, b.x + Math.sin(a) * r, b.z + Math.cos(a) * r, 1); W.spawnFoe(k, p.x, p.z, { pop: true, from: { x: b.x, z: b.z, y: 5 } }); }); };
 export const onIsland = (W) => !!W.S.safe?.some((s) => Math.hypot(W.P.x - s.x, W.P.z - s.z) < s.r);
-const base = { armour: 10, drop: false, arena: true, flat: true, hpK: 0.8, intro: 3.8, death: 5, stagger: 2.2, enrage: 150 };
+export const base = { armour: 10, drop: false, arena: true, flat: true, hpK: 0.8, intro: 3.8, death: 5, stagger: 2.2, enrage: 150 };
 
 // ---- Dimension 2 ----
 const lash = (n, gap) => ({ dur: 1.9 + gap, turn: 3, cues: [0, gap].filter((t, i) => i === 0 || gap).map((t0, k) => [t0, (W, b) => { b.yaw = T(W, b); for (let i = 0; i < n; i++) H(W, b, { shape: 'line', x: b.x, z: b.z, yaw: b.yaw + (i - (n - 1) / 2) * 0.36 + k * 0.18, len: 12, w: 1.3, wind: 0.9, dmg: 16, knock: -10, fx: 'hose' }); }]) });

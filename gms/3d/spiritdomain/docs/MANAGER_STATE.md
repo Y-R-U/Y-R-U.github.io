@@ -14,7 +14,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | DONE, manager reviewed |
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | DONE |
 | 6 | zones A | zones 2–4 kits + bosses | DONE |
-| 7 | zones B | zones 5–7 kits + bosses | |
+| 7 | zones B | zones 5–7 kits + bosses | DONE |
 | 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | |
 | 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
 | 10 | audio | procedural music + SFX per zone | DONE |
@@ -49,3 +49,5 @@ NEXT: lane 6b = bosses for D2–4 (Mother Undertow, DJ Flatline, The Gardener) r
 NEXT: lane 7a = city kits D5-7 (Last Platform, Slagworks, Saint Vesper's), then 7b = their lieutenants.
 - 2026-12-13: lane 7a landed: kits frost (D5), slag (D6), vesper (D7) wired in; drowned_walls.js → kit_walls.js; building front letter `l`; hero cloak now reads BLACK in all 7 kits (fixed in hero.js; manager viewed it). Tests all pass (manager re-ran). Bot --n 6 at level 30 AND the ascended band: 0/6 in D5–D7, both before and after the kits (combat deaths, not reachability). So the D5+ curve is too steep for a fresh-start bot; this ties to DECISIONS D7 (boon carry-over). Lane 11 must fix it. Weak: frost busiest and boxy trains; slag smelter roof looks like camo; vesper's glass light is subtle.
 NEXT: lane 7b = lieutenants D5-7 (The 00:00, Foreman Crucible, Sister Suture). Tune each fight with lt_test's band (in-zone, reduced life), not the 0/6 campaign bot.
+- 2026-12-13: lane 7b landed: The 00:00, Foreman Crucible and Sister Suture (3 phases, 6–8 moves each; boss.js gains dmgK/addHp; a tether outliving a boss kill was fixed). In-zone fights last 39–120 s. The campaign bot still dies to trash before the bosses in D5–7. All 4 suites pass (manager re-ran). Weak: Crucible model ~0.9k tris (small); lt6/lt7 only slightly harder than D2–4; the 00:00 may be oversized; lt5 seed 4 lasts 39 s.
+NEXT: lane 8a = kits D8–10 (Carnival That Stayed, Inverted Heights, The Folded Throne), then 8b = lieutenants D8–9 + Cho'roch + mimic reveal + ending, then the blind critic round, then lane 11 balance (needs Aaron's D7 answer, or the recommended default).

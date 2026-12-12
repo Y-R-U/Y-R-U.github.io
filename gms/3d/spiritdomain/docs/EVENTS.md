@@ -37,6 +37,13 @@
 | `strobe` / `riser` / `bassDrop` | on, x, z, beat / x, z, dur / x, z | Flatline's blackout (hazards with `strobe` only show on the flash) / the build-up / the drop |
 | `graftCall` / `graft` | x, z / id, kind, x, z, bx, bz, n | The Gardener roots three anomalies beside her / one she absorbed (`n` = grafts so far) |
 | `land` also carries `fx` | | e.g. `root` (thorn walls), `hose`, `laser`, `scratch`, `shears` |
+| `rail` | x, z, yaw, len, wind | The 00:00 lights its own rail; it charges down it when the wind ends (`land` fx `rail`, ghost rails fx `express`) |
+| `board` / `countdown` | on, x, z, lane, lanes, secs, x0, w / n, x, z | the departure board names a safe platform (`S.safe` holds it) / one tick of its countdown, `n` = 0 is 00:00 and the expresses run |
+| `uncouple` / `whistle` | x, z, n / x, z, yaw | carriages thrown (lob `carriage`; adds climb out when they land) / the frost whistle goes off |
+| `pour` / `belt` | x, z, yaw, n / on, x, z | Foreman Crucible pours (slag pools are hazards with fx `slag`) / conveyor belts start (hazards with `belt`, push in `W.dragX`) |
+| `melt` / `reform` | x, z, to[{x,z,id}] / x, z, n, heal | he pours himself into moulds (foes with `body: 'mould'`, `e.mould`) / reforms from the fullest; `n` moulds survived, `heal` in mould-lives |
+| `tether` | on, x, z, len | Sister Suture pins you: `S.tether` pulls you back to x,z past len |
+| `beam` / `unstitch` / `suture` / `gurney` | on, x, z, yaw, n / x, z, ids / x, z, n / at[], x, z | stained-glass sweep / she unpicks parts (foes with `e.suture`) / she mends while `n` parts live / patients sit up |
 | `death` / `complete` | cause, stage / zone, reward | the run ended |
 | `domainCharge` | stage (the one coming) | `domain.expand()` accepted; 0.6 s of anticipation, nothing has moved |
 | `domainWave` | stage, from, to (metres) | the front starts rolling. Sweep enemies as `domain.front` passes them; 2.3 s |

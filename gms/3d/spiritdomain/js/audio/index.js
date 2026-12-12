@@ -128,7 +128,7 @@ export function createAudio(game) {
       case 'gridStep': play('step', e); break;
       case 'foeStrike': play('strike', e); break;
       case 'tell': if (e.team !== 'player') play('tell', e); break;
-      case 'land': if (e.fx === 'root') play('roots', e); play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
+      case 'land': if (e.fx === 'root') play('roots', e); if (e.fx === 'express') play('express', e); if (e.fx === 'hook' || e.fx === 'press') play('hook', e); play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
       case 'strike': case 'blast': play('blast', e); break;
       case 'bolt': play('bolt', e); break;
       case 'quake': play('quake', { g: Math.min(1.4, e.k || 1) }); break;
@@ -149,6 +149,19 @@ export function createAudio(game) {
       case 'current': if (e.on) play('current', e); break;
       case 'graftCall': play('graftCall', e); break;
       case 'graft': play('graft', e); break;
+      case 'rail': play('rail', e); break;
+      case 'countdown': play('countdown', e); break;
+      case 'uncouple': play('uncouple', e); break;
+      case 'whistle': play('whistle', e); break;
+      case 'pour': play('pour', e); break;
+      case 'belt': if (e.on) play('belt', e); break;
+      case 'melt': play('melt', e); break;
+      case 'reform': play('reform', e); break;
+      case 'tether': play('tether', e); break;
+      case 'beam': if (e.on) play('beam', e); break;
+      case 'unstitch': play('unstitch', e); break;
+      case 'suture': play('suture', e); break;
+      case 'gurney': play('gurney', e); break;
       case 'bossIntro': play('bossIntro', e); break;
       case 'bossPhase': play('bossPhase'); break;
       case 'bossDying': play('bossDying'); break;
