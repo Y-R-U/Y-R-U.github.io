@@ -44,3 +44,6 @@ A piece of gear that burns or chills should set `applies:'burn'|'chill'` on its 
 
 Row in `js/data/foes.js` (+ a brain in `js/sim/foes.js` if it moves in a new way), body in `js/render/foes.js`, weight in
 `js/data/zones.js`. Bosses: `js/data/bosses.js`, phases and moves as cue lists run by `js/sim/boss.js`.
+Optional boss fields: `line` (intro dialogue), `obj` (HUD objective), `phaseLines[]`, `tick(W, b, dt)` every step,
+`beat(b)` = beat length in s (then cue times, `dur` and winds are in beats and moves start on a beat).
+`b.force = 'moveId'` makes the next pick that move (staged shots). Lieutenants of D2-4: `js/data/lieutenants.js`.

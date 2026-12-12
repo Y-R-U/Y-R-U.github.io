@@ -28,9 +28,15 @@
 | `pick` | kind (mote, xp, coin, heart), v, x, z | a pickup was collected |
 | `level` / `offer` / `reroll` / `boon` | level / - / - / id, tier, fusion | levelled / the choice opened / rerolled / taken |
 | `orbFull` / `denied` / `lean` / `surge` | - / what / - / n, stage | orb full / expand or skill refused / waited too long / post-expansion wave |
-| `bossIntro` | id, name, title, mini, dur, x, z | a boss arrives; `state.cine` is set for `dur` |
+| `bossIntro` | id, name, title, line, mini, dur, x, z | a boss arrives; `state.cine` is set for `dur` |
 | `bossMove` / `bossPhase` / `bossDying` / `bossGone` | id, move / phase / dur / mini | its script |
 | `quake` / `inhale` / `doorSlam` | x, z, k / on / x, z, yaw | Landlord footfall / doorway pull / door |
+| `beat` | id, n, bar, x, z | a beat of a boss with `def.beat` (DJ Flatline); `bar` every 4th |
+| `tide` / `flood` | on, x, z, wind, islands[{x,z,r}] / x, z | Mother Undertow floods the arena; `S.safe` holds the islands while it lasts / the water lands |
+| `splash` / `current` | x, z, r / on, x, z, yaw | her bell slam lands / her drag current starts or stops (`W.pull` toward her) |
+| `strobe` / `riser` / `bassDrop` | on, x, z, beat / x, z, dur / x, z | Flatline's blackout (hazards with `strobe` only show on the flash) / the build-up / the drop |
+| `graftCall` / `graft` | x, z / id, kind, x, z, bx, bz, n | The Gardener roots three anomalies beside her / one she absorbed (`n` = grafts so far) |
+| `land` also carries `fx` | | e.g. `root` (thorn walls), `hose`, `laser`, `scratch`, `shears` |
 | `death` / `complete` | cause, stage / zone, reward | the run ended |
 | `domainCharge` | stage (the one coming) | `domain.expand()` accepted; 0.6 s of anticipation, nothing has moved |
 | `domainWave` | stage, from, to (metres) | the front starts rolling. Sweep enemies as `domain.front` passes them; 2.3 s |

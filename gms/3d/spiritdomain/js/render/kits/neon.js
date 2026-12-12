@@ -9,7 +9,7 @@ import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './drowned_walls
 export const look = {
   inKey: 'ffe0f4', inKeyI: 1.24, inAmb: '7458b8', inAmbI: 0.58,
   outKey: 'a060f0', outKeyI: 0.26, outAmb: '280a40', outAmbI: 0.22, outSat: 0.5,
-  fog: '1a0628', fogI: 0.55, rim: 'ff70e8', rimI: 0.55, edgeGlow: 'ff5ce0',
+  fog: '1a0628', fogI: 0.55, rim: 'ff70e8', rimI: 0.55, edgeGlow: 'ff5ce0', wetSky: '5c1c60',
   clouds: ['08020f', '1a0630', '360c50', '641470', 'a8287f', 'ff6cbc', 'a8f8ff'],
   sat: 1.16, contrast: 1.2, tint: 'fff0ff', levels: 30,
   ash: '9cb8ff', mote: 'ff9cf0', ember: 'ff7ca8', ink: '0a0212',

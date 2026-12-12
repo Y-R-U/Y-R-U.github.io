@@ -101,7 +101,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
       for (const g of shades) if (g.t < 0.24 && ((g.t += dt) >= 0.24 || dt === 0)) { g.t = 9; g.a.hide(); }   // paused: no ghost left glued on
       aura.r = s.stats ? s.stats.aura : PLAYER.auraR; aura.x = x; aura.z = z; sl.x = x; sl.z = z + 0.4; lights.set(lantern, sl); al.i = 0.8 + 0.12 * Math.sin(time * 2) + d.charge * 1.5; lights.set(anchorLight, al);
       if (p.speed > 4 && Math.floor(p.phase / 3.14) !== step) { step = Math.floor(p.phase / 3.14); fx.burst({ x, z, y: 0.08, n: 2, color: 'a898a0', speed: 0.7, up: 0.7, size: 1, life: 0.35, grav: 1.5 }); }
-      pulse = Math.max(0, pulse - dt * 1.3); pipe.grade.uPulse.value = pulse - d.charge * 0.22;
+      pulse = Math.max(0, pulse - dt * 1.3); pipe.grade.uPulse.value = pulse - d.charge * 0.22 + view.grade;
       const tx = fixed ? fixed.x : cam.x + cam.sx + cam.kx, tz = fixed ? fixed.z : cam.z + cam.sz + cam.kz;
       view.update(alpha, dt, time); bview.update(dt, s); debris.update(dt); loot.update(s, time); sanctum.update(time);
       lights.update(dt, time, d, aura); clouds.update(d); fx.update(dt, tx, tz, d);

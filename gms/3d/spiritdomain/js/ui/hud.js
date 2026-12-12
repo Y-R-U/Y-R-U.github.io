@@ -17,7 +17,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
     <div class="tl"><div class="lv"><b>1</b></div><div class="bars"><div class="bar hp"><i class="lag"></i><i class="v"></i><i class="sh"></i><span></span></div><div class="bar xp"><i class="v"></i></div><div class="bar dread"><i class="v"></i><em>DREAD</em></div></div><div class="coins">${icon('coin', 'ffcf50', 1)}<b>0</b></div><div class="hb"></div></div>
     <div class="tc"><div class="obj"><span></span><div class="pips"></div></div><div class="bossbar"><div class="nm"></div><div class="bb"><i class="lag"></i><i class="v"></i><s></s><s></s></div></div></div>
     <div class="toast"></div>
-    <div class="plate"><div class="b1"></div><div class="b2"></div><div class="txt"><div class="n"></div><div class="t"></div></div></div>
+    <div class="plate"><div class="b1"></div><div class="b2"></div><div class="txt"><div class="n"></div><div class="t"></div><div class="l"></div></div></div>
     <div class="finger">${icon('arrowR', 'ff5a6c', 2)}</div>
     <div class="dock">
       <button id="sk1" class="slot" aria-label="Skill 1"><u></u><i class="cd"></i><kbd>Q</kbd></button>
@@ -30,7 +30,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
     <div class="corner"><button id="bag" aria-label="Gear">${icon('cube', 'f4e6c4', 1.3)}</button><button id="help" aria-label="Help">?</button><button id="pause" aria-label="Pause"><b></b><b></b></button></div>
   </div>`);
   root.appendChild(el);
-  const $ = (s) => el.querySelector(s), q = { lv: $('.lv b'), hp: $('.hp .v'), lag: $('.hp .lag'), sh: $('.hp .sh'), hpt: $('.hp span'), xp: $('.xp .v'), dread: $('.dread'), dv: $('.dread .v'), coin: $('.coins b'), obj: $('.obj span'), pips: $('.pips'), boss: $('.bossbar'), bn: $('.bossbar .nm'), bv: $('.bossbar .v'), bl: $('.bossbar .lag'), ticks: el.querySelectorAll('.bossbar s'), toast: $('.toast'), plate: $('.plate'), pn: $('.plate .n'), pt: $('.plate .t'), finger: $('.finger'), orb: $('#orb'), low: $('.low'), dreadv: $('.dreadv'), boons: $(".hb"), sk: [$('#sk1'), $('#sk2')], dash: $('#dsh') };
+  const $ = (s) => el.querySelector(s), q = { lv: $('.lv b'), hp: $('.hp .v'), lag: $('.hp .lag'), sh: $('.hp .sh'), hpt: $('.hp span'), xp: $('.xp .v'), dread: $('.dread'), dv: $('.dread .v'), coin: $('.coins b'), obj: $('.obj span'), pips: $('.pips'), boss: $('.bossbar'), bn: $('.bossbar .nm'), bv: $('.bossbar .v'), bl: $('.bossbar .lag'), ticks: el.querySelectorAll('.bossbar s'), toast: $('.toast'), plate: $('.plate'), pn: $('.plate .n'), pt: $('.plate .t'), pl: $('.plate .l'), finger: $('.finger'), orb: $('#orb'), low: $('.low'), dreadv: $('.dreadv'), boons: $(".hb"), sk: [$('#sk1'), $('#sk2')], dash: $('#dsh') };
   const last = {}, set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } };
   const bind = (b, k) => b.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') input.touchMode(); e.preventDefault(); e.stopPropagation(); input.press(k); b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 110); });
   bind(q.sk[0], 'skill1'); bind(q.sk[1], 'skill2'); bind(q.orb, 'expand'); bind(q.dash, 'dash');
@@ -67,7 +67,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       if (big && it.r >= 3) { const n = document.createElement('div'); n.className = 'bigcard'; n.style.setProperty('--rc', '#' + c); n.innerHTML = `${itemIcon(it, 'big')}<em>${rarityName(it)}</em><b>${itemName(it)}</b>`; el.appendChild(n); setTimeout(() => n.remove(), 3200); }
     },
     say(text, cls = '') { toasts.push({ text, cls }); },
-    plate(n, t, dur = 2.6, cls = '') { q.pn.textContent = n; q.pt.textContent = t; q.plate.className = 'plate on ' + cls; plateT = dur; },
+    plate(n, t, dur = 2.6, cls = '', line = '') { q.pn.textContent = n; q.pt.textContent = t; q.pl.textContent = line; q.plate.className = 'plate on ' + cls; plateT = dur; },
     rebuild() {
       const S = getSim().state; S.player.skills.forEach((s, i) => { q.sk[i].querySelector('u').style.backgroundImage = `url(${iconURL(SKILLS[s.id].icon, 'ffe9a0')})`; });
       q.pips.innerHTML = zoneData(S.zone.id).quota.map(() => '<i></i>').join(''); q.boons.innerHTML = ''; for (const k in last) delete last[k]; lag = blag = 1; toasts.length = 0; toastT = 0; q.toast.className = 'toast';
@@ -77,14 +77,14 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       if (e.t === 'surge') say(['', 'The dark answers', 'More of them now', 'It noticed', 'It is not asking any more', 'The whole street is awake'][e.stage] || 'The dark answers', 'bad');
       else if (e.t === 'lean') say('The dark leans in. Expand', 'bad'); else if (e.t === 'orbFull') say(S.mini ? 'The orb is full. Deal with him first' : document.body.classList.contains('touch') ? 'Orb full' : 'Orb full. Press E', 'good');
       else if (e.t === 'denied' && e.what === 'mini') say('He is holding the border shut', 'bad'); else if (e.t === 'denied' && e.what === 'orb' && !S.orb.full) say('Not enough spirit', '');
-      else if (e.t === 'bossIntro') this.plate(e.name, e.title, e.dur, e.mini ? 'mini' : 'boss'); else if (e.t === 'bossPhase' && e.id === 'landlord') say(e.phase === 1 ? 'The roof is coming off' : 'Nothing left but walls', 'bad');
+      else if (e.t === 'bossIntro') this.plate(e.name, e.title, e.dur, e.mini ? 'mini' : 'boss', e.line); else if (e.t === 'bossPhase' && S.boss?.def.phaseLines?.[e.phase]) say(S.boss.def.phaseLines[e.phase], 'bad');
       else if (e.t === 'bossGone' && e.mini) say('Evicted', 'good'); else if (e.t === 'level') { q.lv.parentNode.classList.remove('pop'); void q.lv.offsetWidth; q.lv.parentNode.classList.add('pop'); } else if (e.t === 'boon') { const L = S.run.boons; q.boons.innerHTML = L.slice(-14).map((b) => `<i class="ic" title="${BOONS[b.id].name}" style="--s:1;background-image:url(${iconURL(BOONS[b.id].icon, FAMILIES[BOONS[b.id].fam].color)});--t:#${TIER_COLOR[b.tier ?? 3]}"></i>`).join(''); }
     },
     update(dt) {
       const sim = getSim(), S = sim.state, P = S.player, st = S.stats, hp = Math.max(0, P.hp / st.maxHp), W = (n, v) => (n.style.transform = `scaleX(${v.toFixed(3)})`);
       lag = lag < hp ? hp : Math.max(hp, lag - dt * 0.45); W(q.hp, hp); W(q.lag, lag); W(q.sh, Math.min(1, P.shield / st.maxHp)); set('hp', `${Math.ceil(P.hp)}/${Math.round(st.maxHp)}`, (v) => { q.hpt.textContent = v; }); set('lv', P.level, (v) => { q.lv.textContent = v; }); W(q.xp, Math.min(1, P.xp / P.xpNeed)); set('coin', P.coins, (v) => { q.coin.textContent = v; });
       W(q.dv, P.dread / 100); set('dr', P.dread > 2 ? (P.dread >= 100 ? 2 : 1) : 0, (v) => { q.dread.className = 'bar dread' + (v ? ' on' : '') + (v === 2 ? ' max' : ''); }); q.dreadv.style.opacity = Math.max(0, (P.dread - 30) / 70).toFixed(2); q.low.style.opacity = hp < 0.35 && P.hp > 0 ? (0.5 + 0.4 * Math.sin(S.time * 6)).toFixed(2) : 0;
-      const ready = sim.W.canExpand(), mode = S.over ? (S.over === 'won' ? 'won' : 'dead') : S.boss ? 'boss' : S.mini ? 'mini' : S.called ? 'call' : S.domain.phase !== 'idle' ? 'wave' : ready ? 'full' : 'orb'; set('mode', mode, (v) => { q.obj.textContent = OBJ[v]; el.dataset.mode = v; });
+      const ready = sim.W.canExpand(), mode = S.over ? (S.over === 'won' ? 'won' : 'dead') : S.boss ? 'boss' : S.mini ? 'mini' : S.called ? 'call' : S.domain.phase !== 'idle' ? 'wave' : ready ? 'full' : 'orb'; set('mode', mode + (S.boss?.kind || ''), () => { q.obj.textContent = mode === 'boss' && S.boss?.def.obj || OBJ[mode]; el.dataset.mode = mode; });
       set('stage', S.stage, (v) => { [...q.pips.children].forEach((c, i) => { c.className = i < v ? 'on' : i === v ? 'cur' : ''; }); });
       orbT -= dt; if (orbT <= 0) { orbT = 1 / 12; paintOrb(S.time, S.domain.full ? 1 : S.orb.v / S.orb.need, ready, !!S.mini && S.orb.full); } set('ready', ready, (v) => q.orb.classList.toggle('ready', v)); set('spent', S.domain.full, (v) => q.orb.classList.toggle('spent', v));
       P.skills.forEach((s, i) => { const k = s.left > 0 ? s.left / s.cd : 0; set('s' + i, Math.round(k * 40), () => { q.sk[i].querySelector('.cd').style.height = k * 100 + '%'; q.sk[i].classList.toggle('rdy', k === 0); }); }); set('d', P.dashes > 0 ? 0 : Math.round((1 - P.dashT / st.dashCd) * 12), (v) => { q.dash.querySelector('.cd').style.height = (v / 12) * 100 + '%'; q.dash.classList.toggle('rdy', v === 0); });

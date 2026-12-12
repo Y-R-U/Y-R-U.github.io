@@ -117,7 +117,7 @@ uniform sampler2D uA, uN; uniform highp sampler2D uD; uniform highp sampler2D uS
 uniform vec2 uTexel, uUsed, uWorldTexel; uniform vec2 uHalf; // half view size in metres
 uniform vec3 uCam; uniform float uNear, uFar, uTime;
 uniform mat4 uShadowMat; uniform vec3 uSun; uniform float uShadowOn, uShadowTexel;
-uniform vec3 uInKey, uInAmb, uOutKey, uOutAmb, uFog, uRim, uEdgeGlow, uInk; uniform float uOutSat, uFogI;
+uniform vec3 uInKey, uInAmb, uOutKey, uOutAmb, uFog, uRim, uEdgeGlow, uInk, uWetSky; uniform float uOutSat, uFogI;
 uniform vec4 uHole; uniform highp sampler2D uHD;
 ${BAYER_GLSL}${NOISE_GLSL}${LIGHT_GLSL}
 const vec3 UP = vec3(0.0, 0.6, -0.8), FWD = vec3(0.0, -0.8, -0.6);
@@ -194,7 +194,7 @@ void main(){
   c += uEdgeGlow*alb*smoothstep(0.5,0.0,abs(m-0.5))*0.5*hf;
 
   if (wet) {
-    float sk = vn(vec2(P.x*0.9 - P.z*0.3 + uTime*0.06, P.z*2.6)); vec3 R = mix(vec3(0.012,0.013,0.04), vec3(0.05,0.05,0.13), m) + mix(vec3(0.03,0.035,0.09), vec3(0.30,0.20,0.20), m)*smoothstep(0.55,0.8,sk)*0.7;
+    float sk = vn(vec2(P.x*0.9 - P.z*0.3 + uTime*0.06, P.z*2.6)); vec3 R = mix(vec3(0.012,0.013,0.04), vec3(0.05,0.05,0.13), m) + mix(vec3(0.03,0.035,0.09), uWetSky, m)*smoothstep(0.55,0.8,sk)*0.7;
     #if SSR
       float ph = sin(P.z*9.0 + uTime*1.3 + sin(P.x*3.0+uTime))*0.6;
       float z0 = uNear + d*(uFar-uNear);

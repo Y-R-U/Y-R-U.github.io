@@ -31,7 +31,7 @@ export function createPipeline(canvas, look, quality) {
   const mLit = pass(S.LIT_FRAG, {
     uA: u(null), uN: u(null), uD: u(null), uShadow: u(null), uHalf: u(new THREE.Vector2()), uCam: u(new THREE.Vector3()), uNear: u(0), uFar: u(1), uTime: shared.uTime, uWorldTexel: shared.uWorldTexel, uHole: shared.uHole,
     uShadowMat: u(new THREE.Matrix4()), uSun: u(sunDir), uShadowOn: u(1), uShadowTexel: u(1 / 1024),
-    uInKey: u(0), uInAmb: u(0), uOutKey: u(0), uOutAmb: u(0), uFog: u(0), uRim: u(0), uEdgeGlow: u(0), uInk: u(0), uOutSat: u(0), uFogI: u(0), uLightGrid: u(null), uGrid: u(new THREE.Vector4()), uHD: u(null),
+    uInKey: u(0), uInAmb: u(0), uOutKey: u(0), uOutAmb: u(0), uFog: u(0), uRim: u(0), uEdgeGlow: u(0), uInk: u(0), uOutSat: u(0), uFogI: u(0), uWetSky: u(new THREE.Color(0.3, 0.2, 0.2)), uLightGrid: u(null), uGrid: u(new THREE.Vector4()), uHD: u(null),
   }, { AO: 1, SSR: 1 });
   const mBright = pass(S.BRIGHT_FRAG, { uT: u(null), uThresh: u(0.62) });
   const mBlur = pass(S.BLUR_FRAG, { uT: u(null), uDir: u(new THREE.Vector2()) });
@@ -42,7 +42,7 @@ export function createPipeline(canvas, look, quality) {
   const setLook = (l) => {
     look = l; const U = mLit.uniforms;
     U.uInKey.value = lin(l.inKey, l.inKeyI); U.uInAmb.value = lin(l.inAmb, l.inAmbI); U.uOutKey.value = lin(l.outKey, l.outKeyI); U.uOutAmb.value = lin(l.outAmb, l.outAmbI);
-    U.uFog.value = lin(l.fog); U.uFogI.value = l.fogI; U.uRim.value = lin(l.rim, l.rimI); U.uEdgeGlow.value = lin(l.edgeGlow); U.uInk.value = lin(l.ink, 1); U.uOutSat.value = l.outSat;
+    U.uFog.value = lin(l.fog); U.uFogI.value = l.fogI; U.uRim.value = lin(l.rim, l.rimI); U.uEdgeGlow.value = lin(l.edgeGlow); U.uInk.value = lin(l.ink, 1); U.uOutSat.value = l.outSat; U.uWetSky.value = l.wetSky ? lin(l.wetSky) : new THREE.Color(0.3, 0.2, 0.2);
     mGrade.uniforms.uSat.value = l.sat; mGrade.uniforms.uContrast.value = l.contrast; mGrade.uniforms.uLevels.value = l.levels; const t = rgb(l.tint); mGrade.uniforms.uTint.value.setRGB(t[0] / 255, t[1] / 255, t[2] / 255);
   };
 

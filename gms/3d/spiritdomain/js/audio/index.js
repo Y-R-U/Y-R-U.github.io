@@ -6,7 +6,7 @@ import { createMusic } from './music.js';
 const GAP = { hit: 0.03, crit: 0.05, kill: 0.04, killElite: 0.1, purify: 0.05, swing: 0.03, mote: 0.035, xp: 0.04, coin: 0.05, glitch: 0.11, hop: 0.07, step: 0.06,
   strike: 0.08, tell: 0.15, land: 0.06, break: 0.035, ignite: 0.12, crash: 0.08, explode: 0.1, block: 0.08, freeze: 0.08, bolt: 0.05, blast: 0.06, click: 0.03, denied: 0.2, hurt: 0.08 };
 // Sounds that must play even when the voice budget is full.
-const MUST = new Set(['hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
+const MUST = new Set(['bassDrop', 'flood', 'riser', 'hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
 
 export function createPlayer(E, listener = () => null) {
   const last = {}, heat = {};
@@ -82,7 +82,7 @@ export function createAudio(game) {
     inten += ((calm ? 0 : Math.min(1, n / 12)) - inten) * 0.15;
     music.setIntensity(inten);
     const b = S && !calm && !S.over && [S.boss, S.mini].some((x) => x && !x.dead && x.act !== 'dying');
-    music.setBoss(!!b);
+    music.setBoss(!!b && !S.boss?.def.beat);
     if (S?.domain && S.domain.stage !== lastStage && S.domain.phase === 'idle') { lastStage = S.domain.stage; music.setStage(lastStage); }
     const want = ['pause', 'boons'].includes(mode) || (mode === 'gear' && key !== 'sanctum') ? 0.45 : mode === 'end' ? 0.6 : 1;
     if (want !== mood) { mood = want; music.duck(want); }
@@ -128,7 +128,7 @@ export function createAudio(game) {
       case 'gridStep': play('step', e); break;
       case 'foeStrike': play('strike', e); break;
       case 'tell': if (e.team !== 'player') play('tell', e); break;
-      case 'land': play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
+      case 'land': if (e.fx === 'root') play('roots', e); play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
       case 'strike': case 'blast': play('blast', e); break;
       case 'bolt': play('bolt', e); break;
       case 'quake': play('quake', { g: Math.min(1.4, e.k || 1) }); break;
@@ -139,6 +139,16 @@ export function createAudio(game) {
       case 'heal': play('heal'); break;
       case 'shield': if (e.on) play('shield'); break;
       case 'block': play('block', e); break;
+      case 'beat': play('beat', e); break;
+      case 'strobe': play('strobe', e); break;
+      case 'riser': play('riser', e); break;
+      case 'bassDrop': play('bassDrop', e); break;
+      case 'tide': if (e.on) play('tide', e); break;
+      case 'flood': play('flood'); break;
+      case 'splash': play('splash', e); break;
+      case 'current': if (e.on) play('current', e); break;
+      case 'graftCall': play('graftCall', e); break;
+      case 'graft': play('graft', e); break;
       case 'bossIntro': play('bossIntro', e); break;
       case 'bossPhase': play('bossPhase'); break;
       case 'bossDying': play('bossDying'); break;

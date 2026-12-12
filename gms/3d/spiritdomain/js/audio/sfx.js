@@ -182,6 +182,18 @@ export const SFX = {
     hiss(E, { t: t + 0.3, f: 3000, f2: 100, a: 0.2, d: 2.5, g: o.g * 0.18, type: 'lowpass' });
   } },
   complete: { len: 4.0, play(E, t, o) { [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(E, { t: t + i * 0.12, f, a: 0.05, d: 2.6, g: o.g * 0.08, send: 0.7 })); } },
+  // ---- lieutenants of Dimensions 2-4 ----
+  beat: { len: 0.3, play(E, t, o) { tone(E, { t, f: 120, f2: 42, d: 0.2, g: o.g * (o.bar ? 0.55 : 0.4) }); if (o.bar) hiss(E, { t, f: 7000, q: 0.8, d: 0.05, g: o.g * 0.06 }); else hiss(E, { t: t + 0.01, f: 9000, q: 1.2, d: 0.03, g: o.g * 0.03 }); } },
+  strobe: { len: 0.7, play(E, t, o) { tone(E, { t, f: o.on ? 900 : 200, f2: o.on ? 60 : 1200, d: 0.4, g: o.g * 0.14, type: 'square', crush: 4, lp: 2500 }); hiss(E, { t, f: 3000, q: 0.7, d: 0.06, g: o.g * 0.12 }); } },
+  riser: { len: 4.5, play(E, t, o) { const d = o.dur || 3.6; hiss(E, { t, f: 300, f2: 6000, q: 2, a: d * 0.95, d: 0.05, g: o.g * 0.16 }); tone(E, { t, f: 110, f2: 880, a: d * 0.95, d: 0.05, g: o.g * 0.07, type: 'sawtooth', lp: 3000 }); } },
+  bassDrop: { len: 2.5, play(E, t, o) { tone(E, { t, f: 65, f2: 30, hold: 0.5, d: 1.6, g: o.g * 0.75 }); tone(E, { t, f: 55, f2: 28, d: 1.2, g: o.g * 0.25, type: 'sawtooth', lp: 220 }); hiss(E, { t, f: 2500, f2: 120, type: 'lowpass', d: 0.9, g: o.g * 0.35, crush: 4, send: 0.4 }); } },
+  tide: { len: 3.2, play(E, t, o) { hiss(E, { t, f: 200, f2: 1400, type: 'lowpass', a: (o.wind || 2.6) * 0.9, d: 0.4, g: o.g * 0.35, send: 0.5 }); tone(E, { t, f: 48, f2: 62, a: 2, d: 0.6, g: o.g * 0.25 }); } },
+  flood: { len: 2.2, play(E, t, o) { hiss(E, { t, f: 3000, f2: 250, type: 'lowpass', d: 1.8, g: o.g * 0.5, send: 0.6 }); tone(E, { t, f: 70, f2: 35, d: 1, g: o.g * 0.5 }); for (let i = 0; i < 6; i++) tone(E, { t: t + 0.2 + i * 0.12, f: R(500, 1400), f2: R(1500, 2500), d: 0.06, g: o.g * 0.05, type: 'sine' }); } },
+  splash: { len: 1.2, play(E, t, o) { hiss(E, { t, f: 2500, f2: 300, type: 'lowpass', d: 0.8, g: o.g * 0.45, pan: o.pan }); tone(E, { t, f: 90, f2: 40, d: 0.5, g: o.g * 0.45, pan: o.pan }); } },
+  current: { len: 2.2, play(E, t, o) { for (let i = 0; i < 10; i++) tone(E, { t: t + i * 0.17, f: R(180, 420), f2: R(500, 900), d: 0.09, g: o.g * 0.06, pan: o.pan }); hiss(E, { t, f: 400, f2: 900, q: 3, a: 0.6, hold: 0.8, d: 0.6, g: o.g * 0.18, pan: o.pan }); } },
+  graftCall: { len: 1.4, play(E, t, o) { for (let i = 0; i < 5; i++) tone(E, { t: t + i * 0.09, f: R(90, 160), f2: R(60, 90), d: 0.12, g: o.g * 0.14, type: 'sawtooth', lp: 600, pan: o.pan }); hiss(E, { t, f: 600, f2: 200, q: 2, d: 0.6, g: o.g * 0.15, pan: o.pan }); } },
+  graft: { len: 0.8, play(E, t, o) { tone(E, { t, f: 260, f2: 70, d: 0.3, g: o.g * 0.2, type: 'triangle', pan: o.pan }); hiss(E, { t, f: 900, f2: 300, q: 3, d: 0.25, g: o.g * 0.18, pan: o.pan }); } },
+  roots: { len: 0.7, play(E, t, o) { for (let i = 0; i < 4; i++) tone(E, { t: t + i * 0.05, f: R(70, 140), d: 0.08, g: o.g * 0.12, type: 'square', crush: 4, lp: 900, pan: o.pan }); hiss(E, { t, f: 800, f2: 150, type: 'lowpass', d: 0.35, g: o.g * 0.25, pan: o.pan }); } },
   click: { len: 0.06, play(E, t, o) { tone(E, { t, f: 1400, d: 0.03, g: o.g * 0.08, type: 'square', lp: 3500 }); } },
   back: { len: 0.08, play(E, t, o) { tone(E, { t, f: 900, f2: 600, d: 0.05, g: o.g * 0.07, type: 'square', lp: 3000 }); } },
 };

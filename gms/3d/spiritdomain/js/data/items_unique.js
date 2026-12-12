@@ -1,3 +1,4 @@
+import { LT_LOOT } from './lieutenants.js';
 // Uniques and sets. An effect is a source def (docs/HOOKS.md): on:{hit kill swing dash dashEnd hurt skill mote wave tick},
 // mul(W, ctx, v, m), flags. v = the item's strength (rarity and +N upgrades); m = that item's own memory.
 // pal = [main, shade, glow] recolours the base's model so a unique looks like itself.
@@ -53,7 +54,13 @@ uq('hearthplate', 'apron', 'Hearthplate', ['ffb070', '8c4c2c', 'ffe0a0'], 'Three
   on: { tick(W, c, v, m) { if (W.P.inside && W.S.time - W.P.hurtAt > 3 && W.P.shield <= 0 && (m.at || 0) < W.S.time) { m.at = W.S.time + 8; W.P.shield = 25 * v; W.emit({ t: 'shield', on: true }); } } } });
 uq('lampRobe', 'robe', 'Robe of the Lamplighter', ['ffe9a0', '8c6430', 'fffbe0'], 'Your skills leave a pool of light that burns anomalies standing in it.', {
   on: { skill(W, c, v) { W.hazard({ team: 'player', shape: 'circle', x: W.P.x, z: W.P.z, r: 3, live: 4, dps: W.st.dmg * 1.5 * v, el: 'light' }); } } });
+uq('bassDrop', 'maul', 'The Bass Drop', ['ff4fd8', '3c1050', 'a8f8ff'], 'Every sixth swing drops the bass: a shockwave that throws everything back.', {
+  on: { swing(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 6) return; m.n = 0; W.blast({ r: 5.5, dmg: W.st.power * 1.6 * v, knock: 16, el: 'shock', afflict: ['shock', 1] }); } } });
+uq('pruningShears', 'dirks', 'The Pruning Shears', ['a8d878', '4c3c28', 'e8ffb0'], 'Anything under half its life takes 35% more from you.', {
+  mul: (W, c, v) => (c.e && c.e.hp < c.e.maxHp * 0.5 ? 1 + 0.35 * v : 1) });
 // ---- gloves ----
+uq('drownedHands', 'gauntlets', 'The Drowned Hands', ['5c9c90', '1c3c40', 'c8fff4'], 'Where a dash ends, two drowned hands keep hold of the ground, chilling what wades in.', {
+  applies: 'chill', on: { dashEnd(W, c, v) { W.hazard({ team: 'player', shape: 'circle', x: c.x, z: c.z, r: 2.4, live: 3, dps: W.st.dmg * 0.9 * v, el: 'chill' }); for (const e of W.foesIn(c.x, c.z, 2.4)) W.afflict(e, 'chill', 2); } } });
 uq('emberGrip', 'ovenGloves', 'Ember Grip', ['ff7c3c', '8c2c20', 'ffd090'], 'Every fifth swing lobs an ember that bursts and burns.', {
   applies: 'burn', on: { swing(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 5) return; m.n = 0; const e = W.nearFoe(W.P.x, W.P.z, 9); const x = e ? e.x : W.P.x + Math.sin(c.yaw) * 4, z = e ? e.z : W.P.z + Math.cos(c.yaw) * 4; W.hazard({ team: 'player', shape: 'circle', x, z, r: 2.2, wind: 0.5, dmg: W.st.power * 1.4 * v, el: 'burn', status: ['burn', W.st.dmg * 0.3], lob: 'ember', from: { x: W.P.x, z: W.P.z } }); } } });
 uq('thiefHands', 'silkGloves', 'Light Fingers', ['d0c8f0', '5c4c88', 'fff0ff'], 'Kills sometimes drop a heart. Elites always do.', {
@@ -121,4 +128,4 @@ set('folded', 'The Folded Crown', ['c8a8ff', '3c2c6c', 'ffe0ff'], { reaper: 'Fol
 export { SETS };
 export const SET_IDS = Object.keys(SETS);
 // Which bosses favour which uniques and sets. Anything not listed can still drop from any lieutenant.
-export const BOSS_LOOT = { landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };
+export const BOSS_LOOT = { ...LT_LOOT, landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };

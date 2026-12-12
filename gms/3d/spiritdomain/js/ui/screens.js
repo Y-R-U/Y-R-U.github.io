@@ -1,3 +1,4 @@
+import { BOSSES } from '../data/bosses.js';
 import { icon, logoURL } from './pix.js';
 import { BOONS, FAMILIES, TIERS, TIER_COLOR } from '../data/boons.js';
 import { SKILLS, STARTER_SKILLS } from '../data/skills.js';
@@ -9,7 +10,7 @@ import { itemIcon } from './itemart.js';
 
 // Every panel that stops the world. `api` is supplied by main.js: start, resume, restart, act, settings, meta, sim.
 const clock = (t) => `${t / 60 | 0}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const who = (k) => ({ dread: 'the Dread', fire: 'fire', burn: 'fire', landlord: 'the Landlord', bailiff: 'the Bailiff', dark: 'the dark' }[k] || `${/^The/.test(FOES[k]?.name || '') ? FOES[k].name : 'a ' + (FOES[k]?.name || 'thing')}`);
+const who = (k) => ({ dread: 'the Dread', fire: 'fire', burn: 'fire', landlord: 'the Landlord', bailiff: 'the Bailiff', dark: 'the dark' }[k] || (BOSSES[k] && !BOSSES[k].mini ? BOSSES[k].name : '') || `${/^The/.test(FOES[k]?.name || '') ? FOES[k].name : 'a ' + (FOES[k]?.name || 'thing')}`);
 
 export function createScreens({ root, api }) {
   const el = document.createElement('div'); el.id = 'scr'; root.appendChild(el); let cur = '', back = null, openAt = 0, custom = null;

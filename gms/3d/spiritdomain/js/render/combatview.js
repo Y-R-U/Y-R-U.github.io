@@ -6,6 +6,11 @@ import { createSprites } from './sprites.js';
 import { createOverlay, STYLE } from './overlay.js';
 import { createBestiaryView } from './bestiary/view.js';
 import { FOES } from '../data/foes.js';
+import { BOSSES } from '../data/bosses.js';
+import { undertowBody } from './lieutenants/undertow.js';
+import { flatlineBody } from './lieutenants/flatline.js';
+import { gardenerBody } from './lieutenants/gardener.js';
+import { createLtView } from './lieutenants/view.js';
 
 // Everything alive or thrown. Reads sim state and events, owns no rules. Anomalies are redrawn at their own frame rate
 // (BODIES[b].fps), which is most of why they look wrong; being hit snaps them back to full rate.
@@ -15,11 +20,15 @@ const DANGER = 'ff2a50', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts, debris }) {
   const sprites = createSprites(pipe), over = createOverlay(pipe), bodies = {}, views = new Map(), ghosts = [], flung = [], fires = new Map();
-  const big = createActors(pipe, { capacity: 140, verts: 60000, atlas: world.atlas, tex: world.atlasTex, flag: FLAG.LIT });
+  const big = createActors(pipe, { capacity: 300, verts: 200000, atlas: world.atlas, tex: world.atlasTex, flag: FLAG.LIT });
   for (const k in BODIES) if (BODIES[k].goo) GOO[k] ??= BODIES[k].goo;
   for (const k in FOES) GOO[k] ??= GOO[FOES[k].body];
   for (const k in BODIES) bodies[k] = { ...BODIES[k], wear: BODIES[k].parts(actors), rig: { slots: BODIES[k].slots, animate: BODIES[k].animate } };
-  const LL = landlordBody(big); bodies.landlord = { wear: LL.parts, rig: LL.rig, tilt: LL.tilt, fps: 0, big: true };
+  const LL = landlordBody(big), LLPART = { armL: 'll.arm', armR: 'll.arm', browL: 'll.brow', leafR: 'll.leafR', roofL: 'll.rafL', roofR: 'll.rafR', upL: 'll.upLx', upR: 'll.upRx' };
+  bodies.landlord = { wear: LL.parts, rig: LL.rig, tilt: LL.tilt, fps: 0, big: true, breaks: LL.breaks, death: LL.death.map(([t, slot]) => [t, slot, LLPART[slot]]), gone: Array.from({ length: 12 }, (_, i) => (i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4])), drop: ['b05a48', '8c4438', '3c5c9c', 'd8c4a0', '5c3a38'] };
+  for (const [k, f, drop] of [['lt2', undertowBody, ['2c4844', '46695c', 'b08038', '8cfff0', '4c3c30']], ['lt3', flatlineBody, ['1c1824', '34303c', 'e8e0d0', 'ff4fd8', 'a8f8ff']], ['lt4', gardenerBody, ['3c4c2c', '5c4c34', 'e8dcc0', 'd8ff6c', '8cac44']]]) { const D = f(big); bodies[k] = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop, ...D }; }
+  const kids = (b, slot, out = []) => { for (const k in b.rig.slots) if (b.rig.slots[k].parent === slot) { out.push(k); kids(b, k, out); } return out; };
+  const drop = (v, slot, rep = null) => { v.a.setPart(slot, rep); (v.lost ??= new Set()).add(slot); if (!rep) for (const k of kids(v.b, slot)) { v.a.setPart(k, null); v.lost.add(k); } };
   const st = { x: 0, y: 0, z: 0, yaw: 0, time: 0, act: '', k: 0, t: 0, speed: 0, seed: 0, seen: false, flash: 0, burnt: 0, scale: 1, tilt: 0.4, move: null, mt: 0, phase: 0, swing: 0, foot: 0, look: 0, wide: 1, tall: 1, smooth: false };
   const tumble = { slots: { p: { at: [0, 0, 0] } }, animate(J, s) { J.p.rx = s.rx; J.p.ry = s.ry; J.p.rz = s.rz; } };
   let now = 0, stamp = 0, calm = 0;
@@ -102,21 +111,22 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     doorSlam(e) { shake(0.8); const x = e.x + Math.sin(e.yaw) * 3, z = e.z + Math.cos(e.yaw) * 3; ring(x, z, 5, 'ffb0a0', 0.4); for (let i = 1; i < 6; i++) dust(x + Math.sin(e.yaw) * i, z + Math.cos(e.yaw) * i, 8, i * 0.5); },
     bossPhase(e) {
       shake(1); ring(e.x, e.z, 9, 'ffb070', 0.7); dust(e.x, e.z, 60, 4); const v = [...views.values()].find((q) => q.e.kind === e.id); if (!v || !v.b.big) return; v.crack = 1;
-      for (const [slot, rep, part] of LL.breaks[e.phase] || []) { const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (Math.random() - 0.5) * 9, 9 + Math.random() * 4, 3 + Math.random() * 4, { life: 2.8, ry: v.yaw, keep: true }); v.a.setPart(slot, rep); } v.burnt = e.phase === 2 ? 0.45 : 0;
-      for (let i = 0; i < 7; i++) fling('fu.bricks', e.x + (Math.random() - 0.5) * 5, 6, e.z + 2, (Math.random() - 0.5) * 12, 6 + Math.random() * 5, (Math.random() - 0.2) * 8, { scale: 0.5 + Math.random() * 0.4, life: 1.8 });
+      for (const [slot, rep, part] of v.b.breaks?.[e.phase] || []) { const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (Math.random() - 0.5) * 9, 9 + Math.random() * 4, 3 + Math.random() * 4, { life: 2.8, ry: v.yaw, keep: true }); drop(v, slot, rep); } v.burnt = e.phase === 2 ? 0.45 : 0;
+      if (e.id === 'landlord') for (let i = 0; i < 7; i++) fling('fu.bricks', e.x + (Math.random() - 0.5) * 5, 6, e.z + 2, (Math.random() - 0.5) * 12, 6 + Math.random() * 5, (Math.random() - 0.2) * 8, { scale: 0.5 + Math.random() * 0.4, life: 1.8 });
     },
     bossDying(e) { const v = [...views.values()].find((q) => q.e.kind === e.id); if (v) { v.script = 0; v.boom = 0; } shake(1); },
-    bossGone(e) { const r = e.mini ? 6 : 20; ring(e.x, e.z, r, 'ffe9a0', 1.1); ring(e.x, e.z, r * 0.6, 'ffffff', 0.7); shake(1.1); dust(e.x, e.z, e.mini ? 40 : 120, e.mini ? 2 : 6); fx.burst({ x: e.x, y: 2, z: e.z, n: e.mini ? 40 : 110, color: 'ffe9a0', speed: 7, up: 11, size: 2, life: 2, grav: 2, e: 0.9 }); lights.flash({ x: e.x, z: e.z, r: r * 1.5, color: 'ffe0a0', i: 3, life: 1.2 }); if (!e.mini) for (let i = 0; i < 12; i++) fling(i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4], e.x, 3, e.z, (Math.random() - 0.5) * 16, 8 + Math.random() * 8, (Math.random() - 0.5) * 14, { scale: 0.7, life: 3.4, keep: true }); debris.burst({ x: e.x, y: 1.5, z: e.z, hx: 2.4, hy: 3, hz: 2, pal: ['b05a48', '8c4438', '3c5c9c', 'd8c4a0', '5c3a38'], n: 150, power: 7, up: 7, size: 1.5, keep: true }); },
+    bossGone(e) { const r = e.mini ? 6 : 20; ring(e.x, e.z, r, 'ffe9a0', 1.1); ring(e.x, e.z, r * 0.6, 'ffffff', 0.7); shake(1.1); dust(e.x, e.z, e.mini ? 40 : 120, e.mini ? 2 : 6); fx.burst({ x: e.x, y: 2, z: e.z, n: e.mini ? 40 : 110, color: 'ffe9a0', speed: 7, up: 11, size: 2, life: 2, grav: 2, e: 0.9 }); lights.flash({ x: e.x, z: e.z, r: r * 1.5, color: 'ffe0a0', i: 3, life: 1.2 }); const gb = bodies[BOSSES[e.id]?.body || e.id]; if (!e.mini && gb?.big) { gb.gone.forEach((part, i) => fling(part, e.x, 3, e.z, (Math.random() - 0.5) * 16, 8 + Math.random() * 8, (Math.random() - 0.5) * 14, { scale: 0.7, life: 3.4, keep: true, ry: i })); debris.burst({ x: e.x, y: 1.5, z: e.z, hx: 2.4, hy: 3, hz: 2, pal: gb.drop, n: 150, power: 7, up: 7, size: 1.5, keep: true }); } },
     skill(e) { if (e.id === 'pulse') { lights.flash({ x: e.x, z: e.z, r: 9, color: 'ffe9a0', i: 1, life: 0.4 }); ring(e.x, e.z, 6.5, 'fff4d0', 0.5); } },
     shotEnd(e) { if (e.kind === 'ice' || e.kind === 'spark' || e.kind === 'bolt') fx.burst({ x: e.x, y: 0.8, z: e.z, n: 4, color: e.kind === 'ice' ? 'c8f4ff' : 'ffd080', speed: 2, up: 1.5, size: 1, life: 0.25, e: 0.6 }); },
     orbFull() { const p = sim.state.player; ring(p.x, p.z, 4, 'ffe9a0', 0.6); lights.flash({ x: p.x, z: p.z, r: 7, color: 'ffe0a0', i: 0.9, life: 0.5 }); },
     shield(e) { const p = sim.state.player; fx.burst({ x: p.x, y: 1, z: p.z, n: e.on ? 8 : 18, color: 'c8f4ff', speed: e.on ? 1.5 : 5, up: 2, size: 2, life: 0.5, e: 0.5 }); },
   };
   bx = createBestiaryView({ fx, lights, over, ring, ghost, dust, shake, views, sim }); for (const k in bx.ON) ON[k] ??= bx.ON[k];
+  const ltv = createLtView({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views });
   const pend = new Map(), tmpV = new THREE_V3(); let dashT = 0, dashN = 0, lamp = -1, inhale = 0;
 
   return {
-    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); },
+    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); ltv.ON[e.t]?.(e); }, grade: 0,
     // hero afterimages while dashing: the renderer supplies a ghost of itself
     get dashing() { return dashT > 0; },
     update(alpha, dt, time) {
@@ -126,14 +136,14 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
         const X = e.px + (e.x - e.px) * alpha, Z = e.pz + (e.z - e.pz) * alpha;
         if (!near(X, Z) && !e.boss) { if (!v.off) { v.a.hide(); v.off = true; } continue; } v.off = false;
         if (e.boss && e.act === 'dying') this.dying(v, e, dt);
-        bx.foe(v, e, dt, now);
+        bx.foe(v, e, dt, now); if (e.boss) ltv.foe(v, e, dt, now);
         if (v.b.fps && e.flash <= 0 && e.act === v.act && now < v.next && !v.from && Math.abs(e.kx) + Math.abs(e.kz) < 1) { /* hold the last frame */ }
         else {
           if (now >= v.next) v.next = now + 1 / (v.b.fps || 60) * (0.85 + 0.3 * e.seed);
           v.act = e.act; v.x = X; v.z = Z; v.yaw = e.yaw; v.y = e.y || 0;
           if (v.from) { const k = e.act === 'spawn' ? clamp(e.t / e.dur, 0, 1) : 1; v.x = v.from.x0 + (X - v.from.x0) * k; v.z = v.from.z0 + (Z - v.from.z0) * k; v.y = v.from.y0 * (1 - k) + Math.sin(k * 3.14) * 2; if (k >= 1) v.from = null; }
           if (e.body === 'lodger') { const maw = !e.seen || e.act === 'wind' || e.act === 'rec'; if (maw !== v.maw) { v.maw = maw; v.a.setPart('head', maw ? 'lo.maw' : 'lo.head'); } }
-          pose(v, e, now);
+          pose(v, e, now); if (e.boss) ltv.after(v, e);
         }
         if (e.eliteId === 'burning' && Math.random() < dt * 14) fx.burst({ x: v.x + Math.random() - 0.5, y: 1 + Math.random(), z: v.z, n: 1, color: 'ffb050', speed: 0.5, up: 2.5, size: 2, life: 0.6, grav: -1, e: 0.9 });
         if (e.eliteId === 'glitched' && Math.random() < dt * 5) ghost(v, v.x + (Math.random() - 0.5) * 1.2, v.z + (Math.random() - 0.5) * 0.4, Math.random() < 0.5 ? KIND.ghost : KIND.ghost2);
@@ -150,7 +160,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       for (const h of S.hazards) {
         if (h.off) continue; const foe = h.team === 'foe';
         if (!h.fired && h.wind > 0) {
-          const k = h.t / h.wind; if (!h.quiet) over.shape(h, k, foe ? STYLE.danger : STYLE.friend, foe ? DANGER : 'ffe28a', 1);
+          const k = h.t / h.wind; if (!h.quiet) over.shape(h, k, foe ? STYLE.danger : STYLE.friend, foe ? DANGER : 'ffe28a', h.strobe && !ltv.flash ? 0.28 : 1);
           if (h.lob) {
             const f = h.from, sky = !f, x = sky ? h.x + (1 - k) * 5 : f.x + (h.x - f.x) * k, z = sky ? h.z - (1 - k) * 2 : f.z + (h.z - f.z) * k, y = sky ? (1 - k) * 13 : (f.y || 1.4) * (1 - k) + Math.sin(k * 3.1416) * (4 + Math.hypot(h.x - f.x, h.z - f.z) * 0.18);
             over.shape(shadeOf(h, k), 1, STYLE.shade, '000000', 0.7);
@@ -182,15 +192,15 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       if (P.hp > 0 && !S.over && sim.W.foesIn(P.x, P.z, 3.2).length >= 5) over.mark(P.x, 2.3, P.z, 'ffd84c', Math.round(Math.sin(time * 6) * 1.5));
       if (P.shield > 0) over.shape({ shape: 'circle', x: P.x, z: P.z, yaw: 0, r: 0.95 }, 0, STYLE.friend, '8ae4ff', 1);
       if (inhale && S.boss) { const b = S.boss, a = b.yaw + (Math.random() - 0.5) * 1.1, d = 4 + Math.random() * 6; fx.burst({ x: b.x + Math.sin(a) * d, y: 0.4, z: b.z + Math.cos(a) * d, n: 1, color: 'd8c8c0', speed: 0.4, up: 1, size: 2, life: 0.4, grav: 0 }); }
-      dashT -= dt; sprites.end(); over.end(dt);
+      this.grade = ltv.update(dt); dashT -= dt; sprites.end(); over.end(dt);
     },
     // The big death: pieces let go one at a time, each with its own little explosion.
     dying(v, e, dt) {
-      if ((v.boom -= dt) <= 0) { v.boom = e.mini ? 0.16 : 0.2; const x = e.x + (Math.random() - 0.5) * e.r * 2, z = e.z + e.r * 0.7 + Math.random(), y = Math.random() * e.h * 0.7; fx.burst({ x, y, z, n: 14, color: Math.random() < 0.5 ? 'ffb050' : 'd8c8c0', speed: 5, up: 4, size: 3, life: 0.5, grav: 8, e: 0.5 }); lights.flash({ x, z, r: 5, color: 'ff9a50', i: 1.2, life: 0.2 }); shake(0.35); if (!e.mini) fling('fu.bricks', x, y + 1, z, (Math.random() - 0.5) * 9, 5 + Math.random() * 5, 2 + Math.random() * 6, { scale: 0.4 + Math.random() * 0.4, life: 1.5 }); }
+      if ((v.boom -= dt) <= 0) { v.boom = e.mini ? 0.16 : 0.2; const x = e.x + (Math.random() - 0.5) * e.r * 2, z = e.z + e.r * 0.7 + Math.random(), y = Math.random() * e.h * 0.7; fx.burst({ x, y, z, n: 14, color: Math.random() < 0.5 ? (v.b.goo?.[1] || 'ffb050') : 'd8c8c0', speed: 5, up: 4, size: 3, life: 0.5, grav: 8, e: 0.5 }); lights.flash({ x, z, r: 5, color: 'ff9a50', i: 1.2, life: 0.2 }); shake(0.35); if (!e.mini && v.b === bodies.landlord) fling('fu.bricks', x, y + 1, z, (Math.random() - 0.5) * 9, 5 + Math.random() * 5, 2 + Math.random() * 6, { scale: 0.4 + Math.random() * 0.4, life: 1.5 }); }
       if (!v.b.big) { v.a.dissolve = Math.max(0, e.t / e.dur); return; } v.burnt = Math.min(1, v.burnt + dt * 0.25);
-      while (v.script < LL.death.length && e.t >= LL.death[v.script][0]) { const slot = LL.death[v.script++][1], p = v.a.point(slot, 0, 0, 0, tmpV), part = { armL: 'll.arm', armR: 'll.arm', browL: 'll.brow', leafR: 'll.leafR', roofL: 'll.rafL', roofR: 'll.rafR', upL: 'll.upLx', upR: 'll.upRx' }[slot]; fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw, keep: true }); v.a.setPart(slot, null); if (slot === 'upL') { v.a.setPart('pupL', null); } if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); shake(0.7); dust(p.x, p.z, 24, 2); }
+      const DS = v.b.death || []; while (v.script < DS.length && e.t >= DS[v.script][0]) { const [, slot, part, rep] = DS[v.script++]; if (v.lost?.has(slot)) continue; const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw, keep: true }); if (v.b === bodies.landlord) { v.a.setPart(slot, null); if (slot === 'upL') v.a.setPart('pupL', null); if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); } else drop(v, slot, rep || null); shake(0.7); dust(p.x, p.z, 24, 2); }
     },
-    reset() { for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
+    reset() { ltv.reset(); for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
     setSim(s) { sim = s; },
   };
 }

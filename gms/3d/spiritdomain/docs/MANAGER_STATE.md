@@ -13,7 +13,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | DONE, manager reviewed |
 | 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | DONE, manager reviewed |
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | DONE |
-| 6 | zones A | zones 2–4 kits + bosses | kits done (6a), bosses (6b) to do |
+| 6 | zones A | zones 2–4 kits + bosses | DONE |
 | 7 | zones B | zones 5–7 kits + bosses | |
 | 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | |
 | 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
@@ -44,3 +44,6 @@ Blind visual critic after 1, 3 and 8. First public milestone after 4.
 - OPEN DESIGN QUESTION (DECISIONS D7, for Aaron): run boons carry across dimensions after a clear, which forced a very steep curve (D10 = 454x HP of D1). Recommend capping carried boons (or resetting boons per dimension) in lane 11 so the curve can be gentler. The no-ascension wall is currently D8–9, not the 5–6 the brief asks for.
 - Carry-forward from lane 5/6a: wet-sky colour is hard-coded in shaders.js (lavender floodwater in D2/D3; add a look uniform); small dark anomalies read poorly at play zoom; Slag Golem ~1.3k tris; 120 mixed = 349.6k tris (at the limit); bus fuse flash turns the whole bus white often from D6 up; stand-in lieutenants lt2–lt10 get only a light; D2-10 never human-played; touch not driven; the HUD title overlaps the D3 VOID sign.
 NEXT: lane 6b = bosses for D2–4 (Mother Undertow, DJ Flatline, The Gardener) replacing lt2–lt4, plus the wet-sky uniform.
+- 2026-12-13: lane 6b landed: Mother Undertow, DJ Flatline, The Gardener (3 phases, 6–9 attacks each, intros, drops, 11 SFX), wetSky uniform, HUD title backing. Bot --level 25: D2-4 5/6 each, boss fights 51–101 s. The manager's test.mjs found the old generic boss loop failing for lt4 (a level-1 player in D1 can't out-damage the Gardener's grafting in 240 s); lieutenants now skip that loop and are covered by tools/lt_test.mjs in their own zone and gear band (it passes). NOTE: lt_test is NOT part of test.mjs; run it too.
+- Carry-forward: the hero cloak still reads tan/gold in the domain light in D2 and blue-capped in D4. It must read as a BLACK hooded cloak (Aaron's spec); give it to the next lane that touches render, or lane 11. Gardener's face only reads close; Undertow P3 is busy; Flatline's arms look like lightning; strobe fairness needs a human.
+NEXT: lane 7a = city kits D5-7 (Last Platform, Slagworks, Saint Vesper's), then 7b = their lieutenants.

@@ -1,4 +1,5 @@
 import { MINIBOSSES, standIns } from './minibosses.js';
+import { LIEUTENANTS_A } from './lieutenants.js';
 // Boss scripts for js/sim/boss.js. Every attack is a hazard with a wind-up, so it shows on the ground and can be dashed.
 const T = (W, b) => Math.atan2(W.P.x - b.x, W.P.z - b.z);
 const ahead = (b, d, yaw = b.yaw) => ({ x: b.x + Math.sin(yaw) * d, z: b.z + Math.cos(yaw) * d });
@@ -19,7 +20,7 @@ export const BOSSES = {
   },
 
   landlord: {
-    name: 'The Landlord', title: 'Lieutenant of Ashfall Row', hp: 14000, armour: 10, r: 3.1, h: 9, speed: 2.1, drop: true, arena: true, flat: true, intro: 3.6, death: 4.8, stagger: 2.2, enrage: 150,
+    name: 'The Landlord', title: 'Lieutenant of Ashfall Row', obj: 'Serve notice on the Landlord', phaseLines: ['', 'The roof is coming off', 'Nothing left but walls'], hp: 14000, armour: 10, r: 3.1, h: 9, speed: 2.1, drop: true, arena: true, flat: true, intro: 3.6, death: 4.8, stagger: 2.2, enrage: 150,
     phases: [
       { at: 0.67, rest: 1.35, speed: 1, moves: [['stomp', 3], ['furniture', 3], ['evict', 2], ['door', 2]] },
       { at: 0.34, rest: 1.05, speed: 1.2, moves: [['stomp2', 3], ['furniture', 2], ['evict', 2], ['door', 2], ['charge', 3]] },
@@ -41,5 +42,5 @@ export const BOSSES = {
     onPhase(W, b) { for (let i = 0; i < 5; i++) { const a = i * 1.2566 + W.R.range(0, 0.6), d = 6 + W.R.range(0, 2.5); toss(W, b, 'bricks', b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, 1.2, 12, { r: 1.7 }); } },
   },
 };
-Object.assign(BOSSES, MINIBOSSES, standIns(BOSSES.landlord));
+Object.assign(BOSSES, MINIBOSSES, standIns(BOSSES.landlord), LIEUTENANTS_A);
 BOSSES.bailiff.zone = 1;

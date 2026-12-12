@@ -37,6 +37,7 @@ kbd{font:inherit;display:inline-block;padding:0 calc(var(--u)*3);background:#f4e
 .coins{grid-column:1/3;margin-top:calc(var(--u)*4);display:flex;align-items:center;gap:calc(var(--u)*2);text-shadow:var(--o);color:#ffe9a0}
 .hb{grid-column:1/3;display:flex;flex-wrap:wrap;width:calc(var(--u)*130);gap:calc(var(--u)*2);margin-top:calc(var(--u)*2)}.hb i{box-shadow:0 var(--u) 0 var(--t)}
 .tc{position:absolute;left:50%;top:calc(var(--u)*8 + var(--st));transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100vw - 260px)}
+.obj{background:rgba(7,4,14,.62);padding:calc(var(--u)*3) calc(var(--u)*8) calc(var(--u)*4);box-shadow:0 0 0 var(--u) rgba(60,40,96,.7)}
 .obj span{display:block;text-shadow:var(--o)}
 [data-mode=full] .obj span{color:#ffe27a;animation:bl .6s steps(2) infinite}[data-mode=call] .obj span,[data-mode=mini] .obj span{color:#ff9ca8}
 .pips{display:flex;justify-content:center;gap:calc(var(--u)*3);margin-top:calc(var(--u)*4)}
@@ -51,6 +52,7 @@ kbd{font:inherit;display:inline-block;padding:0 calc(var(--u)*3);background:#f4e
 .plate{position:absolute;inset:0;visibility:hidden}.plate.on{visibility:visible}
 .plate .b1,.plate .b2{position:absolute;left:0;right:0;height:0;background:#07040e;transition:height .3s steps(6)}.plate .b1{top:0}.plate .b2{bottom:0}.plate.boss.on .b1,.plate.boss.on .b2{height:11vh}
 .plate .txt{position:absolute;left:0;right:0;bottom:17vh;text-align:center}.plate .n{font-size:calc(var(--f)*3);line-height:1;color:#ffe9c0;text-shadow:0 calc(var(--u)*2) 0 #b03040,0 calc(var(--u)*4) 0 var(--ink),calc(var(--u)*2) 0 0 var(--ink),calc(var(--u)*-2) 0 0 var(--ink),0 calc(var(--u)*-2) 0 var(--ink)}.plate .t{margin-top:calc(var(--u)*6);color:#ffb0a0;text-shadow:var(--o)}
+.plate .l{margin:calc(var(--u)*8) auto 0;max-width:min(80vw,calc(var(--u)*300));color:#e8dcf0;font-size:calc(var(--f)*0.9);text-shadow:var(--o)}.plate.on .l{animation:fi .6s 1s steps(6) both}
 .plate.mini .n{font-size:calc(var(--f)*2)}.plate.zone .n{text-shadow:0 calc(var(--u)*2) 0 #c86438,0 calc(var(--u)*4) 0 var(--ink),calc(var(--u)*2) 0 0 var(--ink),calc(var(--u)*-2) 0 0 var(--ink),0 calc(var(--u)*-2) 0 var(--ink)}.plate.zone .t{color:#d8c8e8}
 .plate.on .n{animation:slam .5s steps(7) both}.plate.on .t{animation:fi .6s .35s steps(6) both}@keyframes slam{0%{transform:scale(2.4);opacity:0}60%{transform:scale(.96);opacity:1}}@keyframes fi{0%{opacity:0}}
 .finger{position:absolute;left:0;top:0;display:none;margin:calc(var(--u)*-14)}.finger.on{display:block;animation:bl .5s steps(2) infinite}

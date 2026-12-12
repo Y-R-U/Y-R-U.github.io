@@ -131,7 +131,7 @@ export function installCombat(W) {
   const land = (h) => {
     h.fired = true;
     if (h.dmg) {
-      W.emit({ t: 'land', id: h.id, shape: h.shape, x: h.x, z: h.z, yaw: h.yaw, r: h.r, arc: h.arc, len: h.len, w: h.w, team: h.team, el: h.el, lob: h.lob, shake: h.shake || 0 }); if (h.shape !== 'ring') W.impact(h, h.dmg, h.team);
+      W.emit({ t: 'land', id: h.id, shape: h.shape, x: h.x, z: h.z, yaw: h.yaw, r: h.r, arc: h.arc, len: h.len, w: h.w, team: h.team, el: h.el, lob: h.lob, shake: h.shake || 0, fx: h.fx }); if (h.shape !== 'ring') W.impact(h, h.dmg, h.team);
       if (h.team === 'foe') { if (touches(h, P.x, P.z, P.r * 0.75)) W.hurtPlayer(h.dmg, { by: h.owner, name: h.name, x: h.from ? h.x : h.owner?.x ?? h.x, z: h.from ? h.z : h.owner?.z ?? h.z, knock: h.knock, status: h.status }); }
       else for (const e of W.foesIn(h.x, h.z, h.r)) { if (h.status) W.afflict(e, h.status[0], h.status[1]); W.hurtFoe(e, h.dmg, { src: 'boon', el: h.el, knock: h.knock, kx: e.x - h.x, kz: e.z - h.z }); }
     }

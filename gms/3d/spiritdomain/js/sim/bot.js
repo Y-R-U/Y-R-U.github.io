@@ -37,7 +37,8 @@ export function createBot(sim, { mode = 'player', seed = 7, miss = 0.3, react = 
     if ((think -= W.dt) <= 0) {
       think = 0.12; const low = P.hp < W.st.maxHp * 0.32, dread = P.dread > 55;
       let goal = null, best = 1e9;
-      if (S.called) goal = { x: W.zone.anchor.x, z: W.zone.anchor.z + 4 };
+      if (S.safe?.length) { for (const q of S.safe) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < best) { best = d; goal = q; } } if (best < 1.2) { goal = null; gx = gz = 0; } }
+      else if (S.called) goal = { x: W.zone.anchor.x, z: W.zone.anchor.z + 4 };
       else if ((low || dread) && !P.inside) goal = { x: W.zone.anchor.x, z: W.zone.anchor.z + 3 };
       else if (low && near && nd < 5 && !S.boss) { const l = Math.hypot(P.x - near.x, P.z - near.z) || 1; gx = (P.x - near.x) / l + R.range(-0.4, 0.4); gz = (P.z - near.z) / l + R.range(-0.4, 0.4); }
       else {
