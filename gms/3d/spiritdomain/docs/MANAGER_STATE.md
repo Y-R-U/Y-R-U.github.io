@@ -15,7 +15,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | DONE |
 | 6 | zones A | zones 2–4 kits + bosses | DONE |
 | 7 | zones B | zones 5–7 kits + bosses | DONE |
-| 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | |
+| 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | kits done (8a); bosses (8b) next |
 | 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
 | 10 | audio | procedural music + SFX per zone | DONE |
 | 11 | balance/QA | bot harness, curve tuning, phone perf, three layouts | |
@@ -51,3 +51,6 @@ NEXT: lane 7a = city kits D5-7 (Last Platform, Slagworks, Saint Vesper's), then 
 NEXT: lane 7b = lieutenants D5-7 (The 00:00, Foreman Crucible, Sister Suture). Tune each fight with lt_test's band (in-zone, reduced life), not the 0/6 campaign bot.
 - 2026-12-13: lane 7b landed: The 00:00, Foreman Crucible and Sister Suture (3 phases, 6–8 moves each; boss.js gains dmgK/addHp; a tether outliving a boss kill was fixed). In-zone fights last 39–120 s. The campaign bot still dies to trash before the bosses in D5–7. All 4 suites pass (manager re-ran). Weak: Crucible model ~0.9k tris (small); lt6/lt7 only slightly harder than D2–4; the 00:00 may be oversized; lt5 seed 4 lasts 39 s.
 NEXT: lane 8a = kits D8–10 (Carnival That Stayed, Inverted Heights, The Folded Throne), then 8b = lieutenants D8–9 + Cho'roch + mimic reveal + ending, then the blind critic round, then lane 11 balance (needs Aaron's D7 answer, or the recommended default).
+- 2026-12-13: Aaron is low on weekly usage. Plan: let lane 8a finish, verify and push it, then PAUSE. Start nothing new until Aaron says continue.
+- 2026-12-13: lane 8a landed: kits carnival (D8), heights (D9, paper storm via the new look.weather), throne (D10, built from all 9 kits; placeholder throne on the dais at (0,-5.6)). All 10 dimensions now have their own city. All 4 suites pass (manager re-ran); shots viewed. Bot 0/6 at D8–10 (curve; D10 gilt foes have ~10k HP). Weak: D9 atrium flat and grey; revolving doors look like kiosks; D10 "impossible joins" are only gold seams; the placeholder throne is small; kittris.mjs hardcodes port 8828.
+- PAUSED after 8a at Aaron's request (low weekly usage). On resume: lane 8b = lieutenants D8 (Ringmaster Nobody) and D9 (The Auditor) + Cho'roch + mimic reveal + ending (it may need splitting in two); then the blind critic; then lane 9 (secrets/story/companions/endless/Sanctum look); then lane 11 balance (DECISIONS D7: default to the recommendation if Aaron hasn't answered); then the games.br8t.com hub.

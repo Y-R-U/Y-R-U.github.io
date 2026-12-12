@@ -10,7 +10,7 @@ export const FIRE_CAP = 60;
 const G = 22, CELL = 4;
 const REACH = { player: 2.1, foe: 1, boss: 7, boom: 4.5, world: 4.5, fire: 99 };
 const MULT = { player: 1, foe: 0.4, boss: 2.6, boom: 1, world: 1, fire: 1 };
-const VEHICLE = new Set(['car.red', 'car.blue', 'van.ice', 'bus', 'car.sunk', 'van.sunk', 'hearse', 'taxi', 'forklift', 'ambulance']);
+const VEHICLE = new Set(['car.red', 'car.blue', 'van.ice', 'bus', 'car.sunk', 'van.sunk', 'hearse', 'taxi', 'forklift', 'ambulance', 'dodgem', 'cashvan']);
 const FIERY = (h) => h.el === 'burn' || h.fx === 'fire' || h.lob === 'ember' || h.lob === 'meteor' || h.status?.[0] === 'burn';
 
 export function installBreakage(W, seed) {

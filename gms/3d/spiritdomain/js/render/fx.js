@@ -23,15 +23,18 @@ export function createFx(pipe, lights, zone, look, q) {
   };
   const uCam = { value: new THREE.Vector3() }, uBox = { value: new THREE.Vector3(62, 11, 46) };
   // Ash snow and golden motes: one wrapped box of points that follows the camera.
+  // look.weather {vel:[x,y,z], size, flutter, in, out} swaps the ash for something else (D9's paper storm).
+  const Wt = look.weather || {}, f3 = (v) => `vec3(${v.map((k) => k.toFixed(3)).join(',')})`;
   const weather = (n, mote) => add(quadGeo(n), /* glsl */`in vec4 aSeed; uniform vec3 uCam, uBox; uniform float uTime; out vec3 vC; ${LIGHT_GLSL}${CARD}
     uniform vec3 uIn, uOut;
-    void main(){ vec3 vel = ${mote ? 'vec3(0.18,0.22,0.1)*(aSeed.w-0.4)' : 'vec3(-0.9-aSeed.w*0.6,-0.75-0.5*aSeed.x,0.25)'};
-      vec3 p = aSeed.xyz*uBox + vel*uTime; p.x += sin(uTime*0.8+aSeed.w*40.0)*0.35; p.xz -= uCam.xz; p = mod(p, uBox); p.xz += uCam.xz - uBox.xz*0.5;
+    void main(){ vec3 vel = ${mote ? 'vec3(0.18,0.22,0.1)*(aSeed.w-0.4)' : Wt.vel ? `${f3(Wt.vel)}*(0.6+aSeed.w*0.8)` : 'vec3(-0.9-aSeed.w*0.6,-0.75-0.5*aSeed.x,0.25)'};
+      vec3 p = aSeed.xyz*uBox + vel*uTime; p.x += sin(uTime*0.8+aSeed.w*40.0)*0.35; ${!mote && Wt.flutter ? `p.y += sin(uTime*2.3+aSeed.x*30.0)*${Wt.flutter.toFixed(2)}; p.z += cos(uTime*1.7+aSeed.y*20.0)*${Wt.flutter.toFixed(2)};` : ''}
+      p.xz -= uCam.xz; p = mod(p, uBox); p.xz += uCam.xz - uBox.xz*0.5;
       float m = lightAt(p.xz).a; vC = mix(uOut, uIn, m);
-      float s = ${mote ? '0.031*step(0.5,m)*step(0.25,sin(uTime*1.5+aSeed.x*60.0)+0.6)' : '(aSeed.w>0.8?0.062:0.031)'};
-      gl_Position = card(p, vec2(s)); }`,
+      float s = ${mote ? '0.031*step(0.5,m)*step(0.25,sin(uTime*1.5+aSeed.x*60.0)+0.6)' : `(aSeed.w>0.8?0.062:0.031)*${(Wt.size || 1).toFixed(2)}`};
+      gl_Position = card(p, vec2(s${!mote && Wt.size ? ', s*(0.55+0.45*sin(uTime*3.0+aSeed.z*40.0))' : ''})); }`,
   `${OUT} in vec3 vC; void main(){ oA = vec4(vC, ${mote ? '0.35' : '0.0'}); ${SPECK} }`,
-  { uCam, uBox, uIn: { value: V3(mote ? look.mote : 'f4e4d8') }, uOut: { value: V3(mote ? look.mote : '5c5c90') } });
+  { uCam, uBox, uIn: { value: V3(mote ? look.mote : Wt.in || 'f4e4d8') }, uOut: { value: V3(mote ? look.mote : Wt.out || '5c5c90') } });
   const ash = weather(q.ash, false), motes = weather(q.motes, true);
 
   // Fires: pixel flames on cards, embers and smoke above them, a light in the grid.
