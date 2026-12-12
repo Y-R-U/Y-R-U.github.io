@@ -1,7 +1,7 @@
 import { h2 } from '../../sim/rng.js';
 import { mix, vnoise, textW } from '../px.js';
 import { paintTiles as ashTiles, PAT } from './ashfall_tiles.js';
-import { paintStyles, boardSprite, centre, neonText } from './drowned_walls.js';
+import { paintStyles, boardSprite, centre, neonText } from './kit_walls.js';
 
 // Neon tubes are boxes with e > 0: they glow through bloom wherever the wall survives. Shapes per wall part.
 const tube = (c) => ({ c, topC: c, e: 0.7 });

@@ -1,7 +1,7 @@
 import { CELL_X, CELL_Z, STOREY } from '../config.js';
 import { h2 } from '../sim/rng.js';
 
-const PART = { w: 'window', p: 'plain', s: 'shop', d: 'door', b: 'boarded', g: 'gap' };
+const PART = { w: 'window', p: 'plain', s: 'shop', d: 'door', b: 'boarded', g: 'gap', l: 'lancet' };
 const CLUTTER = ['rug', 'boxes', 'armchair', 'papers', 'lampFloor', 'rug', 'crate', 'rubble.plaster0', 'table', 'bookcase', 'papers', 'tv'];
 const HP = { brick: 60, plaster: 45, stone: 90, tile: 45, concrete: 80, wood: 35, deco: 60 };
 

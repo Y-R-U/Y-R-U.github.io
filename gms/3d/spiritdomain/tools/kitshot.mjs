@@ -9,7 +9,7 @@ const SETS = {
   domain: 'stage=2&x=1.8&z=6.2', wide: 'stage=6&cx=0&cz=1&zoom=1.75', broken: 'stage=4&x=18&z=7&wreck=1&wr=6', street: 'stage=3&x=-20&z=8',
   north: 'stage=5&x=-10&z=-22', south: 'stage=5&x=0&z=26', east: 'stage=5&x=44&z=7', west: 'stage=5&x=-46&z=7', murk: 'stage=0&x=-21&z=12.8',
 };
-const jobs = A.q !== undefined ? [[A.name || 'x', A.q]] : (A.set || 'domain,wide,broken').split(',').map((k) => [`kitsA_${kit}_${k}`, SETS[k]]);
+const jobs = A.q !== undefined ? [[A.name || 'x', A.q]] : (A.set || 'domain,wide,broken').split(',').map((k) => [`${A.prefix || 'kitsA'}_${kit}_${k}`, SETS[k]]);
 const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 let id = 0; const pend = new Map(), logs = [];

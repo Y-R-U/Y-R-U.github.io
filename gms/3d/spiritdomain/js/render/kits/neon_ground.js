@@ -2,7 +2,7 @@ import { h2 } from '../../sim/rng.js';
 import { vnoise, bayer } from '../px.js';
 import { FLOORS } from './ashfall_tiles.js';
 import { FLOORS_N } from './neon_tiles.js';
-import { groundBase } from './drowned_walls.js';
+import { groundBase } from './kit_walls.js';
 
 // Black wet streets. Puddles (alpha 128) are where the signs show twice.
 export function paintGround(zone, KX, KZ) {

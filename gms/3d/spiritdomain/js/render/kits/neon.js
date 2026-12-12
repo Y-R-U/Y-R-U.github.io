@@ -3,7 +3,7 @@ import { models as ashModels, RUBBLE as ASH_RUBBLE } from './ashfall.js';
 import { STYLES, paintTiles } from './neon_tiles.js';
 import { props } from './neon_props.js';
 import { paintGround } from './neon_ground.js';
-import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './drowned_walls.js';
+import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './kit_walls.js';
 
 // Dimension 3, the Neon Mortuary. Heavy blacks; the only colour outside the domain is what the dead signs still give off.
 export const look = {

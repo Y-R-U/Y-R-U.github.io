@@ -4,9 +4,12 @@ import * as ashfall from './kits/ashfall.js';
 import * as drowned from './kits/drowned.js';
 import * as neon from './kits/neon.js';
 import * as overgrowth from './kits/overgrowth.js';
+import * as frost from './kits/frost.js';
+import * as slag from './kits/slag.js';
+import * as vesper from './kits/vesper.js';
 
 // Zone number → layout kit. Later zones register here and in js/render/kits/index.js under the same `kit` name.
-export const LAYOUTS = { 1: ashfall, 2: drowned, 3: neon, 4: overgrowth };
+export const LAYOUTS = { 1: ashfall, 2: drowned, 3: neon, 4: overgrowth, 5: frost, 6: slag, 7: vesper };
 export const zoneIds = () => Object.keys(LAYOUTS).map(Number);
 
 // World boundary: a superellipse, so the cloud wall has corners to it without ever having a hard one.

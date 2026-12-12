@@ -61,7 +61,7 @@ for (const g of F.split('|')) {
   FONT[g[0]] = Array.from({ length: 5 }, (_, j) => bits.slice(j * w, (j + 1) * w));
 }
 FONT['&'] = ['.#..', '#.#.', '.##.', '#.#.', '.###'];
-FONT['.'] = ['.', '.', '.', '.', '#']; FONT['-'] = ['...', '...', '###', '...', '...']; FONT["'"] = ['#', '#', '.', '.', '.']; FONT['!'] = ['#', '#', '#', '.', '#'];
+FONT['.'] = ['.', '.', '.', '.', '#']; FONT['-'] = ['...', '...', '###', '...', '...']; FONT["'"] = ['#', '#', '.', '.', '.']; FONT['!'] = ['#', '#', '#', '.', '#']; FONT[':'] = ['.', '#', '.', '#', '.']; FONT['+'] = ['...', '.#.', '###', '.#.', '...'];
 
 // Value noise, only ever used to place shapes (edges of ash, puddles), never as a texture in itself.
 export function vnoise(x, y, s = 0) {

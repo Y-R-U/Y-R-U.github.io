@@ -4,7 +4,7 @@ import { models as ashModels, RUBBLE as ASH_RUBBLE } from './ashfall.js';
 import { STYLES, paintTiles } from './overgrowth_tiles.js';
 import { props } from './overgrowth_props.js';
 import { paintGround } from './overgrowth_ground.js';
-import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './drowned_walls.js';
+import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './kit_walls.js';
 
 // Dimension 4, The Overgrowth. Sick green in the dark, amber where the domain reaches; spores carry their own light.
 export const look = {

@@ -3,7 +3,7 @@ import { models as ashModels, RUBBLE as ASH_RUBBLE } from './ashfall.js';
 import { STYLES, paintTiles } from './drowned_tiles.js';
 import { props } from './drowned_props.js';
 import { paintGround } from './drowned_ground.js';
-import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './drowned_walls.js';
+import { defineStyles, rubblePal, signBoard, RUBBLE_BASE } from './kit_walls.js';
 
 // Dimension 2, the Drowned Quarter. Cold blue-green outside; inside the domain the light turns pale and sickly-warm.
 export const look = {

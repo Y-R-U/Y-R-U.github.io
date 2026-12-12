@@ -1,7 +1,7 @@
 import { h2 } from '../../sim/rng.js';
 import { vnoise, bayer } from '../px.js';
 import { FLOORS } from './ashfall_tiles.js';
-import { groundBase } from './drowned_walls.js';
+import { groundBase } from './kit_walls.js';
 
 // Tarmac split by roots, moss in every joint, lawns gone to seed. Roots are painted, the big ones are also props.
 export function paintGround(zone, KX, KZ) {

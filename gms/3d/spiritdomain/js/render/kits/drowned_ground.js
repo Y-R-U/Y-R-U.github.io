@@ -1,7 +1,7 @@
 import { h2 } from '../../sim/rng.js';
 import { vnoise, bayer, mix } from '../px.js';
 import { FLOORS } from './ashfall_tiles.js';
-import { groundBase } from './drowned_walls.js';
+import { groundBase } from './kit_walls.js';
 
 // The district floor. Roads and the basin are standing water (alpha 128); pavements are wet slate with algae in the joints.
 export function paintGround(zone, KX, KZ) {

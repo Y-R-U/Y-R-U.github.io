@@ -20,7 +20,7 @@ Push into `zone`; use only `R` for randomness (`R.range`, `R.pick`, `R.chance`).
 - `zone.lights {x,z,r,color,i,f}`, `zone.fires {x,y,z,s}`, `zone.streets`, `zone.props`. `secrets` and `survivors` are
   empty arrays waiting for their lanes.
 - `buildBuilding(zone, spec)` (`js/world/building.js`) does walls, floors, support links, ruin and clutter. Spec is
-  documented there. `front` is one string per storey: `w` window `p` plain `s` shop `d` door `b` boarded `g` gap.
+  documented there. `front` is one string per storey: `w` window `p` plain `s` shop `d` door `b` boarded `g` gap, `l` lancet (`${style}.lancet`, kits that define it).
   `bites` carve the ruin.
 
 `meta`: `id, kit, name, size{w,d}, anchor{x,z}, edge{a,b,n}, radii[]` (metres; last one must exceed the edge).

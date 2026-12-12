@@ -1,7 +1,7 @@
 import { h2 } from '../../sim/rng.js';
 import { mix, vnoise } from '../px.js';
 import { paintTiles as ashTiles, PAT } from './ashfall_tiles.js';
-import { paintStyles, boardSprite, centre } from './drowned_walls.js';
+import { paintStyles, boardSprite, centre } from './kit_walls.js';
 
 // Vines hang over most walls as a cut-out layer (alpha 0 = hole), so the brick shows between the leaves.
 const vine = (k) => (m, part, v) => {

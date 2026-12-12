@@ -3,7 +3,6 @@ import { Voxels, emis } from './model.js';
 // The wanderer's parts. Voxel volumes are painted by hand: light from the upper left, shade hue-shifted to violet.
 // Pivot = the joint, in voxels. +z is the face.
 const SK = { l: 'ffdcb4', b: 'f4b888', s: 'd08468', d: '8c4c50' };
-const TN = { l: 'fff4dc', b: 'ecd4b0', s: 'b89490', d: '705470' };
 const LE = { l: 'b87850', b: '885040', s: '583440', d: '382438' };
 const GD = { l: 'fff0a8', b: 'f0b848', s: 'b07038' };
 
@@ -18,7 +17,7 @@ export function heroParts(A) {
   A.definePart('hero.head', h, { pivot: [9, 0, 8] });
 
   // hood up over short black hair: a shell round the head, open at the face, peaked at the back
-  const HD = { l: '565a7c', b: '2c2e44', s: '1c1c2c', d: '111119' }, HB = { l: '40465e', b: '1e1e2a', s: '121218' };
+  const HD = { l: '2c2f42', b: '17171f', s: '101016', d: '09090d' }, HB = { l: '2a2c3c', b: '15151d', s: '0c0c12' };
   const r = new Voxels(26, 26, 24);
   r.ball(13, 12.6, 9.6, 10.2, 9.8, 9.8, (x, y, z, n) => (n < -0.5 ? HD.d : x < 9 && y > 12 ? HD.l : n < 0 ? HD.s : HD.b), 2.6);
   r.ball(13, 19.6, 2.4, 2.6, 2.4, 2.2, (x, y) => (y > 20 ? HD.l : HD.b), 2);   // the point lies back and down, never up
@@ -29,21 +28,22 @@ export function heroParts(A) {
   // From behind: a seam down the crown and the hood's point hanging down the back, so it reads as cloth, not hair.
   for (let y = 4; y < 22; y++) { const tail = y < 13, w = tail ? 1 + (y - 4) * 0.3 : 0.5; for (let x = 0; x < 26; x++) { if (Math.abs(x - 13) > w) continue; for (let z = 0; z < 12; z++) if (r.get(x, y, z) >= 0) { r.set(x, y, z, x === 13 ? HD.d : tail ? ((x + y) % 3 ? HD.l : HD.b) : HD.s); break; } } }
   // the lip round the face is folded cloth, a shade lighter, so the opening reads as a hood and not a haircut
-  for (let y = 3; y < 21; y++) for (let x = 0; x < 26; x++) for (let z = 23; z > 9; z--) { if (r.get(x, y, z) < 0) continue; const X = Math.abs(x - 13); if (X < 10 && (y > 17 || X > 6)) r.set(x, y, z, (x + y) % 5 ? '6a6e92' : '8a8eb4'); break; }
+  for (let y = 3; y < 21; y++) for (let x = 0; x < 26; x++) for (let z = 23; z > 9; z--) { if (r.get(x, y, z) < 0) continue; const X = Math.abs(x - 13); if (X < 10 && (y > 17 || X > 6)) r.set(x, y, z, (x + y) % 5 ? '262838' : '3a3e5a'); break; }
   for (let x = 7; x < 20; x++) { const k = [1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 2, 1][x - 7]; for (let i = 0; i < k; i++) for (let z = 15; z < 18; z++) r.set(x, 17 - i, z, i === 0 && x < 12 ? HB.l : (x + i) % 3 ? HB.b : HB.s); }
   A.definePart('hero.hair', r, { pivot: [13, 4, 10] });
 
-  // torso: cream tunic, leather straps, gold buckle, teal scarf
+  // torso: the cloak closed over the chest, a dark tunic showing at the slit, a silver clasp at the throat
+  const CF = { l: '2c2e40', b: '17171f', s: '0f0f15', d: '08080c' };
   const t = new Voxels(14, 12, 10);
-  t.ball(7, 4.5, 5, 5.2, 5.6, 3.9, (x, y, z) => (y < 2 ? TN.s : x < 5 ? TN.l : x > 9 ? TN.s : TN.b), 3.4);
-  for (let x = 0; x < 14; x++) for (let z = 0; z < 10; z++) { t.paint(x, 2, z, LE.b); t.paint(x, 1, z, LE.s); if (z > 4) t.paint(x, Math.round(9 - (x - 2) * 0.62), z, LE.b); }
-  for (let z = 9; z > 5; z--) { t.paint(6, 2, z, GD.b); t.paint(7, 2, z, GD.l); t.paint(6, 1, z, GD.s); t.paint(7, 1, z, GD.b); }
-  for (let x = 1; x < 13; x++) for (let z = 1; z < 10; z++) { const d = ((x - 6.5) / 5.6) ** 2 + ((z - 4.8) / 4.5) ** 2; if (d < 1) { t.set(x, 9, z, z > 6 ? '3a3c56' : '22223a'); t.set(x, 8, z, d > 0.45 ? (x < 6 ? '22223a' : '16161f') : TN.b); } }
-  t.box(5, 7, 9, 3, 2, 1, GD.b).set(6, 8, 9, GD.l);
+  t.ball(7, 4.5, 5, 5.2, 5.6, 3.9, (x, y, z) => (y < 2 ? CF.s : x < 4 ? CF.l : x > 9 ? CF.s : CF.b), 3.4);
+  for (let y = 0; y < 8; y++) for (let z = 9; z > 3; z--) { const x = 7; if (t.get(x, y, z) >= 0) { t.set(x, y, z, '24202c'); t.set(x - 1, y, z, CF.l); break; } }
+  for (let x = 1; x < 13; x++) for (let z = 1; z < 10; z++) { const d = ((x - 6.5) / 5.6) ** 2 + ((z - 4.8) / 4.5) ** 2; if (d < 1) { t.set(x, 9, z, z > 6 ? CF.l : CF.b); t.set(x, 8, z, d > 0.45 ? (x < 6 ? CF.l : CF.s) : CF.b); } }
+  t.box(6, 7, 9, 2, 2, 1, 'a8b0c8').set(6, 8, 9, 'e0e8f8');
+  for (const [x, y] of [[3, 5], [10, 3], [5, 1]]) for (let z = 9; z > 3; z--) if (t.get(x, y, z) >= 0) { t.set(x, y, z, emis('5c6894')); break; }
   A.definePart('hero.torso', t, { pivot: [7, 0, 5] });
 
   // black cloak from the shoulders. Three copies differ only in which few threads glint; the renderer cycles them slowly.
-  const CK = { l: '3e4058', b: '23243a', s: '17172a', d: '0c0c16' }, GL = [[[3, 6], [10, 11], [6, 13], [12, 3]], [[9, 4], [4, 10], [11, 7], [1, 3]], [[6, 8], [2, 13], [8, 2], [12, 11]]];
+  const CK = { l: '2a2c3e', b: '17171f', s: '0f0f16', d: '08080c' }, GL = [[[3, 6], [10, 11], [6, 13], [12, 3]], [[9, 4], [4, 10], [11, 7], [1, 3]], [[6, 8], [2, 13], [8, 2], [12, 11]]];
   const cloak = (glints) => {
     const c = new Voxels(16, 16, 5);
     for (let y = 0; y < 16; y++) { const w = 5 + (15 - y) * 0.2; for (let x = 0; x < 16; x++) if (Math.abs(x - 7.5) < w) { if (y === 0 && x % 3 === 1) continue; const fold = (x + (y >> 3)) % 4, col = y < 2 ? CK.l : fold === 0 ? CK.s : fold === 2 ? CK.l : CK.b; c.set(x, y, 2 - (fold === 0 ? 1 : 0), col); c.set(x, y, 2, y < 2 ? CK.s : fold === 0 ? CK.d : col); } }
@@ -53,9 +53,9 @@ export function heroParts(A) {
   A.definePart('hero.cloak', cloak([])); GL.forEach((g, i) => A.definePart('hero.cloak' + i, cloak(g)));
 
   for (const [n, s] of [['armL', 1], ['armR', -1]]) {
-    const a = new Voxels(5, 9, 5); a.ball(2.5, 4.5, 2.5, 2.4, 4.6, 2.4, (x, y) => (y < 2 ? SK.b : y === 2 ? GD.b : y < 5 ? LE.b : s < 0 || x < 2 ? TN.l : TN.b), 3); a.box(1, 0, 1, 3, 2, 3, SK.b); a.paint(1, 1, 3, SK.l);
+    const a = new Voxels(5, 9, 5); a.ball(2.5, 4.5, 2.5, 2.4, 4.6, 2.4, (x, y) => (y < 2 ? SK.b : y === 2 ? '0c0c12' : s < 0 || x < 2 ? '2a2c3e' : '17171f'), 3); a.box(1, 0, 1, 3, 2, 3, SK.b); a.paint(1, 1, 3, SK.l);
     A.definePart('hero.' + n, a, { pivot: [2.5, 8, 2.5] });
-    const l = new Voxels(6, 8, 7); l.box(1, 3, 1, 4, 5, 4, '48507c'); l.box(1, 3, 1, 1, 5, 4, '6470a0'); l.box(1, 0, 1, 4, 4, 5, LE.b); l.box(1, 0, 1, 4, 1, 6, LE.d); l.box(1, 3, 1, 4, 1, 4, LE.l); l.box(1, 1, 5, 4, 1, 1, LE.l);
+    const l = new Voxels(6, 8, 7); l.box(1, 3, 1, 4, 5, 4, '1c1c26'); l.box(1, 3, 1, 1, 5, 4, '2c2e3e'); l.box(1, 0, 1, 4, 4, 5, '2a2026'); l.box(1, 0, 1, 4, 1, 6, '120e12'); l.box(1, 3, 1, 4, 1, 4, '3c3038'); l.box(1, 1, 5, 4, 1, 1, '3c3038');
     A.definePart('hero.' + n.replace('arm', 'leg'), l, { pivot: [3, 7, 3] });
   }
   // starting sword; blade runs along +y from the grip

@@ -1,7 +1,7 @@
 import { h2 } from '../../sim/rng.js';
 import { mix, vnoise } from '../px.js';
 import { paintTiles as ashTiles, PAT } from './ashfall_tiles.js';
-import { paintStyles, boardSprite, centre, neonText } from './drowned_walls.js';
+import { paintStyles, boardSprite, centre, neonText } from './kit_walls.js';
 
 // Wall bottoms carry a tide mark and green slime; every storey shares the tile, so it reads as damp, not as a waterline.
 const slime = (t, k = 1) => {

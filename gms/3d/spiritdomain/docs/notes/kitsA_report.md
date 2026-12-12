@@ -9,7 +9,7 @@ Triangle cost per kind: `node tools/kittris.mjs --kit <kit>`.
 ## Files
 - Layouts: `js/world/kits/{drowned,neon,overgrowth}.js`. Each uses the same meta size, edge and radii as Ashfall and the same street grid (5 m high street, 3.75–5 m side streets), so reachability and combat room match.
 - Render kits: `js/render/kits/<kit>.js` (look, models, RUBBLE), `<kit>_tiles.js`, `<kit>_props.js`, `<kit>_ground.js`.
-- `js/render/kits/drowned_walls.js` is the **shared** wall-style factory for all three kits. It takes a style table and produces w/cap tiles, plain/window/boarded/shop/door/side/cornice, and rubble.<style>0-2. The name is odd only because it had to fit the allowed globs; it could become `kit_walls.js`.
+- `js/render/kits/kit_walls.js` (was drowned_walls.js) is the **shared** wall-style factory for all three kits. It takes a style table and produces w/cap tiles, plain/window/boarded/shop/door/side/cornice, and rubble.<style>0-2. The name is odd only because it had to fit the allowed globs; it could become `kit_walls.js`.
 - Each kit builds on Ashfall's `models()` and tiles (inner papers, floors, furniture, generic props), then adds or overrides its own.
 - `js/render/kits/index.js` now registers `{ ashfall, drowned, neon, overgrowth }`. The main game still boots (`?shot=anchor` ok, 60 fps).
 
