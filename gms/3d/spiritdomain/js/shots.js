@@ -4,6 +4,8 @@ import { rollItem, rollDrop, slotOf } from './meta/items.js';
 import * as M from './meta/meta.js';
 import { SLOTS } from './data/items.js';
 import { SETS } from './data/items_unique.js';
+import { gallery } from './render/bestiary/gallery.js';
+import { FOES } from './data/foes.js';
 const IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
 const at = (x, z, yaw = 0, o = {}) => ({ sim, R }) => { sim.state.calm = true; const p = sim.state.player; p.x = p.px = x; p.z = p.pz = z; p.yaw = yaw; R.cam.x = x; R.cam.z = z - 0.9; sim.state.time = 40; if (o.fix) R.fix(o.fix); };
 export const SHOTS = {
@@ -23,9 +25,15 @@ export const SHOTS = {
   expand: { stage: 1, setup(c) { at(1.8, 6.2, 0.4)(c); const t = +(new URLSearchParams(location.search).get('at') || 1.5); c.sim.state.orb.full = true; c.sim.step({ ...IDLE, expand: true }); for (let i = 0; i < t * 60; i++) c.sim.step(IDLE); c.sim.drainEvents(); c.game.paused = true; } },
   // Fights: the sim runs for real (bot-driven, god mode), then freezes. ?at= seconds, ?n= crowd size, ?idle=1 no bot, ?live=1 keep running
   crowd: { stage: 4, setup(c) { arena(c, 2, 9); const k = ['anomaly', 'anomaly', 'swift', 'anomaly', 'swift', 'stoker', 'brute', 'lodger', 'floorplan'], n = +(q('n') || 44), P = c.sim.state.player; for (let i = 0; i < n; i++) { const a = i * 2.4, d = 3.4 + Math.sqrt(i) * 1.35; c.sim.W.spawnFoe(k[i % 9], P.x + Math.cos(a) * d, P.z + Math.sin(a) * d * 0.8, { elite: i === 6 ? 'burning' : i === 11 ? 'glitched' : i === 20 ? 'splitting' : null }); } play(c, +(q('at') || 1.6)); } },
+  gallery: { stage: 6, setup: gallery },
+  // ?shot=solo&kind=buoy,eel&n=2[&x=&z=&zoom=] : a few of one anomaly against the bot, left running (frame sequences)
+  solo: { stage: 4, setup(c) { arena(c, +(q('x') || 2), +(q('z') || 9)); const P = c.sim.state.player, k = (q('kind') || 'anomaly').split(','), n = +(q('n') || 2); for (let i = 0; i < n * k.length; i++) { const a = i * 2.2; c.sim.W.spawnFoe(k[i % k.length], P.x + Math.cos(a) * 6, P.z + Math.sin(a) * 4.5, { elite: q('elite') || null }); } play(c, +(q('at') || 0.5)); c.game.paused = false; if (q('zoom')) { const P = c.sim.state.player; c.R.fix({ x: P.x, z: P.z, zoom: +q('zoom') }); } } },
+  // 120 mixed anomalies of Dimensions 2-10 (?n=, ?dims=2,5,9) fighting for real: the perf case. ?elite=1 adds elites.
+  horde: { stage: 4, setup(c) { arena(c, 2, 9); const F = c.sim.W, dims = (q('dims') || '2,3,4,5,6,7,8,9,10').split(',').map(Number), k = Object.keys(FOES).filter((k) => dims.includes(FOES[k].zone) && !FOES[k].helper), n = +(q('n') || 120), P = c.sim.state.player, E = ['heavy', 'mirrored', 'haunted', 'shielded', 'vampiric', 'volatile', 'phasing', 'frenzied', 'commanding', 'echoing', 'rewinding'];
+    for (let i = 0; i < n; i++) { const a = i * 2.4, d = 3.6 + Math.sqrt(i) * 1.25; F.spawnFoe(k[i % k.length], P.x + Math.cos(a) * d, P.z + Math.sin(a) * d * 0.8, { elite: q('elite') && i % 9 === 4 ? E[(i / 9 | 0) % E.length] : null }); } play(c, +(q('at') || 1.6)); } },
   bestiary: { stage: 4, setup(c) { arena(c, 1, 4); ['anomaly', 'swift', 'brute', 'lodger', 'stoker', 'floorplan'].forEach((k, i) => { for (const [z, el] of [[7.5, null], [11, ['glitched', 'burning', 'splitting'][i % 3]]]) { const e = c.sim.W.spawnFoe(k, -7.5 + i * 3, z, { elite: el }); e.stun = 99; e.yaw = 0.3; } }); play(c, 0.6, null, true); c.R.fix({ x: 0, z: 9.5, zoom: 1 }); } },
   bailiff: { stage: 3, setup(c) { arena(c, 2, 8.5); c.sim.W.spawnBoss('bailiff', 7, 6); play(c, +(q('at') || 3.4)); } },
-  boss: { stage: 6, setup(c) { arena(c, -3, 11); const b = c.sim.W.spawnBoss('landlord', +(q('bx') || 3), 5.5), ph = +(q('phase') || 0); play(c, +(q('at') || 5), () => { if (b.phase < ph && !c.sim.state.cine && !b.immune && b.hp > b.maxHp * 0.05) b.hp = Math.min(b.hp, b.maxHp * (b.def.phases[b.phase].at - 0.01)); }); } },
+  boss: { stage: 6, setup(c) { arena(c, -3, 11); const b = c.sim.W.spawnBoss(q('id') || 'landlord', +(q('bx') || 3), 5.5), ph = +(q('phase') || 0); play(c, +(q('at') || 5), () => { if (b.phase < ph && !c.sim.state.cine && !b.immune && b.hp > b.maxHp * 0.05) b.hp = Math.min(b.hp, b.maxHp * (b.def.phases[b.phase].at - 0.01)); }); } },
   // Breakage, staged with real input: ?shot=wreck&swing=2.4&after=0.3 (seconds of swinging at the shopfront, then idle).
   wreck: { stage: 3, setup(c) { const x = +(q('x') || 16.4), z = +(q('z') || 4.2); arena(c, x, z); drive(c, +(q('swing') ?? 2.4), { attack: true, aimX: +(q('ax') || 0), aimZ: -1 }); drive(c, +(q('after') ?? 0.3), {}); c.R.fix({ x, z: z - 3.2, zoom: +(q('zoom') || 1) }); if (!q('live')) c.game.paused = true; } },
   // A wooden building alight: ?shot=blaze&at=10

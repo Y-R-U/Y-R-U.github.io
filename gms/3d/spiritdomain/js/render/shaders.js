@@ -66,8 +66,9 @@ void main(){
   p = floor(p + 0.01);
   if (actor) {
     float kind = floor(vInst.x + 0.5);
-    flag = kind < 1.5 ? 0.80 : kind < 2.5 ? 0.74 : kind < 3.5 ? 0.84 : kind < 4.5 ? 0.862 : kind < 5.5 ? 0.885 : 0.74;
-    if (kind > 5.5) { if (bayer4(gl_FragCoord.xy + uWorldTexel) > 0.42 - vInst.z*0.42) discard; float l = dot(c, vec3(0.5,0.6,0.5)); c = kind > 6.5 ? vec3(1.0,0.25,0.7)*(0.35+l) : vec3(0.2,0.9,1.0)*(0.35+l); e = 0.35; }
+    bool gh = kind > 5.5 && kind < 7.5;
+    flag = kind < 1.5 ? 0.80 : kind < 2.5 || gh ? 0.74 : (212.0 + (kind < 5.5 ? kind - 3.0 : kind - 5.0))/255.0;   // elites: 212 + their index in ELITE_ORDER
+    if (gh) { if (bayer4(gl_FragCoord.xy + uWorldTexel) > 0.42 - vInst.z*0.42) discard; float l = dot(c, vec3(0.5,0.6,0.5)); c = kind > 6.5 ? vec3(1.0,0.25,0.7)*(0.35+l) : vec3(0.2,0.9,1.0)*(0.35+l); e = 0.35; }
     else if (vInst.z > 0.001) {
       float dn = h21(floor(gl_FragCoord.xy*0.5) + floor(uWorldTexel*0.5) + 3.0)*0.62 + clamp(1.0 - vW.y*0.5, 0.0, 1.0)*0.38;
       if (dn < vInst.z) discard; if (dn < vInst.z + 0.16) { c = mix(vec3(1.0,0.62,0.95), vec3(0.65,0.95,1.0), step(0.5, h21(p))); e = 0.8; }
@@ -131,6 +132,7 @@ float shadow(vec3 P, vec3 n){
   k += step(q.z, texture(uShadow, q.xy+vec2(0.0,uShadowTexel)).r);
   return k/3.0;
 }
+const vec3 ELITE_C[14] = vec3[14](vec3(1.0,0.10,0.62), vec3(1.3,0.34,0.04), vec3(0.30,1.0,0.10), vec3(0.75,0.85,1.15), vec3(1.15,1.2,1.35), vec3(0.45,1.25,1.05), vec3(0.25,0.65,1.45), vec3(1.35,0.05,0.16), vec3(1.35,1.0,0.08), vec3(0.75,0.35,1.45), vec3(1.45,0.12,0.0), vec3(1.35,1.2,0.6), vec3(0.9,0.62,1.35), vec3(0.35,1.35,0.9));
 void main(){
   vec4 A = texture(uA, vUv), N = texture(uN, vUv); float d = texture(uD, vUv).r;
   if (d >= 1.0) { oC = vec4(vec3(0.004,0.003,0.010), 1.0); return; }
@@ -210,9 +212,9 @@ void main(){
   if (ink > 0.5) {
     c = mix(uInk*uInk*0.5, vec3(0.0), 0.2);
     // Anomalies are outlined in a colour that is not there: strongest in the murk, always on for elites.
-    if (who > 0.83) c = (who < 0.85 ? vec3(1.0,0.10,0.62) : who < 0.875 ? vec3(1.3,0.34,0.04) : vec3(0.30,1.0,0.10))*(0.75 + 0.35*sin(uTime*6.0 + P.x*2.0));
+    if (who > 0.83) c = ELITE_C[clamp(int(who*255.0 + 0.5) - 212, 0, 13)]*(0.75 + 0.35*sin(uTime*6.0 + P.x*2.0));
     else if (hink > 0.5 && who < 0.5) c = mix(vec3(0.15,0.19,0.34), c, m*0.75);
-    else if (who > 0.5) c = mix(vec3(0.16,0.10,0.62)*(0.75 + 0.5*step(0.5, h21(floor(vUv/uTexel*0.25) + floor(uTime*7.0)))), c, smoothstep(0.15, 0.75, m));
+    else if (who > 0.5) c = mix(vec3(0.30,0.12,0.92)*(0.75 + 0.5*step(0.5, h21(floor(vUv/uTexel*0.25) + floor(uTime*7.0)))), c, smoothstep(0.15, 0.75, m));
   }
   // Buried hero: a 1-texel outline and a screen-door ghost of him through whatever stands in front.
   if (hid) { vec3 gh = vec3(0.60,0.80,1.0); if (gedge > 0.5) c = gh*1.15; else if (bayer4(gl_FragCoord.xy + uWorldTexel) < 0.5) c = mix(c, gh*0.42, 0.65); }

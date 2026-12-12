@@ -1,5 +1,5 @@
 import { xpFor } from './stats.js';
-import { ELITES } from '../data/foes.js';
+import { FOES, elitesFor } from '../data/foes.js';
 import { rollDrop } from '../meta/items.js';
 import { rng } from './rng.js';
 
@@ -10,7 +10,7 @@ export function installDirector(W) {
   const { S, P, R, zone, domain, zd } = W, LR = W.lootR = rng(W.seed * 613 + 29), LO = W.lootOpts || {}; let timer = 1.2, wave = 0, mini = false, bossT = -1, guard = 0;
   W.scale = () => { const i = S.stage; return { hp: zd.hp * zd.grow[i], dmg: zd.dmg * zd.bite[i] * (1 + S.lean * 0.1) }; };
   const mix = () => { const m = zd.mix[S.stage]; let s = 0; for (const k in m) s += m[k]; let r = R() * s; for (const k in m) if ((r -= m[k]) <= 0) return k; return 'anomaly'; };
-  const elite = () => (R.chance(zd.elite[S.stage] + S.lean * 0.06) ? R.pick(Object.keys(ELITES)) : null);
+  const EL = elitesFor(zd.id), elite = () => (R.chance(zd.elite[S.stage] + S.lean * 0.06) ? R.pick(EL) : null);
 
   // A free, reachable cell 11-19 m out. `ahead` biases hard into the way you are running.
   W.spawnPoint = (out, ahead, lo = 11, hi = 19) => {
@@ -23,7 +23,7 @@ export function installDirector(W) {
     return false;
   };
   const pt = { x: 0, z: 0 };
-  const pack = (n, opt = {}) => { if (!W.spawnPoint(pt, true)) return 0; const x = pt.x, z = pt.z, el = elite(); let k = 0; for (let i = 0; i < n; i++) if (W.spawnFoe(mix(), x + R.range(-1.6, 1.6), z + R.range(-1.6, 1.6), { ...opt, elite: i ? null : el })) k++; return k; };
+  const pack = (n, opt = {}) => { if (!W.spawnPoint(pt, true)) return 0; const x = pt.x, z = pt.z, el = elite(); let k = 0; for (let i = 0; i < n; i++) { const kind = mix(), m = 1 + (FOES[kind].pack && !(i && el) ? FOES[kind].pack - 1 : 0); for (let j = 0; j < m; j++) if (W.spawnFoe(kind, x + R.range(-1.6, 1.6), z + R.range(-1.6, 1.6), { ...opt, elite: i || j ? null : el })) k++; } return k; };
 
   // ---- drops ----
   const put = (kind, x, z, v) => {

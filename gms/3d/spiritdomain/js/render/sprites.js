@@ -3,7 +3,7 @@ import { Surface } from './px.js';
 
 // Small flat things drawn as real pixel art, one draw call: pickups, shots, lobbed embers.
 // begin(); add(name, x, y, z, { frame, scale, rot, flip }); end();    Cells are 16 px, 1 px = one texel at scale 1.
-const PAL = { k: '1c1230', w: 'ffffff', W: 'fffbe0', y: 'ffe27a', o: 'ffa83c', O: 'f07028', r: 'd83838', R: '8c1c38', b: '5cc8ff', B: '2c70d0', c: 'b8f4ff', g: '9cf06c', G: '3c9c54', p: 'd8a0ff', P: '7c40d0', m: 'ff6cc8', n: '8c5430', N: '583040', s: 'c8d0e8', S: '7c88b0' };
+const PAL = { K: '3c3848', k: '1c1230', w: 'ffffff', W: 'fffbe0', y: 'ffe27a', o: 'ffa83c', O: 'f07028', r: 'd83838', R: '8c1c38', b: '5cc8ff', B: '2c70d0', c: 'b8f4ff', g: '9cf06c', G: '3c9c54', p: 'd8a0ff', P: '7c40d0', m: 'ff6cc8', n: '8c5430', N: '583040', s: 'c8d0e8', S: '7c88b0' };
 const ART = {
   mote: [['...k...', '..kWk..', '..kWk..', '.kyWyk.', '.kyWyk.', 'kyWWWyk', 'kyWWWyk', 'koyWyok', '.koyok.', '..kkk..'], ['.......', '...k...', '..kWk..', '.kyWk..', '.kyWyk.', 'kyWWWyk', 'kyWWWyk', 'koyWyok', '.koyok.', '..kkk..'], ['....k..', '...kWk.', '..kWWk.', '..kyWyk', '.kyWWyk', 'kyWWWyk', 'kyWWWyk', 'koyWyok', '.koyok.', '..kkk..']],
   xp: [['..kk..', '.kcbk.', 'kcbbBk', 'kcbbBk', 'kbbBBk', '.kBBk.', '..kk..'], ['..kk..', '.kwck.', 'kwcbbk', 'kcbbBk', 'kbbBBk', '.kBBk.', '..kk..']],
@@ -17,9 +17,15 @@ const ART = {
   wave: [['.....cccccc.....', '...ccwwwwwwcc...', '..cwwwwwwwwwwc..', '.cwwbb....bbwwc.', 'cwb..........bwc', 'cb............bc', 'b..............b'], ['.....cccccc.....', '...cwwwwwwwwc...', '..cwwwccccwwwc..', '.cwb........bwc.', 'cb............bc', 'b..............b']],
   fwave: [['.....yyyyyy.....', '...yyWWWWWWyy...', '..yWWWWWWWWWWy..', '.yWWoo....ooWWy.', 'yWo..........oWy', 'yo............oy', 'O..............O'], ['.....yyyyyy.....', '...yWWWWWWWWy...', '..oWWWyyyyWWWo..', '.yWo........oWy.', 'yo............oy', 'O..............O']],
   lamp: [['...kk...', '..koOk..', '.kkkkkk.', '.koWWok.', '.kyWWyk.', '.kyWWyk.', '.kyWWyk.', '.koyyok.', '.kkkkkk.', '.knnnnk.', '..kkkk..']],
+  note: [['...kk', '...km', '...km', '...km', '.kkkm', 'kmmmk', 'kmWmk', '.kkk.'], ['..kk.', '..kmk', '..km.', '..km.', 'kkkm.', 'mmmk.', 'mWmk.', 'kkk..']],
+  paper: [['kkkkkk', 'kWWWwk', 'kWkkWk', 'kWWWWk', 'kWkkWk', 'kWWWWk', 'kkkkkk'], ['.kkkk.', 'kWWWwk', 'kWkkWk', 'kWWWWk', '.kWWk.', '..kk..']],
+  needle: [['..W..', '..W..', '..c..', '..c..', '..c..', '..c..', '.kck.', '..k..']],
+  anchor: [['...kk...', '..kccK..', '...kk...', '.kkccKk.', '...cK...', 'k..cK..k', 'kc.cK.ck', '.kccccK.', '..kkkk..']],
+  seed: [['..kk..', '.kgGk.', 'kggGGk', 'kgGGGk', '.kGGk.', '..kk..'], ['.k..k.', '..kk..', '.kgGk.', 'kggGGk', '.kGGk.', '..kk..']],
+  cannon: [['.kkkk.', 'kKKKKk', 'kKwKKk', 'kKKKKk', 'kKKKKk', '.kkkk.']],
   brick: [['.kkkkkk.', 'kOOOROOk', 'kOOOROOk', 'kRRRRRRk', 'kOROOORk', 'kOROOORk', '.kkkkkk.']],
 };
-const GLOW = { mote: 0.5, xp: 0.35, coin: 0.12, heart: 0.25, ember: 0.7, spark: 0.9, bolt: 0.8, ice: 0.3, blade: 0.35, wave: 0.6, fwave: 0.7, lamp: 0.6, brick: 0.02 };
+const GLOW = { mote: 0.5, xp: 0.35, coin: 0.12, heart: 0.25, ember: 0.7, spark: 0.9, bolt: 0.8, ice: 0.3, blade: 0.35, wave: 0.6, fwave: 0.7, lamp: 0.6, brick: 0.02, note: 0.6, paper: 0.15, needle: 0.5, anchor: 0.05, seed: 0.3, cannon: 0.02 };
 const MAX = 512, SZ = 256;
 
 export function createSprites(pipe) {

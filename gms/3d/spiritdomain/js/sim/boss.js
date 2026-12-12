@@ -11,7 +11,7 @@ export function installBoss(W) {
   const { S, P, R, zone } = W;
   W.spawnBoss = (id, x, z, o = {}) => {
     const def = BOSSES[id], k = W.scale();
-    const b = { id: -1 - (def.mini ? 1 : 0), kind: id, def, body: id, boss: true, mini: !!def.mini, solid: def.solid !== false, scale: 1, x, z, px: x, pz: z, y: def.drop ? 40 : 0, wx: 0, wz: 0, kx: 0, kz: 0, yaw: 0, r: def.r, h: def.h, hp: def.hp * (def.flat ? W.zd.hp : k.hp), maxHp: 0, dmg: def.flat ? W.zd.dmg * 1.3 : k.dmg, speed: def.speed, mass: 40, armour: def.armour || 0,
+    const b = { id: -1 - (def.mini ? 1 : 0), kind: id, def, body: def.body || id, boss: true, mini: !!def.mini, solid: def.solid !== false, scale: def.scale || 1, x, z, px: x, pz: z, y: def.drop ? 40 : 0, wx: 0, wz: 0, kx: 0, kz: 0, yaw: 0, r: def.r, h: def.h, hp: def.hp * (def.flat ? W.zd.hp : k.hp) * (def.hpK || 1), maxHp: 0, dmg: def.flat ? W.zd.dmg * 1.3 : k.dmg, speed: def.speed, mass: 40, armour: def.armour || 0,
       act: 'intro', t: 0, dur: def.intro, cd: 0, st: freshStatus(), frozen: 0, stun: 0, flash: 0, seed: 0.5, elite: null, eliteId: null, dead: false, swept: -1, hitAt: -9, phase: 0, move: null, last: '', rest: 1, cue: 0, open: false, immune: true, lift: 0 };
     b.maxHp = b.hp; S.foes.push(b); if (def.mini) S.mini = b; else S.boss = b; if (def.solid !== false && def.mini) S.boss ??= null;
     S.cine = { kind: def.mini ? 'mini' : 'boss', t: 0, dur: def.intro, x, z, name: def.name, title: def.title };

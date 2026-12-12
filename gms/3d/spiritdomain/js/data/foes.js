@@ -1,3 +1,6 @@
+import { ANOMALIES } from './anomalies.js';
+import { ELITES2 } from './elites.js';
+
 // Anomalies as data. `brain` names a movement function in js/sim/brains.js; `attack` is one telegraphed strike (a hazard
 // spec, see js/sim/combat.js) that starts inside `range`. hp/dmg are Dimension 1 values; zones scale them.
 // body/parts/look belong to the renderer (js/render/foes.js) and are looked up by `body`.
@@ -30,3 +33,13 @@ export const ELITES = {
   splitting: { name: 'Splitting', color: '9dff5a', hp: 2.1, dmg: 1, speed: 1.05,
     death(W, e) { for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.6; W.spawnFoe('scrap', e.x + Math.cos(a) * 0.9, e.z + Math.sin(a) * 0.9, { pop: true }); } } },
 };
+Object.assign(FOES, ANOMALIES);
+Object.assign(ELITES, ELITES2);
+for (const k in FOES) FOES[k].zone ??= 1;
+// Elites the director may roll in a dimension: the first three from the start, the rest as the dimensions go on.
+export const ELITE_ORDER = ['glitched', 'burning', 'splitting', 'heavy', 'mirrored', 'haunted', 'shielded', 'vampiric', 'volatile', 'phasing', 'frenzied', 'commanding', 'echoing', 'rewinding'];
+export const elitesFor = (dim) => ELITE_ORDER.slice(0, Math.min(ELITE_ORDER.length, dim === 1 ? 3 : 4 + dim));
+const D1 = { anomaly: ['melee', 'lurches: still, then too fast'], swift: ['melee', 'blinks, never walks'], brute: ['tank', 'limbs lag the torso'], lodger: ['trickster', 'moves only while unseen'],
+  stoker: ['ranged', 'walks backwards'], floorplan: ['area denial', 'moves on a grid'], scrap: ['helper', 'what Splitting leaves'] };
+for (const k in D1) [FOES[k].role, FOES[k].trick] = D1[k];
+FOES.scrap.helper = true;

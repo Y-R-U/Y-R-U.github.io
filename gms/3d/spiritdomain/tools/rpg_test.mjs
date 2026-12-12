@@ -95,6 +95,7 @@ export async function rpgTests(ok) {
     const L = M.beginRun(m); ok(createSim({ seed: 1, zone, loadout: L }).state.player.level === 7, 'the next run starts at the kept level');
     const w = M.createMeta(); const c = M.onComplete(w, { player: { level: 9, xp: 0, coins: 200 }, run: { coins: 200, boons: [{ id: 'keen', tier: 0 }], loot: [] }, kills: 300, time: 400 });
     ok(c.first && c.relics.length === 3 && c.relics[0] === 'spareKey' && w.pendingRelic && M.chooseRelic(w, c.relics[1]) && w.relics.length === 1 && !w.pendingRelic, 'first clear offers three relics, its own first; one is kept');
+    ok(w.zone === 2, 'clearing Dimension 1 moves you on to Dimension 2', w.zone); w.zone = 1;
     ok(M.onComplete(w, { player: { level: 9, xp: 0, coins: 200 }, run: { coins: 0, boons: [], loot: [] }, kills: 1, time: 300 }).relics.length === 0, 'a repeat clear offers no relic'); }
 
   // ---- ascension and Deep Roots ----

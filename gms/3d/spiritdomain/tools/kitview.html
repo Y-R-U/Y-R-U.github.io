@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spirit Domain kit view</title>
+<link rel="icon" href="data:,">
+<style>html,body{margin:0;background:#000;overflow:hidden}#view{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#info{position:fixed;left:8px;bottom:8px;font:12px monospace;color:#cfc;background:#000a;padding:4px 6px;white-space:pre}</style>
+<script type="importmap">
+{ "imports": { "three": "../../../lib/three/0.180.0/three.module.js", "three/addons/": "../../../lib/three/0.180.0/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas><div id="info"></div>
+<script type="module">
+// Builds one of the kitsA layouts with the real generator, sim and renderer and holds a camera on it.
+//   ?kit=drowned|neon|overgrowth  &stage=K (domain expansions)  &x=&z= (player)  &cx=&cz=&zoom= (camera)  &wreck=1 (smash the fronts near the player)
+//   &info=0 hides the overlay. window.__kv = { R, sim, zone, stats() }.
+import { STEP } from '../js/config.js';
+import { LAYOUTS, generateZone } from '../js/world/generate.js';
+import { createSim } from '../js/sim/sim.js';
+import { createRenderer } from '../js/render/renderer.js';
+import { KITS } from '../js/render/kits/index.js';
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d), name = Q.get('kit') || 'drowned';
+const kit = name === 'ashfall' ? LAYOUTS[1] : await import(`../js/world/kits/${name}.js`), id = kit.meta.id;
+LAYOUTS[id] = kit; KITS[name] ??= await import(`../js/render/kits/${name}.js`);
+const zone = generateZone(id, num('seed', 1));
+const sim = createSim({ seed: num('seed', 1), zone, dim: 1, stage: num('stage', 2), god: true });
+const S = sim.state, P = S.player, IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
+S.calm = true; S.time = 40;
+P.x = P.px = num('x', zone.anchor.x + 1.8); P.z = P.pz = num('z', zone.anchor.z + 3.7); P.yaw = 0.4;
+const R = createRenderer({ canvas: document.getElementById('view'), sim, quality: Q.get('q') || 'high' });
+R.cam.x = P.x; R.cam.z = P.z - 0.9;
+if (Q.has('cx') || Q.has('zoom')) R.fix({ x: num('cx', P.x), z: num('cz', P.z - 0.9), zoom: num('zoom', 1) });
+const pump = (n) => { for (let i = 0; i < n; i++) { sim.step(IDLE); for (const e of sim.drainEvents()) R.onEvent(e); } };
+if (Q.get('wreck')) {
+  const W = sim.W, r = num('wr', 5);
+  for (const b of zone.breakables) if (b.bld !== undefined && b.y < 0.5 && Math.hypot(b.x - P.x, b.z - (P.z - 4)) < r && (b.x * 7 + b.z * 3) % 3 < 1.9) W.hurtPiece(b, b.maxHp * 1.2, { team: 'player', fiery: (b.x | 0) % 3 === 0 });
+  for (const b of zone.breakables) if (b.bld === undefined && b.kind !== 'anchor' && Math.hypot(b.x - P.x, b.z - P.z) < r * 0.8) W.hurtPiece(b, b.maxHp * 0.7, { team: 'player' });
+  pump(num('after', 150));
+}
+addEventListener('resize', () => R.resize());
+const info = document.getElementById('info'); if (Q.get('info') === '0') info.style.display = 'none';
+let last = performance.now(), frames = 0, fpsT = 0, fps = 0;
+window.__kv = { R, sim, zone, get fps() { return fps; }, stats: () => ({ ...R.stats(), fps, breakables: zone.breakables.length, buildings: zone.buildings.length, lights: zone.lights.length }), ready: false };
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  frames++; fpsT += dt; if (fpsT > 1) { fps = frames / fpsT; frames = 0; fpsT = 0; }
+  R.draw(1, Q.get('live') ? dt : 0);
+  if (frames % 20 === 0) info.textContent = `${kit.meta.name}  ${JSON.stringify(window.__kv.stats())}`;
+  window.__kv.ready = true;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

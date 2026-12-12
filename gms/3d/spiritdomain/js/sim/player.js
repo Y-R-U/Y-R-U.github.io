@@ -88,7 +88,7 @@ export function installPlayer(W) {
     const dx = tx - P.vx, dz = tz - P.vz, d = Math.hypot(dx, dz), m = Math.min(1, (k * dt) / (d || 1)); P.vx += dx * m; P.vz += dz * m;
     if (P.action === 'idle' && l > 0.1) P.yaw += wrap(Math.atan2(mx, mz) - P.yaw) * Math.min(1, dt * 16);
     const f = Math.exp(-dt * 9); P.kx *= f; P.kz *= f;
-    const pull = W.pull, qx = pull ? pull.x : 0, qz = pull ? pull.z : 0;
+    const pull = W.pull, dg = Math.min(1, 5.5 / (Math.hypot(W.dragX || 0, W.dragZ || 0) || 1)), qx = (pull ? pull.x : 0) + (W.dragX || 0) * dg, qz = (pull ? pull.z : 0) + (W.dragZ || 0) * dg;
     pos.x = P.x + (P.vx + P.kx + qx) * dt; pos.z = P.z + (P.vz + P.kz + qz) * dt; zone.collider.push(pos, P.r);
     if (S.boss && S.boss.solid && P.action !== 'dash') { const bx = pos.x - S.boss.x, bz = pos.z - S.boss.z, bd = Math.hypot(bx, bz) || 1, bm = S.boss.r * 0.86 + P.r; if (bd < bm) { pos.x = S.boss.x + bx / bd * bm; pos.z = S.boss.z + bz / bd * bm; zone.collider.push(pos, P.r); } }
     const a = Math.atan2(pos.z - zone.anchor.z, pos.x - zone.anchor.x), far = zone.edge(a) - 1.6; if (Math.hypot(pos.x - zone.anchor.x, pos.z - zone.anchor.z) > far) { pos.x = zone.anchor.x + Math.cos(a) * far; pos.z = zone.anchor.z + Math.sin(a) * far; }

@@ -14,14 +14,14 @@ import { installDirector } from './director.js';
 import { createBot } from './bot.js';
 import { installBreakage } from './breakage.js';
 
-// createSim({ seed, zone, stage, loadout, god, level }) -> { state, step(input), act(action), drainEvents(), botInput(out), W }
+// createSim({ seed, zone, stage, loadout, god, level, dim })   dim: which dimension's anomalies and curve (default zone.id) -> { state, step(input), act(action), drainEvents(), botInput(out), W }
 //   input  { mx, mz, aimX, aimZ, attack, dash, skill1, skill2, expand, interact }   aim 0,0 = auto-aim
 //   act    { t:'pick', i } | { t:'reroll' } | { t:'skills', ids:[a, b] } | { t:'gear', gear, weapon, sources }            (UI actions; legal while a choice is open)
 // While state.choice is set the world waits. Loadout shape and hooks: docs/HOOKS.md.
-export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false, level = 0 }) {
+export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false, level = 0, dim = 0 }) {
   loadout ||= {};
   zone.reset?.();
-  const events = [], zd = zoneData(zone.id), R = rng(seed * 977 + 5);
+  const events = [], zd = zoneData(dim || zone.id), R = rng(seed * 977 + 5);
   const S = {
     time: 0, tick: 0, player: freshPlayer(zone.spawn), domain: null, stage, foes: [], shots: [], hazards: [], pickups: [], orb: { v: 0, need: zd.quota[stage] || 1, full: false }, stats: null,
     boss: null, mini: null, cine: null, choice: null, picksDue: 0, bonus: 0, decoy: null, over: null, overT: 0, kills: 0, stageT: 0, lean: 0, surge: 0, fightT: 0, called: false, slowmo: 1, frozen: 0, zone: zd,
@@ -54,7 +54,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
     if (cur.expand) W.expand();
     W.stepPlayer(cur); W.stepFoes(); W.stepShots(); W.stepHazards(); W.stepBreakage(); W.stepPickups(); W.domain.step(STEP); if (!S.over) W.fire('tick', null); W.stepDirector();
     const d = W.domain; S.slowmo = S.over === 'dead' && S.overT < 1 ? 0.35 : S.boss?.act === 'dying' && S.boss.t < 1.2 ? 0.4 : d.phase === 'charge' ? 0.7 : d.phase === 'wave' && d.t < 0.7 ? 0.5 : 1;
-    if (S.picksDue > 0 && !S.over && !S.cine && d.phase === 'idle' && !(S.boss?.act === 'dying')) { S.picksDue--; S.choice = { opts: W.makeOffer(S.bonus ? 2 : 0), rerolls: P.rerolls, level: P.level, bonus: S.bonus > 0 }; S.bonus = 0; W.emit({ t: 'offer' }); }
+    if (S.picksDue > 0 && !S.over && !S.cine && d.phase === 'idle' && !(S.boss?.act === 'dying')) { S.picksDue--; const opts = W.makeOffer(S.bonus ? 2 : 0); if (opts.length) { S.choice = { opts, rerolls: P.rerolls, level: P.level, bonus: S.bonus > 0 }; W.emit({ t: 'offer' }); } else W.heal(W.st.maxHp * 0.2); S.bonus = 0; }   // every boon maxed: no empty picker (it soft-locked late careers), a heal instead
   }
   function act(a) {
     if (a.t === 'pick' && S.choice?.opts[a.i]) { const o = S.choice.opts[a.i]; S.choice = null; W.takeBoon(o.id, o.tier); P.inv = Math.max(P.inv, 0.8); return true; }

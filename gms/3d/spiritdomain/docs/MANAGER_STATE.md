@@ -12,12 +12,12 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 2 | combat | sim, weapons, enemies of zone 1, spirit/expand loop, boons, The Landlord, input, HUD | DONE, manager reviewed shots + reran tests |
 | 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | DONE, manager reviewed |
 | 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | DONE, manager reviewed |
-| 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | |
-| 6 | zones A | zones 2–4 kits + bosses | |
+| 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | DONE |
+| 6 | zones A | zones 2–4 kits + bosses | kits done (6a), bosses (6b) to do |
 | 7 | zones B | zones 5–7 kits + bosses | |
 | 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | |
 | 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
-| 10 | audio | procedural music + SFX per zone | |
+| 10 | audio | procedural music + SFX per zone | DONE |
 | 11 | balance/QA | bot harness, curve tuning, phone perf, three layouts | |
 Blind visual critic after 1, 3 and 8. First public milestone after 4.
 
@@ -35,3 +35,12 @@ Blind visual critic after 1, 3 and 8. First public milestone after 4.
 - 2026-12-12: lane 3 landed (bot 28/30, 5:50; 32 draws/266k tris at 120 foes+60 fires+600 debris). Pushed. Carry-forward: one repeated flame sprite; lane-2 cross skill blooms to a white bar (given to lane 4); med/low tiers never looked at.
 - 2026-12-12: lane 4 (rpg) launched.
 - 2026-12-12: lane 4 landed (63 bases, 40 uniques, 7 sets, Sanctum/Shop/Smith/Seer, save+cloud, ascension; bot 29/30). Registered in projects.js (wip) + screenshot; pushed. NOT on games.br8t.com hub yet (wait for more dimensions). Carry-forward: gear-screen hero too zoomed/blocky; Sanctum reuses the Ashfall square (should look its own place); D1 trivially won from run 2 (fine, later dims carry difficulty); bags fill fast; coins pile up late; drop name tags overlap.
+- 2026-12-12: lane 5 (bestiary) launched, then STOPPED by the manager at Aaron's request (pause ~8 h). Its partial edits are uncommitted on disk; the live site is 459bda7a. On resume: SendMessage the same lane-5 agent to continue (it was about to start its browser checks), or if that fails, start a fresh lane 5 that first reads the partial work. Do not resume until Aaron says so.
+- 2026-12-12: Aaron said continue. The old lane-5 agent was gone, so a fresh lane-5 agent was started. It finishes on top of the partial work on disk (brief = the original lane-5 brief plus a resume note).
+- 2026-12-12: Aaron allowed 3 concurrent agents for now, then back to 1 once these finish. Running: lane 5 (ports 8820-23), lane 10 audio (8826/9326, owns js/audio/**), lane 6a city kits D2-4 (8828/9328; new kit files only; manager applies generate.js/zones.js registration after lane 5 lands). Bosses for D2-4 are still lane 6b, to run after.
+- 2026-12-12: lane 10 (audio) landed: 51 SFX, generative music per zone + Sanctum, tools/audio.html, mute toggle. audio_node 0 problems (manager re-ran). Not committed alone because its main.js hook sits in lane 5's partial main.js; commit together with lane 5. Unverified: real listening, phone, iPhone silent switch. New lane 5–9 events need sounds later.
+- 2026-12-12: lane 6a (kits D2-4: drowned/neon/overgrowth) landed; viewed shots, strong. NOT yet wired in: after lane 5 lands, the manager applies kitsA_report.md patches 1 (generate.js LAYOUTS) + 2 (renderer.js skip DIM_LOOK for non-ashfall), and ideally 3 (wet sky colour uniform) + 4 (sunk vehicles explode), then checks D2-4 in-game. Carry-forward: hero cloak reads tan/gold in the domain light, not black; check this.
+- 2026-12-12: lane 5 landed (36 zone anomalies + 9 mutated returns, 14 elites, 9 mini-bosses, CURVE, tools/bestiary.html, campaign.mjs; fixed the soft-lock where a maxed-boon level-up opened an empty picker). Manager wired kits D2-4 (generate.js LAYOUTS; VEHICLE adds sunk cars/hearse/taxi; renderer DIM_LOOK skip was already done by lane 5). Bot with --level 25: D2 6/6, D3 5/6, D4 5/6. In-game shots mgr_d{2,3,4}_play.png: 22 draw calls, 113–150k tris, 60 fps. Lanes 5, 10 and 6a committed together. Back to ONE agent at a time.
+- OPEN DESIGN QUESTION (DECISIONS D7, for Aaron): run boons carry across dimensions after a clear, which forced a very steep curve (D10 = 454x HP of D1). Recommend capping carried boons (or resetting boons per dimension) in lane 11 so the curve can be gentler. The no-ascension wall is currently D8–9, not the 5–6 the brief asks for.
+- Carry-forward from lane 5/6a: wet-sky colour is hard-coded in shaders.js (lavender floodwater in D2/D3; add a look uniform); small dark anomalies read poorly at play zoom; Slag Golem ~1.3k tris; 120 mixed = 349.6k tris (at the limit); bus fuse flash turns the whole bus white often from D6 up; stand-in lieutenants lt2–lt10 get only a light; D2-10 never human-played; touch not driven; the HUD title overlaps the D3 VOID sign.
+NEXT: lane 6b = bosses for D2–4 (Mother Undertow, DJ Flatline, The Gardener) replacing lt2–lt4, plus the wet-sky uniform.

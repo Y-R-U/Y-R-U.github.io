@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Spirit Domain — audio board</title>
+<style>
+  body { background: #0c0a14; color: #d8d0f0; font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 8px; } h2 { font-size: 14px; margin: 18px 0 6px; color: #ffc850; }
+  button { background: #231c38; color: #e8e0ff; border: 1px solid #4a3c70; border-radius: 4px; padding: 8px 10px; margin: 3px; min-height: 40px; cursor: pointer; }
+  button:active, button.on { background: #ffc850; color: #1a1030; }
+  #meter { height: 14px; background: #1a1430; position: relative; margin: 8px 0; max-width: 520px; }
+  #bar { position: absolute; inset: 0 auto 0 0; background: #6fd08c; width: 0; }
+  #db { font-family: monospace; } label { margin-right: 12px; } pre { font-size: 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Spirit Domain — audio board</h1>
+<p>Tap <b>Start audio</b> first. Everything is synthesised; nothing is loaded. Peak meter is the master output after the limiter.</p>
+<button id="go">Start audio</button> <button id="mute">Mute</button> <button id="lv">Run level check</button>
+<div id="meter"><div id="bar"></div></div><span id="db">peak -∞ dBFS</span>
+<h2>Music</h2>
+<div id="zones"></div>
+<label>Intensity <input id="int" type="range" min="0" max="100" value="0"></label>
+<button id="boss">Boss layer</button> <button id="wave">Domain expands (drone brightens)</button> <button id="duck">Pause duck</button> <button id="stop">Stop music</button>
+<div id="now"></div>
+<h2>Sounds</h2>
+<div id="sfx"></div>
+<h2>Level check</h2>
+<pre id="out">Renders each sound and each palette offline and measures peak and RMS.</pre>
+<script type="module">
+import { createEngine } from '../js/audio/engine.js';
+import { SFX } from '../js/audio/sfx.js';
+import { createMusic } from '../js/audio/music.js';
+import { PALETTES } from '../js/audio/palettes.js';
+import { createPlayer } from '../js/audio/index.js';
+
+const $ = (id) => document.getElementById(id);
+let ctx, E, M, play, an, buf, iv, boss = false, ducked = false, muted = false;
+const CLASSES = ['sword', 'greatsword', 'daggers', 'spear', 'hammer', 'scythe', 'staff'], MATS = ['glass', 'metal', 'wood', 'stone', 'soft'];
+// Every button: [label, sfx name, options]
+const LIST = [
+  ...CLASSES.map((c) => [`swing ${c}`, 'swing', { cls: c }]), ['swing heavy', 'swing', { cls: 'greatsword', heavy: true }],
+  ['hit', 'hit'], ['crit', 'crit'], ['kill', 'kill'], ['kill big', 'kill', { big: true }], ['kill elite', 'killElite'], ['purify', 'purify'],
+  ['hurt', 'hurt'], ['hurt big', 'hurt', { big: true }], ['dash', 'dash'], ['dodge', 'dodge'],
+  ['mote', 'mote'], ['coin', 'coin'], ['xp', 'xp'], ['heart', 'heart'], ['loot common', 'loot', { r: 0 }], ['loot legendary', 'loot', { r: 5 }],
+  ['level up', 'level'], ['boon offer', 'offer'], ['boon pick', 'boon'], ['fusion', 'boon', { fusion: true }],
+  ['orb full', 'orbFull'], ['expand: charge', 'domainCharge'], ['expand: wave', 'domainWave'], ['expand: settled', 'domainSettled'], ['expand: last', 'domainSettled', { full: true }], ['denied', 'denied'],
+  ...MATS.map((m) => [`break ${m}`, 'break', { mat: m, stage: 3 }]), ['crash', 'crash'], ['explode', 'explode'], ['ignite', 'ignite'], ['fire pop', 'pop'],
+  ['anomaly spawn (glitch)', 'glitch'], ['teleport hop', 'hop'], ['grid step', 'step'], ['foe strike', 'strike'], ['tell', 'tell', { wind: 0.8 }], ['land', 'land'],
+  ['quake', 'quake'], ['inhale', 'inhale'], ['door slam', 'doorSlam'], ['skill', 'skill'], ['bolt', 'bolt'], ['blast', 'blast'], ['freeze', 'freeze'], ['heal', 'heal'], ['shield', 'shield'], ['block', 'block'],
+  ['boss intro', 'bossIntro'], ['mini-boss intro', 'bossIntro', { mini: true }], ['boss phase', 'bossPhase'], ['boss dying', 'bossDying'], ['boss gone', 'bossGone'],
+  ['death', 'death'], ['complete', 'complete'], ['ui click', 'click'], ['ui back', 'back'],
+];
+
+function start() {
+  if (!ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* */ }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize); an.connect(ctx.destination);
+    E = createEngine(ctx, { destination: an }); M = createMusic(E); play = createPlayer(E);
+    E.levels({ master: 0.8, music: 0.4, sfx: 0.64 });
+    iv = setInterval(() => M.schedule(ctx.currentTime + 0.35), 100); meter();
+  }
+  if (ctx.state !== 'running') ctx.resume();
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, start, { capture: true, passive: true });
+let hold = 0;
+function meter() {
+  requestAnimationFrame(meter); an.getFloatTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v));
+  hold = Math.max(p, hold * 0.97); const db = 20 * Math.log10(hold || 1e-9);
+  $('bar').style.width = Math.max(0, (db + 60) / 60 * 100) + '%'; $('bar').style.background = db > -1 ? '#e0506c' : '#6fd08c';
+  $('db').textContent = `peak ${hold > 1e-6 ? db.toFixed(1) : '-∞'} dBFS`;
+}
+for (const k of Object.keys(PALETTES)) {
+  const b = document.createElement('button'); b.textContent = k === 'sanctum' ? 'Sanctum' : `${k}. ${PALETTES[k].name}`;
+  b.onclick = () => { start(); M.setZone(k === 'sanctum' ? k : +k); document.querySelectorAll('#zones button').forEach((x) => x.classList.toggle('on', x === b)); $('now').textContent = `${PALETTES[k].scale}, ${PALETTES[k].bpm} bpm, lead ${PALETTES[k].lead}`; };
+  $('zones').appendChild(b);
+}
+for (const [label, name, o] of LIST) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { start(); play(name, { ...(o || {}) }); }; $('sfx').appendChild(b); }
+$('go').onclick = start;
+$('int').oninput = (e) => M?.setIntensity(e.target.value / 100);
+$('boss').onclick = (e) => { boss = !boss; M?.setBoss(boss); e.target.classList.toggle('on', boss); };
+$('wave').onclick = () => { play('domainWave'); M?.brighten(); };
+$('duck').onclick = (e) => { ducked = !ducked; M?.duck(ducked ? 0.45 : 1); e.target.classList.toggle('on', ducked); };
+$('stop').onclick = () => M?.stop();
+$('mute').onclick = (e) => { muted = !muted; E?.levels({ master: muted ? 0 : 0.8, music: 0.4, sfx: 0.64 }); e.target.classList.toggle('on', muted); };
+
+// Offline level check: every sound and every palette at three moods, through the same graph and game levels.
+async function render(dur, fn) {
+  const oc = new OfflineAudioContext(2, Math.ceil(44100 * dur), 44100), e = createEngine(oc);
+  e.levels({ master: 0.8, music: 0.7 ** 2 * 0.8, sfx: 0.8 ** 2 }, 0.001); fn(e, oc);
+  const b = await oc.startRendering(); let peak = 0, sum = 0, n = 0;
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (!(v === v)) return { peak: NaN, rms: NaN }; peak = Math.max(peak, v); sum += v * v; n++; } }
+  return { peak, rms: Math.sqrt(sum / n) };
+}
+const dB = (v) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
+async function levels() {
+  const rows = [];
+  for (const [label, name, o] of LIST) {
+    const r = await render(SFX[name].len + 0.6, (e) => SFX[name].play(e, 0.01, { g: 1, pan: 0, ...(o || {}) }));
+    rows.push({ what: label, peak: dB(r.peak), rms: dB(r.rms) });
+  }
+  // Worst case, unthrottled: 70 hits, kills and breaks in one second straight into the limiter.
+  rows.push({ what: 'storm (120-foe pile-up)', ...(await (async () => { const r = await render(2, (e) => { for (let i = 0; i < 70; i++) { const n = i % 7 < 4 ? 'hit' : i % 7 < 6 ? 'kill' : 'break'; SFX[n].play(e, 0.01 + i * 0.014, { g: 1, pan: 0, mat: 'stone' }); } }); return { peak: dB(r.peak), rms: dB(r.rms) }; })()) });
+  for (const k of Object.keys(PALETTES)) for (const [mood, i, b] of [['calm', 0, 0], ['fight', 1, 0], ['boss', 1, 1]]) {
+    if (k === 'sanctum' && mood !== 'calm') continue;
+    const r = await render(8, (e) => { const m = createMusic(e); m.setZone(k === 'sanctum' ? k : +k); m.setIntensity(i); m.setBoss(b); m.schedule(7.5); });
+    rows.push({ what: `music ${k} ${mood}`, peak: dB(r.peak), rms: dB(r.rms) });
+  }
+  const clip = rows.filter((r) => !(r.peak < 0)), silent = rows.filter((r) => !(r.peak > -50));
+  const out = { rows, clipping: clip.map((r) => r.what), silent: silent.map((r) => r.what), maxPeak: Math.max(...rows.map((r) => r.peak)) };
+  $('out').textContent = rows.map((r) => `${r.what.padEnd(30)} peak ${r.peak.toFixed(1).padStart(6)} dB   rms ${r.rms.toFixed(1).padStart(6)} dB`).join('\n') + `\n\nclipping (>= 0 dBFS): ${out.clipping.join(', ') || 'none'}\nsilent (< -50 dBFS): ${out.silent.join(', ') || 'none'}\nmax peak ${out.maxPeak.toFixed(2)} dBFS`;
+  window.__levels = out; return out;
+}
+$('lv').onclick = () => levels();
+window.__levelsRun = levels;
+if (new URLSearchParams(location.search).has('levels')) levels();
+</script>
+</body>
+</html>

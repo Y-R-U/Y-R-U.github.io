@@ -14,7 +14,7 @@ import { GeoBuffer, Model, Voxels, buildGeometry } from './model.js';
 // Rig slots (biped): head hair helm torso chest cloak armL armR gloveL gloveR legL legR bootL bootR weapon offhand.
 // Other bodies: pass rig:{ slots:{ name:{ at:[x,y,z], parent } }, animate(joints, state) } (see docs/KITS.md).
 export const VX = 1 / 16;
-export const KIND = { hero: 1, anomaly: 2, glitched: 3, burning: 4, splitting: 5, ghost: 6, ghost2: 7 };
+export const KIND = { hero: 1, anomaly: 2, glitched: 3, burning: 4, splitting: 5, ghost: 6, ghost2: 7, heavy: 8, mirrored: 9, haunted: 10, shielded: 11, vampiric: 12, volatile: 13, phasing: 14, frenzied: 15, commanding: 16, echoing: 17, rewinding: 18 };
 export const TINT = { none: 0, burn: 1, chill: 2, shock: 3, frozen: 4, bleed: 5 };
 const TILT = 0.5;      // everyone leans back a little towards the camera, so faces read from above
 

@@ -13,16 +13,18 @@ import { createGearScreen } from './ui/gear.js';
 import { createSanctumUI, shopScreen, smithScreen, seerScreen } from './ui/sanctum.js';
 import { frameURL, slotURL, cursorURL } from './ui/pix.js';
 import { SHOTS } from './shots.js';
+import { createAudio } from './audio/index.js';
 
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d), CSS = document.documentElement.style;
 const canvas = document.getElementById('view'), stage = document.getElementById('stage'), ui = document.getElementById('ui'), shot = SHOTS[Q.get('shot')], auto = Q.get('auto') === '1';
 // Test and soak runs never touch the save or the account layer.
 const hermetic = auto || !!shot || Q.has('test') || Q.has('stage') || Q.has('lvl');
 const boot = hermetic ? { meta: M.createMeta(), from: 'test' } : loadSave(); let meta = boot.meta;
+if (hermetic && Q.has('zone')) { meta.zone = num('zone', 1); for (let d = 1; d < meta.zone; d++) meta.cleared[d] = 600; }
 if (boot.error) console.warn('save:', boot.from, boot.error?.message);
 const zone = generateZone(num('zone', 1), num('seed', 1));
 const opts = { seed: num('seed', 1), zone, god: Q.get('god') === '1', level: num('lvl', 0) };
-let sim = createSim({ ...opts, stage: num('stage', shot?.stage ?? 0), loadout: M.loadout(meta) });
+let sim = createSim({ ...opts, dim: meta.zone, stage: num('stage', shot?.stage ?? 0), loadout: M.loadout(meta) });
 
 // ---- settings ----
 const settings = { swap: false, numbers: true, quality: 'auto', shake: 1, music: 0.7, sfx: 0.8 }; try { Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch { /* private mode */ }
@@ -105,7 +107,7 @@ function go(mode) { game.mode = mode; game.paused = mode === 'pause' || mode ===
 function pause() { if (game.mode !== 'play' || sim.state.over) return; go('pause'); screens.pause(); }
 function restore() { for (const id of zone.reset()) R.world.sync(zone.breakables[id]); }
 let acc = 0;
-function load(o, L = M.loadout(meta)) { restore(); sim = createSim({ ...opts, ...o, loadout: L }); R.setSim(sim); hud.rebuild(); dress(); ended = 0; acc = 0; }
+function load(o, L = M.loadout(meta)) { restore(); sim = createSim({ ...opts, dim: meta.zone, ...o, loadout: L }); R.setSim(sim); hud.rebuild(); dress(); ended = 0; acc = 0; }
 function run() { opts.seed = opts.seed + (meta.runs ? 1 : 0); sanctumUI.show(false); load({ stage: 0 }, M.beginRun(meta)); screens.close(); R.fix(null); go('play'); hud.plate(sim.state.zone.name, sim.state.zone.line, 3, 'zone'); persist(); }
 function toTitle() { sanctumUI.show(false); load({ stage: 2 }); sim.state.calm = true; sim.state.player.x = sim.state.player.px = 1.6; sim.state.player.z = sim.state.player.pz = 6.4; go('title'); screens.title(); }
 function toSanctum(keep) {
@@ -132,6 +134,7 @@ if (!hermetic) import('./cloud.js').then((m) => { cloud = m; cloud.setMenu(game.
 
 applySettings(); dress(); hud.rebuild();
 game.api = api; game.screens = screens; game.go = go; game.toSanctum = toSanctum; game.openGear = openGear; game.persist = persist;
+createAudio(game);
 if (shot) { go('play'); shot.setup({ get sim() { return sim; }, R, game, hud, screens, go, api, listeners, meta, toSanctum, openGear, dress }); } else if (auto || Q.has('stage') || Q.has('lvl') || Q.has('play')) go('play'); else toTitle();
 
 const botIn = {}, IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };

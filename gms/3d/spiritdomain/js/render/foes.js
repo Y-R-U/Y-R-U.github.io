@@ -1,4 +1,5 @@
 import { Voxels, emis } from './model.js';
+import { bestiaryBodies } from './bestiary/index.js';
 
 // Anomaly bodies. 4-6 coarse parts each (about 1,000 triangles), one rig per body, and an animate() that is allowed to be
 // wrong: limbs lag the torso, slices slide, scale pops. state: { time, act, k (0..1 through the act), speed, seed, seen, hit }
@@ -168,3 +169,4 @@ export const BODIES = {
     },
   },
 };
+Object.assign(BODIES, bestiaryBodies(BODIES));

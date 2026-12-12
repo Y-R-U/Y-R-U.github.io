@@ -41,13 +41,15 @@ export function installCombat(W) {
     if (e.st.wither.t > 0) d *= 1.1;
     if (!dot) { d *= W.mult(ctx); if (R.chance(st.crit) || e.frozen > 0 && src === 'hit' && R.chance(0.5)) { ctx.crit = true; d *= st.critMul; } d *= R.range(0.92, 1.08); }
     d = Math.max(1, mitigate(d, e.armour)); if (e.weakCut) d *= e.weakCut;
+    if (e.elite?.guard) d *= e.elite.guard(W, e, o); if (e.def.guard) d *= e.def.guard(W, e, o);
     ctx.dmg = d; e.hp -= d; e.flash = e.boss ? 0.55 : 1; e.hitAt = S.time; S.run.dealt += d;
     const k = (o.knock || 0) * st.knock / e.mass;
     if (k && !e.boss) { let kx = o.kx ?? e.x - P.x, kz = o.kz ?? e.z - P.z; const l = Math.hypot(kx, kz) || 1; e.kx += (kx / l) * k; e.kz += (kz / l) * k; if (Math.abs(k) > 5 && e.act === 'wind' && e.mass < 3 && !e.elite) W.interrupt(e, 0.25); }
     W.emit({ t: 'hit', id: e.id, x: e.x, z: e.z, r: e.r, h: e.h, dmg: d, crit: ctx.crit, el: o.el || (dot ? o.el : ''), src, heavy: ctx.heavy, boss: !!e.boss });
     if (!dot) W.fire('hit', ctx);
-    if (e.elite) e.elite.hurt?.(W, e);
-    if (e.hp <= 0) W.killFoe(e, o);
+    const L = e.link; if (L && !L.dead) { L.hp = e.hp; L.flash = e.flash; L.hitAt = S.time; }
+    if (e.elite) e.elite.hurt?.(W, e); if (e.hp > 0) e.def.hurt?.(W, e);
+    if (e.hp <= 0) { W.killFoe(e, o); if (L && !L.dead) W.killFoe(L, { silent: true }); }
     return d;
   };
 
@@ -58,7 +60,7 @@ export function installCombat(W) {
     for (const h of S.hazards) if (h.owner === e && h.t < h.wind) h.off = true;
     W.emit({ t: 'kill', id: e.id, kind: e.kind, x: e.x, z: e.z, yaw: e.yaw, elite: e.eliteId, el: o.el, crit: o.crit, purify: !!o.purify, big: e.mass >= 3 || !!e.elite });
     if (!o.silent) { W.drop(e, !!o.purify); if (W.st.killHeal) W.heal(W.st.killHeal, true); W.fire('kill', { e, purify: !!o.purify }); }
-    e.elite?.death?.(W, e);
+    e.elite?.death?.(W, e); if (!o.silent) e.def.death?.(W, e);
   };
 
   W.afflict = (e, kind, power = 1) => {
@@ -133,7 +135,7 @@ export function installCombat(W) {
       if (h.team === 'foe') { if (touches(h, P.x, P.z, P.r * 0.75)) W.hurtPlayer(h.dmg, { by: h.owner, name: h.name, x: h.from ? h.x : h.owner?.x ?? h.x, z: h.from ? h.z : h.owner?.z ?? h.z, knock: h.knock, status: h.status }); }
       else for (const e of W.foesIn(h.x, h.z, h.r)) { if (h.status) W.afflict(e, h.status[0], h.status[1]); W.hurtFoe(e, h.dmg, { src: 'boon', el: h.el, knock: h.knock, kx: e.x - h.x, kz: e.z - h.z }); }
     }
-    if (h.pool) W.hazard({ team: h.team, shape: 'circle', x: h.x, z: h.z, r: h.r * 0.8, live: h.pool.live, dps: h.pool.dps, fx: 'fire', name: h.name, owner: h.owner, quiet: true });
+    if (h.pool) W.hazard({ team: h.team, shape: 'circle', x: h.x, z: h.z, r: h.r * 0.8, live: h.pool.live, dps: h.pool.dps * (h.team === 'foe' ? W.zd.dmg : 1), drag: h.pool.drag, fx: h.pool.fx || 'fire', name: h.name, owner: h.owner, quiet: true });
   };
   W.stepHazards = () => {
     const L = S.hazards, dt = W.dt;
@@ -142,9 +144,10 @@ export function installCombat(W) {
       if (h.t < h.wind) continue;
       if (!h.fired) { land(h); if (h.live > 0) W.emit({ t: 'live', id: h.id, x: h.x, z: h.z, r: h.r, fx: h.fx, live: h.live }); }
       if (h.t >= h.wind + h.live) { h.off = true; continue; }
+      if (h.drag && h.team === 'foe' && P.action !== 'dash') { const dx = h.x - P.x, dz = h.z - P.z, d = Math.hypot(dx, dz); if (d < h.r + 0.6 && d > 0.2) { W.dragX += dx / d * h.drag; W.dragZ += dz / d * h.drag; } }
       if (h.grow) { h.r += h.grow * dt; if (!h.hit && touches(h, P.x, P.z, P.r * 0.6)) { if (W.hurtPlayer(h.dmg, { by: h.owner, name: h.name, x: h.x, z: h.z, knock: h.knock })) h.hit = true; } }
       if (h.dps && (h.k += dt) >= 0.4) { h.k -= 0.4;
-        if (h.team === 'foe') { if (touches(h, P.x, P.z, P.r * 0.5) && P.inv <= 0) W.hurtPlayer(h.dps * 0.4, { dot: true, name: h.name || 'fire' }); }
+        if (h.team === 'foe') { if (touches(h, P.x, P.z, P.r * 0.5) && P.inv <= 0) { W.hurtPlayer(h.dps * 0.4, { dot: true, name: h.name || 'fire' }); if (h.afflict) W.afflictPlayer(h.afflict[0], h.afflict[1]); } }
         else for (const e of W.foesIn(h.x, h.z, h.r)) { W.hurtFoe(e, h.dps * 0.4, { src: 'dot', el: h.el }); if (h.el === 'burn') W.afflict(e, 'burn', h.dps * 0.25); } }
     }
     let n = 0; for (const h of L) if (!h.off) L[n++] = h; L.length = n;
@@ -162,6 +165,11 @@ export function installCombat(W) {
       s.t += dt; s.px = s.x; s.pz = s.z;
       if (s.homing) { const e = W.nearFoe(s.x, s.z, 9, s.seen.length ? S.foes.find((f) => f.id === s.seen[s.seen.length - 1]) : null); if (e) s.yaw += Math.max(-s.homing * dt, Math.min(s.homing * dt, wrap(Math.atan2(e.x - s.x, e.z - s.z) - s.yaw))); }
       s.x += Math.sin(s.yaw) * s.speed * dt; s.z += Math.cos(s.yaw) * s.speed * dt;
+      if (s.team === 'foe') {
+        if (Math.hypot(P.x - s.x, P.z - s.z) < s.r + P.r * 0.8 && P.hp > 0) { W.hurtPlayer(s.dmg, { by: s.owner, name: s.name, x: s.x - Math.sin(s.yaw), z: s.z - Math.cos(s.yaw), knock: s.knock, status: s.status }); s.off = true; }
+        if (s.t >= s.life || !W.zone.walkable(s.x, s.z, 0.05)) s.off = true;
+        if (s.off) W.emit({ t: 'shotEnd', kind: s.kind, x: s.x, z: s.z }); continue;
+      }
       for (const e of W.foesIn(s.x, s.z, s.r)) {
         if (s.seen.includes(e.id)) continue; s.seen.push(e.id);
         if (s.afflict) W.afflict(e, s.afflict[0], s.afflict[1]);

@@ -6,3 +6,6 @@
 - D4 Death without a Soul Anchor sends you to Dimension 1 but keeps level, gear, coins and secrets. One Anchor is free.
 - D5 You may walk outside the domain into the Murk: better loot, but Dread drains you.
 - D6 Ascension opens after Dimension 3 and is expected to be needed around Dimension 5–6.
+
+## D7 — Should run boons carry over between dimensions? (open, for Aaron)
+Today, clearing a dimension carries every boon into the next. That makes late careers so strong that the curve has to be extremely steep (D10 is 454× D1's HP), and the no-ascension wall sits at D8–9. Recommendation: reset boons per dimension (keep levels, gear, relics) or carry only a few, then soften the curve in the balance lane.

@@ -1,3 +1,4 @@
+import { lookFor } from './bestiary/looks.js';
 import { QUALITY, PLAYER, STEP } from '../config.js';
 import { MOMENT } from '../sim/domain.js';
 import { KITS } from './kits/index.js';
@@ -17,7 +18,7 @@ import { createSanctum } from './sanctum.js';
 // Owns everything on screen. Reads sim.state, never writes it. onEvent() receives every sim event.
 export function createRenderer({ canvas, sim, quality = 'high' }) {
   const opts = { shake: 1, halfW: () => pipe.view.W / 32 * pipe.zoom, halfH: () => pipe.view.H / 25.6 * pipe.zoom };
-  const zone = sim.zone, kit = KITS[zone.kit], look = kit.look;
+  const zone = sim.zone, kit = KITS[zone.kit], look = lookFor(kit.look, sim.W.zd.id);
   let tier = quality; const q = QUALITY[tier];
   const pipe = createPipeline(canvas, look, q);
   const lights = createLights(pipe.renderer, zone, look, q);
@@ -81,7 +82,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
     advance(dt) { const s = sim.state; view.update(1, dt, s.time); bview.update(dt, s); debris.update(dt); fx.update(dt, cam.x, cam.z, s.domain); },
     resize() { pipe.resize(); },
     // A new run on the same map: hand over the new sim and forget the old fight.
-    setSim(n) { sim = n; loot.reset(); view.setSim(n); view.reset(); bview.reset(); debris.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
+    setSim(n) { sim = n; pipe.setLook(lookFor(kit.look, n.W.zd.id)); loot.reset(); view.setSim(n); view.reset(); bview.reset(); debris.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
     // Freeze the view on a point {x, z, zoom} (staged shots, cutscenes). null hands it back to the player.
     fix(v) { fixed = v; },
     draw(alpha, dt) {

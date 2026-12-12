@@ -1,3 +1,4 @@
+import { MINIBOSSES, standIns } from './minibosses.js';
 // Boss scripts for js/sim/boss.js. Every attack is a hazard with a wind-up, so it shows on the ground and can be dashed.
 const T = (W, b) => Math.atan2(W.P.x - b.x, W.P.z - b.z);
 const ahead = (b, d, yaw = b.yaw) => ({ x: b.x + Math.sin(yaw) * d, z: b.z + Math.cos(yaw) * d });
@@ -40,3 +41,5 @@ export const BOSSES = {
     onPhase(W, b) { for (let i = 0; i < 5; i++) { const a = i * 1.2566 + W.R.range(0, 0.6), d = 6 + W.R.range(0, 2.5); toss(W, b, 'bricks', b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, 1.2, 12, { r: 1.7 }); } },
   },
 };
+Object.assign(BOSSES, MINIBOSSES, standIns(BOSSES.landlord));
+BOSSES.bailiff.zone = 1;

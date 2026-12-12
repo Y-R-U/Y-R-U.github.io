@@ -1,9 +1,12 @@
 import { rng, hash } from '../sim/rng.js';
 import { createCollider } from './collide.js';
 import * as ashfall from './kits/ashfall.js';
+import * as drowned from './kits/drowned.js';
+import * as neon from './kits/neon.js';
+import * as overgrowth from './kits/overgrowth.js';
 
 // Zone number → layout kit. Later zones register here and in js/render/kits/index.js under the same `kit` name.
-export const LAYOUTS = { 1: ashfall };
+export const LAYOUTS = { 1: ashfall, 2: drowned, 3: neon, 4: overgrowth };
 export const zoneIds = () => Object.keys(LAYOUTS).map(Number);
 
 // World boundary: a superellipse, so the cloud wall has corners to it without ever having a hard one.
@@ -18,7 +21,8 @@ export function generateZone(zoneId, seed = 1) {
   const kit = LAYOUTS[zoneId] || LAYOUTS[1];
   const R = rng(hash(`${kit.meta.id}:${seed}`));
   const zone = {
-    id: kit.meta.id, kit: kit.meta.kit, name: kit.meta.name, seed,
+    // Dimensions without a kit of their own yet play on Ashfall's streets under their own number.
+    id: LAYOUTS[zoneId] || !(zoneId >= 2 && zoneId <= 10) ? kit.meta.id : zoneId, kit: kit.meta.kit, name: kit.meta.name, seed,
     size: kit.meta.size, anchor: kit.meta.anchor, radii: kit.meta.radii,
     edge: makeEdge(kit.meta.edge.a, kit.meta.edge.b, kit.meta.edge.n),
     buildings: [], breakables: [], props: [], secrets: [], survivors: [], streets: [],
