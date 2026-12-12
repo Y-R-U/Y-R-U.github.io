@@ -1,12 +1,13 @@
 import { BOONS, BOON_IDS, FUSIONS } from '../data/boons.js';
 import { RELICS } from '../data/relics.js';
+import { SKILLS } from '../data/skills.js';
 import { computeStats, autoAttributes } from './stats.js';
 
 // Everything that changes the rules is a source: { id, kind:'boon'|'gear'|'relic'|'title'..., def, v, m }. def has any of
 //   mods(v) -> stat mods, on:{hook}, mul(W, ctx, v, m), and named flags such as burn/bleed/freeze (v) -> value.
 // W.addSource(def, v, id, kind) plugs in gear uniques, set bonuses and relics; W.refresh() rebuilds stats and hook lists.
 const HOOKS = ['hit', 'kill', 'swing', 'dash', 'dashEnd', 'hurt', 'skill', 'mote', 'wave', 'tick'];
-const FLAGS = ['burn', 'bleed', 'freeze', 'hoar', 'lastStand', 'orbit', 'tithe', 'orbStart'];
+const FLAGS = ['burn', 'bleed', 'freeze', 'hoar', 'lastStand', 'orbit', 'tithe', 'orbStart', 'rerolls'];
 
 export function installEffects(W, loadout) {
   const { S, P, R } = W; let hooks = {}, muls = [], flags = {}, base = [];
@@ -20,7 +21,7 @@ export function installEffects(W, loadout) {
     }
     for (const k in W.buffs) mods.push({ mods: W.buffs[k] });
     const full = W.st ? P.hp / W.st.maxHp : 1, old = W.st?.maxHp;
-    W.st = S.stats = computeStats({ attributes: loadout.attributes || autoAttributes(P.level), sources: mods, weapon: P.weapon });
+    const A = loadout.attributes; W.st = S.stats = computeStats({ attributes: typeof A === 'function' ? A(P.level) : A || autoAttributes(P.level), sources: mods, weapon: P.weapon });
     if (old && W.st.maxHp > old) P.hp = Math.min(W.st.maxHp, W.st.maxHp * full);
   };
   W.flag = (k, d) => flags[k] ?? d;
@@ -50,6 +51,13 @@ export function installEffects(W, loadout) {
     return out;
   };
 
+  // Change what is worn mid-run (the equipment screen). Gear and set sources are swapped; boons and relics stay.
+  W.setGear = (gear, weapon, sets) => {
+    W.sources = W.sources.filter((s) => s.kind !== 'gear' && s.kind !== 'set'); base = []; for (const g of gear || []) take(g);
+    for (const t of sets || []) if (t.kind === 'set') W.sources.push({ id: t.id, kind: 'set', def: t.def, v: t.v ?? 1, m: {} });
+    if (weapon) P.weapon = weapon; P.swing = null; if (P.action === 'slash') { P.action = 'idle'; P.t = 0; P.dur = 0; } W.refresh(); P.hp = Math.min(P.hp, W.st.maxHp);
+  };
+  W.recast = (id) => SKILLS[id]?.cast(W);
   const take = (g) => { if (g.mods) base.push({ mods: g.mods }); for (const e of g.effects || []) W.sources.push({ id: g.id, kind: 'gear', def: e, v: e.v ?? 1, m: {} }); };
   for (const g of loadout.gear || []) take(g);
   for (const t of loadout.sources || []) W.sources.push({ id: t.id, kind: t.kind || 'other', def: t.def, v: t.v ?? 1, m: {} });

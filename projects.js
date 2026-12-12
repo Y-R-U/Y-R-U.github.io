@@ -28,6 +28,10 @@
  */
 const PROJECTS = [
 
+  { name: "Spirit Domain", path: "/gms/3d/spiritdomain/", screenshot: "spiritdomain", type: "game", wip: true,
+    desc: "You wake in a city that has been folded out of the world: pitch dark, burnt out, and full of anomalies that move wrong. The only light is the one you make. Fight from a small lit circle, fill your spirit orb and push your domain outward in a rolling wave of light while the clouds of the Murk recoil. Ashfall Row breaks as you fight: shop fronts cave in, unsupported floors collapse, fire spreads from car to awning to terrace and cars explode. Slash through the Anomaly, the Swift and the Brute, pick from 47 boons, then face The Landlord, a walking terraced house. Between dimensions the Sanctum has a shop, a smith and a seer: 63 base items, 40 uniques, sets, worn gear shown on your hero, Soul Anchors, relics and ascension. 3D top-down pixel art in Three.js, procedural throughout. Dimension 1 of 10 playable.",
+    date: "2026-12-12", creator: "Opus 5.5" },
+
   { name: "Lanternlight", path: "/gms/3d/lanternlight/", screenshot: "lanternlight", type: "game",
     desc: "\u201cJust leave me alone,\u201d the eldest said \u2014 and for once, the little ones listened. They followed a lantern that floated all by itself into the Gloaming, and now someone has to bring them home. Play as Ivy or Rowan across five hand-scripted chapters in portrait: run a moonlit night garden, ride a paper boat down a river of floating lanterns, glide on an umbrella between drifting sky-islands at sunset, and face the Hush \u2014 a great moth that keeps every light that was ever lost \u2014 before flying home on the back of the morning. Your lantern is your life: fireflies feed it, shadows drain it, and a tap of SHINE burns them away. Fully voiced (a narrator, both older siblings, Pip and Bean) with local Qwen voices, procedural Three.js characters and worlds, bloom, and a happy ending. Drag to steer, tap to jump.",
     date: "2026-09-25", creator: "Opus 5.5" },

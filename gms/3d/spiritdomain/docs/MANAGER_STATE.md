@@ -11,7 +11,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 1 | look | pixel pipeline, light grid, domain + clouds, zone 1 city kit, hero, walkable | DONE, manager reviewed shots + reran tests |
 | 2 | combat | sim, weapons, enemies of zone 1, spirit/expand loop, boons, The Landlord, input, HUD | DONE, manager reviewed shots + reran tests |
 | 3 | breakage | segment destruction, collapse, fire spread, debris, hit/skill FX, juice | DONE, manager reviewed |
-| 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | RUNNING |
+| 4 | rpg | items, equipment screen, inventory, stats, shop, smith, Sanctum, save + cloud, ascension | DONE, manager reviewed |
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | |
 | 6 | zones A | zones 2–4 kits + bosses | |
 | 7 | zones B | zones 5–7 kits + bosses | |
@@ -34,3 +34,4 @@ Blind visual critic after 1, 3 and 8. First public milestone after 4.
 - 2026-12-12: lane 3 (breakage) launched.
 - 2026-12-12: lane 3 landed (bot 28/30, 5:50; 32 draws/266k tris at 120 foes+60 fires+600 debris). Pushed. Carry-forward: one repeated flame sprite; lane-2 cross skill blooms to a white bar (given to lane 4); med/low tiers never looked at.
 - 2026-12-12: lane 4 (rpg) launched.
+- 2026-12-12: lane 4 landed (63 bases, 40 uniques, 7 sets, Sanctum/Shop/Smith/Seer, save+cloud, ascension; bot 29/30). Registered in projects.js (wip) + screenshot; pushed. NOT on games.br8t.com hub yet (wait for more dimensions). Carry-forward: gear-screen hero too zoomed/blocky; Sanctum reuses the Ashfall square (should look its own place); D1 trivially won from run 2 (fine, later dims carry difficulty); bags fill fast; coins pile up late; drop name tags overlap.

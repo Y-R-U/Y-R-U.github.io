@@ -16,7 +16,7 @@ import { installBreakage } from './breakage.js';
 
 // createSim({ seed, zone, stage, loadout, god, level }) -> { state, step(input), act(action), drainEvents(), botInput(out), W }
 //   input  { mx, mz, aimX, aimZ, attack, dash, skill1, skill2, expand, interact }   aim 0,0 = auto-aim
-//   act    { t:'pick', i } | { t:'reroll' } | { t:'skills', ids:[a, b] }            (UI actions; legal while a choice is open)
+//   act    { t:'pick', i } | { t:'reroll' } | { t:'skills', ids:[a, b] } | { t:'gear', gear, weapon, sources }            (UI actions; legal while a choice is open)
 // While state.choice is set the world waits. Loadout shape and hooks: docs/HOOKS.md.
 export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false, level = 0 }) {
   loadout ||= {};
@@ -25,9 +25,9 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
   const S = {
     time: 0, tick: 0, player: freshPlayer(zone.spawn), domain: null, stage, foes: [], shots: [], hazards: [], pickups: [], orb: { v: 0, need: zd.quota[stage] || 1, full: false }, stats: null,
     boss: null, mini: null, cine: null, choice: null, picksDue: 0, bonus: 0, decoy: null, over: null, overT: 0, kills: 0, stageT: 0, lean: 0, surge: 0, fightT: 0, called: false, slowmo: 1, frozen: 0, zone: zd,
-    run: { kills: {}, by: {}, dealt: 0, taken: 0, coins: 0, skills: 0, stageT: [0], boons: [], cause: '', bossT: 0, reward: null },
+    run: { kills: {}, by: {}, dealt: 0, taken: 0, coins: 0, skills: 0, stageT: [0], boons: [], cause: '', bossT: 0, reward: null, loot: [] },
   };
-  const P = S.player, W = { S, P, R, zone, zd, dt: STEP, st: null, god, pull: null, pid: 0, tx: P.x, tz: P.z, decoy: false };
+  const P = S.player, W = { S, P, R, zone, zd, dt: STEP, st: null, god, pull: null, pid: 0, tx: P.x, tz: P.z, decoy: false, seed, lootOpts: loadout.loot || {} };
   W.emit = (e) => { events.push(e); if (e.t === 'domainWave' || e.t === 'domainSettled') W.onDomain(e); };
   S.domain = W.domain = createDomain({ cx: zone.anchor.x, cz: zone.anchor.z, radii: zone.radii, seed: seed * 31 + zone.id, edge: zone.edge, emit: W.emit });
   W.domain.setStage(stage); W.nav = createNav(zone);
@@ -35,6 +35,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
   P.level = Math.max(1, level || loadout.level || 1); P.xp = loadout.xp || 0; P.xpNeed = xpFor(P.level); P.coins = loadout.coins || 0; P.weapon = loadout.weapon || 'sword';
   installCombat(W); installPlayer(W); installEffects(W, loadout); installFoes(W); installBoss(W); installDirector(W); installBreakage(W, seed);
   const wear = (ids) => { P.skills = ids.filter((k) => SKILLS[k]).slice(0, 2).map((id) => ({ id, cd: SKILLS[id].cd, left: 0 })); }; wear(loadout.skills || ['pulse', 'swallows']);
+  P.rerolls += (loadout.rerolls || 0) + W.flag('rerolls', 0); S.aura = loadout.aura || 0;
   if (W.flag('orbStart', 0)) S.orb.v = S.orb.need * W.flag('orbStart', 0);
   if (stage >= 1 && level === 0 && !loadout.level) { P.level = 1 + stage * 2; P.runLevel = P.level; W.refresh(); P.hp = W.st.maxHp; P.xpNeed = xpFor(P.level); }
   if (W.domain.full) W.onDomain({ t: 'domainSettled', full: true });
@@ -59,6 +60,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
     if (a.t === 'pick' && S.choice?.opts[a.i]) { const o = S.choice.opts[a.i]; S.choice = null; W.takeBoon(o.id, o.tier); P.inv = Math.max(P.inv, 0.8); return true; }
     if (a.t === 'reroll' && S.choice && P.rerolls > 0) { P.rerolls--; S.choice.opts = W.makeOffer(S.choice.bonus ? 2 : 0); S.choice.rerolls = P.rerolls; W.emit({ t: 'reroll' }); return true; }
     if (a.t === 'skills') { wear(a.ids); return true; }
+    if (a.t === 'gear') { W.setGear(a.gear, a.weapon, a.sources); return true; }
     return false;
   }
   const sim = { state: S, step, act, zone, W, emit: W.emit, drainEvents() { const e = events.slice(); events.length = 0; return e; } };

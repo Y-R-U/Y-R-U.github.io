@@ -3,24 +3,34 @@ import { BOONS, FAMILIES, TIERS, TIER_COLOR } from '../data/boons.js';
 import { SKILLS, STARTER_SKILLS } from '../data/skills.js';
 import { RELICS } from '../data/relics.js';
 import { FOES } from '../data/foes.js';
+import { STORY } from '../data/progress.js';
+import { zoneData } from '../data/zones.js';
+import { itemIcon } from './itemart.js';
 
 // Every panel that stops the world. `api` is supplied by main.js: start, resume, restart, act, settings, meta, sim.
 const clock = (t) => `${t / 60 | 0}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const who = (k) => ({ dread: 'the Dread', fire: 'fire', burn: 'fire', landlord: 'the Landlord', bailiff: 'the Bailiff', dark: 'the dark' }[k] || `${/^The/.test(FOES[k]?.name || '') ? FOES[k].name : 'a ' + (FOES[k]?.name || 'thing')}`);
 
 export function createScreens({ root, api }) {
-  const el = document.createElement('div'); el.id = 'scr'; root.appendChild(el); let cur = '', back = null, openAt = 0;
-  const open = (name, html, wire) => { cur = name; openAt = performance.now(); el.className = 'on ' + name; el.innerHTML = html; el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => { if (performance.now() - openAt > 180) wire?.[b.dataset.a]?.(b); })); el.querySelector('[data-first]')?.focus({ preventScroll: true }); };
-  const close = () => { cur = ''; el.className = ''; el.innerHTML = ''; };
+  const el = document.createElement('div'); el.id = 'scr'; root.appendChild(el); let cur = '', back = null, openAt = 0, custom = null;
+  const open = (name, html, wire) => { custom = null; el.onclick = null; cur = name; openAt = performance.now(); el.className = 'on ' + name; el.innerHTML = html; el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => { if (performance.now() - openAt > 180) wire?.[b.dataset.a]?.(b); })); el.querySelector('[data-first]')?.focus({ preventScroll: true }); };
+  const close = () => { cur = ''; custom = null; el.onclick = null; el.className = ''; el.innerHTML = ''; };
   const btn = (a, t, o = '') => `<button class="pb ${o}" data-a="${a}">${t}</button>`, touch = () => document.body.classList.contains('touch');
 
   const S = {
     get open() { return cur; }, close,
     title() {
-      const L = logoURL(); document.documentElement.style.setProperty('--logo-w', L.w); document.documentElement.style.setProperty('--logo-h', L.h); const m = api.meta;
-      open('title', `<div class="tbox"><i class="logo" role="img" aria-label="Spirit Domain" style="background-image:url(${L.url})"></i><p class="tag">The only light is the one you make.</p><div class="col">${btn('play', m.runs ? 'Go back in' : 'Enter the dark', 'big')}${btn('skills', 'Skills')}<div class="rowb">${btn('help', 'How to play')}${btn('settings', 'Settings')}</div></div><p class="fine">Dimension 1: Ashfall Row${m.cleared[1] ? ' \u00b7 best ' + clock(m.cleared[1]) : ''}${m.level > 1 ? ' \u00b7 level ' + m.level : ''}</p></div>`,
-        { play: () => api.start(), skills: () => S.skills(S.title), help: () => S.help(S.title), settings: () => S.settings(S.title) });
+      const L = logoURL(); document.documentElement.style.setProperty('--logo-w', L.w); document.documentElement.style.setProperty('--logo-h', L.h); const m = api.meta, has = api.hasSave();
+      open('title', `<div class="tbox"><i class="logo" role="img" aria-label="Spirit Domain" style="background-image:url(${L.url})"></i><p class="tag">The only light is the one you make.</p><div class="col">${has ? btn('cont', 'Continue', 'big') : btn('new', 'New game', 'big')}${has ? btn('new', 'New game') : ''}<div class="rowb">${btn('story', 'The story')}${btn('settings', 'Settings')}</div></div><p class="fine">${has ? `Level ${m.level} · Dimension ${m.zone}: ${zoneData(m.zone).name}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''}` : 'Dimension 1: Ashfall Row'}</p></div><button class="qhelp" data-a="help" aria-label="How to play">?</button>`,
+        { cont: () => api.cont(), new: () => (has ? S.confirm('Start again?', 'Your level, gear, coins and relics on this device will be gone for good.', 'Start again', () => api.fresh(), S.title) : api.fresh()), story: () => S.story(S.title), help: () => S.help(S.title), settings: () => S.settings(S.title) });
     },
+    // The intro: four short lines, any key or tap moves on, Skip ends it.
+    story(next, i = 0) {
+      back = next; const n = STORY.length;
+      open('story', `<div class="storyb"><p class="line" style="--n:${i}">${STORY[i]}</p><div class="dots">${STORY.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="rowb">${btn('skip', 'Skip')}${btn('next', i < n - 1 ? 'Next' : 'Begin', 'big')}</div></div>`, { skip: () => next(), next: () => (i < n - 1 ? S.story(next, i + 1) : next()) });
+      el.onclick = (e) => { if (!e.target.closest('button') && performance.now() - openAt > 250) (i < n - 1 ? S.story(next, i + 1) : next()); };
+    },
+    mount(name, fn, keyFn) { cur = name; openAt = performance.now(); el.className = 'on ' + name; el.onclick = null; el.innerHTML = ''; custom = keyFn || null; fn(el); },
     boons() {
       const c = api.sim().state.choice; if (!c) return;
       const card = (o, i) => {
@@ -31,13 +41,13 @@ export function createScreens({ root, api }) {
     },
     pause() {
       const s = api.sim().state, B = s.run.boons, st = s.stats, row = (k, v) => `<li><span>${k}</span><b>${v}</b></li>`;
-      open('pause', `<div class="panel wide"><h2>Paused</h2><div class="cols"><div class="col">${btn('resume', 'Resume', 'big')}${btn('skills', 'Skills')}${btn('help', 'How to play')}${btn('settings', 'Settings')}${btn('quit', 'Abandon run')}</div><div class="info"><ul class="stats">${row('Damage', st.power.toFixed(1))}${row('Attack speed', st.atkSpeed.toFixed(2))}${row('Critical', Math.round(st.crit * 100) + '%')}${row('Armour', Math.round(st.armour))}${row('Speed', st.speed.toFixed(1))}${row('Kills', s.kills)}${row('Time', clock(s.time))}</ul><div class="blist">${B.length ? B.map((b) => { const d = BOONS[b.id], f = FAMILIES[d.fam]; return `<div class="bi" style="--t:#${d.need ? f.color : TIER_COLOR[b.tier]}">${icon(d.icon, f.color, 1.5)}<span><b>${d.name}</b>${d.text(d.v[b.tier ?? 3])}</span></div>`; }).join('') : '<p>No boons yet. Level up and the light will offer.</p>'}</div></div></div></div>`,
-        { resume: () => api.resume(), help: () => S.help(S.pause), settings: () => S.settings(S.pause), skills: () => S.skills(S.pause), quit: () => S.confirm('Abandon this run?', 'You keep your level and coins. The boons go out with the light.', 'Abandon', () => api.quit(), S.pause) });
+      open('pause', `<div class="panel wide"><h2>Paused</h2><div class="cols"><div class="col">${btn('resume', 'Resume', 'big')}${btn('gear', 'Gear')}${btn('skills', 'Skills')}${btn('help', 'How to play')}${btn('settings', 'Settings')}${btn('quit', 'Abandon run')}</div><div class="info"><ul class="stats">${row('Damage', st.power.toFixed(1))}${row('Attack speed', st.atkSpeed.toFixed(2))}${row('Critical', Math.round(st.crit * 100) + '%')}${row('Armour', Math.round(st.armour))}${row('Speed', st.speed.toFixed(1))}${row('Kills', s.kills)}${row('Time', clock(s.time))}</ul><div class="blist">${B.length ? B.map((b) => { const d = BOONS[b.id], f = FAMILIES[d.fam]; return `<div class="bi" style="--t:#${d.need ? f.color : TIER_COLOR[b.tier]}">${icon(d.icon, f.color, 1.5)}<span><b>${d.name}</b>${d.text(d.v[b.tier ?? 3])}</span></div>`; }).join('') : '<p>No boons yet. Level up and the light will offer.</p>'}</div></div></div></div>`,
+        { resume: () => api.resume(), gear: () => { close(); api.gear(); }, help: () => S.help(S.pause), settings: () => S.settings(S.pause), skills: () => S.skills(S.pause), quit: () => S.confirm('Abandon this run?', 'You keep your level, coins and gear. The boons go out with the light.', 'Abandon', () => api.quit(), S.pause) });
     },
     confirm(t, p, yes, fn, prev) { open('confirm', `<div class="panel"><h2>${t}</h2><p>${p}</p><div class="rowb">${btn('no', 'Back')}${btn('yes', yes, 'hot')}</div></div>`, { no: () => prev(), yes: fn }); back = prev; },
     help(prev) {
       back = prev; const t = touch(), k = (a, b) => `<li>${a.split('|').map((x) => `<kbd>${x}</kbd>`).join(' ')}<span>${b}</span></li>`;
-      open('help', `<div class="panel wide"><h2>How to play</h2><div class="cols"><ul class="keys">${t ? `${k('Stick', 'Move')}${k('Sword', 'Attack. Hold it. Aim is automatic')}${k('Arrows', 'Dash. Nothing can touch you during it')}${k('Orb', 'Expand, when it glows')}${k('Icons', 'Your two skills')}` : `${k('WASD|Arrows', 'Move')}${k('Space|Click', 'Attack. Hold it. The mouse aims; Space aims for you')}${k('Shift|Right click', 'Dash. Nothing can touch you during it')}${k('E', 'Expand, when the orb glows')}${k('Q|R', 'Your two skills')}${k('Esc', 'Pause')}`}</ul>
+      open('help', `<div class="panel wide"><h2>How to play</h2><div class="cols"><ul class="keys">${t ? `${k('Stick', 'Move')}${k('Sword', 'Attack. Hold it. Aim is automatic')}${k('Arrows', 'Dash. Nothing can touch you during it')}${k('Orb', 'Expand, when it glows')}${k('Icons', 'Your two skills')}${k('Bag', 'Gear and stats')}` : `${k('WASD|Arrows', 'Move')}${k('Space|Click', 'Attack. Hold it. The mouse aims; Space aims for you')}${k('Shift|Right click', 'Dash. Nothing can touch you during it')}${k('E', 'Expand, when the orb glows')}${k('Q|R', 'Your two skills')}${k('I|Tab', 'Gear and stats')}${k('Esc', 'Pause')}`}</ul>
         <div class="tips"><p>Kills drop <b class="g">spirit</b>. Fill the orb, then <b class="g">expand</b> to push the dark back.</p><p>Six expansions claim the street. Then its owner turns up.</p><p>Inside your light you heal and hit harder. Out in the <b class="v">Murk</b> they drop more, but <b class="v">Dread</b> builds, and at full it eats you.</p><p><b class="r">Red on the ground</b> is about to hurt. Step out or dash through.</p><p>Wait too long and the dark leans in.</p></div></div><div class="foes">${[['Anomaly', 'lurches, then lunges'], ['Swift Anomaly', 'never walks, arrives'], ['Brute Anomaly', 'slow, then a crater'], ['The Lodger', 'moves when you look away'], ['Stoker', 'throws embers, backwards'], ['Floorplan', 'one square at a time']].map(([n, d]) => `<span><b>${n}</b> ${d}</span>`).join('')}</div><div class="rowb">${btn('ok', 'Back', 'big')}</div></div>`, { ok: () => prev() });
     },
     settings(prev) {
@@ -52,18 +62,28 @@ export function createScreens({ root, api }) {
     },
     dead() {
       const s = api.sim().state, m = api.meta;
-      open('dead', `<div class="panel end"><h1 class="r">The light went out</h1><p>Taken by ${who(s.run.cause)}, ${s.stage ? `with ${s.stage} of 6 claimed` : 'before the first expansion'}.</p>${S.tally(s)}<div class="col">${m.anchors > 0 ? btn('anchor', `${icon('lamp', 'ffe27a', 1)} Use a Soul Anchor <b>${m.anchors}</b>`, 'big') + '<p class="fine">Wake here again with the boons you arrived with.</p>' : ''}${btn('again', m.anchors > 0 ? 'Let go and start over' : 'Start over', m.anchors > 0 ? '' : 'big')}${btn('title', 'Title')}</div><p class="fine">You keep your level and your coins.</p></div>`, { anchor: () => api.after(true), again: () => api.after(false), title: () => api.after(false, true) });
+      open('dead', `<div class="panel end"><h1 class="r">The light went out</h1><p>Taken by ${who(s.run.cause)}, ${s.stage ? `with ${s.stage} of 6 claimed` : 'before the first expansion'}.</p>${S.tally(s)}${S.lootRow(s.run.loot)}<div class="col">${m.anchors > 0 ? btn('anchor', `${icon('lamp', 'ffe27a', 1)} Use a Soul Anchor <b>${m.anchors}</b>`, 'big') + '<p class="fine">Wake at the start of this dimension with the boons you brought into it.</p>' : ''}${btn('sanctum', 'Back to the Sanctum', m.anchors > 0 ? '' : 'big')}</div><p class="fine">You keep your level, coins and gear.${m.anchors > 0 ? '' : ' The Shop sells Soul Anchors.'}</p></div>`, { anchor: () => api.after(true), sanctum: () => api.after(false) });
     },
+    lootRow: (L) => (L && L.length ? `<div class="lootrow"><em>Found</em>${L.map((it) => itemIcon(it)).join('')}</div>` : ''),
     tally: (s) => { const top = Object.entries(s.run.kills).sort((a, b) => b[1] - a[1]).slice(0, 3); return `<ul class="stats two"><li><span>Time</span><b>${clock(s.time)}</b></li><li><span>Level</span><b>${s.player.level}</b></li><li><span>Purified</span><b>${s.kills}</b></li><li><span>Coins</span><b>${s.run.coins}</b></li><li><span>Boons</span><b>${s.run.boons.length}</b></li><li><span>Most</span><b>${top[0] ? FOES[top[0][0]]?.name || '-' : '-'}</b></li></ul>`; },
+    // Dimension complete: relic choice (first clear), then rewards, then the Sanctum.
     complete(res) {
-      const s = api.sim().state, r = RELICS[res.relic];
-      open('won', `<div class="panel end"><h1 class="g">Ashfall Row is yours</h1><p>The shutters go up. Nobody is behind them yet.</p>${S.tally(s)}<div class="relic">${icon(r.icon, 'ffd86c', 3)}<span><em>${res.first ? 'Relic found' : 'Relic'}</em><b>${r.name}</b>${r.text}</span></div><p class="fine">The next fold, the Drowned Quarter, has not opened yet.</p><div class="col">${btn('again', 'Walk the Row again', 'big')}${btn('title', 'Title')}</div></div>`, { again: () => api.after(null), title: () => api.after(null, true) });
+      if (!res.relics.length) return S.rewards(res);
+      open('relic', `<div class="bbox"><h2>${res.name} is yours</h2><p class="tag">Something was left at the Anchor. Take one.</p><div class="cards">${res.relics.map((id, i) => { const r = RELICS[id]; return `<button class="card relicc" data-a="take" data-k="${id}" style="--c:#ffd86c;--d:#6c4c20;--t:#ffd86c;--n:${i}"><span class="top"><em>${r.zone === res.zone ? 'Of this fold' : 'Relic'}</em></span><span class="gem">${icon(r.icon, 'ffd86c', 4)}</span><span class="bd"><b>${r.name}</b><span class="tx">${r.text}</span></span><kbd>${i + 1}</kbd></button>`; }).join('')}</div><p class="fine">Relics are permanent. The others wait in their own dimensions.</p></div>`,
+        { take: (b) => { api.relic(b.dataset.k); S.rewards(res); } });
+    },
+    rewards(res) {
+      const s = api.sim().state, m = api.meta;
+      open('won', `<div class="panel end"><h1 class="g">${res.name} is yours</h1><p>The shutters go up. Somebody is behind them now.</p>${S.tally(s)}${S.lootRow(res.loot)}${m.relics.length ? `<p class="fine">Relics: ${m.relics.map((id) => RELICS[id].name).join(', ')}</p>` : ''}<div class="col">${btn('sanctum', 'To the Sanctum', 'big')}</div><p class="fine">${zoneData(m.zone).id !== res.zone ? `Next: ${zoneData(m.zone).name}.` : 'The next fold has not opened yet. Walk the Row again, stronger.'}</p></div>`, { sanctum: () => api.toSanctum() });
     },
     key(e) {
       if (!cur) return false;
+      if (custom) return custom(e);
+      if (cur === 'story' && (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight')) { el.querySelector('[data-a=next]')?.click(); return true; }
+      if (cur === 'relic') { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (i >= 0) el.querySelectorAll('[data-a=take]')[i]?.click(); return true; }
       if (cur === 'boons') { if (performance.now() - openAt < 350) return true; const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (i >= 0) api.pick(i); else if (e.code === 'KeyR') api.reroll(); return true; }
-      if (e.code === 'Escape') { if (cur === 'pause') api.resume(); else if (back && ['help', 'settings', 'skills', 'confirm'].includes(cur)) back(); return true; }
-      if (e.code === 'Enter' && cur === 'title' && document.activeElement?.tagName !== 'BUTTON') { api.start(); return true; }
+      if (e.code === 'Escape') { if (cur === 'pause') api.resume(); else if (back && ['help', 'settings', 'skills', 'confirm', 'story'].includes(cur)) back(); return true; }
+      if (e.code === 'Enter' && cur === 'title' && document.activeElement?.tagName !== 'BUTTON') { (api.hasSave() ? api.cont : api.fresh)(); return true; }
       return true;
     },
   };

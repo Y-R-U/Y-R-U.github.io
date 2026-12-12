@@ -3,13 +3,15 @@ import { icon, iconURL } from './pix.js';
 import { SKILLS } from '../data/skills.js';
 import { zoneData } from '../data/zones.js';
 import { BOONS, FAMILIES, TIER_COLOR } from '../data/boons.js';
+import { itemIcon } from './itemart.js';
+import { itemName, itemColor, rarityName } from '../meta/items.js';
 
 // The in-play HUD. One set of buttons serves both worlds: on desktop they sit in the dock and show keys, on touch CSS
 // fans them around the thumb (css/ui.css). The spirit orb IS the expand button.
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const OBJ = { orb: 'Fill the orb', full: 'The orb is full. Expand', mini: 'Evict the Bailiff', wave: 'Hold your ground', call: 'Something is knocking at the Anchor', boss: 'Serve notice on the Landlord', won: 'The street is yours', dead: '' };
 
-export function createHud({ root, input, getSim, project, onPause, onHelp }) {
+export function createHud({ root, input, getSim, project, onPause, onHelp, onGear }) {
   const el = h(`<div id="hud">
     <div class="vig low"></div><div class="vig dreadv"></div>
     <div class="tl"><div class="lv"><b>1</b></div><div class="bars"><div class="bar hp"><i class="lag"></i><i class="v"></i><i class="sh"></i><span></span></div><div class="bar xp"><i class="v"></i></div><div class="bar dread"><i class="v"></i><em>DREAD</em></div></div><div class="coins">${icon('coin', 'ffcf50', 1)}<b>0</b></div><div class="hb"></div></div>
@@ -24,7 +26,8 @@ export function createHud({ root, input, getSim, project, onPause, onHelp }) {
       <button id="dsh" class="slot" aria-label="Dash"><u style="background-image:url(${iconURL('dash', '9ce8ff')})"></u><i class="cd"></i><kbd>Shift</kbd></button>
       <button id="atk" aria-label="Attack"><u style="background-image:url(${iconURL('sword', 'fff0d0')})"></u></button>
     </div>
-    <div class="corner"><button id="help" aria-label="Help">?</button><button id="pause" aria-label="Pause"><b></b><b></b></button></div>
+    <div class="lootq"></div><div class="tags"></div>
+    <div class="corner"><button id="bag" aria-label="Gear">${icon('cube', 'f4e6c4', 1.3)}</button><button id="help" aria-label="Help">?</button><button id="pause" aria-label="Pause"><b></b><b></b></button></div>
   </div>`);
   root.appendChild(el);
   const $ = (s) => el.querySelector(s), q = { lv: $('.lv b'), hp: $('.hp .v'), lag: $('.hp .lag'), sh: $('.hp .sh'), hpt: $('.hp span'), xp: $('.xp .v'), dread: $('.dread'), dv: $('.dread .v'), coin: $('.coins b'), obj: $('.obj span'), pips: $('.pips'), boss: $('.bossbar'), bn: $('.bossbar .nm'), bv: $('.bossbar .v'), bl: $('.bossbar .lag'), ticks: el.querySelectorAll('.bossbar s'), toast: $('.toast'), plate: $('.plate'), pn: $('.plate .n'), pt: $('.plate .t'), finger: $('.finger'), orb: $('#orb'), low: $('.low'), dreadv: $('.dreadv'), boons: $(".hb"), sk: [$('#sk1'), $('#sk2')], dash: $('#dsh') };
@@ -33,7 +36,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp }) {
   bind(q.sk[0], 'skill1'); bind(q.sk[1], 'skill2'); bind(q.orb, 'expand'); bind(q.dash, 'dash');
   const atk = $('#atk'); atk.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') input.touchMode(); e.preventDefault(); e.stopPropagation(); input.hold(true); atk.classList.add('dn'); try { atk.setPointerCapture(e.pointerId); } catch { /* synthetic */ } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) atk.addEventListener(t, () => { input.hold(false); atk.classList.remove('dn'); });
-  $('#pause').addEventListener('click', onPause); $('#help').addEventListener('click', onHelp);
+  $('#pause').addEventListener('click', onPause); $('#bag').addEventListener('click', () => onGear?.()); $('#help').addEventListener('click', onHelp);
 
   // ---- orb: a glass of light, redrawn at 12 fps ----
   const N = 46, oc = $('#orb canvas').getContext('2d'), os = new Surface(N, N), img = new ImageData(new Uint8ClampedArray(os.d.buffer), N, N); let orbT = -1, level = 0;
@@ -57,6 +60,13 @@ export function createHud({ root, input, getSim, project, onPause, onHelp }) {
   return {
     el, say,
     show(v) { el.classList.toggle('off', !v); },
+    // A found item slides in on the left; a lieutenant's drop also gets a big name card in the middle.
+    loot(it, big, salvaged) {
+      const c = itemColor(it), q = el.querySelector('.lootq'), card = document.createElement('div'); card.className = 'lc'; card.style.setProperty('--rc', '#' + c);
+      card.innerHTML = `${itemIcon(it)}<span><em>${salvaged ? 'Bag full: salvaged' : rarityName(it)}</em><b style="color:#${c}">${itemName(it)}</b></span>`; q.appendChild(card); while (q.children.length > 4) q.firstChild.remove(); setTimeout(() => card.remove(), 4200);
+      if (big && it.r >= 3) { const n = document.createElement('div'); n.className = 'bigcard'; n.style.setProperty('--rc', '#' + c); n.innerHTML = `${itemIcon(it, 'big')}<em>${rarityName(it)}</em><b>${itemName(it)}</b>`; el.appendChild(n); setTimeout(() => n.remove(), 3200); }
+    },
+    say(text, cls = '') { toasts.push({ text, cls }); },
     plate(n, t, dur = 2.6, cls = '') { q.pn.textContent = n; q.pt.textContent = t; q.plate.className = 'plate on ' + cls; plateT = dur; },
     rebuild() {
       const S = getSim().state; S.player.skills.forEach((s, i) => { q.sk[i].querySelector('u').style.backgroundImage = `url(${iconURL(SKILLS[s.id].icon, 'ffe9a0')})`; });
@@ -82,6 +92,9 @@ export function createHud({ root, input, getSim, project, onPause, onHelp }) {
       if (b) { const k = b.hp / b.maxHp; blag = Math.max(k, blag - dt * 0.2); W(q.bv, k); W(q.bl, blag); set('bimm', b.immune, (v) => q.boss.classList.toggle('imm', v)); }
       const tgt = S.called ? S.domain : b && !S.cine ? b : null; let show = false;
       if (tgt) { const x = tgt.cx ?? tgt.x, z = tgt.cz ?? tgt.z; project(x, 1, z, pt); const m = 70, w = innerWidth, hh = innerHeight; if (pt.x < 10 || pt.x > w - 10 || pt.y < 10 || pt.y > hh - 10) { show = true; const a = Math.atan2(pt.y - hh / 2, pt.x - w / 2), k = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (hh / 2 - m) / Math.abs(Math.sin(a) || 1e-3)); q.finger.style.transform = `translate(${(w / 2 + Math.cos(a) * k).toFixed(0)}px,${(hh / 2 + Math.sin(a) * k).toFixed(0)}px) rotate(${a.toFixed(2)}rad)`; } } set('fin', show, (v) => q.finger.classList.toggle('on', v));
+      // Name tags over gear lying in the street.
+      const tags = el.querySelector('.tags'), drops = S.pickups.filter((p) => p.kind === 'item' && !p.pull); set('ntag', drops.map((p) => p.id).join(), () => { tags.innerHTML = drops.map((p) => `<span data-id="${p.id}" class="${p.big ? 'big' : ''}" style="color:#${itemColor(p.v)}">${itemName(p.v)}</span>`).join(''); });
+      for (const t of tags.children) { const p = drops.find((d) => d.id === +t.dataset.id); if (!p) continue; project(p.x, p.big ? 2.9 : 1.9, p.z, pt); t.style.transform = `translate(${pt.x | 0}px,${pt.y | 0}px) translate(-50%,-100%)`; }
       if (plateT > 0 && (plateT -= dt) <= 0) q.plate.className = 'plate';
       if (toastT > 0) { if ((toastT -= dt) <= 0) q.toast.className = 'toast'; } else if (toasts.length && !S.cine) { const t = toasts.shift(); q.toast.textContent = t.text; q.toast.className = 'toast on ' + t.cls; toastT = 2.1; }
     },

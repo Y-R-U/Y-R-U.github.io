@@ -1,11 +1,13 @@
 import { xpFor } from './stats.js';
 import { ELITES } from '../data/foes.js';
+import { rollDrop } from '../meta/items.js';
+import { rng } from './rng.js';
 
 // The shape of a run: spirit, expansions, surges, the mini-boss, the lieutenant, drops and levels.
 // Spawns land ahead of the player's heading, outside the light where they can; the longer an expansion is put off, the
 // harder the dark leans (S.lean).
 export function installDirector(W) {
-  const { S, P, R, zone, domain, zd } = W; let timer = 1.2, wave = 0, mini = false, bossT = -1, guard = 0;
+  const { S, P, R, zone, domain, zd } = W, LR = W.lootR = rng(W.seed * 613 + 29), LO = W.lootOpts || {}; let timer = 1.2, wave = 0, mini = false, bossT = -1, guard = 0;
   W.scale = () => { const i = S.stage; return { hp: zd.hp * zd.grow[i], dmg: zd.dmg * zd.bite[i] * (1 + S.lean * 0.1) }; };
   const mix = () => { const m = zd.mix[S.stage]; let s = 0; for (const k in m) s += m[k]; let r = R() * s; for (const k in m) if ((r -= m[k]) <= 0) return k; return 'anomaly'; };
   const elite = () => (R.chance(zd.elite[S.stage] + S.lean * 0.06) ? R.pick(Object.keys(ELITES)) : null);
@@ -34,23 +36,27 @@ export function installDirector(W) {
     put('xp', e.x, e.z, d.xp * el * zd.xp);
     if (R.chance((0.16 + W.st.luck * 0.2) * murk * murk * (e.elite ? 6 : 1) * (d.mass >= 2 ? 2 : 1))) put('coin', e.x, e.z, Math.ceil((1 + d.xp * 0.2) * el * zd.coin));
     if (R.chance((P.hp < W.st.maxHp * 0.4 ? 0.06 : 0.018) * (e.elite ? 6 : 1) * murk)) put('heart', e.x, e.z, 18);
+    for (const it of rollDrop(LR, { kind: e.elite ? 'elite' : 'normal', zone: zd.id, stage: S.stage, luck: W.st.luck * (LO.treasure || 1), murk: murk > 1 })) W.dropItem(it, e.x, e.z);
   };
+  // Gear on the ground. It is never swept up by an expansion; it waits for you (and flies to you once the fight is won).
+  W.dropItem = (it, x, z, big) => { const a = LR() * 6.283, s = big ? 2.4 : 1.6; S.pickups.push({ id: ++W.pid, kind: 'item', v: it, x, z, y: 0.8, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: big ? 7 : 4, t: 0, pull: false, off: false, big: !!big }); W.emit({ t: 'itemDrop', id: W.pid, r: it.r, u: it.u || '', set: it.set || '', big: !!big, x, z }); };
   W.put = put;
   const collect = (p) => {
     p.off = true; W.emit({ t: 'pick', kind: p.kind, v: p.v, x: P.x, z: P.z });
     if (p.kind === 'mote') { W.gainSpirit(p.v); W.fire('mote', p); } else if (p.kind === 'xp') W.gainXp(p.v);
+    else if (p.kind === 'item') { S.run.loot.push(p.v); W.emit({ t: 'loot', item: p.v, big: p.big, x: P.x, z: P.z }); }
     else if (p.kind === 'coin') { const n = Math.max(1, Math.round(p.v * W.st.coin)); P.coins += n; S.run.coins += n; } else if (p.kind === 'heart') W.heal(p.v + W.st.maxHp * 0.06);
   };
   W.stepPickups = () => {
     const dt = W.dt, L = S.pickups, rad = W.st.pickup * (P.inside ? 1.4 : 1);
     for (const p of L) {
       p.t += dt; const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz);
-      if (!p.pull) { if (p.t > 0.25 && d < rad && P.hp > 0) p.pull = true; p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y < 0.35) { p.y = 0.35; p.vy *= -0.4; p.vx *= 0.7; p.vz *= 0.7; } p.x += p.vx * dt; p.z += p.vz * dt; const f = Math.exp(-dt * 3); p.vx *= f; p.vz *= f; if (p.t > 45) p.off = true; }
+      if (!p.pull) { if (p.t > 0.25 && P.hp > 0 && (p.kind === 'item' ? d < 1.3 || (S.over === 'won' && S.overT > 2.4) || p.t > 20 : d < rad)) p.pull = true; p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y < 0.35) { p.y = 0.35; p.vy *= -0.4; p.vx *= 0.7; p.vz *= 0.7; } p.x += p.vx * dt; p.z += p.vz * dt; const f = Math.exp(-dt * 3); p.vx *= f; p.vz *= f; if (p.t > 45 && p.kind !== 'item') p.off = true; }
       else { p.s = Math.min(30, (p.s || 3) + 46 * dt); p.x += (dx / (d || 1)) * p.s * dt; p.z += (dz / (d || 1)) * p.s * dt; p.y += (0.9 - p.y) * dt * 6; if (d < 0.5 + p.s * dt) collect(p); }
     }
     let n = 0; for (const p of L) if (!p.off) L[n++] = p; L.length = n;
   };
-  W.vacuum = () => { for (const p of S.pickups) p.pull = true; };
+  W.vacuum = () => { for (const p of S.pickups) if (p.kind !== 'item') p.pull = true; };
 
   // ---- levels ----
   W.gainXp = (n) => {
@@ -101,8 +107,9 @@ export function installDirector(W) {
   };
 
   W.bossGone = (b) => {
-    if (b.mini) { S.mini = null; W.gainSpirit(zd.quota[S.stage] * 0.6); for (let i = 0; i < 8; i++) put('coin', b.x, b.z, 4); for (let i = 0; i < 5; i++) put('xp', b.x, b.z, 9); put('heart', b.x, b.z, 30); S.bonus = 1; S.picksDue++; W.emit({ t: 'bossGone', id: b.kind, mini: true, x: b.x, z: b.z }); return; }
+    if (b.mini) { S.mini = null; W.gainSpirit(zd.quota[S.stage] * 0.6); for (let i = 0; i < 8; i++) put('coin', b.x, b.z, 4); for (let i = 0; i < 5; i++) put('xp', b.x, b.z, 9); put('heart', b.x, b.z, 30); for (const it of rollDrop(LR, { kind: 'mini', zone: zd.id, boss: b.kind, luck: W.st.luck })) W.dropItem(it, b.x, b.z, true); S.bonus = 1; S.picksDue++; W.emit({ t: 'bossGone', id: b.kind, mini: true, x: b.x, z: b.z }); return; }
     S.boss = null; S.over = 'won'; S.overT = 0; S.run.reward = { ...zd.reward, relic: zd.relic }; P.coins += zd.reward.coins; S.run.coins += zd.reward.coins; W.vacuum();
+    const loot = rollDrop(LR, { kind: 'boss', zone: zd.id, boss: b.kind, luck: W.st.luck, first: !!LO.first }); for (let i = 0; i < (LO.gilded || 0); i++) loot.push(...rollDrop(LR, { kind: 'mini', zone: zd.id, luck: W.st.luck })); loot.forEach((it, i) => W.dropItem(it, b.x + (i - (loot.length - 1) / 2) * 1.2, b.z + 1, true));
     W.emit({ t: 'bossGone', id: b.kind, mini: false, x: b.x, z: b.z }); W.emit({ t: 'complete', zone: zd.id, reward: S.run.reward });
   };
   W.die = () => { W.act('dead', 99); S.over = 'dead'; S.overT = 0; W.pull = null; for (const h of S.hazards) if (h.team === 'foe') h.off = true; W.emit({ t: 'death', cause: S.run.cause, stage: S.stage, x: P.x, z: P.z }); };

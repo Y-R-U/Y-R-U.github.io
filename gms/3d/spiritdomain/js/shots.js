@@ -1,4 +1,9 @@
 // ?shot=name: staged views for screenshots. setup() may place the player, run the sim forward and fix the camera.
+import { rng } from './sim/rng.js';
+import { rollItem, rollDrop, slotOf } from './meta/items.js';
+import * as M from './meta/meta.js';
+import { SLOTS } from './data/items.js';
+import { SETS } from './data/items_unique.js';
 const IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
 const at = (x, z, yaw = 0, o = {}) => ({ sim, R }) => { sim.state.calm = true; const p = sim.state.player; p.x = p.px = x; p.z = p.pz = z; p.yaw = yaw; R.cam.x = x; R.cam.z = z - 0.9; sim.state.time = 40; if (o.fix) R.fix(o.fix); };
 export const SHOTS = {
@@ -34,8 +39,28 @@ export const SHOTS = {
     c.sim.W.god = true; c.game.mode = 'play'; c.sim.state.calm = !q('fight'); } },
   ui: { stage: 3, setup(c) { arena(c, 4, 8); const s = c.sim.state; for (const [id, t] of [['rime', 2], ['cinder', 1], ['orbit', 2], ['keen', 0], ['quick', 3], ['vow', 1]]) c.sim.W.takeBoon(id, t); s.player.coins = 137; s.kills = 212; s.orb.v = s.orb.need * 0.62; s.player.dread = 40; const n = q('ui') || 'hud';
     if (n === 'boons') { s.picksDue = 1; play(c, 0.3, null, true); c.game.paused = false; return; } if (n === 'full') { s.orb.v = s.orb.need; s.orb.full = true; play(c, 0.2); return; } if (n === 'hud') { play(c, 0.8); return; }
-    if (n === 'dead') { s.run.cause = 'brute'; s.run.kills = { anomaly: 90, swift: 30 }; } if (n === 'won') s.run.kills = { anomaly: 120 }; play(c, 0.4); c.game.mode = 'end'; if (n === 'won') c.screens.complete({ relic: 'spareKey', first: true }); else if (n === 'title') { c.hud.show(false); c.screens.title(); } else c.screens[n](() => {}); } },
+    if (n === 'dead') { s.run.cause = 'brute'; s.run.kills = { anomaly: 90, swift: 30 }; } if (n === 'won') s.run.kills = { anomaly: 120 }; play(c, 0.4); c.game.mode = 'end'; if (n === 'won') { c.meta.cleared = { 1: 340 }; c.meta.pendingRelic = ['spareKey', 'crucible', 'ticket']; c.screens.complete({ zone: 1, name: 'Ashfall Row', relics: c.meta.pendingRelic, loot: [] }); } else if (n === 'rewards') c.screens.rewards({ zone: 1, name: 'Ashfall Row', relics: [], loot: c.sim.state.run.loot }); else if (n === 'title') { c.hud.show(false); c.screens.title(); } else c.screens[n](() => {}); } },
+  // RPG screens. A geared-up career is made up first (?rich=0 for a fresh one).
+  gear: { stage: 6, setup(c) { career(c); c.game.mode = 'play'; c.openGear(); } },
+  sanctum: { stage: 6, setup(c) { career(c); c.toSanctum(); } },
+  shop: { stage: 6, setup(c) { career(c); c.toSanctum(); document.querySelector('.pin-shop')?.click(); if (q('tab')) document.querySelector(`[data-k=${q('tab')}]`)?.click(); } },
+  smith: { stage: 6, setup(c) { career(c); c.toSanctum(); document.querySelector('.pin-smith')?.click(); } },
+  seer: { stage: 6, setup(c) { career(c); c.meta.asc.cycleBest = 3; c.meta.asc.echoes = 14; Object.assign(c.meta.asc.nodes, { b1: 3, b2: 1, w1: 2, r1: 1 }); c.toSanctum(); document.querySelector('.pin-seer')?.click(); } },
+  // A lieutenant's drop on the street: ?shot=drop&at=1.2
+  drop: { stage: 6, setup(c) { career(c); arena(c, 2, 8); const R = rng(+(q('seed') || 7)), W = c.sim.W; c.sim.loadout = null; const L = rollDrop(R, { kind: 'boss', zone: 1, stage: 6, boss: 'landlord', first: true }); for (const [i, it] of L.entries()) W.dropItem(it, 3.2 + i * 1.6, 6.4 + i * 0.4, true); if (q('card')) c.hud.loot(L[0], true, false); W.dropItem(rollItem(R, { ilvl: 6, r: 2 }), 0.6, 6.8, false); play(c, +(q('at') || 1.2), null, true); c.sim.state.player.x = c.sim.state.player.px = 1.2; c.sim.state.player.z = c.sim.state.player.pz = 9.6; c.hud.update(0.016); } },
+  hero: { stage: 2, setup(c) { career(c); at(1.8, 6.2, 0, { fix: { x: 1.8, z: 6.1, zoom: 0.4 } })(c); } },
 };
+// A plausible mid-game career: level 22, a worn set of rolled gear, a bag of loot, some coins and mats.
+function career(c) {
+  if (q('rich') === '0') return; const m = c.meta, R = rng(+(q('seed') || 3));
+  m.level = 22; m.coins = 1840; m.mats = { ash: 64, ember: 21, glass: 3 }; m.runs = 9; m.cleared = { 1: 340 }; m.relics = ['spareKey']; m.anchors = 2; m.potions = 2; m.chalk = 1; m.attrs = { might: 20, vigor: 12, spirit: 6, swift: 10 };
+  const wear = (it, plus = 0) => { it.plus = plus; M.give(m, it, !m.eq[slotOf(it)] || M.byUid(m, m.eq[slotOf(it)])?.base === 'wornSword'); };
+  for (const u of (q('uniq') || 'masterKey,crownOfAsh').split(',').filter(Boolean)) wear(rollItem(R, { ilvl: 14, u }), 4);
+  const set = q('set') ?? 'tenant'; if (set) for (const base of Object.keys(SETS[set].pieces)) wear(rollItem(R, { ilvl: 14, set, base }), 2);
+  SLOTS.forEach((slot, i) => { if (!m.eq[slot]) wear(rollItem(R, { ilvl: 12, slot, r: 1 + (i % 3) }), i % 3 ? 0 : 3); });
+  for (let i = 0; i < 17; i++) M.give(m, rollItem(R, { ilvl: 4 + i, r: [0, 1, 1, 2, 2, 3, 0, 1, 4][i % 9] }));
+  m.inv[5].lock = true; c.dress();
+}
 function q(k) { return new URLSearchParams(location.search).get(k); }
 function arena({ sim, R }, x, z) { const p = sim.state.player; sim.state.calm = true; p.x = p.px = x; p.z = p.pz = z; R.cam.x = x; R.cam.z = z - 0.9; sim.W.nav.flood(x, z); }
 // Steps the sim and feeds renderer + HUD as it goes, so things are mid-motion in the picture.

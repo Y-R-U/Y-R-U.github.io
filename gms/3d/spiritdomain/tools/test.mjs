@@ -131,4 +131,7 @@ for (const id in BOSSES) { const s = createSim({ seed: 4, zone: generateZone(1, 
   ok(br > 15, 'the Landlord breaks the square while he fights', br + ' pieces'); void LL; Z.reset();
 }
 
+// ---- rpg (lane 4) ----
+{ const { rpgTests } = await import('./rpg_test.mjs'); await rpgTests(ok); }
+
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

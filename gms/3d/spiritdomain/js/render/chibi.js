@@ -24,9 +24,10 @@ export const BIPED = {
   armL: { at: [5.6, 7.6, 0], parent: 'torso' }, armR: { at: [-5.6, 7.6, 0], parent: 'torso' },
   gloveL: { at: [0, 0, 0], parent: 'armL' }, gloveR: { at: [0, 0, 0], parent: 'armR' },
   offhand: { at: [0, -6.4, 1], parent: 'armL' }, weapon: { at: [0, -6.4, 1], parent: 'armR' },
+  halo: { at: [0, 21, -1], parent: 'head' },
   legL: { at: [2.5, 6.5, 0] }, legR: { at: [-2.5, 6.5, 0] }, bootL: { at: [0, 0, 0], parent: 'legL' }, bootR: { at: [0, 0, 0], parent: 'legR' },
 };
-const ORDER = ['torso', 'legL', 'legR', 'chest', 'cloak', 'head', 'armL', 'armR', 'hair', 'helm', 'gloveL', 'gloveR', 'offhand', 'weapon', 'bootL', 'bootR'];
+const ORDER = ['torso', 'legL', 'legR', 'chest', 'cloak', 'head', 'armL', 'armR', 'hair', 'helm', 'gloveL', 'gloveR', 'offhand', 'weapon', 'bootL', 'bootR', 'halo'];
 const S = Math.sin, C = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (k) => 1 - (1 - k) ** 3;
 
@@ -40,7 +41,7 @@ export function animateBiped(J, s) {
   J.armL.rx = -sw * 0.85 - 0.08; J.armR.rx = sw * 0.6 - 0.15; J.armL.rz = 0.16 + 0.05 * b * idle; J.armR.rz = -0.2 - 0.05 * b * idle;
   J.torso.rx = 0.16 * run; J.torso.ry = sw * 0.14; J.head.rx = -0.1 * run + b * 0.03 * idle; J.head.rz = S(w) * 0.05 * run;
   J.cloak.rx = 0.12 + run * (0.62 + 0.16 * S(w * 2 + 1)) + 0.04 * b; J.cloak.rz = S(w) * 0.1 * run;
-  J.weapon.rx = 1.85; J.weapon.rz = -0.2;
+  J.weapon.rx = 1.85; J.weapon.rz = -0.2; if (J.halo) { J.halo.ry = s.time * 1.3; J.halo.y = S(s.time * 2) * 0.8; }
   const k = s.dur ? clamp(s.t / s.dur, 0, 1) : 0;
   if (s.action === 'slash') {
     const w0 = s.wind || 0.22, d = s.combo & 1 ? -1 : 1, wind = k < w0 ? ease(k / w0) : 1, go = k < w0 ? 0 : ease(clamp((k - w0) / 0.24, 0, 1)), back = clamp((k - 0.68) / 0.32, 0, 1);
