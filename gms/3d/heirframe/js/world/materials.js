@@ -123,17 +123,17 @@ ${WIN === 'old' ? `  totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * lit * 0.35
   float litN = step(mix(0.965, 0.9, uWinNight), fh(cell)) * (1.0 - spandrel) * step(an.y, 0.5) * (0.3 + 0.7 * aa);
   float room = max(litN, coolC);
   float pane = 1.0 - 0.7 * smoothstep(0.9, 0.96, fract(u / 0.8)) * aa;
-  float ceil = 0.22 + 0.5 * smoothstep(0.45, 0.83, fy) + 0.9 * smoothstep(0.79, 0.84, fy) * smoothstep(0.87, 0.85, fy);
-  vec3 rc = mix(vec3(1.0, 0.7, 0.4), vec3(0.45, 0.72, 1.0), step(litN, 0.0)) * (0.7 + 0.5 * fh(cell + 11.0));
+  totalEmissiveRadiance += vec3(0.007, 0.014, 0.028) * uWinNight * (1.0 - room) * (1.0 - spandrel) * pane * (0.5 + 0.5 * fy) * step(an.y, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.045, 0.05), room * 0.85);
   metalnessFactor = mix(metalnessFactor, 0.25, room);
+  float roomAA = max(max(fwidth(u), fwidth(wp.y)), 0.004) * 1.5;
   if (room > 0.0) {
     // S13: most lit rooms are empty; some have blinds, a picture or a TV, and rarely someone walks through
     float s2 = fh(cell + 19.0);
     float st = s2 < 0.42 ? 1.0 : s2 < 0.68 ? 2.0 : s2 < 0.84 ? 4.0 : 3.0;
     vec4 alb = vec4(0.0);
     vec2 q = vec2(fract(u / 1.6) * 1.6, fy * 4.2);
-    vec3 em = wRoom(cell, q, 1.6, 3.6, 0.0, st, 0.05, max(fwidth(u), 0.004) * 1.5, alb);
+    vec3 em = wRoom(cell, q, wSlope(wp, an), 1.6, 3.6, 0.0, st, 0.05, roomAA, alb);
     float lum = 0.7 + 0.5 * fh(cell + 11.0);
     totalEmissiveRadiance += em * lum * room * step(fy, 0.86) * pane * 1.1;
   }`}

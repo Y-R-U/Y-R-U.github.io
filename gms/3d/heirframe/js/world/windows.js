@@ -37,18 +37,35 @@ float wFig( vec2 q, vec2 f, float dir, float w, float sit, float arm, float aa, 
   return 1.0 - smoothstep( -aa * 0.5, aa * 0.5, wFigure( p, w, sit, arm ) );
 }
 vec3 wTvCol( float h ) { return 0.55 + 0.45 * cos( 6.2832 * ( h + vec3( 0.0, 0.33, 0.67 ) ) ); }
+// Horizontal and vertical travel per metre behind the pane. Use the same horizontal
+// axis as the bay grid. Limit travel at glancing angles and on curved towers.
+vec2 wSlope( vec3 wp, vec3 an ) {
+  vec3 ray = wp - cameraPosition;
+  vec2 along = an.x > an.z ? ray.zy : ray.xy;
+  float across = an.x > an.z ? ray.x : ray.z;
+  return along / max( abs( across ), 0.45 * length( along ) + 0.001 );
+}
+float wBox( vec2 p, vec2 halfSize, float aa ) {
+  vec2 d = abs( p ) - halfSize;
+  return 1.0 - smoothstep( -aa, aa, max( d.x, d.y ) );
+}
 // One room. q: metres inside the window (x from its left edge, y from its sill), W x H window, fl: room floor y,
 // st: 0 dark, 1 lit, 2 blinds, 3 picture, 4 TV. rate: chance a cell runs an event in a given period.
 // Returns emissive; alb.rgb is the daylight albedo (blinds read pale by day), alb.a = 1 where blinds cover the glass.
-vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate, float aa, inout vec4 alb ) {
+vec3 wRoom( vec2 cell, vec2 pane, vec2 slope, float W, float H, float fl, float st, float rate, float aa, inout vec4 alb ) {
   float t = uWinT, n = uWinNight;
   float s1 = wh( cell + 1.7 ), s2 = wh( cell + 4.3 ), s3 = wh( cell + 8.9 );
   // night: most rooms go warm (lamps, not daylight-balanced panels) and a touch brighter
   float cool = step( mix( 0.55, 0.85, n ), s1 );
   vec3 tint = mix( vec3( 1.0, 0.74, 0.46 ), vec3( 0.72, 0.84, 1.0 ), cool ) * ( 0.75 + 0.4 * s2 );
   tint = mix( tint, tint * vec3( 1.12, 0.92, 0.7 ), n * 0.6 ) * ( 1.0 + 0.35 * n );
-  float lit = step( 0.5, st ), blind = 0.0, blindLit = 1.0;
+  float lit = step( 0.5, st ), blind = 0.0;
   if ( st > 1.5 && st < 2.5 ) { blind = 0.35 + 0.65 * s3; lit = step( 0.35, s2 ); }
+  // At skyline scale skip animated props and small geometry. Keep the same
+  // palette and blind coverage, blending out the detailed lighting first.
+  float detail = 1.0 - smoothstep( 0.045, 0.115, aa );
+  float y0 = pane.y - fl;
+  vec3 farLight = tint * ( 0.12 + 0.4 * smoothstep( 0.45, 2.65, y0 ) ) * ( st > 3.5 ? 0.31 : 1.0 );
   // events: one per cell per period at most, start offset per cell so they never sync
   const float P = 26.0;
   float tt = t + s1 * P, ep = floor( tt / P ), ph = fract( tt / P );
@@ -68,17 +85,42 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
     }
   }
   if ( table > 0.5 ) { lit = step( 0.05, ph ) * step( ph, 0.95 ); blind = min( blind, 0.25 ); }
-  // the lit room: back wall brightening toward the ceiling light, a desk line, the odd monitor
+  // blinds pulled down from the top: pale slats, light leaking between them when the room is lit
+  float cover = step( H - blind * H, pane.y ) * step( 0.01, blind );
+  if ( cover > 0.5 ) {
+    float sl = fract( pane.y / 0.085 ), gap = smoothstep( 0.72, 0.86, sl ) * ( 1.0 - smoothstep( 0.9, 1.0, sl ) );
+    gap = mix( 0.17, gap, 1.0 - smoothstep( 0.018, 0.06, aa ) );
+    float tilt = 0.25 + 0.6 * s3;
+    // at night a lit room turns its blinds into a warm glowing screen; unlit blinds go dark instead of moonlit-pale
+    // (cool daylight-panel rooms keep a dim blue-grey glow; warming them read as near-white)
+    vec3 room = farLight * 1.4;
+    vec3 glowB = room * mix( vec3( 1.05, 0.82, 0.55 ) * ( 0.55 + 0.25 * ( 1.0 - gap ) ), vec3( 0.5, 0.6, 0.78 ) * ( 0.36 + 0.14 * ( 1.0 - gap ) ), cool );
+    vec3 em = mix( room * ( 0.22 + gap * tilt * 0.9 ), glowB + room * gap * tilt * 0.6, n ) * lit;
+    alb = vec4( mix( vec3( 0.55, 0.53, 0.5 ), vec3( 0.25 ), gap * 0.6 ) * mix( 1.0, 0.18, n ), 1.0 );
+    return em;
+  }
+  if ( lit == 0.0 || aa >= 0.115 ) return farLight * lit;
+  // Trace to the nearest wall or ceiling of a shallow room. Blinds stay
+  // at the glass, furniture sits halfway in, artwork sits on the back wall.
+  float ceiling = max( H - fl + 0.45, 2.8 );
+  vec2 edge = mix( vec2( pane.x, y0 ), vec2( W - pane.x, ceiling - y0 ), step( vec2( 0.0 ), slope ) );
+  vec2 hit = edge / max( abs( slope ), vec2( 0.001 ) );
+  float depth = min( W * 0.58, 1.15 + 0.5 * s2 );
+  float z = min( depth, min( hit.x, hit.y ) );
+  vec2 q = pane + slope * z;
+  bool back = z >= depth;
   float y = q.y - fl;
-  vec3 room = tint * ( 0.16 + 0.55 * smoothstep( 0.6, 2.8, y ) + 0.9 * smoothstep( 2.55, 2.7, y ) * smoothstep( 2.85, 2.72, y ) );
-  float desk = step( 0.45, s3 ) * step( y, 0.74 ) * step( 0.0, y );
-  room *= 1.0 - 0.6 * desk;
-  float mon = step( 0.86, s3 ) * step( abs( q.x - W * ( 0.3 + 0.4 * s2 ) ), 0.18 ) * step( 0.8, y ) * step( y, 1.04 );
-  room = mix( room, vec3( 0.2, 0.35, 0.6 ) * 0.5, mon );
-  if ( st > 2.5 && st < 3.5 ) {      // a picture on the back wall
+  float side = 1.0 - smoothstep( 0.0, 0.065, min( q.x, W - q.x ) );
+  float lightX = W * ( 0.32 + 0.36 * s1 );
+  vec2 delta = vec2( q.x - lightX, ( y - 2.25 ) * 0.8 );
+  float wash = 1.0 / ( 1.0 + dot( delta, delta ) * 1.7 );
+  vec3 room = tint * ( 0.085 + 0.19 * smoothstep( 0.4, 2.3, y ) + 0.51 * wash );
+  room *= ( 0.42 + 0.58 * z / depth ) * ( 1.0 - 0.53 * side );
+  if ( back ) room += tint * 0.95 * wBox( vec2( q.x - lightX, y - ceiling + 0.23 ), vec2( W * 0.21, 0.035 ), aa );
+  room *= 0.4 + 0.6 * smoothstep( 0.04, 0.23, y );
+  if ( back && st > 2.5 && st < 3.5 ) {      // a picture on the back wall
     vec2 c = vec2( W * ( 0.4 + 0.2 * s2 ), fl + 1.65 ), hs = vec2( 0.5 + 0.25 * s3, 0.34 );
-    vec2 d = abs( q - c ) - hs;
-    float fr = step( max( d.x, d.y ), 0.0 ), inner = step( max( d.x, d.y ), -0.06 );
+    float fr = wBox( q - c, hs, aa ), inner = wBox( q - c, hs - 0.06, aa );
     vec3 art = mix( wTvCol( s1 * 3.1 ), wTvCol( s2 * 5.7 + 0.4 ), step( ( q.x - c.x ) * 0.6 + ( q.y - c.y ) * ( s3 - 0.5 ) * 4.0, 0.0 ) );
     art = mix( art, vec3( 0.9, 0.85, 0.75 ), 0.35 ) * room * 1.3;
     room = mix( room, mix( tint * vec3( 0.35, 0.25, 0.12 ), art, inner ), fr );
@@ -88,8 +130,7 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
     float big = step( 0.75, s3 );
     vec2 c = vec2( W * ( 0.35 + 0.3 * s2 ), fl + mix( 1.2, 1.4, big ) ), hs = mix( vec2( 0.36, 0.21 ), vec2( 0.95, 0.5 ), big );
     vec2 r = ( q - c ) / hs;
-    vec2 d = abs( q - c ) - hs;
-    float on = step( max( d.x, d.y ), 0.0 );
+    float on = back ? wBox( q - c, hs, aa ) : 0.0;
     vec2 tile = floor( r * mix( 0.5, 1.0, big ) + 1.0 );
     float bez = big * ( 1.0 - step( 0.04, min( abs( r.x ), abs( r.y ) ) ) );
     float tvr = 0.35 + 0.5 * s2, k = floor( t * tvr + s1 * 9.0 + dot( tile, vec2( 1.7, 3.1 ) ) * big );
@@ -97,7 +138,26 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
     vec3 tv = mix( a, b, smoothstep( -0.6, 0.6, r.y + 0.4 * sin( r.x * 3.0 + k ) ) ) * ( 0.85 + 0.15 * sin( t * 23.0 + s3 * 40.0 ) * sin( t * 7.0 ) );
     tv *= 0.55 * ( 1.0 - 0.85 * bez );
     vec3 glow = wTvCol( wh( cell + floor( t * tvr + s1 * 9.0 ) * 0.7 ) );
-    em = mix( room * 0.3 * lit + glow * 0.035 * ( 1.0 + smoothstep( 1.2, 0.0, abs( q.x - c.x ) ) ), tv, on );
+    em = mix( room * 0.3 * lit + glow * 0.035 * ( 1.0 + ( 1.0 - smoothstep( 0.0, 1.2, abs( q.x - c.x ) ) ) ), tv, on );
+  }
+  // Foreground silhouettes. A display on a stand or a shaded reading lamp.
+  float mid = 0.42 * depth;
+  q = pane + slope * mid;
+  if ( z > mid && table < 0.5 ) {
+    vec2 p = q - vec2( W * ( 0.27 + 0.46 * s3 ), fl );
+    float top = wBox( p - vec2( 0.0, 0.78 ), vec2( 0.68, 0.045 ), aa );
+    float support = wBox( vec2( abs( p.x ) - 0.56, p.y - 0.36 ), vec2( 0.035, 0.4 ), aa );
+    float stem = wBox( p - vec2( 0.0, 1.02 ), vec2( 0.026, 0.22 ), aa );
+    if ( s3 > 0.55 && st < 3.5 ) {
+      vec2 screen = p - vec2( 0.0, 1.17 );
+      float bezel = wBox( screen, vec2( 0.31, 0.19 ), aa );
+      em *= 1.0 - 0.94 * max( max( top, support ), max( stem, bezel ) );
+      em += vec3( 0.045, 0.12, 0.18 ) * wBox( screen, vec2( 0.28, 0.16 ), aa ) * step( 0.74, s2 );
+    } else if ( s3 < 0.29 ) {
+      em *= 1.0 - 0.91 * max( top, max( support, stem ) );
+      vec2 lamp = p - vec2( 0.0, 1.31 );
+      em += tint * ( 0.14 / ( 0.12 + 5.0 * dot( lamp, lamp ) ) + wBox( lamp, vec2( 0.18 - lamp.y * 0.29, 0.12 ), aa ) );
+    }
   }
   // figures: dark against the lit room, a cyan visor glint
   float fig = 0.0, vis = 0.0;
@@ -116,20 +176,10 @@ vec3 wRoom( vec2 cell, vec2 q, float W, float H, float fl, float st, float rate,
     fig = max( fig, wFig( q, vec2( cx - 0.78, fl + sin( t * 1.7 + s1 * 9.0 ) * 0.012 ), 1.0, 0.0, 1.0, gA * ( 0.6 + 0.4 * sin( t * 3.0 ) ), aa, vis ) );
     fig = max( fig, wFig( q, vec2( cx + 0.78, fl + sin( t * 1.3 + s2 * 9.0 ) * 0.012 ), -1.0, 0.0, 1.0, gB, aa, vis ) );
   }
+  fig *= step( mid, z );
   em *= 1.0 - 0.92 * fig;
   em += vec3( 0.3, 0.85, 1.0 ) * vis * fig * 1.4;
-  // blinds pulled down from the top: pale slats, light leaking between them when the room is lit
-  float cover = step( H - blind * H, q.y ) * step( 0.01, blind );
-  if ( cover > 0.5 ) {
-    float sl = fract( q.y / 0.085 ), gap = smoothstep( 0.72, 0.86, sl ) * ( 1.0 - smoothstep( 0.9, 1.0, sl ) );
-    float tilt = 0.25 + 0.6 * s3;
-    // at night a lit room turns its blinds into a warm glowing screen; unlit blinds go dark instead of moonlit-pale
-    // (cool daylight-panel rooms keep a dim blue-grey glow; warming them read as near-white)
-    vec3 glowB = room * mix( vec3( 1.05, 0.82, 0.55 ) * ( 0.55 + 0.25 * ( 1.0 - gap ) ), vec3( 0.5, 0.6, 0.78 ) * ( 0.36 + 0.14 * ( 1.0 - gap ) ), cool );
-    em = mix( room * ( 0.22 + gap * tilt * 0.9 ), glowB + room * gap * tilt * 0.6, n ) * lit * blindLit;
-    alb = vec4( mix( vec3( 0.55, 0.53, 0.5 ), vec3( 0.25 ), gap * 0.6 ) * mix( 1.0, 0.18, n ), 1.0 );
-  }
-  return em;
+  return mix( farLight, em, detail );
 }
 // Shoppers over a shop interior: m = (metres along the frontage, metres within the 5.6 m tile). Most browse in place
 // (sway, shuffle, the odd bob); one in two tiles has someone walking the length of the shop.
@@ -201,20 +251,26 @@ ${WINDOW_GLSL}`).replace('#include <emissivemap_fragment>', `#include <emissivem
   float qy = vWinUv.y * H, base = vFogWorldPos.y - qy;
   vec2 cell = vec2( floor( u / W ), floor( base * 2.0 + 0.5 ) );
   vec2 q = vec2( fract( u / W ) * W, qy );
-  float aa = max( fwidth( u ), 0.004 ) * 1.5;
+  float aa = max( max( fwidth( u ), fwidth( vFogWorldPos.y ) ), 0.004 ) * 1.5;
   float s = wh( cell );
   // at night about 30% more bays are occupied: the dark band shrinks, the rest keep their order
   float d0 = mix( 0.5, 0.3, uWinNight ), sn = 0.5 + ( s - d0 ) * 0.5 / ( 1.0 - d0 );
   float st = s < d0 ? 0.0 : sn < 0.7 ? 1.0 : sn < 0.87 ? 2.0 : sn < 0.94 ? 3.0 : 4.0;
   vec4 alb = vec4( 0.02, 0.022, 0.025, 0.0 );
-  vec3 em = wRoom( cell, q, W, H, -0.45, st, ${rate.toFixed(4)}, aa, alb );
-  float frame = max( 1.0 - smoothstep( 0.04, 0.07, min( q.x, W - q.x ) ), step( an.y, 0.5 ) < 0.5 ? 1.0 : 0.0 );
+  vec3 em = wRoom( cell, q, wSlope( vFogWorldPos, an ), W, H, -0.45, st, ${rate.toFixed(4)}, aa, alb );
+  float edge = min( min( q.x, W - q.x ), min( qy, H - qy ) );
+  float frame = max( 1.0 - smoothstep( 0.055 - aa, 0.055 + aa, edge ), step( 0.5, an.y ) );
+  float bar = 1.0 - smoothstep( 0.017 - aa, 0.017 + aa, abs( q.x - W * 0.5 ) );
+  frame = max( frame, bar * ( 1.0 - smoothstep( 0.015, 0.07, aa ) ) );
+  em *= 0.52 + 0.48 * smoothstep( 0.04, 0.21, edge );
   diffuseColor.rgb = mix( alb.rgb, vec3( 0.06, 0.065, 0.07 ), frame );
   // bare glass mirrors the sky (less where a lit room shows through); blinds and frames don't
   float glass = ( 1.0 - alb.a ) * ( 1.0 - frame ) * ( 1.0 - 0.75 * clamp( dot( em, vec3( 1.0 ) ), 0.0, 1.0 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.3, 0.36, 0.44 ), vec3( 0.04, 0.05, 0.07 ), uWinNight ), glass );
   metalnessFactor = mix( 0.0, 0.9, glass );
   roughnessFactor = mix( 0.7, 0.08, glass );
+  // A faint sky tint keeps unlit panes legible even where the environment map is black.
+  em += vec3( 0.006, 0.013, 0.025 ) * glass * uWinNight * ( 0.5 + 0.5 * qy / H );
   totalEmissiveRadiance *= em * ( 1.0 - frame );
 }
 #endif`);
