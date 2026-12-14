@@ -34,3 +34,17 @@
 #canal aside button { border: none; box-shadow: none; background: transparent; top: 5px; right: 5px; }
 #canal h2 { font-size: 19px; margin: 10px 22px 8px 0; }
 #canal p { font: 16px/1.45 system-ui; margin: 0; }
+#canal button[hidden] { display: none; }
+#canal button.enter, #canal button.exit {
+  font: bold 13px monospace; letter-spacing: .14em; width: auto; padding: 0 18px;
+}
+#canal button.enter {
+  position: static; margin-top: 16px; width: 100%; color: #032228;
+  background: #95ffff; box-shadow: 0 0 16px #24eaff33;
+}
+#canal button.enter:hover { background: white; }
+#canal button.exit { left: 16px; right: auto; }
+#canal .arrival {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse,white 10%,#fff5df 40%,#7cefff);
+}

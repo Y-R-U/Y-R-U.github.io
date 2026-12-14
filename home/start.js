@@ -46,7 +46,7 @@ function sync() {
   started = true;
   if (new URLSearchParams(location.search).has('video')) return useVideo();
   const timeout = setTimeout(() => useVideo(new Error('Loading timed out')), 18000);
-  import('./scene.js').then(({ create }) => create(root, useVideo)).then(result => {
+  import('./scene.js').then(({ create }) => create(root, useVideo, music)).then(result => {
     if (fallback) return result.stop();
     world = result;
     sync();

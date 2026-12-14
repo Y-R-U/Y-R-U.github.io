@@ -5,7 +5,7 @@ import { traffic } from './traffic.js';
 import { lanterns } from './lanterns.js';
 import { train } from './train.js';
 
-export async function create(root, fail) {
+export async function create(root, fail, music) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(60,1,10,4000);
   const renderer = new T.WebGLRenderer({ antialias:true, powerPreference:'low-power' });
@@ -22,6 +22,48 @@ export async function create(root, fail) {
   const panel = root.querySelector('aside');
   const close = () => { panel.hidden = true; };
   panel.querySelector('button').onclick = close;
+  const enter = document.createElement('button');
+  const exit = document.createElement('button');
+  const flare = document.createElement('div');
+  flare.className = 'arrival';
+  enter.className = 'enter';
+  exit.className = 'exit';
+  enter.textContent = 'ENTER  ↗';
+  exit.textContent = '↙  EXIT';
+  enter.hidden = exit.hidden = true;
+  panel.append(enter);
+  root.append(flare,exit);
+  let dining, loading, progress = 0, direction = 0, yaw = 0, pitch = 0;
+  let lookX = 0, lookY = 0, cityDpr;
+  function prepare() {
+    loading ||= import('./dining.js').then(({restaurant}) => {
+      if (!events.signal.aborted) dining = restaurant(T,renderer,scene,signs.sign);
+    }).catch(error => {
+      loading = null;
+      console.warn('Restaurant unavailable',error);
+    });
+    return loading;
+  }
+  enter.onclick = async () => {
+    enter.disabled = true;
+    enter.textContent = 'OPENING…';
+    await prepare();
+    enter.disabled = false;
+    enter.textContent = dining ? 'ENTER  ↗' : 'RETRY';
+    if (!running || panel.hidden || enter.hidden || !dining) return;
+    close();
+    release();
+    direction = 1;
+    exit.hidden = false;
+  };
+  function leave() {
+    if (!direction && !progress) return;
+    direction = -1;
+    exit.hidden = true;
+    release();
+    music.setDining(false);
+  }
+  exit.onclick = leave;
   const ray = new T.Raycaster();
   function select(event) {
     const bounds = canvas.getBoundingClientRect();
@@ -39,6 +81,8 @@ export async function create(root, fail) {
       if (!panel.hidden && panel.querySelector('h2').textContent === entry.title) return close();
       panel.querySelector('h2').textContent = entry.title;
       panel.querySelector('p').textContent = entry.description;
+      enter.hidden = entry !== signs.sign.userData.entry;
+      if (!enter.hidden) prepare();
       panel.hidden = false;
       return;
     }
@@ -52,7 +96,8 @@ export async function create(root, fail) {
     width = T.MathUtils.clamp(1185*ratio,626,1360);
     height = Math.min(1260,width/ratio);
     center = Math.min(592.5,510+Math.max(0,height-760)*.25) - Math.max(0,height-1185)*.45;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h))));
+    cityDpr = Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h)));
+    renderer.setPixelRatio(progress >= .48 ? Math.min(cityDpr,1.35) : cityDpr);
     renderer.setSize(w,h,false);
     camera.aspect = ratio;
     camera.fov = T.MathUtils.radToDeg(2*Math.atan(height/1740));
@@ -66,7 +111,7 @@ export async function create(root, fail) {
   listen(window,'blur',release);
   listen(window,'keydown',e => {
     if (!running || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { close(); leave(); }
     if (e.key.startsWith('Arrow')) {
       e.preventDefault();
       keys.add(e.key);
@@ -80,12 +125,20 @@ export async function create(root, fail) {
   });
   listen(canvas,'pointermove',e => {
     if (pointer?.id !== e.pointerId) return;
+    if (progress === 1 && !direction) {
+      const speed = 2.2 / Math.min(root.clientWidth,root.clientHeight);
+      lookX += (e.clientX-pointer.x)*speed;
+      lookY = T.MathUtils.clamp(lookY+(e.clientY-pointer.y)*speed,-1.12,1.35);
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      return;
+    }
     pointer.dx = e.clientX-pointer.x;
     pointer.dy = e.clientY-pointer.y;
   });
   listen(canvas,'pointerup',e => {
     if (pointer?.id !== e.pointerId) return;
-    if (performance.now()-pointer.start<350 && Math.hypot(pointer.dx,pointer.dy)<8) select(e);
+    if (!direction && !progress && performance.now()-pointer.start<350 && Math.hypot(pointer.dx,pointer.dy)<8) select(e);
     pointer = null;
   });
   listen(canvas,'lostpointercapture',release);
@@ -97,6 +150,26 @@ export async function create(root, fail) {
     seconds += dt;
     let dx = keys.has('ArrowRight') - keys.has('ArrowLeft');
     let dy = keys.has('ArrowDown') - keys.has('ArrowUp');
+    if (direction) {
+      const previous = progress;
+      progress = T.MathUtils.clamp(progress + direction*Math.min(dt,.09)/4.2,0,1);
+      if ((previous < .48) !== (progress < .48)) {
+        music.setDining(progress >= .48);
+        resize();
+      }
+      flare.style.opacity = 1-T.MathUtils.smoothstep(Math.abs(progress-.48),.012,.11);
+      if (!progress || progress === 1) {
+        direction = 0;
+        release();
+        if (!progress) yaw = pitch = lookX = lookY = 0;
+      }
+    }
+    if (progress === 1 && !direction) {
+      lookX -= dx*dt*1.55;
+      lookY = T.MathUtils.clamp(lookY-dy*dt*1.2,-1.12,1.35);
+      yaw += (lookX-yaw)*(1-Math.exp(-dt*14));
+      pitch += (lookY-pitch)*(1-Math.exp(-dt*14));
+    }
     if (pointer && (now-pointer.start>180 || Math.hypot(pointer.dx,pointer.dy)>8)) {
       const bounds = canvas.getBoundingClientRect();
       const dragging = Math.hypot(pointer.dx,pointer.dy)>8;
@@ -104,8 +177,10 @@ export async function create(root, fail) {
       dy = dragging ? -pointer.dy/85 : (pointer.y-bounds.top)/bounds.height*2-1;
     }
     const ease = 1-Math.exp(-dt*(pointer||keys.size?3.5:1.55));
-    x += (limit(dx)-x)*ease;
-    y += (limit(dy)-y)*ease;
+    if (!progress) {
+      x += (limit(dx)-x)*ease;
+      y += (limit(dy)-y)*ease;
+    }
     camera.position.set(19*x+Math.sin(seconds*.38)*1.6,-13*y+Math.sin(seconds*.57),0);
     // Off-axis frustum keeps the vertical lines of the towers parallel.
     camera.setViewOffset(width,height,83*x,center-592.5+92*y,width,height);
@@ -113,8 +188,27 @@ export async function create(root, fail) {
     flights(seconds);
     festival(seconds);
     express(seconds);
-    signs(seconds,width,height,center);
-    renderer.render(scene,camera);
+    signs.update(seconds,width,height,center);
+    if (progress >= .48) {
+      dining.draw(seconds,(progress-.48)/.52,camera.aspect,yaw,pitch);
+    } else {
+      if (progress) {
+        // Dolly into the lightbox in the city's off-axis projection.
+        const sign = signs.sign;
+        sign.visible = true;
+        sign.material.opacity = Math.max(sign.material.opacity,T.MathUtils.smoothstep(progress,0,.09));
+        const t = progress/.48;
+        const ease = t*t*(3-2*t);
+        const zoom = Math.exp(-3*t*t);
+        const u = (sign.position.x-camera.position.x)*870/560;
+        const v = (camera.position.y-sign.position.y)*870/560;
+        camera.setViewOffset(width,height,
+          T.MathUtils.lerp(83*x,u,ease)+width*(1-zoom)/2,
+          T.MathUtils.lerp(center-592.5+92*y,v,ease)+height*(1-zoom)/2,
+          width*zoom,height*zoom);
+      }
+      renderer.render(scene,camera);
+    }
     frame = requestAnimationFrame(draw);
   }
   function setActive(active) {
@@ -135,6 +229,10 @@ export async function create(root, fail) {
     setActive(false);
     events.abort();
     observer.disconnect();
+    dining?.dispose();
+    enter.remove();
+    exit.remove();
+    flare.remove();
     canvas.remove();
     renderer.dispose();
   }};

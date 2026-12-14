@@ -75,7 +75,7 @@ export function neon(THREE, scene, inspect) {
 
   const cards = [artwork(false, false), artwork(true, false), artwork(false, true), artwork(true, true)];
   const sign = panel(cards[0], 719, 240, 560);
-  inspect(sign, 'Skyline Sushi', 'A conveyor belt runs through both towers. The chef sends a plate across the canal every time the sign lights up.');
+  inspect(sign, 'Skyline Sushi', 'Ride up to the sushi train above Canal 07. Drag or use the arrow keys to look around.');
 
   const strip = surface(50, 180);
   const bridge = surface(354, 58);
@@ -108,7 +108,7 @@ export function neon(THREE, scene, inspect) {
   }
 
   let lastFrame = -1;
-  return function update(seconds, visibleWidth, visibleHeight, centerY) {
+  function update(seconds, visibleWidth, visibleHeight, centerY) {
     const frame = Math.floor(seconds * 3);
     if (frame !== lastFrame) {
       lights(frame);
@@ -130,5 +130,6 @@ export function neon(THREE, scene, inspect) {
     sign.material.opacity = glow * (0.96 + 0.04 * Math.sin(seconds * 4.5));
     const open = seconds >= 20 && age > 4;
     sign.material.map = cards[(open ? 2 : 0) + Math.floor(seconds * 1.35) % 2];
-  };
+  }
+  return {update, sign};
 }
