@@ -58,6 +58,7 @@ export async function create(root, fail, music) {
   };
   function leave() {
     if (!direction && !progress) return;
+    close();
     direction = -1;
     exit.hidden = true;
     release();
@@ -65,12 +66,26 @@ export async function create(root, fail, music) {
   }
   exit.onclick = leave;
   const ray = new T.Raycaster();
-  function select(event) {
+  const guide = panel.querySelector('small');
+  const cityLabel = guide.textContent;
+  function show(entry) {
+    if (!entry || (!panel.hidden && panel.querySelector('h2').textContent === entry.title)) return close();
+    guide.textContent = progress ? 'SKYLINE SUSHI / MENU' : cityLabel;
+    panel.querySelector('h2').textContent = entry.title;
+    panel.querySelector('p').textContent = entry.description;
+    enter.hidden = entry !== signs.sign.userData.entry;
+    if (!enter.hidden) prepare();
+    panel.hidden = false;
+  }
+  function point(event) {
     const bounds = canvas.getBoundingClientRect();
-    ray.setFromCamera(new T.Vector2(
+    return new T.Vector2(
       (event.clientX-bounds.left)/bounds.width*2-1,
       1-(event.clientY-bounds.top)/bounds.height*2
-    ), camera);
+    );
+  }
+  function select(event) {
+    ray.setFromCamera(point(event),camera);
     for (const hit of ray.intersectObjects(scene.children,true)) {
       let entry, visible = true;
       for (let o=hit.object; o; o=o.parent) {
@@ -78,12 +93,7 @@ export async function create(root, fail, music) {
         entry ||= o.userData.entry;
       }
       if (!entry || !visible) continue;
-      if (!panel.hidden && panel.querySelector('h2').textContent === entry.title) return close();
-      panel.querySelector('h2').textContent = entry.title;
-      panel.querySelector('p').textContent = entry.description;
-      enter.hidden = entry !== signs.sign.userData.entry;
-      if (!enter.hidden) prepare();
-      panel.hidden = false;
+      show(entry);
       return;
     }
   }
@@ -111,7 +121,7 @@ export async function create(root, fail, music) {
   listen(window,'blur',release);
   listen(window,'keydown',e => {
     if (!running || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'Escape') { close(); leave(); }
+    if (e.key === 'Escape') panel.hidden ? leave() : close();
     if (e.key.startsWith('Arrow')) {
       e.preventDefault();
       keys.add(e.key);
@@ -121,11 +131,16 @@ export async function create(root, fail, music) {
   listen(canvas,'pointerdown',e => {
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
+    if (direction) return;
     pointer = {id:e.pointerId, x:e.clientX,y:e.clientY, start:performance.now(), dx:0,dy:0};
+    // Pick on contact so a moving plate can't slip away before release.
+    if (progress === 1) pointer.dish = dining.pick(ray,point(e));
   });
   listen(canvas,'pointermove',e => {
     if (pointer?.id !== e.pointerId) return;
     if (progress === 1 && !direction) {
+      if (!pointer.dragged && Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<8) return;
+      pointer.dragged = true;
       const speed = 2.2 / Math.min(root.clientWidth,root.clientHeight);
       lookX += (e.clientX-pointer.x)*speed;
       lookY = T.MathUtils.clamp(lookY+(e.clientY-pointer.y)*speed,-1.12,1.35);
@@ -138,7 +153,10 @@ export async function create(root, fail, music) {
   });
   listen(canvas,'pointerup',e => {
     if (pointer?.id !== e.pointerId) return;
-    if (!direction && !progress && performance.now()-pointer.start<350 && Math.hypot(pointer.dx,pointer.dy)<8) select(e);
+    if (!direction && !pointer.dragged && performance.now()-pointer.start<350 && Math.hypot(pointer.dx,pointer.dy)<8) {
+      if (progress === 1) show(pointer.dish);
+      else select(e);
+    }
     pointer = null;
   });
   listen(canvas,'lostpointercapture',release);

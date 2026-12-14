@@ -75,7 +75,7 @@ export function neon(THREE, scene, inspect) {
 
   const cards = [artwork(false, false), artwork(true, false), artwork(false, true), artwork(true, true)];
   const sign = panel(cards[0], 719, 240, 560);
-  inspect(sign, 'Skyline Sushi', 'Ride up to the sushi train above Canal 07. Drag or use the arrow keys to look around.');
+  inspect(sign, 'Skyline Sushi', 'Tap a plate to see what’s on it. Drag or use the arrow keys to look around.');
 
   const strip = surface(50, 180);
   const bridge = surface(354, 58);

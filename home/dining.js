@@ -373,7 +373,12 @@ export function restaurant(T,renderer,city,sign) {
     eye.rotation.set(-.11+turn*(-.13+pitch),.18+turn*(.54+Math.atan2(Math.sin(yaw),Math.cos(yaw))),0,'YXZ');
     renderer.render(room,eye);
   }
-  return {draw,dispose(){
+  function pick(ray,point){
+    ray.setFromCamera(point,eye);
+    const hit=ray.intersectObjects(room.children,false).find(h=>!h.object.material.transparent);
+    return hit?.object.userData.dish?.(hit.instanceId);
+  }
+  return {draw,pick,dispose(){
     view.dispose();
     if(room.environment!==probe.texture) room.environment.dispose();
     probe.dispose();

@@ -205,7 +205,19 @@ export function kaiten(T, scene) {
     for (let i=0;i<3;i++) oval(-.085,.029+.005*i,.012*(i-1),.014,.006,.016,0xffb29b);
     return instances(food,fresh,count/6);
   }
-  const dishes = ['salmon','maki','tuna','egg','roe','salmon negi'].map(recipe);
+  const menu = [
+    ['salmon','Salmon nigiri · サーモン','Two slices of salmon over hand-shaped vinegared rice. The pale streaks of fat give each bite a buttery finish.'],
+    ['maki','Salmon maki · 細巻き','Three small rolls with salmon and crisp cucumber. A thin sheet of toasted nori holds the rice and filling together.'],
+    ['tuna','Tuna nigiri · まぐろ','Lean red tuna laid over vinegared rice. A little soy on the fish brings out its clean, savoury flavour.'],
+    ['egg','Tamago nigiri · 玉子','Layers of sweet rolled omelette rest on rice, secured with a narrow strip of nori. A gentle finish to a sushi meal.'],
+    ['roe','Ikura gunkan · いくら','A collar of nori holds glossy salmon roe above the rice. The little cups are called gunkan for their boat-like shape.'],
+    ['salmon negi','Negi salmon · ねぎサーモン','Salmon nigiri topped with fine curls of spring onion. The sharp, fresh greens balance the richness of the fish.']
+  ].map(([kind,title,description])=>({kind,title,description}));
+  const dishes = menu.map(({kind})=>recipe(kind));
+  // Food repeats every six slots, glazes every three. Both must identify
+  // the same dish even when the visitor touches only the porcelain rim.
+  dishes.forEach((mesh,i)=>mesh.userData.dish=()=>menu[i]);
+  plates.forEach((mesh,i)=>mesh.userData.dish=id=>menu[(id*plates.length+i)%menu.length]);
   const moving = [shadows,...plates,...dishes];
   const matrix = new T.Matrix4();
   return function update(seconds) {
@@ -219,6 +231,9 @@ export function kaiten(T, scene) {
       plates[i%3].setMatrixAt(Math.floor(i/3),matrix);
       dishes[i%6].setMatrixAt(Math.floor(i/6),matrix);
     }
-    for (const mesh of moving) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of moving) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null; // Recalculate on the next raycast.
+    }
   };
 }
