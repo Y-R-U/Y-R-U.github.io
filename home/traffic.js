@@ -144,7 +144,7 @@ export function traffic(T, scene, inspect) {
     craft.position.set((x-450)*depth/870,(592.5-y)*depth/870,-depth);
   }
   let nextFlight = 22, altitude, speed, spread;
-  return function update(seconds) {
+  function update(seconds) {
     const t = seconds % 20;
     const climb = t > 16 ? t-20 : t;
     shuttle.visible = climb < 11;
@@ -178,5 +178,6 @@ export function traffic(T, scene, inspect) {
       speed = undefined;
       nextFlight = seconds+8+Math.random()*14;
     }
-  };
+  }
+  return { update, liner };
 }

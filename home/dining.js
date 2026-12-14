@@ -2,11 +2,9 @@ import { kaiten } from './kaiten.js';
 
 // Metres, with the main aisle running along Z. Everything here is allocated
 // on the first sign inspection and reused on subsequent visits.
-export function restaurant(T,renderer,city,sign) {
+export function restaurant(T,renderer,skyline,liner) {
   const room = new T.Scene();
   const eye = new T.PerspectiveCamera(65,1,.025,50);
-  const outside = new T.PerspectiveCamera(60,1.65,10,4000);
-  const view = new T.WebGLRenderTarget(1056,640);
   const conveyor = kaiten(T,room);
   const light = color => new T.MeshBasicMaterial({color});
   const finish = (color,roughness=.48,metalness=0,map=null) =>
@@ -97,19 +95,37 @@ export function restaurant(T,renderer,city,sign) {
     sprite.scale.setScalar(size);
     room.add(sprite);
   }
-  // The city's custom shaders already output display colours.
+  // Sample two different heights of the original city artwork directly.
+  // The end window faces the quiet spires above the transit lanes.
   const glass=new T.ShaderMaterial({
-    uniforms:{sky:{value:view.texture}},
-    vertexShader:'varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D sky; varying vec2 v;
+    uniforms:{sky:{value:skyline}},
+    vertexShader:`varying vec2 v, cityUV;
       void main(){
-        vec3 c=texture2D(sky,v).rgb;
+        v=uv;
+        bool endWindow=instanceMatrix[3].z>7.;
+        cityUV=endWindow ? vec2(.08,.47)+uv*vec2(.54,.43)
+                         : vec2(0.,.18)+uv*vec2(1.,.59);
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`uniform sampler2D sky; varying vec2 v, cityUV;
+      void main(){
+        vec3 c=texture2D(sky,cityUV).rgb;
         float edge=smoothstep(0.,.22,min(v.y,1.-v.y));
         gl_FragColor=vec4(c*vec3(.63,.82,.92)*(.58+.42*edge)+vec3(.014,.036,.06),1.);
       }`
   });
   face(glass,-3.6,1.75,0,15.6,3.5,PI/2);
   face(glass,0,1.75,7.75,7.4,3.5,PI);
+
+  // One small mesh between the long pane and its mullions. It moves with
+  // the room's frame clock, with no offscreen city pass or texture uploads.
+  const ferry=new T.Mesh(liner.geometry,liner.material.clone());
+  ferry.material.color.set(0xb9d6e3);
+  ferry.material.transparent=true;
+  ferry.material.depthWrite=false;
+  ferry.rotation.y=PI/2;
+  ferry.scale.set(.009,.008,.0016);
+  room.add(ferry);
   for(let i=-5;i<=5;i++){
     box(black,-3.52,1.75,i*1.5,.16,3.5,.085);
     box(gold,-3.43,1.75,i*1.5,.02,3.5,.022);
@@ -344,19 +360,11 @@ export function restaurant(T,renderer,city,sign) {
   const probe=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
   const capture=new T.CubeCamera(.08,35,probe);
   capture.position.set(1.21,1.19,2.53);
-  let last=-1;
   function draw(time,t,aspect,yaw,pitch){
-    // Reuse one reduced-rate view across the corner glazing.
-    if(time-last>.1){
-      const visible=sign.visible;
-      sign.visible=false;
-      outside.position.x=16*Math.sin(yaw)+12*t;
-      renderer.setRenderTarget(view);
-      renderer.render(city,outside);
-      renderer.setRenderTarget(null);
-      sign.visible=visible;
-      last=time;
-    }
+    const z=10-(time*.42)%20;
+    ferry.position.set(-3.555,2.22+.045*Math.sin(time*.55),z);
+    ferry.visible=Math.abs(z)<7.1;
+    ferry.material.opacity=.92*(1-T.MathUtils.smoothstep(Math.abs(z),5.8,7.1));
     conveyor(time);
     if(room.environment!==probe.texture){
       capture.update(renderer,room);
@@ -379,12 +387,11 @@ export function restaurant(T,renderer,city,sign) {
     return hit?.object.userData.dish?.(hit.instanceId);
   }
   return {draw,pick,dispose(){
-    view.dispose();
     if(room.environment!==probe.texture) room.environment.dispose();
     probe.dispose();
     room.traverse(o=>{
       if(o.isInstancedMesh)o.dispose();
-      o.geometry?.dispose();
+      if(o!==ferry) o.geometry?.dispose();
       o.material?.map?.dispose();
       o.material?.dispose();
     });

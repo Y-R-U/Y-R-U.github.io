@@ -143,5 +143,5 @@ export async function city(T, scene, inspect) {
   const sun = new T.DirectionalLight(0xffebcd,2);
   sun.position.set(-1,1,.24);
   scene.add(sun);
-  return seconds => { time.value = seconds; };
+  return { map, update(seconds) { time.value = seconds; } };
 }

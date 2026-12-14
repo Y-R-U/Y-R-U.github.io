@@ -1,7 +1,7 @@
 import * as T from '../gms/lib/three/0.180.0/three.module.min.js';
-import { city } from './city.js';
+import { city } from './city.js?v=2';
 import { neon } from './neon.js';
-import { traffic } from './traffic.js';
+import { traffic } from './traffic.js?v=2';
 import { lanterns } from './lanterns.js';
 import { train } from './train.js';
 
@@ -36,8 +36,8 @@ export async function create(root, fail, music) {
   let dining, loading, progress = 0, direction = 0, yaw = 0, pitch = 0;
   let lookX = 0, lookY = 0, cityDpr;
   function prepare() {
-    loading ||= import('./dining.js').then(({restaurant}) => {
-      if (!events.signal.aborted) dining = restaurant(T,renderer,scene,signs.sign);
+    loading ||= import('./dining.js?v=2').then(({restaurant}) => {
+      if (!events.signal.aborted) dining = restaurant(T,renderer,buildings.map,flights.liner);
     }).catch(error => {
       loading = null;
       console.warn('Restaurant unavailable',error);
@@ -188,6 +188,12 @@ export async function create(root, fail, music) {
       yaw += (lookX-yaw)*(1-Math.exp(-dt*14));
       pitch += (lookY-pitch)*(1-Math.exp(-dt*14));
     }
+    if (progress >= .48) {
+      // The windows share city assets, but don't need the city simulation.
+      dining.draw(seconds,(progress-.48)/.52,camera.aspect,yaw,pitch);
+      frame = requestAnimationFrame(draw);
+      return;
+    }
     if (pointer && (now-pointer.start>180 || Math.hypot(pointer.dx,pointer.dy)>8)) {
       const bounds = canvas.getBoundingClientRect();
       const dragging = Math.hypot(pointer.dx,pointer.dy)>8;
@@ -202,31 +208,27 @@ export async function create(root, fail, music) {
     camera.position.set(19*x+Math.sin(seconds*.38)*1.6,-13*y+Math.sin(seconds*.57),0);
     // Off-axis frustum keeps the vertical lines of the towers parallel.
     camera.setViewOffset(width,height,83*x,center-592.5+92*y,width,height);
-    buildings(seconds);
-    flights(seconds);
+    buildings.update(seconds);
+    flights.update(seconds);
     festival(seconds);
     express(seconds);
     signs.update(seconds,width,height,center);
-    if (progress >= .48) {
-      dining.draw(seconds,(progress-.48)/.52,camera.aspect,yaw,pitch);
-    } else {
-      if (progress) {
-        // Dolly into the lightbox in the city's off-axis projection.
-        const sign = signs.sign;
-        sign.visible = true;
-        sign.material.opacity = Math.max(sign.material.opacity,T.MathUtils.smoothstep(progress,0,.09));
-        const t = progress/.48;
-        const ease = t*t*(3-2*t);
-        const zoom = Math.exp(-3*t*t);
-        const u = (sign.position.x-camera.position.x)*870/560;
-        const v = (camera.position.y-sign.position.y)*870/560;
-        camera.setViewOffset(width,height,
-          T.MathUtils.lerp(83*x,u,ease)+width*(1-zoom)/2,
-          T.MathUtils.lerp(center-592.5+92*y,v,ease)+height*(1-zoom)/2,
-          width*zoom,height*zoom);
-      }
-      renderer.render(scene,camera);
+    if (progress) {
+      // Dolly into the lightbox in the city's off-axis projection.
+      const sign = signs.sign;
+      sign.visible = true;
+      sign.material.opacity = Math.max(sign.material.opacity,T.MathUtils.smoothstep(progress,0,.09));
+      const t = progress/.48;
+      const ease = t*t*(3-2*t);
+      const zoom = Math.exp(-3*t*t);
+      const u = (sign.position.x-camera.position.x)*870/560;
+      const v = (camera.position.y-sign.position.y)*870/560;
+      camera.setViewOffset(width,height,
+        T.MathUtils.lerp(83*x,u,ease)+width*(1-zoom)/2,
+        T.MathUtils.lerp(center-592.5+92*y,v,ease)+height*(1-zoom)/2,
+        width*zoom,height*zoom);
     }
+    renderer.render(scene,camera);
     frame = requestAnimationFrame(draw);
   }
   function setActive(active) {
