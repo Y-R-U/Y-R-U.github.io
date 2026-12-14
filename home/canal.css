@@ -1,0 +1,36 @@
+#canal {
+  position: fixed; inset: 60px 0 0;
+  background: #0a161a url(poster.webp) center / cover no-repeat;
+  color: #e5ffff;
+}
+#canal canvas, #canal video { width: 100%; height: 100%; object-fit: cover; touch-action: none; }
+#canal canvas { cursor: grab; display: block; }
+#canal canvas:active { cursor: grabbing; }
+#canal button, #canal aside, #canal span {
+  background: rgba(5,20,26,.72); border: 1px solid #89ffff66; border-radius: 12px;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px #e0ffff38, 0 6px 28px #00161f55;
+}
+#canal button {
+  position: absolute; right: 16px; top: 16px; color: #abffff; cursor: pointer;
+  display: grid; place-items: center; width: 44px; height: 44px; font-size: 24px;
+}
+#canal button:hover, #canal [aria-pressed=true] { color: white; border-color: cyan; }
+#canal [aria-pressed=false] .on, #canal [aria-pressed=true] .off { display: none; }
+#canal span {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
+  padding: 12px 18px; white-space: nowrap; overflow: hidden;
+}
+#canal span, #canal small { text-transform: uppercase; color: #9fffff; letter-spacing: .14em; font: 11px monospace; }
+#canal span::after {
+  content: ''; position: absolute; bottom: 0; left: 0; height: 2px;
+  width: 40%; background: cyan; box-shadow: 0 0 10px cyan; animation: scanCanal 1.25s infinite linear;
+}
+@keyframes scanCanal { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+#canal aside {
+  position: absolute; bottom: max(18px,env(safe-area-inset-bottom)); left: 5%;
+  padding: 20px; width: min(90%,370px); max-height: 85%; overflow: auto;
+}
+#canal aside button { border: none; box-shadow: none; background: transparent; top: 5px; right: 5px; }
+#canal h2 { font-size: 19px; margin: 10px 22px 8px 0; }
+#canal p { font: 16px/1.45 system-ui; margin: 0; }

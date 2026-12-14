@@ -4,10 +4,10 @@
   <title>Y-R-U Website</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preload" href="home/poster.webp" as="image">
+  <link rel="stylesheet" href="home/canal.css">
   <link rel="stylesheet" href="project-explorer.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Share+Tech+Mono&display=swap');
-
     :root {
       --cyber-primary: #00fffc;
       --cyber-secondary: #ff00ff;
@@ -108,40 +108,6 @@
     /* ─── CONTENT AREAS ─── */
     .page { display: none; padding-top: 60px; min-height: 100vh; }
     .page.active { display: block; }
-
-    /* ─── HOME PAGE ─── */
-    #home-page video {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      object-fit: cover;
-      z-index: -1;
-    }
-
-    .sound-icon {
-      position: fixed;
-      top: 80px; left: 10px;
-      color: var(--cyber-primary);
-      cursor: pointer;
-      transition: all 0.3s;
-      z-index: 10;
-    }
-    .son { opacity: 0.8; text-shadow: 0 0 10px var(--cyber-primary); }
-    .soff { opacity: 0.5; }
-    .sound-icon:hover { opacity: 1; transform: scale(1.1); }
-
-    .home-hero {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: calc(100vh - 60px);
-    }
-
-    .home-hero h1 {
-      font-size: clamp(1.5rem, 5vw, 3rem);
-      text-align: center;
-      text-shadow: 0 0 20px var(--cyber-primary);
-    }
 
     /* ─── MATRIX BACKGROUND ─── */
     .matrix-bg {
@@ -675,13 +641,14 @@
       to { opacity: 0; transform: translateY(-20px) scale(0.95); }
     }
   </style>
-  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.0.7/css/all.css">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Share+Tech+Mono&display=swap">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://use.fontawesome.com/releases/v5.0.7/css/all.css">
 </head>
 <body>
 
   <!-- NAVBAR -->
   <div class="navbar">
-    <a href="#home" class="home-icon active" data-page="home"><i class="fas fa-home"></i></a>
+    <a href="#home" class="home-icon active" aria-label="Home" data-page="home"><i class="fas fa-home"></i></a>
     <a href="#projects" data-page="projects">Projects</a>
     <a href="#utils" data-page="utils" id="utils-nav" hidden>Utils</a>
     <a href="#about" data-page="about">About</a>
@@ -689,14 +656,19 @@
 
   <!-- HOME PAGE -->
   <div id="home-page" class="page active">
-    <div class="sound-icon">
-      <i class="fa fa-volume-off fa-3x soff"></i>
-    </div>
-    <video src="assets/Mv1.mp4" muted loop></video>
-    <div class="home-hero">
-      <h1 class="glitch-text">Welcome to Cyber Space</h1>
+    <div id="canal">
+      <video muted loop playsinline preload="none" hidden></video>
+      <span role="status">Connecting to Canal 07</span>
+      <button type="button" aria-label="Sound" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/>
+          <path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+        </svg>
+      </button>
+      <aside hidden aria-live="polite"><button aria-label="Close">×</button><small>CANAL 07 / CITY GUIDE</small><h2></h2><p></p></aside>
     </div>
   </div>
+  <script type="module" src="home/start.js"></script>
 
   <!-- ABOUT PAGE -->
   <div id="about-page" class="page">
@@ -718,8 +690,8 @@
           <p>From simple editors to 3D pirate games, from PWAs to kingdom sims — the answer is: further than you'd think.</p>
         </div>
         <div class="about-section">
-          <h2><span class="about-icon"><i class="fas fa-tv"></i></span> Best Viewed</h2>
-          <p>Home page video is best viewed in portrait on mobile, or resize your browser to approximately 16:9. Projects work on both desktop and mobile.</p>
+          <h2><span class="about-icon"><i class="fas fa-tv"></i></span> Explore the city</h2>
+          <p>The city began as Midjourney images edited together on my phone. Now you can hold or drag to look around, use the arrow keys, and tap landmarks or passing aircraft to explore.</p>
         </div>
       </div>
     </div>
@@ -1035,7 +1007,7 @@
       }
 
       function draw() {
-        if (document.hidden || document.getElementById('projects-page').classList.contains('active')) return;
+        if (document.hidden || document.querySelector('#projects-page.active, #home-page.active')) return;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#0f0';
@@ -1103,16 +1075,6 @@
         '~/cc/airon/voicelab/data/voices.json.';
     }
 
-    // Starting a remote video is asynchronous; leaving Home can pause it
-    // before play resolves. Autoplay denial and that interruption are normal.
-    function playHomeVideo(video) {
-      video.play().catch(error => {
-        if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
-          console.warn('Home video playback failed:', error);
-        }
-      });
-    }
-
     // ─── PAGE NAVIGATION ───
     function showPage(pageName) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -1123,14 +1085,6 @@
 
       if (page) page.classList.add('active');
       if (link) link.classList.add('active');
-
-      if (pageName === 'home') {
-        const video = document.querySelector('#home-page video');
-        if (video) { video.style.display = 'block'; playHomeVideo(video); }
-      } else {
-        const video = document.querySelector('#home-page video');
-        if (video) { video.style.display = 'none'; video.pause(); }
-      }
 
       if (pageName === 'utils' && !utilsInited) { utilsInited = true; buildUtils(); }
 
@@ -1168,36 +1122,6 @@
           typeFilter = this.dataset.filter;
           renderGrid();
         });
-      });
-
-      // Video
-      const video = document.querySelector('#home-page video');
-      const heroText = document.querySelector('.home-hero');
-      playHomeVideo(video);
-      video.style.display = 'block';
-      heroText.style.display = 'none';
-
-      let loopCount = 0;
-      video.addEventListener('ended', function() {
-        loopCount++;
-        if (loopCount === 1) {
-          video.style.display = 'none';
-          heroText.style.display = 'flex';
-        } else {
-          playHomeVideo(video);
-        }
-      });
-
-      // Sound toggle
-      const icon = document.querySelector('.sound-icon i');
-      icon.addEventListener('click', function() {
-        if (video.muted) {
-          video.muted = false;
-          icon.className = 'fa fa-volume-up fa-3x son';
-        } else {
-          video.muted = true;
-          icon.className = 'fa fa-volume-off fa-3x soff';
-        }
       });
 
       // Utils nav — only exists on the home network
