@@ -142,5 +142,6 @@ for (const id in BOSSES) { if (BOSSES[id].standin || BOSSES[id].final || (BOSSES
 
 // ---- secrets, companions, titles (lane 9a) ----
 { const { secretsTests } = await import('./secrets_test.mjs'); await secretsTests(ok); }
+{ const { storyTests } = await import('./story_test.mjs'); await storyTests(ok); }
 
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

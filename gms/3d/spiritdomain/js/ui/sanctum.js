@@ -8,6 +8,8 @@ import { itemIcon, tooltip } from './itemart.js';
 import { statDiff } from './gear.js';
 import { icon } from './pix.js';
 import { TITLES } from '../data/titles.js';
+import * as Q from '../meta/quests.js';
+import { ROLE, SURVIVOR } from '../data/survivors.js';
 
 // The Sanctum's furniture: labels pinned to the 3D stall, forge and stone, a bar of the same buttons for thumbs and
 // keys, and the three screens behind them. api: meta, open(screen), start(), gear(), project(x,y,z,out), changed(), touch()
@@ -17,20 +19,29 @@ const purse = (m) => `<div class="purse">${icon('coin', 'ffcf50', 1)}<b>${m.coin
 
 export function createSanctumUI({ root, api, spots }) {
   const el = document.createElement('div'); el.id = 'sanct'; el.className = 'off'; root.appendChild(el);
-  const pins = {}, P = {};
+  const pins = {}, P = {}; let msg = '';
+  const NAME = { shop: 'Shop', smith: 'Smith', seer: 'Seer', codex: 'Archive', pets: 'Companions', quests: 'Quests' };
   function build() {
-    const m = api.meta, z = zoneData(m.zone);
-    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p>${m.title && TITLES[m.title] ? `<p class="fine g">${icon('crown', 'ffe27a', 1)} ${TITLES[m.title].name}${m.final?.cleared ? ` · cleared ${m.final.clears}×` : ''}</p>` : ''}${m.endless ? '<p class="fine endl">Endless: coming soon</p>' : ''}</div>
+    const m = api.meta, z = zoneData(m.zone), open = (k) => Q.hasService(m, k === 'codex' ? 'archivist' : k), left = Q.openQuests(m).filter((q) => q.dim <= Math.max(m.zone, m.best + 1)).length;
+    const lock = (k) => { const id = ROLE[k === 'codex' ? 'archivist' : k]; return id && !m.survivors.includes(id) ? SURVIVOR[id] : null; };
+    const keys = ['shop', 'smith', 'seer', 'codex', 'pets', 'quests', 'anchor', ...(m.endless ? ['endless'] : [])].filter((k) => !lock(k));
+    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p>${m.title && TITLES[m.title] ? `<p class="fine g">${icon('crown', 'ffe27a', 1)} ${TITLES[m.title].name}${m.final?.cleared ? ` · cleared ${m.final.clears}×` : ''}</p>` : ''}${m.endless ? `<p class="fine endl">Endless · best depth ${m.endlessBest}</p>` : ''}${msg ? `<p class="fine smsg">${msg}</p>` : ''}</div>
       <h2 class="stitle">The Sanctum</h2>
-      ${['shop', 'smith', 'seer', 'anchor'].map((k) => `<button class="pin pin-${k}" data-a="${k}">${{ shop: 'Shop', smith: 'Smith', seer: 'Seer', anchor: `Enter ${z.name}` }[k]}</button>`).join('')}
-      <div class="sbar">${btn('gear', `Gear${api.touch() ? '' : ' <kbd>I</kbd>'}`)}${btn('shop', 'Shop')}${btn('smith', 'Smith')}${btn('seer', 'Seer')}${btn('codex', 'Codex')}${btn('anchor', `Dimension ${m.zone} ▶`, 'big')}</div>
+      ${keys.map((k) => `<button class="pin pin-${k}" data-a="${k}">${k === 'anchor' ? `Enter ${z.name}` : k === 'endless' ? 'Endless' : k === 'quests' && left ? `Quests <b>${left}</b>` : NAME[k]}</button>`).join('')}
+      <div class="sbar">${btn('gear', `Gear${api.touch() ? '' : ' <kbd>I</kbd>'}`)}${['shop', 'smith', 'seer'].map((k) => btn(k, NAME[k], open(k) ? '' : 'dis')).join('')}${btn('codex', 'Codex')}${btn('quests', 'Quests')}${m.endless ? btn('endless', 'Endless') : ''}${btn('anchor', `Dimension ${m.zone} ▶`, 'big')}</div>
       <div class="scorner"><button data-a="help" aria-label="How to play">?</button><button data-a="settings" aria-label="Settings">${icon('spin', 'f4e6c4', 1.4)}</button><button data-a="title" aria-label="Title screen">${icon('house', 'f4e6c4', 1.4)}</button></div>`;
-    el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => { const a = b.dataset.a; if (a === 'anchor') api.start(); else if (a === 'gear') api.gear(); else api.open(a); }));
-    for (const k of ['shop', 'smith', 'seer', 'anchor']) pins[k] = el.querySelector('.pin-' + k);
+    msg = '';
+    el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => {
+      const a = b.dataset.a, who = lock(a);
+      if (who && a !== 'codex') { msg = `Nobody runs the ${NAME[a]} yet. ${who.name} is somewhere in Dimension ${who.dim}, ${zoneData(who.dim).name}.`; build(); return; }
+      if (a === 'anchor') api.start(); else if (a === 'gear') api.gear(); else api.open(a);
+    }));
+    for (const k in pins) delete pins[k]; for (const k of keys) pins[k] = el.querySelector('.pin-' + k);
   }
   return {
     show(v) { el.className = v ? '' : 'off'; if (v) build(); },
     refresh() { if (el.className !== 'off') build(); },
+    say(t) { msg = t; if (el.className !== 'off') build(); },
     update() { if (el.className === 'off') return; for (const k in pins) { const s = spots[k]; api.project(s.x, s.y, s.z, P); pins[k].style.transform = `translate(${P.x | 0}px,${P.y | 0}px) translate(-50%,-100%)`; } },
   };
 }

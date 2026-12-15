@@ -45,6 +45,15 @@ export function createAudio(game) {
     src.connect(lp); lp.connect(g); g.connect(E.sfx); src.start(); crackle = g;
     applyLevels(); poll(); timer = setInterval(poll, 100);
   }
+  // make(): the context only, no gesture needed (it may start suspended). unlock(): from a gesture, resume it.
+  function make() {
+    if (ctx) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
+    build();
+  }
+  A.prime = make;
   function unlock() {
     A.unlocks++;
     if (!ctx) {
@@ -53,10 +62,13 @@ export function createAudio(game) {
       try { ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
       build();
     }
-    if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
-    if (!primed) { primed = true; const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); }
+    // Only some events count as a gesture (touchend, pointerup and click on touch; pointerdown with a mouse; keydown),
+    // so retry the resume and the silent buffer on every one until the context really runs.
+    if (ctx.state !== 'running' && !document.hidden) { ctx.resume().catch(() => {}); primed = false; }
+    if (!primed) { primed = ctx.state === 'running'; const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); }
   }
-  for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
+  A.unlock = unlock;
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
 
   function applyLevels() {
     if (!E) return; const s = game.settings || S0, off = s.mute || document.hidden;

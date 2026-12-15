@@ -13,6 +13,7 @@ export function installBoss(W) {
     const def = BOSSES[id], k = W.scale(); if (def.at) { x = def.at.x; z = def.at.z; }
     const b = { id: o.id ?? -1 - (def.mini ? 1 : 0), kind: id, def, body: def.body || id, boss: true, mini: !!def.mini, solid: def.solid !== false, scale: def.scale || 1, x, z, px: x, pz: z, y: def.drop ? 40 : def.seatY || 0, wx: 0, wz: 0, kx: 0, kz: 0, yaw: 0, r: def.r, h: def.h, hp: def.hp * (def.flat ? W.zd.hp : k.hp) * (def.hpK || 1), maxHp: 0, dmg: (def.flat ? W.zd.dmg * 1.3 : k.dmg) * (def.dmgK || 1), speed: def.speed, mass: 40, armour: def.armour || 0,
       act: 'intro', t: 0, dur: def.intro, sc: 1, bt: 0, cd: 0, st: freshStatus(), frozen: 0, stun: 0, flash: 0, seed: 0.5, elite: null, eliteId: null, dead: false, swept: -1, hitAt: -9, phase: 0, move: null, last: '', rest: 1, cue: 0, open: false, immune: true, lift: 0 };
+    if (W.zd.bossHp && id === W.zd.boss) { b.hp = W.zd.bossHp; b.dmg = W.zd.bossDmg; }   // endless sets its own
     b.maxHp = b.hp; S.foes.push(b); if (def.mini) S.mini = b; else S.boss = b; if (def.solid !== false && def.mini) S.boss ??= null;
     if (o.quiet) return b;
     S.cine = { kind: def.mini ? 'mini' : 'boss', t: 0, dur: def.intro, x, z: z + (def.camZ || 0), name: def.name, title: def.title };

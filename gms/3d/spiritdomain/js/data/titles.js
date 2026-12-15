@@ -41,6 +41,8 @@ t('purifier', 'Purifier', '+5% spirit from kills', [{ s: 'spirit', inc: 0.05 }],
 t('keeper', 'Keeper of Secrets', '+3% luck', [{ s: 'luck', add: 0.03 }], { how: (m) => m.secrets.length >= 10, why: 'Find 10 secrets' });
 t('hunter', 'Treasure Hunter', '+8% coins, +3% experience', [{ s: 'coin', inc: 0.08 }, { s: 'xp', inc: 0.03 }], { how: (m) => m.secrets.length >= 25, why: 'Find 25 secrets' });
 t('foldFinder', 'Who Folded Whom', '+5% damage, +5% life, +5% speed', [{ s: 'dmg', inc: 0.05 }, { s: 'maxHp', inc: 0.05 }, { s: 'speed', inc: 0.05 }], { how: (m, n) => m.secrets.length >= n, why: 'Find every secret' });
+t('deepWalker', 'Deep Walker', '+4% damage, +4% life', [{ s: 'dmg', inc: 0.04 }, { s: 'maxHp', inc: 0.04 }], { how: (m) => (m.endlessBest || 0) >= 25, why: 'Clear depth 25 in Endless' });
+t('goodCompany', 'Good Company', '+3% experience, +3% coins', [{ s: 'xp', inc: 0.03 }, { s: 'coin', inc: 0.03 }], { how: (m) => (m.survivors || []).length >= 12, why: 'Bring every survivor home' });
 
 export const TITLES = T;
 export const TITLE_IDS = Object.keys(T);

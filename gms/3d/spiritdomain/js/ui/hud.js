@@ -56,11 +56,13 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
     os.set(13, 13, 'ffffff'); os.set(14, 12, 'ffffff'); os.set(12, 14, 'fff0d0'); os.set(15, 11, 'fff0d0'); oc.putImageData(img, 0, 0);
   };
 
-  let toastT = 0, plateT = 0, subT = 0, lag = 1, blag = 1; const toasts = [], pt = {};
+  let toastT = 0, plateT = 0, subT = 0, lag = 1, blag = 1, ext = false; const toasts = [], pt = {};
   const say = (text, cls = '') => { if (toasts.length > 2 || toasts.some((t) => t.text === text)) return; toasts.push({ text, cls }); };
   return {
     el, say,
     show(v) { el.classList.toggle('off', !v); },
+    // A cutscene run from outside the sim (the opening): letterbox and Skip, like the reveal.
+    cine(v) { ext = v; el.classList.toggle('cine', v); if (!v) el.querySelector('.cut .sub').className = 'sub'; },
     // A found item slides in on the left; a lieutenant's drop also gets a big name card in the middle.
     loot(it, big, salvaged) {
       const c = itemColor(it), q = el.querySelector('.lootq'), card = document.createElement('div'); card.className = 'lc'; card.style.setProperty('--rc', '#' + c);
@@ -90,20 +92,20 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       const sim = getSim(), S = sim.state, P = S.player, st = S.stats, hp = Math.max(0, P.hp / st.maxHp), W = (n, v) => (n.style.transform = `scaleX(${v.toFixed(3)})`);
       lag = lag < hp ? hp : Math.max(hp, lag - dt * 0.45); W(q.hp, hp); W(q.lag, lag); W(q.sh, Math.min(1, P.shield / st.maxHp)); set('hp', `${Math.ceil(P.hp)}/${Math.round(st.maxHp)}`, (v) => { q.hpt.textContent = v; }); set('lv', P.level, (v) => { q.lv.textContent = v; }); W(q.xp, Math.min(1, P.xp / P.xpNeed)); set('coin', P.coins, (v) => { q.coin.textContent = v; });
       W(q.dv, P.dread / 100); set('dr', P.dread > 2 ? (P.dread >= 100 ? 2 : 1) : 0, (v) => { q.dread.className = 'bar dread' + (v ? ' on' : '') + (v === 2 ? ' max' : ''); }); q.dreadv.style.opacity = Math.max(0, (P.dread - 30) / 70).toFixed(2); q.low.style.opacity = hp < 0.35 && P.hp > 0 ? (0.5 + 0.4 * Math.sin(S.time * 6)).toFixed(2) : 0;
-      const ready = sim.W.canExpand(), mode = S.over ? (S.over === 'won' ? 'won' : 'dead') : S.boss ? 'boss' : S.mini ? 'mini' : S.called ? 'call' : S.domain.phase !== 'idle' ? 'wave' : ready ? 'full' : 'orb'; set('mode', mode + (S.boss?.kind || ''), () => { q.obj.textContent = mode === 'boss' && S.boss?.def.obj || OBJ[mode]; el.dataset.mode = mode; });
+      const ready = sim.W.canExpand(), mode = S.over ? (S.over === 'won' ? 'won' : 'dead') : S.boss ? 'boss' : S.mini ? 'mini' : S.called ? 'call' : S.domain.phase !== 'idle' ? 'wave' : ready ? 'full' : 'orb'; set('mode', mode + (S.boss?.kind || ''), () => { q.obj.textContent = (S.zone.endless ? `Depth ${S.zone.depth} · ` : '') + (mode === 'boss' && S.boss?.def.obj || OBJ[mode]); el.dataset.mode = mode; });
       set('stage', S.stage, (v) => { [...q.pips.children].forEach((c, i) => { c.className = i < v ? 'on' : i === v ? 'cur' : ''; }); });
       orbT -= dt; if (orbT <= 0) { orbT = 1 / 12; paintOrb(S.time, S.domain.full ? 1 : S.orb.v / S.orb.need, ready, !!S.mini && S.orb.full); } set('ready', ready, (v) => q.orb.classList.toggle('ready', v)); set('spent', S.domain.full, (v) => q.orb.classList.toggle('spent', v));
       P.skills.forEach((s, i) => { const k = s.left > 0 ? s.left / s.cd : 0; set('s' + i, Math.round(k * 40), () => { q.sk[i].querySelector('.cd').style.height = k * 100 + '%'; q.sk[i].classList.toggle('rdy', k === 0); }); }); set('d', P.dashes > 0 ? 0 : Math.round((1 - P.dashT / st.dashCd) * 12), (v) => { q.dash.querySelector('.cd').style.height = (v / 12) * 100 + '%'; q.dash.classList.toggle('rdy', v === 0); });
       const b = S.reveal ? null : S.boss || S.mini; set('boss', b ? b.kind : '', (v) => { q.boss.classList.toggle('on', !!v); if (b) { q.bn.textContent = b.def.name; blag = 1; const at = b.def.phases.filter((p) => p.at > 0).map((p) => p.at); q.ticks.forEach((t, i) => { t.style.display = at[i] ? '' : 'none'; t.style.left = (at[i] || 0) * 100 + '%'; }); } });
       if (b) { const k = b.hp / b.maxHp; blag = Math.max(k, blag - dt * 0.2); W(q.bv, k); W(q.bl, blag); set('bimm', b.immune, (v) => q.boss.classList.toggle('imm', v)); }
-      const tgt = S.called ? S.domain : b && !S.cine ? b : null; let show = false;
+      const sv = S.called || b ? null : (S.survivors || []).find((q) => q.state === 'wait'), tgt = S.called ? S.domain : b && !S.cine ? b : sv; let show = false;
       if (tgt) { const x = tgt.cx ?? tgt.x, z = tgt.cz ?? tgt.z; project(x, 1, z, pt); const m = 70, w = innerWidth, hh = innerHeight; if (pt.x < 10 || pt.x > w - 10 || pt.y < 10 || pt.y > hh - 10) { show = true; const a = Math.atan2(pt.y - hh / 2, pt.x - w / 2), k = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (hh / 2 - m) / Math.abs(Math.sin(a) || 1e-3)); q.finger.style.transform = `translate(${(w / 2 + Math.cos(a) * k).toFixed(0)}px,${(hh / 2 + Math.sin(a) * k).toFixed(0)}px) rotate(${a.toFixed(2)}rad)`; } } set('fin', show, (v) => q.finger.classList.toggle('on', v));
       // Name tags over gear lying in the street.
       const tags = el.querySelector('.tags'), drops = S.pickups.filter((p) => p.kind === 'item' && !p.pull); set('ntag', drops.map((p) => p.id).join(), () => { tags.innerHTML = drops.map((p) => `<span data-id="${p.id}" class="${p.big ? 'big' : ''}" style="color:#${itemColor(p.v)}">${itemName(p.v)}</span>`).join(''); });
       for (const t of tags.children) { const p = drops.find((d) => d.id === +t.dataset.id); if (!p) continue; project(p.x, p.big ? 2.9 : 1.9, p.z, pt); t.style.transform = `translate(${pt.x | 0}px,${pt.y | 0}px) translate(-50%,-100%)`; }
       if (plateT > 0 && (plateT -= dt) <= 0) q.plate.className = 'plate';
       if (subT > 0 && (subT -= dt) <= 0) el.querySelector('.cut .sub').className = 'sub';
-      set('cut', S.reveal ? (S.reveal.t > 1 ? 2 : 1) : 0, (v) => { el.querySelector('.cut').className = 'cut' + (v ? ' on' : '') + (v === 2 ? ' skp' : ''); });
+      set('cut', ext ? 2 : S.reveal ? (S.reveal.t > 1 ? 2 : 1) : 0, (v) => { el.querySelector('.cut').className = 'cut' + (v ? ' on' : '') + (v === 2 ? ' skp' : ''); });
       if (toastT > 0) { if ((toastT -= dt) <= 0) q.toast.className = 'toast'; } else if (toasts.length && !S.cine) { const t = toasts.shift(); q.toast.textContent = t.text; q.toast.className = 'toast on ' + t.cls; toastT = 2.1; }
     },
   };

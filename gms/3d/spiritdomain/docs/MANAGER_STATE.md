@@ -16,7 +16,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 6 | zones A | zones 2–4 kits + bosses | DONE |
 | 7 | zones B | zones 5–7 kits + bosses | DONE |
 | 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | DONE |
-| 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
+| 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | DONE |
 | 10 | audio | procedural music + SFX per zone | DONE |
 | 11 | balance/QA | bot harness, curve tuning, phone perf, three layouts | |
 Blind visual critic after 1, 3 and 8. First public milestone after 4.
@@ -63,3 +63,5 @@ NEXT: lane 8a = kits D8–10 (Carnival That Stayed, Inverted Heights, The Folded
 NEXT: lane 9 (secrets + ? grid, story beats, companions/helpers, titles, quests, endless mode, unique Sanctum look), then the games.br8t.com hub.
 - 2026-12-15: lane 9a landed: 44 secrets (4 per dimension + 2 Sanctum + 2 menu), codex with secrets/companions/titles tabs, 7 companions, 32 titles (now only the WORN title's bonus counts, a change from before), 12 skills (8 secret-only), 6 secret mini-bosses, and secrets_test in test.mjs (proven to fail). BIG FIX: before this, the real game (non-test URL) built every dimension on Ashfall's streets; kits only showed in ?zone= test URLs. Now a real save loads its own city, and entering a new dimension reloads with ?go=1. All suites pass (manager re-ran); shots viewed. Weak: some secrets are too dark (D9 desk, D6 lamp, D3 coffin); the shimmer reads as a flash; secret bosses are recolours with one borrowed move; the dog points at locked secrets; iPhone audio after the ?go=1 reload is likely silent until the next tap; the Sanctum now stands in the current dimension's square (9b).
 NEXT: lane 9b (story beats, survivors and quests, endless mode, the Sanctum's own look, and the iPhone audio after reload).
+- 2026-12-16: lane 9b landed (resumed once after the 5-hour limit): a 25 s opening, per-dimension story lines in js/data/story.js, 12 survivors (shop, smith, seer and archivist are now rescued people; old saves keep their services), 30 quests, endless mode through the Folded Door (its own scaling table; a test proves the campaign curve is untouched; depth 1–50 finite), the new Sanctum courtyard, and a "Tap to continue" audio gate after ?go= reloads (fixed a pointer-events bug found by a CDP touch test). story_test is in test.mjs. All suites pass (manager re-ran); shots viewed. Open: endless HP reaches ×258 at depth 50 and has never been played. Every planned lane except 11 (balance/polish, ON HOLD) is now done.
+NEXT: the games.br8t.com hub deploy (read /games/CLAUDE.md first). The blind critic, balance and polish all wait for Aaron and his son's feedback.

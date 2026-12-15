@@ -1,6 +1,7 @@
 import { rng, hash } from '../sim/rng.js';
 import { createCollider } from './collide.js';
 import { placeSecrets } from './secrets.js';
+import { placeSurvivors } from './survivors.js';
 import * as ashfall from './kits/ashfall.js';
 import * as drowned from './kits/drowned.js';
 import * as neon from './kits/neon.js';
@@ -54,6 +55,7 @@ export function generateZone(zoneId, seed = 1) {
   };
   zone.walkable = (x, z, r = 0.42) => zone.inside(x, z, 1.5) && col.free(x, z, r);
   zone.secrets = placeSecrets(zone);
+  zone.survivors = placeSurvivors(zone);
   // Breakage writes straight into the records; reset() puts the district back as generated and returns the ids it touched.
   const fresh = zone.breakables.map((b) => [b.stage, b.burnt, b.solid, b.hp]);
   zone.reset = () => {

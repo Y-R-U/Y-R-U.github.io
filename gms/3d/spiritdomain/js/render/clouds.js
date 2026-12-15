@@ -112,11 +112,11 @@ export function createClouds(pipe, lights, look) {
   };
   const border = make(0, 1900), edge = make(1, 2200);
   return {
-    border, edge,
+    border, edge, off: false,   // off: no border at all (the Sanctum)
     update(domain) {
       const u = border.mat.uniforms; u.uC.value.set(domain.cx, domain.cz); edge.mat.uniforms.uC.value.set(domain.cx, domain.cz);
       u.uRecoil.value = domain.recoil; u.uCharge.value = domain.charge;
-      const c = Math.min(border.n, Math.round(domain.radius * 6.283 * 4.6)); u.uCount.value = c; border.g.instanceCount = domain.full && domain.phase === 'idle' ? 0 : c;
+      const c = Math.min(border.n, Math.round(domain.radius * 6.283 * 4.6)); u.uCount.value = c; border.g.instanceCount = this.off || (domain.full && domain.phase === 'idle') ? 0 : c;
     },
   };
 }

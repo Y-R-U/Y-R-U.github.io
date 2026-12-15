@@ -1,3 +1,4 @@
+import { LT_LINE } from './story.js';
 import { MINIBOSSES, standIns } from './minibosses.js';
 import { LIEUTENANTS_A } from './lieutenants.js';
 import { LIEUTENANTS_B } from './lieutenantsB.js';
@@ -48,4 +49,5 @@ export const BOSSES = {
 };
 Object.assign(BOSSES, MINIBOSSES, standIns(BOSSES.landlord), LIEUTENANTS_A, LIEUTENANTS_B, LIEUTENANTS_C, CHOROCH, MIMIC);
 BOSSES.bailiff.zone = 1;
+BOSSES.landlord.line ??= LT_LINE.landlord;
 Object.assign(BOSSES, secretBosses(BOSSES));

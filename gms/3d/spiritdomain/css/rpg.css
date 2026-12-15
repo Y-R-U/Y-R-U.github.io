@@ -107,3 +107,11 @@ kbd{font:inherit;color:var(--dim);font-size:.8em}body.touch kbd{display:none}
 @media (orientation:portrait) and (max-width:700px){.panel.codex{margin-top:calc(var(--br8t-account-space) - 6px + var(--st));max-height:calc(100vh - 70px - var(--st) - var(--sb))}.panel.codex .hdr{padding-right:0}.cxg{grid-template-columns:1fr 1fr}.sexam{bottom:calc(44% + var(--sb))}}
 @media (max-height:480px) and (orientation:landscape){.scard{top:calc(4% + var(--st));width:min(56vw,calc(var(--u)*170));padding:calc(var(--u)*1) calc(var(--u)*4)}.scard .fine{display:none}.scard .sh b{font-size:var(--f)}.scard .sh .iic,.scard .sh .ic{width:calc(var(--u)*16);height:calc(var(--u)*16)}.sexam{bottom:calc(40% + var(--sb))}.panel.codex{width:min(84vw,640px)}.cxg{grid-template-columns:repeat(3,minmax(0,1fr))}.cxi{margin-top:calc(var(--u)*2)}}
 .cxt .ic,.cxt .iic{width:80%;height:80%}
+/* lane 9b: quests, people, endless, tap plate */
+.quests .qd{margin:calc(var(--u)*5) 0 calc(var(--u)*2);font-weight:400;color:#c8b8e0}.quests .qd.g{color:#ffe27a}
+.quests .qr{align-items:flex-start;padding:calc(var(--u)*2) 0;border-bottom:var(--u) solid #241838}.quests .qr i{color:#c8b8e0}.quests .qr em{font-style:normal;color:var(--dim)}.quests .qr em.rw{color:#ffcf50}.quests .qr.done{opacity:.6}.quests .qr.done em.rw{color:#8cf0a8}.quests .row.lock{opacity:.55}.quests .row em.g{color:#8cf0a8;font-style:normal}
+.qp{flex:none!important;width:calc(var(--u)*46);display:flex;flex-direction:column;align-items:flex-end;gap:2px}.qp i{display:block;width:100%;height:calc(var(--u)*3);background:linear-gradient(90deg,#ffcf50 calc(var(--k)*100%),#241838 0)}.qp em{color:var(--cream)!important}
+.panel.endl{max-width:min(94vw,calc(var(--u)*260))}.panel.endl p{color:var(--dim)}
+.tapgate{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:calc(22vh + var(--sb));background:rgba(4,2,10,.35);z-index:40;cursor:pointer;touch-action:none;pointer-events:auto}.tapgate span{color:#f4ecf8;text-shadow:var(--o);font-size:calc(var(--f)*1.1);animation:bob 2.4s ease-in-out infinite;padding:12px 20px}
+#hud.cine .corner{opacity:0;pointer-events:none}
+@media (max-height:480px),(max-width:500px){.pin-codex,.pin-pets{display:none}}

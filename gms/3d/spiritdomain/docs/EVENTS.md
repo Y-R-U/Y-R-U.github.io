@@ -63,5 +63,9 @@
 | `sanctumSecret` | id, x, z | main.js only: a Sanctum secret was clicked (they are not in the sim) |
 | `petAct` | id, x, z | the companion did its thing: a spark, a song, a shield, a paper dart |
 | `sniff` | k (0..1, nearer = louder), to, x, z | the Sniffer smells an unfound secret within 14 m; every 1.5 s |
+| `survivorSeen` | id, x, z | a survivor shows up on the street (the domain reached their stage and is idle) |
+| `survivorPack` | id, x, z, n | you came within 11 m of a guarded survivor: n anomalies (`e.guard = id`) spawn round them |
+| `survivorGuarded` | id, x, z | you reached them but their pack still lives; every 4 s at most |
+| `rescue` | id, x, z | you reached a survivor: main.js calls `QM.rescue` and they move to the Sanctum |
 
 Timings live in `MOMENT` (`js/sim/domain.js`).

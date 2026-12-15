@@ -1,6 +1,8 @@
 # Hooks for later lanes
 
-## Loadout: `createSim({ seed, zone, stage, loadout, god, level })`
+## Loadout: `createSim({ seed, zone, stage, loadout, god, level, dim, zd })`
+
+`zd` = whole zone data (endless: `endlessZone(depth)` from `js/data/endless.js`; `zd.bossHp/bossDmg` override the lieutenant). `loadout.survivors` = ids already home, or null for nobody on the street (endless, staged scenes).
 
 ```
 loadout = { weapon:'sword', skills:['pulse','swallows'], level, xp, coins,

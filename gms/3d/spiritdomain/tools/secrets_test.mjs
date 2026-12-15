@@ -78,7 +78,7 @@ export async function secretsTests(ok) {
     let every = 0; const mm = M.createMeta(); mm.relics.push('brokenRecord'); mm.cleared = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 600])); mm.final.cleared = true;
     for (const sc of SECRETS) { const r = M.claimSecret(mm, sc.id); if (r) every++; }
     ok(every === SECRETS.length && mm.secrets.length === SECRETS.length && mm.pets.length === PET_IDS.length && mm.secretSkills.length === SECRET_SKILLS.length, 'claiming all of them pays every companion and skill', `${mm.pets.length} pets ${mm.secretSkills.length} skills`);
-    ok(TITLE_IDS.filter((id) => TITLES[id].secret || (TITLES[id].how && !['ascendant', 'purifier'].includes(id))).every((id) => mm.titles.includes(id)), 'and every secret and achievement title', TITLE_IDS.filter((id) => !mm.titles.includes(id)).join(' '));
+    ok(TITLE_IDS.filter((id) => TITLES[id].secret || (TITLES[id].how && !['ascendant', 'purifier', 'deepWalker', 'goodCompany'].includes(id))).every((id) => mm.titles.includes(id)), 'and every secret and achievement title', TITLE_IDS.filter((id) => !mm.titles.includes(id)).join(' '));
   }
 
   // ---- conditions gate ----

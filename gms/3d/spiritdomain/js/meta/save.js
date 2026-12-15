@@ -1,6 +1,7 @@
 import { createMeta, SCHEMA, checkTitles } from './meta.js';
 import { BASES } from '../data/items.js';
 import { starterSword } from './items.js';
+import { LEGACY } from '../data/survivors.js';
 
 // localStorage, versioned. The key names carry the storage version (v1); `schema` inside is the shape of meta.
 //   spiritdomain.save.v1       { schema, savedAt, meta }      synced to the account
@@ -23,9 +24,12 @@ export function migrate(o) {
 }
 // Defaults for anything a valid save is missing, so a field added later never crashes an older save.
 function fill(o) {
+  // Saves from before survivors could be rescued keep the people (and so the services) they already had.
+  if (!Array.isArray(o.survivors)) o.survivors = o.runs > 0 || o.best > 0 || o.seenIntro || o.level > 1 ? [...LEGACY] : [];
   const d = createMeta();
   for (const k in d) if (o[k] === undefined || (typeof d[k] !== typeof o[k] && !(d[k] === null || o[k] === null))) o[k] = d[k];
-  for (const k of ['mats', 'asc', 'stats', 'attrs', 'shop', 'final']) o[k] = { ...d[k], ...o[k] };
+  for (const k of ['mats', 'asc', 'stats', 'attrs', 'shop', 'final', 'quests']) o[k] = { ...d[k], ...o[k] };
+  if (o.endlessRun && !(o.endlessRun.depth >= 1)) o.endlessRun = null;
   o.inv = o.inv.filter((it) => it && BASES[it.base] && Array.isArray(it.aff)); o.level = Math.max(1, Math.min(100, num(o.level, 1))); o.anchors = Math.max(0, Math.min(3, num(o.anchors, 0)));
   o.nextUid = Math.max(num(o.nextUid, 1), ...o.inv.map((it) => it.uid + 1));
   for (const s in o.eq) if (!o.inv.some((it) => it.uid === o.eq[s])) delete o.eq[s];

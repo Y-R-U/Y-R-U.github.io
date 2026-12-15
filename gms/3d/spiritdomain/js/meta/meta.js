@@ -25,6 +25,7 @@ export function createMeta() {
     upgrades: {}, asc: { rank: 0, echoes: 0, nodes: {}, cycleBest: 0, total: 0 }, shop: { day: '', stock: [], sold: [] },
     pendingRelic: null, stats: { coins: 0, kills: 0, bosses: 0, items: 0, wins: 0 }, seenIntro: false,
     final: { cleared: false, clears: 0, best: 0, at: 0 }, endless: false, title: '', pets: [], pet: '', secretSkills: [],
+    survivors: [], quests: { prog: {}, done: [] }, endlessBest: 0, endlessRun: null, endlessPaid: [], endlessRuns: 0,
   };
   give(m, starterSword(), true); return m;
 }
@@ -61,7 +62,7 @@ export function loadout(m, extra = []) {
   return {
     weapon: (w && classOf(w)) || 'sword', skills: m.skills, gear: eq.map(itemSource), sources, relics: m.relics, attributes: (lvl) => attributesAt(m, lvl), boons: m.entryBoons,
     level: m.level, xp: m.xp, coins: m.coins, carry: bagCount(m), rerolls: m.upgrades.steady || 0, loot: { gilded: echoFlag(m, 'gilded', 0), treasure: echoFlag(m, 'treasure', 1), first: !m.cleared[m.zone] }, aura: m.asc.rank,
-    pet: PETS[m.pet] && m.pets.includes(m.pet) ? m.pet : null, secrets: { found: m.secrets, cleared: !!m.cleared[m.zone], final: !!m.final.cleared, count: m.secrets.length, relics: m.relics },
+    pet: PETS[m.pet] && m.pets.includes(m.pet) ? m.pet : null, secrets: { found: m.secrets, cleared: !!m.cleared[m.zone], final: !!m.final.cleared, count: m.secrets.length, relics: m.relics }, survivors: m.survivors,
   };
 }
 // Consumes the one-run buffs (tonics, dice) and returns the loadout for the coming run.
@@ -80,7 +81,7 @@ export function onLoot(m, item) {
 }
 export const onPotion = (m) => { m.potions = Math.max(0, m.potions - 1); };
 export function addMats(m, y) { for (const k of ['ash', 'ember', 'glass']) if (y[k]) m.mats[k] += y[k]; if (y.coins) m.coins += y.coins; }
-const keep = (m, S) => { const p = S.player; m.level = p.level; m.xp = p.xp; m.coins = p.coins; m.runs++; m.stats.coins += S.run.coins; m.stats.kills += S.kills; checkTitles(m); };
+export const keep = (m, S) => { const p = S.player; m.level = p.level; m.xp = p.xp; m.coins = p.coins; m.runs++; m.stats.coins += S.run.coins; m.stats.kills += S.kills; checkTitles(m); };
 // Death keeps level, gear, coins, relics and secrets. A Soul Anchor keeps the dimension and the boons you entered it with.
 export function onDeath(m, S, useAnchor, rand = Math.random, dims = DIMENSIONS) {
   keep(m, S); m.deaths++;

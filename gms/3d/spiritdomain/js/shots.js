@@ -6,6 +6,8 @@ import { SLOTS } from './data/items.js';
 import { SETS } from './data/items_unique.js';
 import { gallery } from './render/bestiary/gallery.js';
 import { FOES } from './data/foes.js';
+import { SURVIVORS } from './data/survivors.js';
+import * as QM from './meta/quests.js';
 const IDLE = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
 const at = (x, z, yaw = 0, o = {}) => ({ sim, R }) => { sim.state.calm = true; const p = sim.state.player; p.x = p.px = x; p.z = p.pz = z; p.yaw = yaw; R.cam.x = x; R.cam.z = z - 0.9; sim.state.time = 40; if (o.fix) R.fix(o.fix); };
 export const SHOTS = {
@@ -71,6 +73,15 @@ export const SHOTS = {
   // RPG screens. A geared-up career is made up first (?rich=0 for a fresh one).
   gear: { stage: 6, setup(c) { career(c); c.game.mode = 'play'; c.openGear(); } },
   sanctum: { stage: 6, setup(c) { career(c); c.toSanctum(); } },
+  // lane 9b: story, survivors, quests, endless
+  opening: { stage: 0, setup(c) { c.game.playOpening(); } },
+  arrive: { stage: 0, setup(c) { career(c); c.meta.zone = c.sim.zone.id; c.game.run(); } },
+  rescue: { get stage() { return +(q('st') || 1); }, setup(c) { career(c); c.meta.survivors = []; c.meta.zone = c.sim.zone.id; c.game.run(); const W = c.sim.W, S = c.sim.state; S.calm = false; W.god = true;
+    c.sim.state.domain.setStage(+(q('st') || 1)); S.stage = +(q('st') || 1); const sv = S.survivors.find((x) => !q('id') || x.id === q('id')); if (!sv) return; const P = S.player; P.x = P.px = sv.x + 3.2; P.z = P.pz = sv.z + 1.2; c.R.cam.x = P.x; c.R.cam.z = P.z - 0.9;
+    let n = 0; const o = {}; for (let i = 0; i < 60 * 12 && n < +(q('steps') || 99); i++) { if (i === 30) { P.x = P.px = sv.x + 1.4; P.z = P.pz = sv.z + 0.6; } if (q('kill') && i > 40) for (const e of S.foes) if (e.guard) W.killFoe(e, {}); c.sim.step({ mx: 0, mz: 0, aimX: 0, aimZ: 0 }); for (const e of c.sim.drainEvents()) { if (e.t === 'rescue') n = 1; for (const f of c.listeners) f(e); } if (i % 2 === 0) c.R.advance(1 / 30); if (n && ++n > +(q('after') || 30)) break; }
+    c.R.fix({ x: sv.x + 0.8, z: sv.z - 0.4, zoom: +(q('zoom') || 0.75) }); } },
+  quests: { stage: 6, setup(c) { career(c); c.meta.zone = 2; c.meta.best = 2; const m = c.meta; m.quests.prog = { q2a: 12, q2b: 2 }; m.secrets.push('d1sword'); QM.questCheck(m, 1); m.quests.done.push('q1a'); c.toSanctum(); c.game.openQuests(() => c.toSanctum()); if (q('tab') === 'people') document.querySelector('[data-k=people]')?.click(); } },
+  endless: { stage: 0, setup(c) { career(c); c.meta.endless = true; c.meta.final.cleared = true; c.game.runEndless(false, +(q('depth') || 1)); if (q('at')) play(c, +q('at')); } },
   shop: { stage: 6, setup(c) { career(c); c.toSanctum(); document.querySelector('.pin-shop')?.click(); if (q('tab')) document.querySelector(`[data-k=${q('tab')}]`)?.click(); } },
   smith: { stage: 6, setup(c) { career(c); c.toSanctum(); document.querySelector('.pin-smith')?.click(); } },
   seer: { stage: 6, setup(c) { career(c); c.meta.asc.cycleBest = 3; c.meta.asc.echoes = 14; Object.assign(c.meta.asc.nodes, { b1: 3, b2: 1, w1: 2, r1: 1 }); c.toSanctum(); document.querySelector('.pin-seer')?.click(); } },
@@ -87,7 +98,9 @@ function career(c) {
   const set = q('set') ?? 'tenant'; if (set) for (const base of Object.keys(SETS[set].pieces)) wear(rollItem(R, { ilvl: 14, set, base }), 2);
   SLOTS.forEach((slot, i) => { if (!m.eq[slot]) wear(rollItem(R, { ilvl: 12, slot, r: 1 + (i % 3) }), i % 3 ? 0 : 3); });
   for (let i = 0; i < 17; i++) M.give(m, rollItem(R, { ilvl: 4 + i, r: [0, 1, 1, 2, 2, 3, 0, 1, 4][i % 9] }));
-  m.inv[5].lock = true; c.dress();
+  m.inv[5].lock = true; m.survivors = q('people') === null ? SURVIVORS.map((x) => x.id) : q('people').split(',').filter(Boolean);
+  if (q('endless')) { m.endless = true; m.final.cleared = true; m.endlessBest = +q('endless'); }
+  c.dress();
 }
 function q(k) { return new URLSearchParams(location.search).get(k); }
 function arena({ sim, R }, x, z) { const p = sim.state.player; sim.state.calm = true; p.x = p.px = x; p.z = p.pz = z; R.cam.x = x; R.cam.z = z - 0.9; sim.W.nav.flood(x, z); }
