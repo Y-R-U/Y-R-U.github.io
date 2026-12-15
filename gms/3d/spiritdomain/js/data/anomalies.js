@@ -129,6 +129,12 @@ export const ANOMALIES = {
     attack: { range: 2.0, shape: 'cone', r: 2.5, arc: 1.7, wind: 0.5, rec: 0.6, cd: 1.0, dmg: 13, knock: 4 },
     hurt(W, e) { if (e.hp > 0 && e.act === 'move' && W.R.chance(0.28)) W.place(e, W.P.x - Math.sin(W.P.yaw) * 1.9, W.P.z - Math.cos(W.P.yaw) * 1.9); } },
 
+  // Ringmaster Nobody's: the clowns from his car, and his shadows (only ever placed by js/data/lieutenantsC.js).
+  clown: { zone: 8, role: 'swarmer', trick: 'honks, then lunges with a cream pie', mutant: 'anomaly', name: 'Clown', brain: 'lurch', body: 'clown', hp: 30, r: 0.5, speed: 3.6, mass: 1, spirit: 1, xp: 3, weak: true, token: 1,
+    attack: { range: 2.2, shape: 'cone', r: 2.4, arc: 1.4, wind: 0.55, rec: 0.6, cd: 1.2, dmg: 12, knock: 6 } },
+  nshadow: { zone: 8, role: 'decoy', trick: 'a shadow on the floor; one of them is really him', name: 'Shadow of Nobody', brain: 'reflect', body: 'nshadow', hp: 10, r: 1.15, speed: 0, mass: 99, spirit: 0, xp: 0, weak: true, token: 0, helper: true,
+    attack: { range: 0, shape: 'circle', r: 1, wind: 1, rec: 1, cd: 99, dmg: 0, knock: 0 } },
+
   // ---------------- 9  Inverted Heights ----------------
   clerk: { zone: 9, scale: 1.25, role: 'ranged', trick: 'rewinds along its own path after every throw', name: 'Audit Clerk', brain: 'keep', body: 'clerk', hp: 48, r: 0.48, speed: 3, mass: 1.2, armour: 6, spirit: 2, xp: 8, token: 0, keep: 7, rewind: true,
     attack: { range: 11, shape: 'line', len: 11, w: 0.7, wind: 0.7, rec: 0.3, cd: 2.4, dmg: 14,

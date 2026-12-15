@@ -46,13 +46,13 @@ export function installDirector(W) {
     p.off = true; W.emit({ t: 'pick', kind: p.kind, v: p.v, x: P.x, z: P.z });
     if (p.kind === 'mote') { W.gainSpirit(p.v); W.fire('mote', p); } else if (p.kind === 'xp') W.gainXp(p.v);
     else if (p.kind === 'item') { S.run.loot.push(p.v); W.emit({ t: 'loot', item: p.v, big: p.big, x: P.x, z: P.z }); }
-    else if (p.kind === 'coin') { const n = Math.max(1, Math.round(p.v * W.st.coin)); P.coins += n; S.run.coins += n; } else if (p.kind === 'heart') W.heal(p.v + W.st.maxHp * 0.06);
+    else if (p.kind === 'coin' && p.raw) P.coins += Math.round(p.v); else if (p.kind === 'coin') { const n = Math.max(1, Math.round(p.v * W.st.coin)); P.coins += n; S.run.coins += n; } else if (p.kind === 'heart') W.heal(p.v + W.st.maxHp * 0.06);
   };
   W.stepPickups = () => {
     const dt = W.dt, L = S.pickups, rad = W.st.pickup * (P.inside ? 1.4 : 1);
     for (const p of L) {
       p.t += dt; const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz);
-      if (!p.pull) { if (p.t > 0.25 && P.hp > 0 && (p.kind === 'item' ? d < 1.3 || (S.over === 'won' && S.overT > 2.4) || p.t > 20 : d < rad)) p.pull = true; p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y < 0.35) { p.y = 0.35; p.vy *= -0.4; p.vx *= 0.7; p.vz *= 0.7; } p.x += p.vx * dt; p.z += p.vz * dt; const f = Math.exp(-dt * 3); p.vx *= f; p.vz *= f; if (p.t > 45 && p.kind !== 'item') p.off = true; }
+      if (!p.pull) { if (p.t > 0.25 && P.hp > 0 && (p.kind === 'item' ? d < 1.3 || (S.over === 'won' && S.overT > 2.4) || p.t > 20 : p.ice ? d < 1.3 || S.over === 'won' : d < rad)) p.pull = true; p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y < 0.35) { p.y = 0.35; p.vy *= -0.4; p.vx *= 0.7; p.vz *= 0.7; } p.x += p.vx * dt; p.z += p.vz * dt; const f = Math.exp(-dt * 3); p.vx *= f; p.vz *= f; if (p.t > 45 && p.kind !== 'item') p.off = true; if (p.ice && p.t > p.ice && !p.off) { p.off = true; W.emit({ t: 'fineLost', v: p.v, x: p.x, z: p.z }); } }
       else { p.s = Math.min(30, (p.s || 3) + 46 * dt); p.x += (dx / (d || 1)) * p.s * dt; p.z += (dz / (d || 1)) * p.s * dt; p.y += (0.9 - p.y) * dt * 6; if (d < 0.5 + p.s * dt) collect(p); }
     }
     let n = 0; for (const p of L) if (!p.off) L[n++] = p; L.length = n;

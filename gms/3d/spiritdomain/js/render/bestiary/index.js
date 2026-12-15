@@ -1,11 +1,12 @@
 import { Z2_4 } from './z2_4.js';
 import { Z5_7 } from './z5_7.js';
 import { Z8_10 } from './z8_10.js';
+import { Z8_EXTRA } from './z8_extra.js';
 import { variant, grown } from './variants.js';
 
 // Bodies for Dimensions 2-10. Merged into BODIES by js/render/foes.js.
 export function bestiaryBodies(BODIES) {
-  const B = { ...Z2_4, ...Z5_7, ...Z8_10 };
+  const B = { ...Z2_4, ...Z5_7, ...Z8_10, ...Z8_EXTRA };
   const mut = (id, base, o) => { B[id] = variant(BODIES[base], id, o); };
   mut('anomaly2', 'anomaly', { hue: -95, sat: 0.8, lum: 0.95, glow: 'b8ffd0', goo: ['3c7c6c', 'b8ffd0'] });
   mut('swift3', 'swift', { hue: 120, sat: 1.3, lum: 1.05, glow: 'ff4fd8', goo: ['a03890', 'ff7cc8'] });

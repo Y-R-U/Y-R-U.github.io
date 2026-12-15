@@ -15,6 +15,9 @@ import { zerozeroBody } from './lieutenants/zerozero.js';
 import { crucibleBody, mouldBody } from './lieutenants/crucible.js';
 import { sutureBody } from './lieutenants/suture.js';
 import { createLtViewB } from './lieutenants/viewB.js';
+import { ringmasterBody, shadowBody } from './lieutenants/ringmaster.js';
+import { auditorBody } from './lieutenants/auditor.js';
+import { createLtViewD } from './lieutenants/viewD.js';
 import { chorochBody } from './lieutenants/choroch.js';
 import { createLtViewC } from './lieutenants/viewC.js';
 import { heroParts } from './hero.js';
@@ -35,10 +38,12 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
   const LL = landlordBody(big), LLPART = { armL: 'll.arm', armR: 'll.arm', browL: 'll.brow', leafR: 'll.leafR', roofL: 'll.rafL', roofR: 'll.rafR', upL: 'll.upLx', upR: 'll.upRx' };
   bodies.landlord = { wear: LL.parts, rig: LL.rig, tilt: LL.tilt, fps: 0, big: true, breaks: LL.breaks, death: LL.death.map(([t, slot]) => [t, slot, LLPART[slot]]), gone: Array.from({ length: 12 }, (_, i) => (i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4])), drop: ['b05a48', '8c4438', '3c5c9c', 'd8c4a0', '5c3a38'] };
   for (const [k, f, drop] of [['lt2', undertowBody, ['2c4844', '46695c', 'b08038', '8cfff0', '4c3c30']], ['lt3', flatlineBody, ['1c1824', '34303c', 'e8e0d0', 'ff4fd8', 'a8f8ff']], ['lt4', gardenerBody, ['3c4c2c', '5c4c34', 'e8dcc0', 'd8ff6c', '8cac44']],
-    ['lt5', zerozeroBody, ['2c3448', '46546c', 'c8dcf0', 'a8e0ff', 'ffb060']], ['lt6', crucibleBody, ['3c3430', '7c4428', 'ff8a2c', 'ffd070', '2c2420']], ['lt7', sutureBody, ['3c3444', 'e8e0d0', 'c82c3c', 'ffd040', '3c7cff']]]) { const D = f(big); bodies[k] = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop, ...D }; }
+    ['lt5', zerozeroBody, ['2c3448', '46546c', 'c8dcf0', 'a8e0ff', 'ffb060']], ['lt6', crucibleBody, ['3c3430', '7c4428', 'ff8a2c', 'ffd070', '2c2420']], ['lt7', sutureBody, ['3c3444', 'e8e0d0', 'c82c3c', 'ffd040', '3c7cff']],
+    ['lt8', ringmasterBody, ['b8243c', '1c1420', 'd8a838', 'ffe080', 'e8e0d8']], ['lt9', auditorBody, ['2c3034', '6c7470', 'ece4cc', '9cffb0', 'c83040']]]) { const D = f(big); bodies[k] = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop, ...D }; }
   { const D = chorochBody(big); bodies.lt10 = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop: ['141014', '3c343c', 'b88c30', 'f0d070', 'a87cff'], ...D }; }
   bodies.mimic10 = { wear: { ...heroParts.last }, rig: 'biped', fps: 0, scale: 2.3, mimic: true };
   { const D = mouldBody(big); bodies.mould = { wear: D.parts, rig: D.rig, fps: 0, big: true, ...D }; }
+  { const D = shadowBody(big); bodies.nshadow = { wear: D.parts, rig: D.rig, fps: 0, big: true, ...D }; }
   const kids = (b, slot, out = []) => { for (const k in b.rig.slots) if (b.rig.slots[k].parent === slot) { out.push(k); kids(b, k, out); } return out; };
   const drop = (v, slot, rep = null) => { v.a.setPart(slot, rep); (v.lost ??= new Set()).add(slot); if (!rep) for (const k of kids(v.b, slot)) { v.a.setPart(k, null); v.lost.add(k); } };
   const st = { x: 0, y: 0, z: 0, yaw: 0, time: 0, act: '', k: 0, t: 0, speed: 0, seed: 0, seen: false, flash: 0, burnt: 0, scale: 1, tilt: 0.4, move: null, mt: 0, phase: 0, swing: 0, foot: 0, look: 0, wide: 1, tall: 1, smooth: false };
@@ -52,7 +57,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     return { id: e.id, b, a, e, next: 0, x: e.x, z: e.z, yaw: e.yaw, stamp: 0, dying: 0, dur: 0.55, y: 0, act: '', crack: 0, burnt: 0, vx: 0, vz: 0, maw: false };
   };
   function pose(v, e, t) {
-    st.x = v.x; st.y = v.y; st.z = v.z; st.yaw = v.yaw; st.time = t; st.act = e.act; st.t = e.t; st.k = e.dur ? clamp(e.t / e.dur, 0, 1) : 0; st.speed = e.moved || 0; st.seed = e.seed; st.seen = !!e.seen; st.flash = Math.min(1, e.flash * 0.9);
+    st.x = v.x; st.y = v.y; st.z = v.z; st.yaw = v.yaw; st.time = t; st.act = e.act; st.t = e.t; st.k = e.dur ? clamp(e.t / e.dur, 0, 1) : 0; st.speed = e.moved || 0; st.seed = e.seed; st.seen = !!e.seen; st.flash = Math.min(1, e.flash * (e.def?.shell ? 0.35 : 0.9));
     st.burnt = v.b.big ? v.burnt : tintOf(e); st.tilt = v.b.tilt; st.move = e.move || null; st.mt = e.t; st.phase = e.phase || 0; st.swing = e.swing || 0; st.foot = e.foot || 0; st.smooth = !!v.b.big; st.wide = st.tall = 1; st.scale = 1; st.e = e;
     if (e.act === 'spawn' && !v.from) { const k = st.k; st.tall = 0.15 + 0.85 * k; st.wide = 1.5 - 0.5 * k; v.a.dissolve = v.b.big ? v.crack : 0.75 * (1 - k); } else if (!v.dying) v.a.dissolve = v.b.big ? v.crack : v.gd || 0;
     if (v.b.big && e.act === 'intro') { const k = e.t - 0.85; if (k > 0 && k < 0.4) { const q = Math.sin(k / 0.4 * 3.14) * (1 - k / 0.4); st.tall = 1 - 0.28 * q; st.wide = 1 + 0.16 * q; } }
@@ -139,11 +144,11 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     shield(e) { const p = sim.state.player; fx.burst({ x: p.x, y: 1, z: p.z, n: e.on ? 8 : 18, color: 'c8f4ff', speed: e.on ? 1.5 : 5, up: 2, size: 2, life: 0.5, e: 0.5 }); },
   };
   bx = createBestiaryView({ fx, lights, over, ring, ghost, dust, shake, views, sim }); for (const k in bx.ON) ON[k] ??= bx.ON[k];
-  const ltv = createLtView({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltb = createLtViewB({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltc = createLtViewC({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views, fling, cam, world });
+  const ltv = createLtView({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltb = createLtViewB({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltc = createLtViewC({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views, fling, cam, world }), ltd = createLtViewD({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views });
   const pend = new Map(), tmpV = new THREE_V3(); let dashT = 0, dashN = 0, lamp = -1, inhale = 0;
 
   return {
-    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); ltv.ON[e.t]?.(e); ltb.ON[e.t]?.(e); ltc.ON[e.t]?.(e); },
+    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); ltv.ON[e.t]?.(e); ltb.ON[e.t]?.(e); ltc.ON[e.t]?.(e); ltd.ON[e.t]?.(e); },
     heroPart(k, n) { bodies.mimic10.wear[k] = n; for (const v of views.values()) if (v.b.mimic) v.a.setPart(k, n); }, grade: 0,
     // hero afterimages while dashing: the renderer supplies a ghost of itself
     get dashing() { return dashT > 0; },
@@ -210,7 +215,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       if (P.hp > 0 && !S.over && sim.W.foesIn(P.x, P.z, 3.2).length >= 5) over.mark(P.x, 2.3, P.z, 'ffd84c', Math.round(Math.sin(time * 6) * 1.5));
       if (P.shield > 0) over.shape({ shape: 'circle', x: P.x, z: P.z, yaw: 0, r: 0.95 }, 0, STYLE.friend, '8ae4ff', 1);
       if (inhale && S.boss) { const b = S.boss, a = b.yaw + (Math.random() - 0.5) * 1.1, d = 4 + Math.random() * 6; fx.burst({ x: b.x + Math.sin(a) * d, y: 0.4, z: b.z + Math.cos(a) * d, n: 1, color: 'd8c8c0', speed: 0.4, up: 1, size: 2, life: 0.4, grav: 0 }); }
-      this.grade = ltv.update(dt) + ltb.update(dt) + ltc.update(dt); dashT -= dt; sprites.end(); over.end(dt);
+      this.grade = ltv.update(dt) + ltb.update(dt) + ltc.update(dt) + ltd.update(dt); dashT -= dt; sprites.end(); over.end(dt);
     },
     // The big death: pieces let go one at a time, each with its own little explosion.
     dying(v, e, dt) {
@@ -218,7 +223,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       if (!v.b.big) { v.a.dissolve = Math.max(0, e.t / e.dur); return; } v.burnt = Math.min(1, v.burnt + dt * 0.25);
       const DS = v.b.death || []; while (v.script < DS.length && e.t >= DS[v.script][0]) { const [, slot, part, rep] = DS[v.script++]; if (v.lost?.has(slot)) continue; const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw, keep: true }); if (v.b === bodies.landlord) { v.a.setPart(slot, null); if (slot === 'upL') v.a.setPart('pupL', null); if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); } else drop(v, slot, rep || null); shake(0.7); dust(p.x, p.z, 24, 2); }
     },
-    reset() { ltv.reset(); ltb.reset(); ltc.reset(); for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
+    reset() { ltv.reset(); ltb.reset(); ltc.reset(); ltd.reset(); for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
     setSim(s) { sim = s; },
   };
 }

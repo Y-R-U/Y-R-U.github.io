@@ -8,16 +8,24 @@ export function props({ Model, Voxels, emis }) {
   const B = (m, list) => { for (const [x, y, z, w, h, d, c, t, e] of list) m.box(x, y, z, w, h, d, { c, topC: t || c, e: e || 0 }); };
   const steps = (m, w, d, n, y0 = 0) => { for (let i = 0; i < n; i++) m.box(-w / 2 + i * 3, y0 + i * 3, -d / 2 + i * 2, w - i * 6, 3, d - i * 4, { c: i & 1 ? JET[2] : JET[1], top: 'marbleT' }); };
 
-  // Cho'roch's seat: a dais of black steps, a throne too big for anything with a shape, a crown of folded spires.
+  // Cho'roch's seat: five black steps, a seat for something far bigger than a man, wings of folded city (lit windows
+  // still in them) and a gold sunburst of blades behind a crown of spires. The red eye in the back is lit.
   def('throne', 'stone', '0c080c', (m) => {
-    steps(m, 96, 40, 4);
-    B(m, [[-2, 12, -6, 4, 1, 26, RED[2], RED[1]]]);
-    m.box(-24, 12, -12, 48, 14, 18, { c: JET[1], topC: RED[1] }); m.box(-20, 26, -10, 40, 4, 14, { tile: 'velvetT', top: 'velvetT' });
-    for (const s of [-1, 1]) B(m, [[s > 0 ? 18 : -30, 12, -12, 12, 30, 18, JET[2], GOLD[1]], [s > 0 ? 18 : -30, 42, -12, 12, 3, 18, GOLD[1], GOLD[2]], [s > 0 ? 22 : -26, 45, -4, 4, 6, 4, GOLD[2], GOLD[3]]]);
-    m.box(-20, 30, -14, 40, 70, 6, { c: JET[1], topC: GOLD[1] }); m.box(-16, 34, -8, 32, 60, 1, { tile: 'velvetT' });
-    for (let i = 0; i < 7; i++) { const x = -21 + i * 7, h = 12 + Math.abs(3 - i) * -3 + 12 + (i & 1) * 6; B(m, [[x, 100, -14, 4, h, 6, i & 1 ? GOLD[1] : JET[2], GOLD[2]]]); }
-    B(m, [[-3, 118, -13, 6, 8, 4, GOLD[2], GOLD[3]], [-6, 58, -7.4, 12, 12, 0.6, 'ff4030', '', 0.8], [-2, 62, -6.6, 4, 4, 0.6, 'ffd0a0', '', 1]]);
-    for (const x of [-40, 36]) B(m, [[x, 12, 14, 4, 4, 4, GOLD[1], GOLD[2]]]);
+    for (let i = 0; i < 4; i++) { const w = 150 - i * 18, d = 52 - i * 8, y = i * 3; m.box(-w / 2, y, -d / 2, w, 3, d, { c: i & 1 ? JET[2] : JET[1], top: 'marbleT' }); m.box(-w / 2, y + 2, d / 2 - 0.6, w, 1, 1, { c: GOLD[1], e: 0.15 }); }
+    B(m, [[-8, 0, 4, 16, 12.4, 22, RED[1], RED[2]]]);
+    const rays = 11; for (let r = 0; r < rays; r++) { const a = -0.25 + r / (rays - 1) * (Math.PI + 0.5); for (let k = 2; k < 10; k++) { const d = k * 11, x = Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.95; m.box(x - 2.5 + (k > 7 ? 0.5 : 0), y - 2.5, -26, k > 7 ? 4 : 5, k > 7 ? 4 : 5, 3, { c: k > 7 ? GOLD[2] : GOLD[1], topC: GOLD[3], e: k > 8 ? 0.45 : 0.1 }); } }
+    m.box(-30, 12, -16, 60, 14, 24, { c: JET[1], topC: RED[1] }); m.box(-26, 26, -12, 52, 5, 20, { tile: 'velvetT', top: 'velvetT' }); m.box(-30, 12, 7.6, 60, 2, 1, { c: GOLD[1] });
+    for (const s of [-1, 1]) { const x = s > 0 ? 22 : -40;
+      B(m, [[x, 12, -16, 18, 34, 26, JET[2], GOLD[1]], [x - 1, 46, -17, 20, 4, 28, GOLD[1], GOLD[2]], [x + 3, 50, 2, 12, 6, 10, GOLD[2], GOLD[3]], [x + 6, 30, 10, 6, 6, 1, 'ff3020', '', 0.9], [x + 2, 14, 10, 14, 3, 1, GOLD[1]]]);
+      for (let k = 0; k < 6; k++) { const wx = s > 0 ? 40 + k * 7 : -47 - k * 7, h = 92 - k * 13 - (k & 1) * 6, y0 = 14 + k * 5; m.box(wx, y0, -22 + k * 2, 7, h, 12, { c: k & 1 ? JET[2] : JET[1], topC: GOLD[k & 1 ? 1 : 0] }); for (let wy = y0 + 6; wy < y0 + h - 6; wy += 9) m.box(wx + 2, wy, -10 + k * 2, 3, 4, 0.6, h2(wx, wy, 1031) > 0.55 ? { c: 'ffd890', e: 0.7 } : { c: '1c1420' }); m.box(wx, y0 + h - 2, -22 + k * 2, 7, 2, 12, { c: GOLD[2], e: 0.2 }); }
+    }
+    m.box(-28, 30, -16, 56, 132, 8, { c: JET[1], topC: GOLD[1] }); m.box(-21, 36, -8.4, 42, 108, 1, { tile: 'velvetT' });
+    { let x = -26, y = 32; while (y < 160) { m.box(x, y, -8.2, 2, 4, 0.6, { c: GOLD[2], e: 0.3 }); y += 4; x += h2(x, y, 1033) > 0.5 ? 2 : -2; x = Math.max(-27, Math.min(-22, x)); } }
+    { let x = 24, y = 32; while (y < 160) { m.box(x, y, -8.2, 2, 4, 0.6, { c: GOLD[2], e: 0.3 }); y += 4; x += h2(x, y, 1034) > 0.5 ? 2 : -2; x = Math.max(21, Math.min(25, x)); } }
+    B(m, [[-14, 108, -7.6, 28, 22, 0.8, GOLD[1]], [-11, 111, -7, 22, 16, 0.6, '3c0808'], [-7, 114, -6.6, 14, 10, 0.6, 'ff3020', '', 0.9], [-3, 116, -6.2, 6, 6, 0.6, 'ffd0a0', '', 1]]);
+    for (let i = 0; i < 9; i++) { const x = -26 + i * 6, h = 26 + (4 - Math.abs(4 - i)) * 12 + (i & 1) * 6; B(m, [[x, 162, -16, 5, h, 8, i & 1 ? GOLD[1] : JET[2], GOLD[2]], [x + 1, 162 + h, -15, 3, 5, 6, GOLD[2], GOLD[3], 0.5]]); }
+    B(m, [[-30, 160, -17, 60, 4, 10, GOLD[1], GOLD[2]], [-3, 236, -14, 6, 10, 4, GOLD[2], GOLD[3], 0.6]]);
+    for (const x of [-72, 66]) B(m, [[x, 0, 18, 6, 22, 6, GOLD[0], GOLD[1]], [x - 1, 22, 17, 8, 3, 8, GOLD[1], GOLD[2]], [x + 1, 25, 19, 4, 6, 4, 'ffb040', 'ffe0a0', 1]]);
   }, { full: true });
   def('column', 'stone', '0c080c', (m, v) => {
     B(m, [[-9, 0, -7, 18, 5, 14, JET[1], GOLD[1]], [-7, 5, -5, 14, 2, 10, GOLD[1], GOLD[2]]]);

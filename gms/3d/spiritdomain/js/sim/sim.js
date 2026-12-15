@@ -27,7 +27,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
     boss: null, mini: null, cine: null, choice: null, picksDue: 0, bonus: 0, decoy: null, over: null, overT: 0, kills: 0, stageT: 0, lean: 0, surge: 0, fightT: 0, called: false, slowmo: 1, frozen: 0, zone: zd,
     run: { kills: {}, by: {}, dealt: 0, taken: 0, coins: 0, skills: 0, stageT: [0], boons: [], cause: '', bossT: 0, reward: null, loot: [] },
   };
-  const P = S.player, W = { S, P, R, zone, zd, dt: STEP, st: null, god, pull: null, pid: 0, tx: P.x, tz: P.z, decoy: false, seed, lootOpts: loadout.loot || {} };
+  const P = S.player, W = { S, P, R, zone, zd, dt: STEP, st: null, god, pull: null, pid: 0, tx: P.x, tz: P.z, decoy: false, seed, lootOpts: loadout.loot || {}, inv: { gear: (loadout.gear || []).length, bag: loadout.carry || 0 } };
   W.emit = (e) => { events.push(e); if (e.t === 'domainWave' || e.t === 'domainSettled') W.onDomain(e); };
   S.domain = W.domain = createDomain({ cx: zone.anchor.x, cz: zone.anchor.z, radii: zone.radii, seed: seed * 31 + zone.id, edge: zone.edge, emit: W.emit });
   W.domain.setStage(stage); W.nav = createNav(zone);
@@ -46,7 +46,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
     // Hit-stop holds the world but never eats a press.
     for (const k in latch) latch[k] = latch[k] || !!inp[k];
     if (S.frozen > 0) { S.frozen--; return; }
-    cur.mx = inp.mx || 0; cur.mz = inp.mz || 0; cur.aimX = inp.aimX || 0; cur.aimZ = inp.aimZ || 0; for (const k in latch) { cur[k] = latch[k]; latch[k] = false; }
+    cur.mx = inp.mx || 0; cur.mz = inp.mz || 0; if (S.invert > 0) { S.invert -= STEP; cur.mx = -cur.mx; cur.mz = -cur.mz; } cur.aimX = inp.aimX || 0; cur.aimZ = inp.aimZ || 0; for (const k in latch) { cur[k] = latch[k]; latch[k] = false; }
     S.time += STEP; S.tick++; if (S.over) S.overT += STEP;
     if (S.decoy && (S.decoy.t += STEP) > S.decoy.life) S.decoy = null;
     W.decoy = !!S.decoy; W.tx = S.decoy ? S.decoy.x : P.x; W.tz = S.decoy ? S.decoy.z : P.z;

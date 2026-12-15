@@ -26,7 +26,7 @@ export function createBot(sim, { mode = 'player', seed = 7, miss = 0.3, react = 
     if (mode === 'still') return out;
     if (mode === 'swing') { out.attack = true; return out; }
     if (mode !== 'kite' && W.canExpand()) out.expand = true;
-    const near = W.nearFoe(P.x, P.z, 40), nd = near ? Math.hypot(near.x - P.x, near.z - P.z) - near.r : 99;
+    const near = S.boss?.def.aim?.(W, S.boss) || W.nearFoe(P.x, P.z, 40), nd = near ? Math.hypot(near.x - P.x, near.z - P.z) - near.r : 99;
 
     if (mode === 'kite' || mode === 'runner') {
       let ax = 0, az = 0; for (const e of S.foes) { if (e.hp <= 0) continue; const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 1; if (d < 12) { ax += dx / d / d; az += dz / d / d; } }
@@ -57,6 +57,7 @@ export function createBot(sim, { mode = 'player', seed = 7, miss = 0.3, react = 
       let a = Math.atan2(P.z - h.z, P.x - h.x) + R.range(-0.5, 0.5); if (h.shape === 'line' || h.shape === 'cone' || h.shape === 'cross') { const q = (P.x - h.x) * Math.cos(h.yaw) - (P.z - h.z) * Math.sin(h.yaw), s = q < 0 ? -1 : 1; a = Math.atan2(-Math.sin(h.yaw) * s, Math.cos(h.yaw) * s); }
       out.mx = Math.cos(a); out.mz = Math.sin(a); const left = h.wind - h.t; if (left < 0.3 || h.shape === 'ring') out.dash = true; out.attack = false;
     }
+    if (S.invert > 0 && S.invert < 2.6) { out.mx = -out.mx; out.mz = -out.mz; }
     const crowd = W.foesIn(P.x, P.z, 4.5).length; if (crowd >= 3 || (near && (near.boss || near.elite) && nd < 5 && !near.immune)) { if (R.chance(0.04)) out.skill1 = true; else if (R.chance(0.03)) out.skill2 = true; }
     return out;
   };

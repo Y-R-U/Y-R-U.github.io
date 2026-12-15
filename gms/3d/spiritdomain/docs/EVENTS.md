@@ -25,7 +25,7 @@
 | `afflict` / `freeze` / `shield` / `block` | kind / id / on / x, z, r | status on player / foe frozen / ice plate up or down / hit refused (immune) |
 | `dash` | x, z, yaw | a dash starts |
 | `skill` / `decoy` | id, i, x, z, yaw / x, z, life | a skill fired / Left Lantern placed |
-| `pick` | kind (mote, xp, coin, heart), v, x, z | a pickup was collected |
+| `pick` | kind (mote, xp, coin, heart), v, x, z | a pickup was collected (a fined coin pickup carries `ice` seconds before it is lost, and `raw` = goes only to banked coins) |
 | `level` / `offer` / `reroll` / `boon` | level / - / - / id, tier, fusion | levelled / the choice opened / rerolled / taken |
 | `orbFull` / `denied` / `lean` / `surge` | - / what / - / n, stage | orb full / expand or skill refused / waited too long / post-expansion wave |
 | `bossIntro` | id, name, title, line, mini, dur, x, z | a boss arrives; `state.cine` is set for `dur` |
@@ -44,6 +44,10 @@
 | `melt` / `reform` | x, z, to[{x,z,id}] / x, z, n, heal | he pours himself into moulds (foes with `body: 'mould'`, `e.mould`) / reforms from the fullest; `n` moulds survived, `heal` in mould-lives |
 | `tether` | on, x, z, len | Sister Suture pins you: `S.tether` pulls you back to x,z past len |
 | `beam` / `unstitch` / `suture` / `gurney` | on, x, z, yaw, n / x, z, ids / x, z, n / at[], x, z | stained-glass sweep / she unpicks parts (foes with `e.suture`) / she mends while `n` parts live / patients sit up |
+| `shadows` / `spotlight` / `swap` / `shuffle` / `honk` | x, z / id, x, z, dur / a, b / on, x, z, n / x, z | Ringmaster Nobody (D8) lays his three shadows (foes `nshadow`; the real one has `link` = boss) / lights the real one / two shadows trade places / a shell-game shuffle starts/ends / a fake shadow was hit |
+| `hoops` / `canopy` / `clownCar` / `mirrors` | x, z, n / x, z, r, wind / x, z, n / on, at[{x,z}] | fire hoops roll out (hazards `fx: 'hoop'`, `'track'` telegraph) / the big top drops (ring hazard, safe pole in the middle) / clowns out of a car / mirror panels rise and glint, fake shadows appear |
+| `audit` / `fine` / `fineLost` / `paperStorm` / `shred` | x, z, n, items / x, z, amount / v, x, z / x, z, n / x, z, gap | The Auditor (D9) counts what you carry into `n` ledger columns / fines coins (frozen coin pickups with `ice`, `raw`) or stamps if you have under 5 / a frozen coin thawed away uncollected / paper volley / shredder walls with a gap |
+| `adjust` / `invert` | n, x, z / on, secs | countdown 3-2-1, then `S.invert` flips movement for `secs` (cleared on boss death) |
 | `line` | who, text, dur, x, z | a spoken line for the subtitles (`who` empty = narration). Cho'roch's intro taunt and the reveal |
 | `fold` / `foldWall` | on, x, z, r0, r1, wind / id, x, z, yaw, len, w, wind, live, kind | Cho'roch folds the arena edge in (`S.fold`, ring closing r0→r1) / a city wall hinges up out of the floor (`S.walls`, `kind` = the city it came from) |
 | `mirror` / `court` | on, x, z, cx, cz / x, z | he mirrors the player through (cx, cz) and strikes from the other side / he calls his gilt court |

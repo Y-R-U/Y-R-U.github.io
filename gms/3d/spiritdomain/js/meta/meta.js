@@ -56,7 +56,7 @@ export function loadout(m, extra = []) {
   if (m.potions > 0) sources.push({ id: 'potion', kind: 'potion', def: potionDef, v: m.potions });
   return {
     weapon: (w && classOf(w)) || 'sword', skills: m.skills, gear: eq.map(itemSource), sources, relics: m.relics, attributes: (lvl) => attributesAt(m, lvl), boons: m.entryBoons,
-    level: m.level, xp: m.xp, coins: m.coins, rerolls: m.upgrades.steady || 0, loot: { gilded: echoFlag(m, 'gilded', 0), treasure: echoFlag(m, 'treasure', 1), first: !m.cleared[m.zone] }, aura: m.asc.rank,
+    level: m.level, xp: m.xp, coins: m.coins, carry: bagCount(m), rerolls: m.upgrades.steady || 0, loot: { gilded: echoFlag(m, 'gilded', 0), treasure: echoFlag(m, 'treasure', 1), first: !m.cleared[m.zone] }, aura: m.asc.rank,
   };
 }
 // Consumes the one-run buffs (tonics, dice) and returns the loadout for the coming run.

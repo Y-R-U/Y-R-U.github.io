@@ -15,7 +15,7 @@ Read first, then PLAN.md, CONTRACT.md, DECISIONS.md.
 | 5 | bestiary | anomaly types + glitch movement + elites for all zones, boss framework | DONE |
 | 6 | zones A | zones 2–4 kits + bosses | DONE |
 | 7 | zones B | zones 5–7 kits + bosses | DONE |
-| 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | kits done (8a); bosses (8b) next |
+| 8 | zones C | zones 8–10 kits + bosses, Cho'roch + mimic reveal | DONE |
 | 9 | secrets/story | secrets, codex grid, companions, titles, quests, intro/outro, endless | |
 | 10 | audio | procedural music + SFX per zone | DONE |
 | 11 | balance/QA | bot harness, curve tuning, phone perf, three layouts | |
@@ -58,3 +58,6 @@ NEXT: lane 8a = kits D8–10 (Carnival That Stayed, Inverted Heights, The Folded
 - 2026-12-14: REAL PLAYTEST: Aaron's son reached D7 with only 1 prestige. The bot's 0/6 from D5 up is NOT how people play: the curve may be close already. Aaron: HOLD OFF on any rebalance and on D7 (boon reset). Lane 11 must start from human feedback, not the bot; do not change the curve or the boon carry-over without Aaron's say.
 - 2026-12-15: lane 8b landed (resumed once after the weekly limit): Cho'roch (4 phases, 15 moves), a 19 s skippable reveal, the Mimic (2 phases; it copies the hero's swings, dash and skill), the outro, meta.final and meta.endless, the Mimic-Breaker title, the Folded Regalia set, 15 SFX. tools/choroch_test.mjs runs inside test.mjs; --break proves it fails. All suites pass (manager re-ran); shots viewed. Weak: the throne is still the old prop (not a new black-gold one); Cho'roch's body reads as a cluttered box pile at play zoom; subtitles never seen in a shot; the player can stand over the rising Mimic; the ascended band is too easy (99–170 s); boss takes 2% from world/fire damage now. Nobody has played it.
 - Aaron: finish 8b, then no new agents (low usage). NEXT on resume: 8c = Ringmaster Nobody (D8) + The Auditor (D9); then the throne and Cho'roch-look polish; then the blind critic; then lane 9; then lane 11 (from human feedback only; curve ON HOLD).
+- 2026-12-15: Aaron: continue. Balance, polish AND the blind graphics review are all ON HOLD (his son is happy with it so far). Order: 8c (D8/D9 lieutenants + a real throne), then lane 9 (secrets/story/companions/endless/Sanctum look), then the games.br8t.com hub.
+- 2026-12-15: lane 8c landed: Ringmaster Nobody (shell boss; you hit the real one of 3 shadows) and The Auditor (gear-scaled ledger, capped at 7; coin fines; telegraphed control inversion), plus a real black-gold throne. Fights in-zone ~100 s. All suites pass (manager re-ran); shots viewed. Weak: frozen-coin visuals never seen; hoop flat from above; Ringmaster's rest arm stiff; the throne reads red-brown under the hall light. Every boss in D1–10 is now real.
+NEXT: lane 9 (secrets + ? grid, story beats, companions/helpers, titles, quests, endless mode, unique Sanctum look), then the games.br8t.com hub.

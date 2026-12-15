@@ -6,7 +6,7 @@ import { createMusic } from './music.js';
 const GAP = { hit: 0.03, crit: 0.05, kill: 0.04, killElite: 0.1, purify: 0.05, swing: 0.03, mote: 0.035, xp: 0.04, coin: 0.05, glitch: 0.11, hop: 0.07, step: 0.06,
   strike: 0.08, tell: 0.15, land: 0.06, break: 0.035, ignite: 0.12, crash: 0.08, explode: 0.1, block: 0.08, freeze: 0.08, bolt: 0.05, blast: 0.06, click: 0.03, denied: 0.2, hurt: 0.08 };
 // Sounds that must play even when the voice budget is full.
-const MUST = new Set(['bassDrop', 'flood', 'riser', 'hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
+const MUST = new Set(['invert', 'adjust', 'bassDrop', 'flood', 'riser', 'hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
 
 export function createPlayer(E, listener = () => null) {
   const last = {}, heat = {};
@@ -128,7 +128,7 @@ export function createAudio(game) {
       case 'gridStep': play('step', e); break;
       case 'foeStrike': play('strike', e); break;
       case 'tell': if (e.team !== 'player') play('tell', e); break;
-      case 'land': if (e.fx === 'root') play('roots', e); if (e.fx === 'express') play('express', e); if (e.fx === 'hook' || e.fx === 'press') play('hook', e); play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
+      case 'land': if (e.fx === 'root') play('roots', e); if (e.fx === 'express') play('express', e); if (e.fx === 'hook' || e.fx === 'press') play('hook', e); if (e.fx === 'whip') play('whip', e); if (e.fx === 'stamp' || e.fx === 'fine' || e.fx === 'column') play('stamp', e); play('land', { x: e.x, z: e.z, g: e.shake ? 1.3 : 0.8 }); break;
       case 'strike': case 'blast': play('blast', e); break;
       case 'bolt': play('bolt', e); break;
       case 'quake': play('quake', { g: Math.min(1.4, e.k || 1) }); break;
@@ -162,6 +162,21 @@ export function createAudio(game) {
       case 'unstitch': play('unstitch', e); break;
       case 'suture': play('suture', e); break;
       case 'gurney': play('gurney', e); break;
+      case 'spotlight': play('spotlight', e); break;
+      case 'swap': play('swap', e); break;
+      case 'shuffle': if (e.on) play('shuffle', e); break;
+      case 'honk': play('honk', e); break;
+      case 'hoops': play('hoops', e); break;
+      case 'canopy': play('canopy', e); break;
+      case 'clownCar': play('clownCar', e); break;
+      case 'mirrors': if (e.on) play('mirrors', e); break;
+      case 'audit': play('audit', e); break;
+      case 'paperStorm': play('paperStorm', e); break;
+      case 'fine': play('fine', e); break;
+      case 'fineLost': play('fineLost', e); break;
+      case 'shred': play('shred', e); break;
+      case 'adjust': play('adjust', e); break;
+      case 'invert': play('invert', e); break;
       case 'fold': play(e.on ? 'fold' : 'foldOut', e); break;
       case 'foldWall': play('foldWall', e); break;
       case 'mirror': if (e.on) play('mirror', e); break;
