@@ -11,12 +11,13 @@ import { itemName, itemColor, rarityName } from '../meta/items.js';
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const OBJ = { orb: 'Fill the orb', full: 'The orb is full. Expand', mini: 'Evict the Bailiff', wave: 'Hold your ground', call: 'Something is knocking at the Anchor', boss: 'Serve notice on the Landlord', won: 'The street is yours', dead: '' };
 
-export function createHud({ root, input, getSim, project, onPause, onHelp, onGear }) {
+export function createHud({ root, input, getSim, project, onPause, onHelp, onGear, onSkip }) {
   const el = h(`<div id="hud">
     <div class="vig low"></div><div class="vig dreadv"></div>
     <div class="tl"><div class="lv"><b>1</b></div><div class="bars"><div class="bar hp"><i class="lag"></i><i class="v"></i><i class="sh"></i><span></span></div><div class="bar xp"><i class="v"></i></div><div class="bar dread"><i class="v"></i><em>DREAD</em></div></div><div class="coins">${icon('coin', 'ffcf50', 1)}<b>0</b></div><div class="hb"></div></div>
-    <div class="tc"><div class="obj"><span></span><div class="pips"></div></div><div class="bossbar"><div class="nm"></div><div class="bb"><i class="lag"></i><i class="v"></i><s></s><s></s></div></div></div>
+    <div class="tc"><div class="obj"><span></span><div class="pips"></div></div><div class="bossbar"><div class="nm"></div><div class="bb"><i class="lag"></i><i class="v"></i><s></s><s></s><s></s></div></div></div>
     <div class="toast"></div>
+    <div class="cut"><div class="b1"></div><div class="b2"></div><div class="sub"><em></em><span></span></div><button class="skip" aria-label="Skip">Skip &#9656;&#9656;</button></div>
     <div class="plate"><div class="b1"></div><div class="b2"></div><div class="txt"><div class="n"></div><div class="t"></div><div class="l"></div></div></div>
     <div class="finger">${icon('arrowR', 'ff5a6c', 2)}</div>
     <div class="dock">
@@ -36,7 +37,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
   bind(q.sk[0], 'skill1'); bind(q.sk[1], 'skill2'); bind(q.orb, 'expand'); bind(q.dash, 'dash');
   const atk = $('#atk'); atk.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') input.touchMode(); e.preventDefault(); e.stopPropagation(); input.hold(true); atk.classList.add('dn'); try { atk.setPointerCapture(e.pointerId); } catch { /* synthetic */ } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) atk.addEventListener(t, () => { input.hold(false); atk.classList.remove('dn'); });
-  $('#pause').addEventListener('click', onPause); $('#bag').addEventListener('click', () => onGear?.()); $('#help').addEventListener('click', onHelp);
+  $('.cut .skip').addEventListener('click', () => onSkip?.()); $('#pause').addEventListener('click', onPause); $('#bag').addEventListener('click', () => onGear?.()); $('#help').addEventListener('click', onHelp);
 
   // ---- orb: a glass of light, redrawn at 12 fps ----
   const N = 46, oc = $('#orb canvas').getContext('2d'), os = new Surface(N, N), img = new ImageData(new Uint8ClampedArray(os.d.buffer), N, N); let orbT = -1, level = 0;
@@ -55,7 +56,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
     os.set(13, 13, 'ffffff'); os.set(14, 12, 'ffffff'); os.set(12, 14, 'fff0d0'); os.set(15, 11, 'fff0d0'); oc.putImageData(img, 0, 0);
   };
 
-  let toastT = 0, plateT = 0, lag = 1, blag = 1; const toasts = [], pt = {};
+  let toastT = 0, plateT = 0, subT = 0, lag = 1, blag = 1; const toasts = [], pt = {};
   const say = (text, cls = '') => { if (toasts.length > 2 || toasts.some((t) => t.text === text)) return; toasts.push({ text, cls }); };
   return {
     el, say,
@@ -77,6 +78,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       if (e.t === 'surge') say(['', 'The dark answers', 'More of them now', 'It noticed', 'It is not asking any more', 'The whole street is awake'][e.stage] || 'The dark answers', 'bad');
       else if (e.t === 'lean') say('The dark leans in. Expand', 'bad'); else if (e.t === 'orbFull') say(S.mini ? 'The orb is full. Deal with him first' : document.body.classList.contains('touch') ? 'Orb full' : 'Orb full. Press E', 'good');
       else if (e.t === 'denied' && e.what === 'mini') say('He is holding the border shut', 'bad'); else if (e.t === 'denied' && e.what === 'orb' && !S.orb.full) say('Not enough spirit', '');
+      else if (e.t === 'line') { const c = el.querySelector('.cut'); c.querySelector('em').textContent = e.who || ''; c.querySelector('span').textContent = e.text; c.querySelector('.sub').className = 'sub on' + (e.who ? '' : ' nar') + (e.who === 'The Mimic' ? ' mim' : ''); subT = e.dur || 3; }
       else if (e.t === 'bossIntro') this.plate(e.name, e.title, e.dur, e.mini ? 'mini' : 'boss', e.line); else if (e.t === 'bossPhase' && S.boss?.def.phaseLines?.[e.phase]) say(S.boss.def.phaseLines[e.phase], 'bad');
       else if (e.t === 'bossGone' && e.mini) say('Evicted', 'good'); else if (e.t === 'level') { q.lv.parentNode.classList.remove('pop'); void q.lv.offsetWidth; q.lv.parentNode.classList.add('pop'); } else if (e.t === 'boon') { const L = S.run.boons; q.boons.innerHTML = L.slice(-14).map((b) => `<i class="ic" title="${BOONS[b.id].name}" style="--s:1;background-image:url(${iconURL(BOONS[b.id].icon, FAMILIES[BOONS[b.id].fam].color)});--t:#${TIER_COLOR[b.tier ?? 3]}"></i>`).join(''); }
     },
@@ -88,7 +90,7 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       set('stage', S.stage, (v) => { [...q.pips.children].forEach((c, i) => { c.className = i < v ? 'on' : i === v ? 'cur' : ''; }); });
       orbT -= dt; if (orbT <= 0) { orbT = 1 / 12; paintOrb(S.time, S.domain.full ? 1 : S.orb.v / S.orb.need, ready, !!S.mini && S.orb.full); } set('ready', ready, (v) => q.orb.classList.toggle('ready', v)); set('spent', S.domain.full, (v) => q.orb.classList.toggle('spent', v));
       P.skills.forEach((s, i) => { const k = s.left > 0 ? s.left / s.cd : 0; set('s' + i, Math.round(k * 40), () => { q.sk[i].querySelector('.cd').style.height = k * 100 + '%'; q.sk[i].classList.toggle('rdy', k === 0); }); }); set('d', P.dashes > 0 ? 0 : Math.round((1 - P.dashT / st.dashCd) * 12), (v) => { q.dash.querySelector('.cd').style.height = (v / 12) * 100 + '%'; q.dash.classList.toggle('rdy', v === 0); });
-      const b = S.boss || S.mini; set('boss', b ? b.kind : '', (v) => { q.boss.classList.toggle('on', !!v); if (b) { q.bn.textContent = b.def.name; blag = 1; const at = b.def.phases.filter((p) => p.at > 0).map((p) => p.at); q.ticks.forEach((t, i) => { t.style.display = at[i] ? '' : 'none'; t.style.left = (at[i] || 0) * 100 + '%'; }); } });
+      const b = S.reveal ? null : S.boss || S.mini; set('boss', b ? b.kind : '', (v) => { q.boss.classList.toggle('on', !!v); if (b) { q.bn.textContent = b.def.name; blag = 1; const at = b.def.phases.filter((p) => p.at > 0).map((p) => p.at); q.ticks.forEach((t, i) => { t.style.display = at[i] ? '' : 'none'; t.style.left = (at[i] || 0) * 100 + '%'; }); } });
       if (b) { const k = b.hp / b.maxHp; blag = Math.max(k, blag - dt * 0.2); W(q.bv, k); W(q.bl, blag); set('bimm', b.immune, (v) => q.boss.classList.toggle('imm', v)); }
       const tgt = S.called ? S.domain : b && !S.cine ? b : null; let show = false;
       if (tgt) { const x = tgt.cx ?? tgt.x, z = tgt.cz ?? tgt.z; project(x, 1, z, pt); const m = 70, w = innerWidth, hh = innerHeight; if (pt.x < 10 || pt.x > w - 10 || pt.y < 10 || pt.y > hh - 10) { show = true; const a = Math.atan2(pt.y - hh / 2, pt.x - w / 2), k = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-3), (hh / 2 - m) / Math.abs(Math.sin(a) || 1e-3)); q.finger.style.transform = `translate(${(w / 2 + Math.cos(a) * k).toFixed(0)}px,${(hh / 2 + Math.sin(a) * k).toFixed(0)}px) rotate(${a.toFixed(2)}rad)`; } } set('fin', show, (v) => q.finger.classList.toggle('on', v));
@@ -96,6 +98,8 @@ export function createHud({ root, input, getSim, project, onPause, onHelp, onGea
       const tags = el.querySelector('.tags'), drops = S.pickups.filter((p) => p.kind === 'item' && !p.pull); set('ntag', drops.map((p) => p.id).join(), () => { tags.innerHTML = drops.map((p) => `<span data-id="${p.id}" class="${p.big ? 'big' : ''}" style="color:#${itemColor(p.v)}">${itemName(p.v)}</span>`).join(''); });
       for (const t of tags.children) { const p = drops.find((d) => d.id === +t.dataset.id); if (!p) continue; project(p.x, p.big ? 2.9 : 1.9, p.z, pt); t.style.transform = `translate(${pt.x | 0}px,${pt.y | 0}px) translate(-50%,-100%)`; }
       if (plateT > 0 && (plateT -= dt) <= 0) q.plate.className = 'plate';
+      if (subT > 0 && (subT -= dt) <= 0) el.querySelector('.cut .sub').className = 'sub';
+      set('cut', S.reveal ? (S.reveal.t > 1 ? 2 : 1) : 0, (v) => { el.querySelector('.cut').className = 'cut' + (v ? ' on' : '') + (v === 2 ? ' skp' : ''); });
       if (toastT > 0) { if ((toastT -= dt) <= 0) q.toast.className = 'toast'; } else if (toasts.length && !S.cine) { const t = toasts.shift(); q.toast.textContent = t.text; q.toast.className = 'toast on ' + t.cls; toastT = 2.1; }
     },
   };

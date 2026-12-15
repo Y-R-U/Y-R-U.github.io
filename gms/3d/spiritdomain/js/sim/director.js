@@ -41,6 +41,7 @@ export function installDirector(W) {
   // Gear on the ground. It is never swept up by an expansion; it waits for you (and flies to you once the fight is won).
   W.dropItem = (it, x, z, big) => { const a = LR() * 6.283, s = big ? 2.4 : 1.6; S.pickups.push({ id: ++W.pid, kind: 'item', v: it, x, z, y: 0.8, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: big ? 7 : 4, t: 0, pull: false, off: false, big: !!big }); W.emit({ t: 'itemDrop', id: W.pid, r: it.r, u: it.u || '', set: it.set || '', big: !!big, x, z }); };
   W.put = put;
+  W.bossLoot = (boss) => rollDrop(LR, { kind: 'boss', zone: zd.id, boss, luck: W.st.luck, first: !!LO.first });
   const collect = (p) => {
     p.off = true; W.emit({ t: 'pick', kind: p.kind, v: p.v, x: P.x, z: P.z });
     if (p.kind === 'mote') { W.gainSpirit(p.v); W.fire('mote', p); } else if (p.kind === 'xp') W.gainXp(p.v);
@@ -110,7 +111,7 @@ export function installDirector(W) {
     if (b.mini) { S.mini = null; W.gainSpirit(zd.quota[S.stage] * 0.6); for (let i = 0; i < 8; i++) put('coin', b.x, b.z, 4); for (let i = 0; i < 5; i++) put('xp', b.x, b.z, 9); put('heart', b.x, b.z, 30); for (const it of rollDrop(LR, { kind: 'mini', zone: zd.id, boss: b.kind, luck: W.st.luck })) W.dropItem(it, b.x, b.z, true); S.bonus = 1; S.picksDue++; W.emit({ t: 'bossGone', id: b.kind, mini: true, x: b.x, z: b.z }); return; }
     S.boss = null; S.over = 'won'; S.overT = 0; S.run.reward = { ...zd.reward, relic: zd.relic }; P.coins += zd.reward.coins; S.run.coins += zd.reward.coins; W.vacuum();
     const loot = rollDrop(LR, { kind: 'boss', zone: zd.id, boss: b.kind, luck: W.st.luck, first: !!LO.first }); for (let i = 0; i < (LO.gilded || 0); i++) loot.push(...rollDrop(LR, { kind: 'mini', zone: zd.id, luck: W.st.luck })); loot.forEach((it, i) => W.dropItem(it, b.x + (i - (loot.length - 1) / 2) * 1.2, b.z + 1, true));
-    W.emit({ t: 'bossGone', id: b.kind, mini: false, x: b.x, z: b.z }); W.emit({ t: 'complete', zone: zd.id, reward: S.run.reward });
+    W.emit({ t: 'bossGone', id: b.kind, mini: false, x: b.x, z: b.z }); b.def.onGone?.(W, b); W.emit({ t: 'complete', zone: zd.id, reward: S.run.reward });
   };
   W.die = () => { W.act('dead', 99); S.over = 'dead'; S.overT = 0; W.pull = null; for (const h of S.hazards) if (h.team === 'foe') h.off = true; W.emit({ t: 'death', cause: S.run.cause, stage: S.stage, x: P.x, z: P.z }); };
 }

@@ -140,7 +140,7 @@ export function installBreakage(W, seed) {
         f.k -= 0.5; const y = baseY(b), r = 0.7 + Math.max(b.shape.hx, b.shape.hz) * 0.6;
         if (b.stage < 3 && !b.vehicle && !b.explosive) W.hurtPiece(b, 0, { team: 'fire' });
         if (y < 1.6 && !b.falling) {
-          for (const e of W.foesIn(b.x, b.z, r)) { W.hurtFoe(e, 3 * W.scale().hp, { src: 'dot', el: 'burn' }); if (R.chance(0.3)) W.afflict(e, 'burn', 2); }
+          for (const e of W.foesIn(b.x, b.z, r)) { W.hurtFoe(e, 3 * W.scale().hp, { src: 'dot', el: 'burn', fire: 1 }); if (R.chance(0.3)) W.afflict(e, 'burn', 2); }
           if (Math.hypot(P.x - b.x, P.z - b.z) < r + P.r * 0.5) W.hurtPlayer(2, { dot: true, name: 'fire' });
         }
         if (b.fire && f.life < 1e8) query(b.x, b.z, 2.4, (n) => { if (n !== b && burnable(n) && Math.abs(baseY(n) - y) < 3.6) W.ignite(n, n.vehicle || n.explosive ? 0.03 : n.bld === b.bld && n.bld !== undefined ? (wooden(n) ? 0.055 : 0.025) : 0.012); });

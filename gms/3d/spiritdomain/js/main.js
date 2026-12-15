@@ -59,7 +59,7 @@ const api = {
   toSanctum() { toSanctum(); },
   gear() { openGear(); },
 };
-const hud = createHud({ root: ui, input, getSim: () => sim, project: R.pipe.project, onPause: () => pause(), onHelp: () => { go('pause'); screens.help(() => api.resume()); }, onGear: () => openGear() }), screens = createScreens({ root: ui, api });
+const hud = createHud({ root: ui, input, getSim: () => sim, project: R.pipe.project, onPause: () => pause(), onHelp: () => { go('pause'); screens.help(() => api.resume()); }, onGear: () => openGear(), onSkip: () => sim.act({ t: 'skip' }) }), screens = createScreens({ root: ui, api });
 listeners.push((e) => hud.onEvent(e));
 // Loot and potions leave the run the moment they happen, so a death or a closed tab never takes them back.
 listeners.push((e) => { if (e.t === 'loot') { const r = M.onLoot(meta, e.item); hud.loot(e.item, e.big, !!r.salvaged); persist(); } else if (e.t === 'potion') { M.onPotion(meta); hud.say('Mending Draught', 'good'); } });
@@ -119,6 +119,7 @@ addEventListener('keydown', (e) => {
   if (e.target && /INPUT/.test(e.target.tagName) && e.code !== 'Escape') return;
   if ((e.code === 'KeyI' || e.code === 'Tab') && (game.mode === 'play' || game.mode === 'sanctum' || (game.mode === 'pause' && screens.open === 'pause'))) { e.preventDefault(); if (game.mode === 'pause') screens.close(); openGear(); return; }
   if (e.code === 'Tab' && screens.open) e.preventDefault();
+  if (sim.state.reveal && game.mode === 'play' && !screens.open && /^(Escape|Space|Enter)$/.test(e.code)) { e.preventDefault(); sim.act({ t: 'skip' }); return; }
   if (screens.open) { if (screens.key(e) && (e.code === 'Escape' || e.code === 'Space')) e.preventDefault(); } else if ((e.code === 'Escape' || e.code === 'KeyP') && game.mode === 'play') pause();
 });
 addEventListener('blur', () => { if (!auto && !shot) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !auto) { pause(); persist(); } });

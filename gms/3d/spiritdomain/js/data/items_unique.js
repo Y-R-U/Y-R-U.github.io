@@ -1,5 +1,6 @@
 import { LT_LOOT } from './lieutenants.js';
 import { LT_LOOT_B } from './lieutenantsB.js';
+import { FINAL_LOOT } from './choroch.js';
 // Uniques and sets. An effect is a source def (docs/HOOKS.md): on:{hit kill swing dash dashEnd hurt skill mote wave tick},
 // mul(W, ctx, v, m), flags. v = the item's strength (rarity and +N upgrades); m = that item's own memory.
 // pal = [main, shade, glow] recolours the base's model so a unique looks like itself.
@@ -107,6 +108,14 @@ uq('foremansLadle', 'maul', 'The Foreman’s Ladle', ['ff8c3c', '5c3c34', 'ffd89
   applies: 'burn', on: { swing(W, c, v) { if (!c.heavy) return; W.hazard({ team: 'player', shape: 'line', x: W.P.x, z: W.P.z, yaw: c.yaw, len: 6, w: 1.8, live: 4, dps: W.st.dmg * 1.6 * v, el: 'burn', fx: 'slag' }); } } }, { boss: 'lt6' });
 uq('sutureThread', 'signet', 'Sister Suture’s Thimble', ['f0e0d0', '8c3c48', 'ffb0c0'], 'Every third hit on an anomaly stitches it in place for a second and mends you 2.', {
   on: { hit(W, c, v, m) { if (c.src !== 'hit') return; c.e.sewn = (c.e.sewn || 0) + 1; if (c.e.sewn % 3) return; if (!c.e.boss) c.e.stun = Math.max(c.e.stun || 0, 1); W.heal(2 * v, true); } } }, { boss: 'lt7' });
+// ---- Cho'roch and the Mimic (Dimension 10) ----
+uq('foldedSceptre', 'halberd', 'The Folded Sceptre', ['f0d070', '141014', 'fff4c0'], 'Every fourth swing folds the ground ahead: a ring closes on whatever is in front of you.', {
+  on: { swing(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 4) return; m.n = 0; const x = W.P.x + Math.sin(c.yaw) * 4, z = W.P.z + Math.cos(c.yaw) * 4; W.hazard({ team: 'player', shape: 'circle', x, z, r: 3.2, wind: 0.3, dmg: W.st.power * 2.6 * v, knock: -12, el: 'light' }); } } }, { boss: 'lt10' });
+uq('emptyCrown', 'hornHelm', 'The Empty Crown', ['f0d070', '241c24', 'ff4030'], 'Bosses and elites take +25%, everything else +6%. A crown with nobody under it still gives orders.', { mul: (W, c) => (c.e.boss || c.e.elite ? 1.25 : 1.06) }, { boss: 'lt10' });
+uq('mimicsGrin', 'tooth', 'The Mimic’s Grin', ['f4ecd8', '3c3444', 'c8a8ff'], 'Your dash leaves a copy of you behind that swings once with your weapon.', {
+  on: { dashEnd(W, c, v) { W.hazard({ team: 'player', shape: 'circle', x: c.x0, z: c.z0, r: 3, wind: 0.25, dmg: W.st.power * 2 * v, knock: 8, el: 'light' }); W.emit({ t: 'decoy', x: c.x0, z: c.z0, life: 0.4 }); } } }, { boss: 'mimic10' });
+uq('secondSkin', 'blackCloak', 'Second Skin', ['18141c', '060406', 'c8a8ff'], 'The first hit each 6 s is copied back at what threw it, for twice the damage.', {
+  on: { hurt(W, c, v, m) { if ((m.at || 0) > W.S.time || !c.by || c.by.hp <= 0) return; m.at = W.S.time + 6; W.hurtFoe(c.by, Math.max(W.st.power * 3, c.dmg * 2) * v, { src: 'boon', el: 'light' }); } } }, { boss: 'mimic10' });
 export const UNIQUES = U;
 export const UNIQUE_IDS = Object.keys(U);
 
@@ -142,7 +151,10 @@ set('foundry', 'Foundry Shift', ['ff9c4c', '3c2c28', 'ffe0a0'], { mallet: 'Found
 set('congregation', 'The Congregation', ['f0e8d8', '5c3c5c', 'ffd8f0'], { lanternStaff: 'Processional Lamp', circlet: 'Wimple', robe: 'Habit', silkGloves: 'Choir Gloves', candle: 'Votive' },
   { text: '+20 life, and you mend 0.5 life a second anywhere.', mods: () => [{ s: 'maxHp', add: 20 }, { s: 'regen', add: 0.5 }] },
   { text: 'Every 8th kill mends you 6 and leaves a lantern of light that burns anomalies.', on: { kill(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 8) return; m.n = 0; W.heal(6, true); W.hazard({ team: 'player', shape: 'circle', x: c.e.x, z: c.e.z, r: 2.6, live: 4, dps: W.st.dmg * 1.4, el: 'light' }); } } });
+set('regalia', 'The Folded Regalia', ['f0d070', '141014', 'ff4030'], { halberd: 'Regalia Sceptre', greatHelm: 'Regalia Crown', plate: 'Regalia Mantle', gauntlets: 'Regalia Hands', jetRing: 'Regalia Seal' },
+  { text: '+12% damage, +12 armour. Bosses deal 10% less to you.', mods: () => [{ s: 'dmg', inc: 0.12 }, { s: 'armour', add: 12 }], on: { hurt(W, c) { if (c.by?.boss) W.heal(c.dmg * 0.1, true); } } },
+  { text: 'Every 10 s your next finisher folds space: it hits twice and pulls everything it touched to you.', on: { swing(W, c, v, m) { if (!c.heavy || (m.at || 0) > W.S.time) return; m.at = W.S.time + 10; W.P.readied = true; W.blast({ r: 4.5, dmg: W.st.power * 1.5, knock: -14, el: 'light' }); } } });
 export { SETS };
 export const SET_IDS = Object.keys(SETS);
 // Which bosses favour which uniques and sets. Anything not listed can still drop from any lieutenant.
-export const BOSS_LOOT = { ...LT_LOOT, ...LT_LOOT_B, landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };
+export const BOSS_LOOT = { ...LT_LOOT, ...LT_LOOT_B, ...FINAL_LOOT, landlord: { uniques: ['masterKey', 'eviction', 'rentCollector', 'helmOfHours'], sets: ['ashwalker', 'tenant'] }, bailiff: { uniques: ['bailiffCoat'], sets: ['bailiff'] } };

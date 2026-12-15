@@ -34,6 +34,19 @@ export const SHOTS = {
   bestiary: { stage: 4, setup(c) { arena(c, 1, 4); ['anomaly', 'swift', 'brute', 'lodger', 'stoker', 'floorplan'].forEach((k, i) => { for (const [z, el] of [[7.5, null], [11, ['glitched', 'burning', 'splitting'][i % 3]]]) { const e = c.sim.W.spawnFoe(k, -7.5 + i * 3, z, { elite: el }); e.stun = 99; e.yaw = 0.3; } }); play(c, 0.6, null, true); c.R.fix({ x: 0, z: 9.5, zoom: 1 }); } },
   bailiff: { stage: 3, setup(c) { arena(c, 2, 8.5); c.sim.W.spawnBoss('bailiff', 7, 6); play(c, +(q('at') || 3.4)); } },
   boss: { stage: 6, setup(c) { arena(c, -3, 11); const b = c.sim.W.spawnBoss(q('id') || 'landlord', +(q('bx') || 3), 5.5), ph = +(q('phase') || 0); play(c, +(q('at') || 5), () => { if (b.phase < ph && !c.sim.state.cine && !b.immune && b.hp > b.maxHp * 0.05) b.hp = Math.min(b.hp, b.maxHp * (b.def.phases[b.phase].at - 0.01)); if (q('move') && b.phase >= ph && b.act === 'walk') b.force = q('move'); }); if (q('fixb')) c.R.fix({ x: b.x, z: b.z - +(q('fz') || 1.5), zoom: +(q('zoom') || 1.15) }); if (q('die')) { c.sim.W.killFoe(b); play(c, +q('die'), null, true); c.R.fix({ x: b.x, z: b.z - 1.5, zoom: +(q('zoom') || 1.15) }); } } },
+  // Dimension 10 (add &zone=10&seed=4): ?shot=choroch&intro=4 | &phase=2&move=fold&at=3 | &rev=6 | &rev=25&mim=4 | &rev=25&mim=2&out=3
+  choroch: { stage: 6, setup(c) {
+    arena(c, 0, 6); const W = c.sim.W, S = c.sim.state, b = W.spawnBoss('lt10', 0, 0), fix = (x, z, zoom) => c.R.fix({ x, z, zoom: +(q('zoom') || zoom) });
+    if (q('intro')) { play(c, +q('intro'), null, true); fix(0, -10, 1.15); return; }
+    play(c, 8, null, true); const ph = +(q('phase') || 0);
+    if (q('at')) play(c, +q('at'), () => { if (b.phase < ph && !S.cine && !b.immune && b.hp > b.maxHp * 0.05) b.hp = Math.min(b.hp, b.maxHp * (b.def.phases[b.phase].at - 0.01)); if (q('move') && b.phase >= ph && b.act === 'walk') b.force = q('move'); });
+    if (q('fixb')) fix(b.x, b.z - 1, 1.3);
+    if (!q('rev')) return;
+    W.hurtFoe(b, b.hp * 4 + 1e5, { src: 'hit' }); play(c, +q('rev'), null, true); fix(b.x, b.z - 2.5, 0.95);
+    if (!q('mim')) return; const m = S.boss; play(c, +q('mim')); if (!q('out')) { fix((m.x + S.player.x) / 2, (m.z + S.player.z) / 2, 1.1); return; }
+    W.hurtFoe(m, m.hp * 4 + 1e5, { src: 'hit' }); play(c, +q('out'), null, true); fix(b.x, b.z - 2.5, +(q('zoom') || 1.1));
+    if (q('card')) c.screens.outro({ final: { first: true, title: 'Mimic-Breaker', clears: 1 } }, () => {}, +q('card') - 1);
+  } },
   // Breakage, staged with real input: ?shot=wreck&swing=2.4&after=0.3 (seconds of swinging at the shopfront, then idle).
   wreck: { stage: 3, setup(c) { const x = +(q('x') || 16.4), z = +(q('z') || 4.2); arena(c, x, z); drive(c, +(q('swing') ?? 2.4), { attack: true, aimX: +(q('ax') || 0), aimZ: -1 }); drive(c, +(q('after') ?? 0.3), {}); c.R.fix({ x, z: z - 3.2, zoom: +(q('zoom') || 1) }); if (!q('live')) c.game.paused = true; } },
   // A wooden building alight: ?shot=blaze&at=10

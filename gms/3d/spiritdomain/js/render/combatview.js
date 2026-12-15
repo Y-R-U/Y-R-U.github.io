@@ -15,6 +15,10 @@ import { zerozeroBody } from './lieutenants/zerozero.js';
 import { crucibleBody, mouldBody } from './lieutenants/crucible.js';
 import { sutureBody } from './lieutenants/suture.js';
 import { createLtViewB } from './lieutenants/viewB.js';
+import { chorochBody } from './lieutenants/choroch.js';
+import { createLtViewC } from './lieutenants/viewC.js';
+import { heroParts } from './hero.js';
+import { REVEAL } from '../data/choroch.js';
 
 // Everything alive or thrown. Reads sim state and events, owns no rules. Anomalies are redrawn at their own frame rate
 // (BODIES[b].fps), which is most of why they look wrong; being hit snaps them back to full rate.
@@ -32,6 +36,8 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
   bodies.landlord = { wear: LL.parts, rig: LL.rig, tilt: LL.tilt, fps: 0, big: true, breaks: LL.breaks, death: LL.death.map(([t, slot]) => [t, slot, LLPART[slot]]), gone: Array.from({ length: 12 }, (_, i) => (i % 3 ? 'fu.bricks' : 'fu.' + FURNITURE[i % 4])), drop: ['b05a48', '8c4438', '3c5c9c', 'd8c4a0', '5c3a38'] };
   for (const [k, f, drop] of [['lt2', undertowBody, ['2c4844', '46695c', 'b08038', '8cfff0', '4c3c30']], ['lt3', flatlineBody, ['1c1824', '34303c', 'e8e0d0', 'ff4fd8', 'a8f8ff']], ['lt4', gardenerBody, ['3c4c2c', '5c4c34', 'e8dcc0', 'd8ff6c', '8cac44']],
     ['lt5', zerozeroBody, ['2c3448', '46546c', 'c8dcf0', 'a8e0ff', 'ffb060']], ['lt6', crucibleBody, ['3c3430', '7c4428', 'ff8a2c', 'ffd070', '2c2420']], ['lt7', sutureBody, ['3c3444', 'e8e0d0', 'c82c3c', 'ffd040', '3c7cff']]]) { const D = f(big); bodies[k] = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop, ...D }; }
+  { const D = chorochBody(big); bodies.lt10 = { wear: D.parts, rig: D.rig, fps: 0, big: true, drop: ['141014', '3c343c', 'b88c30', 'f0d070', 'a87cff'], ...D }; }
+  bodies.mimic10 = { wear: { ...heroParts.last }, rig: 'biped', fps: 0, scale: 2.3, mimic: true };
   { const D = mouldBody(big); bodies.mould = { wear: D.parts, rig: D.rig, fps: 0, big: true, ...D }; }
   const kids = (b, slot, out = []) => { for (const k in b.rig.slots) if (b.rig.slots[k].parent === slot) { out.push(k); kids(b, k, out); } return out; };
   const drop = (v, slot, rep = null) => { v.a.setPart(slot, rep); (v.lost ??= new Set()).add(slot); if (!rep) for (const k of kids(v.b, slot)) { v.a.setPart(k, null); v.lost.add(k); } };
@@ -42,7 +48,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
 
   const tintOf = (e) => (e.frozen > 0 ? TINT.frozen : e.st.burn.t > 0 ? TINT.burn : e.st.shock.t > 0 ? TINT.shock : e.st.chill.t > 0 ? TINT.chill : e.st.bleed.t > 0 ? TINT.bleed : 0);
   const make = (e) => {
-    const b = bodies[e.body], a = (b.big ? big : actors).spawn({ rig: b.rig, parts: b.wear, scale: e.scale }); a.tint = b.big ? 1 : e.elite ? KIND[e.eliteId] : KIND.anomaly;
+    const b = bodies[e.body], a = (b.big ? big : actors).spawn({ rig: b.rig, parts: b.wear, scale: b.scale || e.scale }); a.tint = b.big ? 1 : b.mimic ? KIND.anomaly : e.elite ? KIND[e.eliteId] : KIND.anomaly;
     return { id: e.id, b, a, e, next: 0, x: e.x, z: e.z, yaw: e.yaw, stamp: 0, dying: 0, dur: 0.55, y: 0, act: '', crack: 0, burnt: 0, vx: 0, vz: 0, maw: false };
   };
   function pose(v, e, t) {
@@ -51,6 +57,11 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     if (e.act === 'spawn' && !v.from) { const k = st.k; st.tall = 0.15 + 0.85 * k; st.wide = 1.5 - 0.5 * k; v.a.dissolve = v.b.big ? v.crack : 0.75 * (1 - k); } else if (!v.dying) v.a.dissolve = v.b.big ? v.crack : v.gd || 0;
     if (v.b.big && e.act === 'intro') { const k = e.t - 0.85; if (k > 0 && k < 0.4) { const q = Math.sin(k / 0.4 * 3.14) * (1 - k / 0.4); st.tall = 1 - 0.28 * q; st.wide = 1 + 0.16 * q; } }
     if (v.b.big) { const p = sim.state.player; st.look = Math.sin(Math.atan2(p.x - e.x, p.z - e.z) - e.yaw); }
+    if (e.body === 'lt10') {
+      const R = sim.state.reveal, rt = R ? R.t : 99, x = (v.ex ??= {});
+      x.seated = e.seated; x.swing = e.swing; x.lift = e.lift; x.peelT = e.peeled ? rt - REVEAL.peel : -1; x.glitch = e.act === 'husk' && rt > REVEAL.glitch[0] && rt < REVEAL.peel + 0.6 ? (Math.floor(t * 9) % 3 ? 0.25 : 1) : 0; st.e = x;
+    }
+    if (v.b.mimic) { st.action = e.act === 'move' && e.pose === 'idle' ? 'idle' : e.pose || 'idle'; st.t = e.pt || 0; st.dur = e.pdur || 0; st.combo = e.combo || 0; st.shape = e.shape; st.wind = e.pwind; st.phase = e.walk || 0; st.speed = (e.moved || 0) * 1.3; st.scale = 1; st.burnt = e.flash > 0 ? 0 : TINT.shock; }
     v.a.pose(st);
   }
   const ghost = (v, x, z, kind) => {
@@ -128,11 +139,12 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
     shield(e) { const p = sim.state.player; fx.burst({ x: p.x, y: 1, z: p.z, n: e.on ? 8 : 18, color: 'c8f4ff', speed: e.on ? 1.5 : 5, up: 2, size: 2, life: 0.5, e: 0.5 }); },
   };
   bx = createBestiaryView({ fx, lights, over, ring, ghost, dust, shake, views, sim }); for (const k in bx.ON) ON[k] ??= bx.ON[k];
-  const ltv = createLtView({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltb = createLtViewB({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views });
+  const ltv = createLtView({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltb = createLtViewB({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views }), ltc = createLtViewC({ fx, lights, over, ring, dust, shake, getSim: () => sim, big, views, fling, cam, world });
   const pend = new Map(), tmpV = new THREE_V3(); let dashT = 0, dashN = 0, lamp = -1, inhale = 0;
 
   return {
-    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); ltv.ON[e.t]?.(e); ltb.ON[e.t]?.(e); }, grade: 0,
+    big, over, views, ring, onEvent(e) { if (e.t === 'inhale') inhale = e.on ? 1 : 0; ON[e.t]?.(e); ltv.ON[e.t]?.(e); ltb.ON[e.t]?.(e); ltc.ON[e.t]?.(e); },
+    heroPart(k, n) { bodies.mimic10.wear[k] = n; for (const v of views.values()) if (v.b.mimic) v.a.setPart(k, n); }, grade: 0,
     // hero afterimages while dashing: the renderer supplies a ghost of itself
     get dashing() { return dashT > 0; },
     update(alpha, dt, time) {
@@ -142,7 +154,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
         const X = e.px + (e.x - e.px) * alpha, Z = e.pz + (e.z - e.pz) * alpha;
         if (!near(X, Z) && !e.boss) { if (!v.off) { v.a.hide(); v.off = true; } continue; } v.off = false;
         if (e.boss && e.act === 'dying') this.dying(v, e, dt);
-        bx.foe(v, e, dt, now); if (e.boss) { ltv.foe(v, e, dt, now); ltb.foe(v, e); }
+        bx.foe(v, e, dt, now); if (e.boss) { ltv.foe(v, e, dt, now); ltb.foe(v, e); ltc.foe(v, e, dt, now); }
         if (v.b.fps && e.flash <= 0 && e.act === v.act && now < v.next && !v.from && Math.abs(e.kx) + Math.abs(e.kz) < 1) { /* hold the last frame */ }
         else {
           if (now >= v.next) v.next = now + 1 / (v.b.fps || 60) * (0.85 + 0.3 * e.seed);
@@ -198,7 +210,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       if (P.hp > 0 && !S.over && sim.W.foesIn(P.x, P.z, 3.2).length >= 5) over.mark(P.x, 2.3, P.z, 'ffd84c', Math.round(Math.sin(time * 6) * 1.5));
       if (P.shield > 0) over.shape({ shape: 'circle', x: P.x, z: P.z, yaw: 0, r: 0.95 }, 0, STYLE.friend, '8ae4ff', 1);
       if (inhale && S.boss) { const b = S.boss, a = b.yaw + (Math.random() - 0.5) * 1.1, d = 4 + Math.random() * 6; fx.burst({ x: b.x + Math.sin(a) * d, y: 0.4, z: b.z + Math.cos(a) * d, n: 1, color: 'd8c8c0', speed: 0.4, up: 1, size: 2, life: 0.4, grav: 0 }); }
-      this.grade = ltv.update(dt) + ltb.update(dt); dashT -= dt; sprites.end(); over.end(dt);
+      this.grade = ltv.update(dt) + ltb.update(dt) + ltc.update(dt); dashT -= dt; sprites.end(); over.end(dt);
     },
     // The big death: pieces let go one at a time, each with its own little explosion.
     dying(v, e, dt) {
@@ -206,7 +218,7 @@ export function createCombatView({ pipe, lights, fx, actors, world, cam, sim, op
       if (!v.b.big) { v.a.dissolve = Math.max(0, e.t / e.dur); return; } v.burnt = Math.min(1, v.burnt + dt * 0.25);
       const DS = v.b.death || []; while (v.script < DS.length && e.t >= DS[v.script][0]) { const [, slot, part, rep] = DS[v.script++]; if (v.lost?.has(slot)) continue; const p = v.a.point(slot, 0, 0, 0, tmpV); if (part) fling(part, p.x, Math.max(1, p.y), p.z, (slot.endsWith('L') ? 1 : -1) * (3 + Math.random() * 4), 8, 2 + Math.random() * 4, { life: 2.6, ry: v.yaw, keep: true }); if (v.b === bodies.landlord) { v.a.setPart(slot, null); if (slot === 'upL') v.a.setPart('pupL', null); if (slot === 'upR') v.a.setPart('pupR', null), v.a.setPart('browR', null); } else drop(v, slot, rep || null); shake(0.7); dust(p.x, p.z, 24, 2); }
     },
-    reset() { ltv.reset(); ltb.reset(); for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
+    reset() { ltv.reset(); ltb.reset(); ltc.reset(); for (const v of views.values()) v.a.remove(); views.clear(); for (const g of ghosts) { g.on = false; g.a.hide(); } for (const f of flung) { f.on = false; f.a.hide(); } lobs.clear(); rings.length = 0; for (const f of fires.values()) fx.removeFire(f); fires.clear(); pend.clear(); inhale = 0; if (lamp >= 0) { lights.remove(lamp); lamp = -1; } },
     setSim(s) { sim = s; },
   };
 }

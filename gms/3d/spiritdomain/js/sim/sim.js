@@ -59,6 +59,7 @@ export function createSim({ seed = 1, zone, stage = 0, loadout = {}, god = false
   function act(a) {
     if (a.t === 'pick' && S.choice?.opts[a.i]) { const o = S.choice.opts[a.i]; S.choice = null; W.takeBoon(o.id, o.tier); P.inv = Math.max(P.inv, 0.8); return true; }
     if (a.t === 'reroll' && S.choice && P.rerolls > 0) { P.rerolls--; S.choice.opts = W.makeOffer(S.choice.bonus ? 2 : 0); S.choice.rerolls = P.rerolls; W.emit({ t: 'reroll' }); return true; }
+    if (a.t === 'skip') { if (!S.reveal || S.reveal.t < 1) return false; S.reveal.skip = true; return true; }
     if (a.t === 'skills') { wear(a.ids); return true; }
     if (a.t === 'gear') { W.setGear(a.gear, a.weapon, a.sources); return true; }
     return false;

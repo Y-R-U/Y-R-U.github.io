@@ -81,10 +81,10 @@ export function createAudio(game) {
     if (!calm) { const p = S.player; for (const e of S.foes) if (!e.dead && Math.abs(e.x - p.x) < 14 && Math.abs(e.z - p.z) < 14) n++; }
     inten += ((calm ? 0 : Math.min(1, n / 12)) - inten) * 0.15;
     music.setIntensity(inten);
-    const b = S && !calm && !S.over && [S.boss, S.mini].some((x) => x && !x.dead && x.act !== 'dying');
-    music.setBoss(!!b && !S.boss?.def.beat);
+    const b = S && !calm && !S.over && !S.reveal && [S.boss, S.mini].some((x) => x && !x.dead && x.act !== 'dying');
+    music.setBoss(!!b && !S.boss?.def.beat, !!S?.boss?.def.final);
     if (S?.domain && S.domain.stage !== lastStage && S.domain.phase === 'idle') { lastStage = S.domain.stage; music.setStage(lastStage); }
-    const want = ['pause', 'boons'].includes(mode) || (mode === 'gear' && key !== 'sanctum') ? 0.45 : mode === 'end' ? 0.6 : 1;
+    const want = ['pause', 'boons'].includes(mode) || (mode === 'gear' && key !== 'sanctum') ? 0.45 : mode === 'end' ? 0.6 : S?.reveal ? 0.3 : 1;
     if (want !== mood) { mood = want; music.duck(want); }
     music.schedule(ctx.currentTime + 0.35);
     // Fire: one shared crackle bed plus a few pops, panned at the nearest fire.
@@ -162,6 +162,20 @@ export function createAudio(game) {
       case 'unstitch': play('unstitch', e); break;
       case 'suture': play('suture', e); break;
       case 'gurney': play('gurney', e); break;
+      case 'fold': play(e.on ? 'fold' : 'foldOut', e); break;
+      case 'foldWall': play('foldWall', e); break;
+      case 'mirror': if (e.on) play('mirror', e); break;
+      case 'court': play('court', e); break;
+      case 'reveal': play(e.on ? 'reveal' : 'revealEnd', e); break;
+      case 'glitch': play('glitch', e); break;
+      case 'peel': play('peel', e); break;
+      case 'mimicRise': play('mimicRise', e); break;
+      case 'revealSkip': play('revealSkip'); break;
+      case 'mimicCopy': play('mimicCopy', e); break;
+      case 'mimicEcho': play('mimicEcho', e); break;
+      case 'mimicSkill': play('mimicSkill', e); break;
+      case 'unfold': play('unfold', e); break;
+      case 'line': play('line', e); break;
       case 'bossIntro': play('bossIntro', e); break;
       case 'bossPhase': play('bossPhase'); break;
       case 'bossDying': play('bossDying'); break;

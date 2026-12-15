@@ -10,7 +10,7 @@ export function createMusic(E) {
   const { ctx } = E;
   const input = ctx.createGain(); input.connect(E.music);
   const send = ctx.createGain(); send.gain.value = 0.35; send.connect(E.space);
-  let P = null, key = null, set = null, nextT = 0, step = 0, deg = 7, intensity = 0, boss = 0, stage = 0;
+  let P = null, key = null, set = null, nextT = 0, step = 0, deg = 7, intensity = 0, boss = 0, fin = 0, stage = 0;
   const dying = [];
 
   function makeSet(pal) {
@@ -64,6 +64,12 @@ export function createMusic(E) {
       if (step % barLen === 0) for (const m of [r, r + 6]) INSTR.pad(E, set.boss, t, mtof(m), barLen * e8, 0.9, 'sawtooth', 500);
       if (step % 2 === 0) INSTR.kick(E, set.boss, t, 0, 0, step % 4 === 0 ? 0.8 : 0.45);
       if (step % barLen === barLen - 1) INSTR.tom(E, set.boss, t, mtof(r + 12), 0, 0.6);
+      // The last fight: an organ fifth over the tritone, a falling bell every bar and the kick doubled up.
+      if (fin) {
+        if (step % barLen === 0) for (const m of [r + 19, r + 24, r + 31]) INSTR.pad(E, set.boss, t, mtof(m), barLen * e8, 0.5, 'square', 1400);
+        if (step % 2 === 1) INSTR.kick(E, set.boss, t, 0, 0, 0.3);
+        if (step % barLen === 4 % barLen) INSTR.pluck(E, set.boss, t, mtof(r + 36 - ((step / barLen | 0) % 4) * 2), e8 * 3, 0.6);
+      }
     }
     step++;
     return t + e8;
@@ -82,7 +88,7 @@ export function createMusic(E) {
       ramp(set.pulse.gain, P.calm ? 0 : sm(0.12, 0.5), t, 1.5);
       ramp(set.drum.gain, P.calm ? 0 : sm(0.45, 0.85) * 0.9, t, 2);
     },
-    setBoss(on) { boss = on ? 1 : 0; if (set) ramp(set.boss.gain, boss * 0.8, ctx.currentTime, boss ? 0.8 : 2.5); },
+    setBoss(on, final) { fin = final ? 1 : 0; boss = on ? 1 : 0; if (set) ramp(set.boss.gain, boss * 0.8, ctx.currentTime, boss ? 0.8 : 2.5); },
     setStage(s) { stage = s | 0; if (set) ramp(set.lp.frequency, set.cut * (1 + stage * 0.18), ctx.currentTime, 1); },
     // The border drone opens up with the wave, then settles a notch brighter than before.
     brighten(to) {

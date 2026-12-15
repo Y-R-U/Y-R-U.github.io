@@ -39,6 +39,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
 
   const cam = { x: sim.state.player.x, z: sim.state.player.z, shake: 0, sx: 0, sz: 0, kx: 0, kz: 0, zoom: 1 };
   const view = createCombatView({ pipe, lights, fx, actors, world, cam, sim, opts, debris });
+  { const set = hero.setPart; hero.setPart = (k, n) => { set(k, n); if (k !== 'cloak') view.heroPart(k, n); }; }
   const bview = createBreakView({ zone, world, fx, debris, lights, cam, opts, kit, view });
   const shades = Array.from({ length: 4 }, () => ({ a: actors.spawn({ parts: {}, scale: 1.12 }), t: 9 })); let shadeN = 0, shadeT = 0;
 

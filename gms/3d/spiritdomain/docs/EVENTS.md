@@ -44,6 +44,11 @@
 | `melt` / `reform` | x, z, to[{x,z,id}] / x, z, n, heal | he pours himself into moulds (foes with `body: 'mould'`, `e.mould`) / reforms from the fullest; `n` moulds survived, `heal` in mould-lives |
 | `tether` | on, x, z, len | Sister Suture pins you: `S.tether` pulls you back to x,z past len |
 | `beam` / `unstitch` / `suture` / `gurney` | on, x, z, yaw, n / x, z, ids / x, z, n / at[], x, z | stained-glass sweep / she unpicks parts (foes with `e.suture`) / she mends while `n` parts live / patients sit up |
+| `line` | who, text, dur, x, z | a spoken line for the subtitles (`who` empty = narration). Cho'roch's intro taunt and the reveal |
+| `fold` / `foldWall` | on, x, z, r0, r1, wind / id, x, z, yaw, len, w, wind, live, kind | Cho'roch folds the arena edge in (`S.fold`, ring closing r0→r1) / a city wall hinges up out of the floor (`S.walls`, `kind` = the city it came from) |
+| `mirror` / `court` | on, x, z, cx, cz / x, z | he mirrors the player through (cx, cz) and strikes from the other side / he calls his gilt court |
+| `reveal` / `freeze` / `glitch` / `peel` / `revealSkip` | on, x, z, dur / id, x, z / x, z, k / x, z / – | the husk sequence (`S.reveal`, `S.cine.kind 'reveal'`): starts and ends, he locks up, glitches, splits open; a skip jumps to the end |
+| `mimicRise` / `mimicCopy` / `mimicEcho` / `mimicSkill` / `unfold` | id, x, z / x, z, shape, weapon / x, z, n / x, z, id / x, z | the Mimic climbs out / copies your swing / replays your trail / copies your skill 1 / its death: the fold lets go (then `complete`) |
 | `death` / `complete` | cause, stage / zone, reward | the run ended |
 | `domainCharge` | stage (the one coming) | `domain.expand()` accepted; 0.6 s of anticipation, nothing has moved |
 | `domainWave` | stage, from, to (metres) | the front starts rolling. Sweep enemies as `domain.front` passes them; 2.3 s |

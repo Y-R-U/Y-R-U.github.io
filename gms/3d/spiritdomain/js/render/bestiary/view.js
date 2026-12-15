@@ -27,7 +27,7 @@ export function createBestiaryView({ fx, lights, over, ring, ghost, dust, shake,
   const STANDIN = { 2: '5cd0ff', 3: 'ff4fd8', 4: 'b8ff5c', 5: 'a8e8ff', 6: 'ff7a28', 7: 'ff3c48', 8: 'ffd23c', 9: 'c890ff', 10: 'ffd870' };
   function foe(v, e, dt, now) {
     const si = e.def?.standin; if (si) { if (e.act === 'dying' || e.hp <= 0) { if (v.glow >= 0) lights.remove(v.glow); v.glow = -1; } else if (v.glow === undefined) v.glow = lights.add({ x: v.x, z: v.z, r: 7, color: STANDIN[si], i: 1.1, flicker: 0.35 }); else if (v.glow >= 0) lights.set(v.glow, { x: v.x, z: v.z }); }
-    const s = e.scale * (e.size || 1); if (v.a.scale !== s) v.a.scale = s;
+    const s = (v.b.scale || e.scale) * (e.size || 1); if (v.a.scale !== s) v.a.scale = s;
     v.gd = 0; if (!!e.ghost !== !!v.wasG) { v.wasG = e.ghost; v.next = 0; }
     if (e.ghost && !v.b.big) {
       if (e.body === 'claw' || e.body === 'hanged') { if (R() < dt * 3) ghost(v, v.x + (R() - 0.5) * 0.25, v.z, R() < 0.5 ? KIND.ghost : KIND.ghost2); }

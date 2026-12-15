@@ -76,7 +76,7 @@ ok(!dead.length, 'every boon and fusion changes the fight', dead.join(' ') || 'a
 ok(Object.keys(WEAPONS).length === 7, 'seven weapon classes'); for (const w in WEAPONS) { const r = brawl(null, 10, { weapon: w }); ok(r.seen.kill > 3, `weapon ${w} kills things`, r.seen.kill); }
 for (const k in ELITES) { const r = brawl((s) => { for (let i = 0; i < 3; i++) s.W.spawnFoe('anomaly', 4, 8 + i, { elite: k }); }, 10); ok(r.dig !== base.dig && Number.isFinite(+r.dig.split(',')[0]), `elite ${k} runs`); }
 for (const k in FOES) { const r = brawl((s) => { s.W.god = true; s.W.spawnFoe(k, 5, 8, {}); }, 6); ok(!/NaN/.test(r.dig), `${k} stays finite`); }
-for (const id in BOSSES) { if (BOSSES[id].standin || (BOSSES[id].mini && id !== 'bailiff') || LIEUTENANTS_A[id] || LIEUTENANTS_B[id]) continue; const s = createSim({ seed: 4, zone: generateZone(1, 4), stage: id === 'landlord' ? 6 : 3, god: true }), S = s.state, seen = {}, o = {}; S.calm = true; S.player.x = 0; S.player.z = 9; const b = s.W.spawnBoss(id, 5, 6.5); for (let i = 0; i < 60 * 240 && !seen.bossGone; i++) { s.step(s.botInput(o)); for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1; } ok(seen.bossIntro === 1 && seen.bossPhase === b.def.phases.length - 1 && seen.bossGone === 1, `${id}: intro, every phase, dies`, `${seen.bossPhase} phase changes, ${Object.keys(b.def.moves).length} moves`); }
+for (const id in BOSSES) { if (BOSSES[id].standin || BOSSES[id].final || (BOSSES[id].mini && id !== 'bailiff') || LIEUTENANTS_A[id] || LIEUTENANTS_B[id]) continue; const s = createSim({ seed: 4, zone: generateZone(1, 4), stage: id === 'landlord' ? 6 : 3, god: true }), S = s.state, seen = {}, o = {}; S.calm = true; S.player.x = 0; S.player.z = 9; const b = s.W.spawnBoss(id, 5, 6.5); for (let i = 0; i < 60 * 240 && !seen.bossGone; i++) { s.step(s.botInput(o)); for (const e of s.drainEvents()) seen[e.t] = (seen[e.t] || 0) + 1; } ok(seen.bossIntro === 1 && seen.bossPhase === b.def.phases.length - 1 && seen.bossGone === 1, `${id}: intro, every phase, dies`, `${seen.bossPhase} phase changes, ${Object.keys(b.def.moves).length} moves`); }
 { const s = createSim({ seed: 2, zone: bz, stage: 5, god: true }); s.state.calm = true; for (let i = 0; i < 120; i++) s.W.spawnFoe(Object.keys(FOES)[i % 6], Math.cos(i) * (4 + i / 12), 6 + Math.sin(i) * (3 + i / 16), {}); const n = s.state.foes.length, t0 = performance.now(); for (let i = 0; i < 600; i++) { s.step(s.botInput({})); s.drainEvents(); } ok(n >= 110, '120 alive, sim cost per step', `${n} alive, ${((performance.now() - t0) / 600).toFixed(3)} ms`); }
 
 // ---- breakage ----
@@ -136,5 +136,8 @@ for (const id in BOSSES) { if (BOSSES[id].standin || (BOSSES[id].mini && id !== 
 
 // ---- rpg (lane 4) ----
 { const { rpgTests } = await import('./rpg_test.mjs'); await rpgTests(ok); }
+
+// ---- the master boss (lane 8b): its own harness, run as a child so its gates stay in one place ----
+{ const { spawnSync } = await import('node:child_process'); const r = spawnSync(process.execPath, [new URL('./choroch_test.mjs', import.meta.url).pathname], { encoding: 'utf8' }); ok(r.status === 0, 'choroch_test.mjs: Cho’roch, the reveal and the Mimic', r.status === 0 ? '' : r.stdout.split('\n').filter((l) => l.startsWith('FAIL')).join(' | ')); }
 
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

@@ -18,6 +18,7 @@ export function createScreens({ root, api }) {
   const close = () => { cur = ''; custom = null; el.onclick = null; el.className = ''; el.innerHTML = ''; };
   const btn = (a, t, o = '') => `<button class="pb ${o}" data-a="${a}">${t}</button>`, touch = () => document.body.classList.contains('touch');
 
+  const OUTRO = ['The Mimic comes apart like wet paper. Its last face is yours.', 'The fold lets go. The streets unbend, slowly, one corner at a time, and for the first time there is a seam of real sky over the throne.', 'Grey. Ordinary. Raining a little. It is the most beautiful thing you have seen in a long time.', 'The throne is empty. It was always empty. Whoever folded this city never sat in it; he only sent a coat.', 'Somewhere past the seam, something very large is still folding. It knows your shape now.'];
   const S = {
     get open() { return cur; }, close,
     title() {
@@ -68,7 +69,15 @@ export function createScreens({ root, api }) {
     lootRow: (L) => (L && L.length ? `<div class="lootrow"><em>Found</em>${L.map((it) => itemIcon(it)).join('')}</div>` : ''),
     tally: (s) => { const top = Object.entries(s.run.kills).sort((a, b) => b[1] - a[1]).slice(0, 3); return `<ul class="stats two"><li><span>Time</span><b>${clock(s.time)}</b></li><li><span>Level</span><b>${s.player.level}</b></li><li><span>Purified</span><b>${s.kills}</b></li><li><span>Coins</span><b>${s.run.coins}</b></li><li><span>Boons</span><b>${s.run.boons.length}</b></li><li><span>Most</span><b>${top[0] ? FOES[top[0][0]]?.name || '-' : '-'}</b></li></ul>`; },
     // Dimension complete: relic choice (first clear), then rewards, then the Sanctum.
+    // The true end: the fold loosens. Lines, then the usual relic and rewards.
+    outro(res, next, i = 0) {
+      const L = OUTRO, n = L.length, f = res.final;
+      open('story', `<div class="storyb outro"><p class="line" style="--n:${i}">${L[i]}</p>${i === n - 1 ? `<p class="tag g">${f.first ? `Title earned: <b>${f.title}</b>` : `Cleared ${f.clears} times`}</p><p class="fine">Endless: coming soon</p>` : ''}<div class="dots">${L.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="rowb">${btn('skip', 'Skip')}${btn('next', i < n - 1 ? 'Next' : 'Go on', 'big')}</div></div>`,
+        { skip: () => next(), next: () => (i < n - 1 ? S.outro(res, next, i + 1) : next()) });
+      el.onclick = (e) => { if (!e.target.closest('button') && performance.now() - openAt > 250) (i < n - 1 ? S.outro(res, next, i + 1) : next()); };
+    },
     complete(res) {
+      if (res.final && !res.outroSeen) return S.outro(res, () => S.complete({ ...res, outroSeen: true }));
       if (!res.relics.length) return S.rewards(res);
       open('relic', `<div class="bbox"><h2>${res.name} is yours</h2><p class="tag">Something was left at the Anchor. Take one.</p><div class="cards">${res.relics.map((id, i) => { const r = RELICS[id]; return `<button class="card relicc" data-a="take" data-k="${id}" style="--c:#ffd86c;--d:#6c4c20;--t:#ffd86c;--n:${i}"><span class="top"><em>${r.zone === res.zone ? 'Of this fold' : 'Relic'}</em></span><span class="gem">${icon(r.icon, 'ffd86c', 4)}</span><span class="bd"><b>${r.name}</b><span class="tx">${r.text}</span></span><kbd>${i + 1}</kbd></button>`; }).join('')}</div><p class="fine">Relics are permanent. The others wait in their own dimensions.</p></div>`,
         { take: (b) => { api.relic(b.dataset.k); S.rewards(res); } });

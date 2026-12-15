@@ -19,7 +19,7 @@ export function createSanctumUI({ root, api, spots }) {
   const pins = {}, P = {};
   function build() {
     const m = api.meta, z = zoneData(m.zone);
-    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p></div>
+    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p>${m.final?.cleared ? `<p class="fine g">Mimic-Breaker · cleared ${m.final.clears}×</p>` : ''}${m.endless ? '<p class="fine endl">Endless: coming soon</p>' : ''}</div>
       <h2 class="stitle">The Sanctum</h2>
       ${['shop', 'smith', 'seer', 'anchor'].map((k) => `<button class="pin pin-${k}" data-a="${k}">${{ shop: 'Shop', smith: 'Smith', seer: 'Seer', anchor: `Enter ${z.name}` }[k]}</button>`).join('')}
       <div class="sbar">${btn('gear', `Gear${api.touch() ? '' : ' <kbd>I</kbd>'}`)}${btn('shop', 'Shop')}${btn('smith', 'Smith')}${btn('seer', 'Seer')}${btn('anchor', `Dimension ${m.zone} ▶`, 'big')}</div>

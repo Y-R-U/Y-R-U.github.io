@@ -25,7 +25,7 @@ export function migrate(o) {
 function fill(o) {
   const d = createMeta();
   for (const k in d) if (o[k] === undefined || (typeof d[k] !== typeof o[k] && !(d[k] === null || o[k] === null))) o[k] = d[k];
-  for (const k of ['mats', 'asc', 'stats', 'attrs', 'shop']) o[k] = { ...d[k], ...o[k] };
+  for (const k of ['mats', 'asc', 'stats', 'attrs', 'shop', 'final']) o[k] = { ...d[k], ...o[k] };
   o.inv = o.inv.filter((it) => it && BASES[it.base] && Array.isArray(it.aff)); o.level = Math.max(1, Math.min(100, num(o.level, 1))); o.anchors = Math.max(0, Math.min(3, num(o.anchors, 0)));
   o.nextUid = Math.max(num(o.nextUid, 1), ...o.inv.map((it) => it.uid + 1));
   for (const s in o.eq) if (!o.inv.some((it) => it.uid === o.eq[s])) delete o.eq[s];

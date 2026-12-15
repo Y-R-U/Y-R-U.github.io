@@ -6,6 +6,8 @@ import { SLOTS } from '../data/items.js';
 import { POINTS } from '../sim/stats.js';
 import { starterSword, slotOf, classOf, itemSource, setSources, salvageYield } from './items.js';
 import { echoSources, echoFlag, allowedStarts } from './ascend.js';
+import { FINAL } from '../data/choroch.js';
+import { rollItem } from './items.js';
 
 // Everything that outlives a run. Pure: storage is js/meta/save.js, screens are js/ui. A run is started from
 // beginRun(meta) and hands itself back through onDeath / onComplete; loot and potions arrive as sim events.
@@ -18,6 +20,7 @@ export function createMeta() {
     relics: [], titles: [], secrets: [], skills: ['pulse', 'swallows'], zone: 1, start: 1, entryBoons: [], cleared: {}, best: 0, runs: 0, deaths: 0,
     upgrades: {}, asc: { rank: 0, echoes: 0, nodes: {}, cycleBest: 0, total: 0 }, shop: { day: '', stock: [], sold: [] },
     pendingRelic: null, stats: { coins: 0, kills: 0, bosses: 0, items: 0, wins: 0 }, seenIntro: false,
+    final: { cleared: false, clears: 0, best: 0, at: 0 }, endless: false,
   };
   give(m, starterSword(), true); return m;
 }
@@ -43,11 +46,13 @@ export function spendPoint(m, k) { if (!(k in m.attrs) || freePoints(m) <= 0) re
 export function respec(m) { for (const k in m.attrs) m.attrs[k] = 0; }
 
 // ---- the run ----
+const TITLE_DEFS = { [FINAL.title.id]: FINAL.title };
+const titleSources = (m) => m.titles.filter((id) => TITLE_DEFS[id]).map((id) => ({ id: 'title.' + id, kind: 'title', def: TITLE_DEFS[id] }));
 const upgradeSources = (m) => Object.entries(m.upgrades).filter(([id, r]) => r > 0 && UPGRADES[id].mods).map(([id, r]) => ({ id: 'up.' + id, kind: 'upgrade', def: { mods: () => UPGRADES[id].mods(r) } }));
 const potionDef = { on: { tick(W, c, v, m) { m.used ??= 0; if (m.used < v && W.P.hp > 0 && W.P.hp < W.st.maxHp / 3 && !W.S.over) { m.used++; W.heal(W.st.maxHp * 0.5); W.emit({ t: 'potion', left: v - m.used }); } } } };
 export function loadout(m, extra = []) {
   const eq = equipped(m), w = eq.find((it) => slotOf(it) === 'weapon');
-  const sources = [...setSources(eq), ...upgradeSources(m), ...echoSources(m), ...extra];
+  const sources = [...setSources(eq), ...upgradeSources(m), ...echoSources(m), ...titleSources(m), ...extra];
   if (m.potions > 0) sources.push({ id: 'potion', kind: 'potion', def: potionDef, v: m.potions });
   return {
     weapon: (w && classOf(w)) || 'sword', skills: m.skills, gear: eq.map(itemSource), sources, relics: m.relics, attributes: (lvl) => attributesAt(m, lvl), boons: m.entryBoons,
@@ -83,7 +88,14 @@ export function onComplete(m, S) {
   const offer = first ? relicOffer(m, z) : [];
   m.pendingRelic = offer.length ? offer : null;
   if (z < DIMENSIONS) { m.zone = z + 1; m.entryBoons = S.run.boons.map((b) => ({ id: b.id, tier: b.tier })); } else m.entryBoons = [];   // nothing further yet: the next walk is a fresh run
-  return { zone: z, name: zd.name, first, relics: offer, coins: S.run.coins, loot: S.run.loot || [], time: S.time };
+  const fin = z === DIMENSIONS ? finalClear(m, S) : null;
+  return { zone: z, name: zd.name, first, relics: offer, coins: S.run.coins, loot: S.run.loot || [], time: S.time, final: fin };
+}
+// Cho'roch and his Mimic are down: the full clear. The title and the Grin come once; endless opens (lane 9 builds it).
+export function finalClear(m, S, rand = Math.random) {
+  const f = m.final, first = !f.cleared; f.cleared = true; f.clears++; f.best = f.best ? Math.min(f.best, Math.round(S.time)) : Math.round(S.time); f.at = Date.now(); m.endless = true;
+  let item = null; if (first) { if (!m.titles.includes(FINAL.title.id)) m.titles.push(FINAL.title.id); item = give(m, rollItem(rand, { ilvl: 100, u: FINAL.reward })); }
+  return { first, title: FINAL.title.name, item, clears: f.clears };
 }
 // The dimension's own relic, plus two others you do not have, chosen by the dimension so it is the same offer every time.
 export function relicOffer(m, zone) {
