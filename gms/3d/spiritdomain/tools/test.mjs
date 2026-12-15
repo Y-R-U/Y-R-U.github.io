@@ -140,4 +140,7 @@ for (const id in BOSSES) { if (BOSSES[id].standin || BOSSES[id].final || (BOSSES
 // ---- the master boss (lane 8b): its own harness, run as a child so its gates stay in one place ----
 { const { spawnSync } = await import('node:child_process'); const r = spawnSync(process.execPath, [new URL('./choroch_test.mjs', import.meta.url).pathname], { encoding: 'utf8' }); ok(r.status === 0, 'choroch_test.mjs: Cho’roch, the reveal and the Mimic', r.status === 0 ? '' : r.stdout.split('\n').filter((l) => l.startsWith('FAIL')).join(' | ')); }
 
+// ---- secrets, companions, titles (lane 9a) ----
+{ const { secretsTests } = await import('./secrets_test.mjs'); await secretsTests(ok); }
+
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

@@ -8,6 +8,10 @@ import { starterSword, slotOf, classOf, itemSource, setSources, salvageYield } f
 import { echoSources, echoFlag, allowedStarts } from './ascend.js';
 import { FINAL } from '../data/choroch.js';
 import { rollItem } from './items.js';
+import { SECRET, SECRETS } from '../data/secrets.js';
+import { TITLES } from '../data/titles.js';
+import { PETS } from '../data/pets.js';
+import { zoneIlvl } from '../data/items.js';
 
 // Everything that outlives a run. Pure: storage is js/meta/save.js, screens are js/ui. A run is started from
 // beginRun(meta) and hands itself back through onDeath / onComplete; loot and potions arrive as sim events.
@@ -20,7 +24,7 @@ export function createMeta() {
     relics: [], titles: [], secrets: [], skills: ['pulse', 'swallows'], zone: 1, start: 1, entryBoons: [], cleared: {}, best: 0, runs: 0, deaths: 0,
     upgrades: {}, asc: { rank: 0, echoes: 0, nodes: {}, cycleBest: 0, total: 0 }, shop: { day: '', stock: [], sold: [] },
     pendingRelic: null, stats: { coins: 0, kills: 0, bosses: 0, items: 0, wins: 0 }, seenIntro: false,
-    final: { cleared: false, clears: 0, best: 0, at: 0 }, endless: false,
+    final: { cleared: false, clears: 0, best: 0, at: 0 }, endless: false, title: '', pets: [], pet: '', secretSkills: [],
   };
   give(m, starterSword(), true); return m;
 }
@@ -46,8 +50,8 @@ export function spendPoint(m, k) { if (!(k in m.attrs) || freePoints(m) <= 0) re
 export function respec(m) { for (const k in m.attrs) m.attrs[k] = 0; }
 
 // ---- the run ----
-const TITLE_DEFS = { [FINAL.title.id]: FINAL.title };
-const titleSources = (m) => m.titles.filter((id) => TITLE_DEFS[id]).map((id) => ({ id: 'title.' + id, kind: 'title', def: TITLE_DEFS[id] }));
+// Only the worn title counts (js/data/titles.js).
+const titleSources = (m) => (TITLES[m.title] && m.titles.includes(m.title) ? [{ id: 'title.' + m.title, kind: 'title', def: TITLES[m.title] }] : []);
 const upgradeSources = (m) => Object.entries(m.upgrades).filter(([id, r]) => r > 0 && UPGRADES[id].mods).map(([id, r]) => ({ id: 'up.' + id, kind: 'upgrade', def: { mods: () => UPGRADES[id].mods(r) } }));
 const potionDef = { on: { tick(W, c, v, m) { m.used ??= 0; if (m.used < v && W.P.hp > 0 && W.P.hp < W.st.maxHp / 3 && !W.S.over) { m.used++; W.heal(W.st.maxHp * 0.5); W.emit({ t: 'potion', left: v - m.used }); } } } };
 export function loadout(m, extra = []) {
@@ -57,6 +61,7 @@ export function loadout(m, extra = []) {
   return {
     weapon: (w && classOf(w)) || 'sword', skills: m.skills, gear: eq.map(itemSource), sources, relics: m.relics, attributes: (lvl) => attributesAt(m, lvl), boons: m.entryBoons,
     level: m.level, xp: m.xp, coins: m.coins, carry: bagCount(m), rerolls: m.upgrades.steady || 0, loot: { gilded: echoFlag(m, 'gilded', 0), treasure: echoFlag(m, 'treasure', 1), first: !m.cleared[m.zone] }, aura: m.asc.rank,
+    pet: PETS[m.pet] && m.pets.includes(m.pet) ? m.pet : null, secrets: { found: m.secrets, cleared: !!m.cleared[m.zone], final: !!m.final.cleared, count: m.secrets.length, relics: m.relics },
   };
 }
 // Consumes the one-run buffs (tonics, dice) and returns the loadout for the coming run.
@@ -75,7 +80,7 @@ export function onLoot(m, item) {
 }
 export const onPotion = (m) => { m.potions = Math.max(0, m.potions - 1); };
 export function addMats(m, y) { for (const k of ['ash', 'ember', 'glass']) if (y[k]) m.mats[k] += y[k]; if (y.coins) m.coins += y.coins; }
-const keep = (m, S) => { const p = S.player; m.level = p.level; m.xp = p.xp; m.coins = p.coins; m.runs++; m.stats.coins += S.run.coins; m.stats.kills += S.kills; };
+const keep = (m, S) => { const p = S.player; m.level = p.level; m.xp = p.xp; m.coins = p.coins; m.runs++; m.stats.coins += S.run.coins; m.stats.kills += S.kills; checkTitles(m); };
 // Death keeps level, gear, coins, relics and secrets. A Soul Anchor keeps the dimension and the boons you entered it with.
 export function onDeath(m, S, useAnchor, rand = Math.random, dims = DIMENSIONS) {
   keep(m, S); m.deaths++;
@@ -88,13 +93,13 @@ export function onComplete(m, S) {
   const offer = first ? relicOffer(m, z) : [];
   m.pendingRelic = offer.length ? offer : null;
   if (z < DIMENSIONS) { m.zone = z + 1; m.entryBoons = S.run.boons.map((b) => ({ id: b.id, tier: b.tier })); } else m.entryBoons = [];   // nothing further yet: the next walk is a fresh run
-  const fin = z === DIMENSIONS ? finalClear(m, S) : null;
+  const fin = z === DIMENSIONS ? finalClear(m, S) : null; checkTitles(m);
   return { zone: z, name: zd.name, first, relics: offer, coins: S.run.coins, loot: S.run.loot || [], time: S.time, final: fin };
 }
 // Cho'roch and his Mimic are down: the full clear. The title and the Grin come once; endless opens (lane 9 builds it).
 export function finalClear(m, S, rand = Math.random) {
   const f = m.final, first = !f.cleared; f.cleared = true; f.clears++; f.best = f.best ? Math.min(f.best, Math.round(S.time)) : Math.round(S.time); f.at = Date.now(); m.endless = true;
-  let item = null; if (first) { if (!m.titles.includes(FINAL.title.id)) m.titles.push(FINAL.title.id); item = give(m, rollItem(rand, { ilvl: 100, u: FINAL.reward })); }
+  let item = null; if (first) { gainTitle(m, FINAL.title.id); m.title = FINAL.title.id; item = give(m, rollItem(rand, { ilvl: 100, u: FINAL.reward })); }
   return { first, title: FINAL.title.name, item, clears: f.clears };
 }
 // The dimension's own relic, plus two others you do not have, chosen by the dimension so it is the same offer every time.
@@ -105,3 +110,20 @@ export function relicOffer(m, zone) {
 }
 export function chooseRelic(m, id) { if (!m.pendingRelic?.includes(id)) return false; if (!m.relics.includes(id)) m.relics.push(id); m.pendingRelic = null; return true; }
 export const supplyCount = (m, id) => m[SUPPLIES[id].key] || 0;
+
+// ---- titles, companions, secrets ----
+export function gainTitle(m, id) { if (!TITLES[id] || m.titles.includes(id)) return false; m.titles.push(id); if (!m.title) m.title = id; return true; }
+// Achievement titles earned so far; returns the new ones.
+export function checkTitles(m) { const n = SECRETS.length, out = []; for (const id in TITLES) { const t = TITLES[id]; if (t.how && !m.titles.includes(id) && t.how(m, n) && gainTitle(m, id)) out.push(id); } return out; }
+export function wearTitle(m, id) { if (id && !m.titles.includes(id)) return false; m.title = id || ''; return true; }
+export function wearPet(m, id) { if (id && !m.pets.includes(id)) return false; m.pet = id || ''; return true; }
+// Pays a secret once. A boss secret is paid when its boss dies (the sim's secretWon). -> { id, kind, what, item?, titles[] } | null
+export function claimSecret(m, id, rand = Math.random) {
+  const s = SECRET[id]; if (!s || m.secrets.includes(id)) return null;
+  checkTitles(m); m.secrets.push(id); const r = s.reward, out = { id, name: s.name, line: s.line, dim: s.dim, titles: [] };
+  if (r.item) { out.kind = 'item'; out.item = give(m, rollItem(rand, { u: r.item, r: 4, ilvl: zoneIlvl(Math.max(1, s.dim || m.best || 1), 6) })); }
+  if (r.title) { out.kind = r.boss ? 'boss' : 'title'; gainTitle(m, r.title); out.title = r.title; }
+  if (r.skill) { out.kind = 'skill'; out.skill = r.skill; if (!m.secretSkills.includes(r.skill)) m.secretSkills.push(r.skill); }
+  if (r.pet) { out.kind = 'pet'; out.pet = r.pet; if (!m.pets.includes(r.pet)) m.pets.push(r.pet); if (!m.pet) m.pet = r.pet; }
+  out.titles = checkTitles(m); return out;
+}

@@ -94,7 +94,7 @@ export function installDirector(W) {
     if (S.calm) return;                       // staged scenes: no spawns, no bosses, no clock
     if (S.boss || S.mini) S.fightT += dt; else S.fightT = 0;
     if (domain.phase === 'idle' || domain.phase === 'settle') { S.stageT += dt; const was = S.lean; S.lean = S.boss || bossT >= 0 ? 0 : Math.min(4, Math.max(0, (S.stageT - zd.lull) / 40)); if (!was && S.lean) W.emit({ t: 'lean' }); }
-    if (mini && (guard += dt) > 1.4 && W.spawnPoint(pt, true, 9, 13)) { mini = false; guard = 0; W.spawnBoss(zd.mini.boss, pt.x, pt.z); return; }
+    if (mini && !S.mini && (guard += dt) > 1.4 && W.spawnPoint(pt, true, 9, 13)) { mini = false; guard = 0; W.spawnBoss(zd.mini.boss, pt.x, pt.z); return; }
     if (bossT >= 0 && !S.boss) {
       bossT += dt; const near = Math.hypot(P.x - zone.anchor.x, P.z - zone.anchor.z) < 17; S.called = true;
       if ((near && bossT > 2.5) || bossT > 45) { bossT = -1; S.called = false; const a = zd.arena; W.spawnBoss(zd.boss, Math.max(a.x0 + 6, Math.min(a.x1 - 6, P.x + (P.x > 0 ? -7 : 7))), 6.5); }
@@ -108,7 +108,7 @@ export function installDirector(W) {
   };
 
   W.bossGone = (b) => {
-    if (b.mini) { S.mini = null; W.gainSpirit(zd.quota[S.stage] * 0.6); for (let i = 0; i < 8; i++) put('coin', b.x, b.z, 4); for (let i = 0; i < 5; i++) put('xp', b.x, b.z, 9); put('heart', b.x, b.z, 30); for (const it of rollDrop(LR, { kind: 'mini', zone: zd.id, boss: b.kind, luck: W.st.luck })) W.dropItem(it, b.x, b.z, true); S.bonus = 1; S.picksDue++; W.emit({ t: 'bossGone', id: b.kind, mini: true, x: b.x, z: b.z }); return; }
+    if (b.mini) { S.mini = null; W.gainSpirit(zd.quota[S.stage] * 0.6); for (let i = 0; i < 8; i++) put('coin', b.x, b.z, 4); for (let i = 0; i < 5; i++) put('xp', b.x, b.z, 9); put('heart', b.x, b.z, 30); for (const it of rollDrop(LR, { kind: 'mini', zone: zd.id, boss: b.kind, luck: W.st.luck })) W.dropItem(it, b.x, b.z, true); S.bonus = 1; S.picksDue++; W.emit({ t: 'bossGone', id: b.kind, mini: true, x: b.x, z: b.z }); if (b.secret) W.secretBossDown(b); return; }
     S.boss = null; S.over = 'won'; S.overT = 0; S.run.reward = { ...zd.reward, relic: zd.relic }; P.coins += zd.reward.coins; S.run.coins += zd.reward.coins; W.vacuum();
     const loot = rollDrop(LR, { kind: 'boss', zone: zd.id, boss: b.kind, luck: W.st.luck, first: !!LO.first }); for (let i = 0; i < (LO.gilded || 0); i++) loot.push(...rollDrop(LR, { kind: 'mini', zone: zd.id, luck: W.st.luck })); loot.forEach((it, i) => W.dropItem(it, b.x + (i - (loot.length - 1) / 2) * 1.2, b.z + 1, true));
     W.emit({ t: 'bossGone', id: b.kind, mini: false, x: b.x, z: b.z }); b.def.onGone?.(W, b); W.emit({ t: 'complete', zone: zd.id, reward: S.run.reward });

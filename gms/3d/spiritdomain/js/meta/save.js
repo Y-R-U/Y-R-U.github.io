@@ -1,4 +1,4 @@
-import { createMeta, SCHEMA } from './meta.js';
+import { createMeta, SCHEMA, checkTitles } from './meta.js';
 import { BASES } from '../data/items.js';
 import { starterSword } from './items.js';
 
@@ -29,6 +29,7 @@ function fill(o) {
   o.inv = o.inv.filter((it) => it && BASES[it.base] && Array.isArray(it.aff)); o.level = Math.max(1, Math.min(100, num(o.level, 1))); o.anchors = Math.max(0, Math.min(3, num(o.anchors, 0)));
   o.nextUid = Math.max(num(o.nextUid, 1), ...o.inv.map((it) => it.uid + 1));
   for (const s in o.eq) if (!o.inv.some((it) => it.uid === o.eq[s])) delete o.eq[s];
+  if (!o.titles.includes(o.title)) o.title = o.titles[0] || ''; checkTitles(o);
   if (!o.eq.weapon) { const s = starterSword(); s.uid = o.nextUid++; o.inv.push(s); o.eq.weapon = s.uid; }
   return o;
 }

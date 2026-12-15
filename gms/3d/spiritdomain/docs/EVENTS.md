@@ -57,5 +57,11 @@
 | `domainCharge` | stage (the one coming) | `domain.expand()` accepted; 0.6 s of anticipation, nothing has moved |
 | `domainWave` | stage, from, to (metres) | the front starts rolling. Sweep enemies as `domain.front` passes them; 2.3 s |
 | `domainSettled` | stage, full | outline is final, camera is back; `full` on the last stage |
+| `secret` | id, boss, x, z, reward | a secret was touched (F, a click or tap on it, the Examine button). main.js pays it once with `M.claimSecret`; `boss` wakes a secret mini-boss instead |
+| `secretNo` | id, why, text, x, z | touched, but its condition is not met (`stage` `relic` `cleared` `final` `count` `quiet`) |
+| `secretWon` | id, x, z, reward | a secret mini-boss died; it has dropped a legendary and its title is paid |
+| `sanctumSecret` | id, x, z | main.js only: a Sanctum secret was clicked (they are not in the sim) |
+| `petAct` | id, x, z | the companion did its thing: a spark, a song, a shield, a paper dart |
+| `sniff` | k (0..1, nearer = louder), to, x, z | the Sniffer smells an unfound secret within 14 m; every 1.5 s |
 
 Timings live in `MOMENT` (`js/sim/domain.js`).

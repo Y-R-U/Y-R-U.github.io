@@ -3,10 +3,10 @@ import { SFX, material } from './sfx.js';
 import { createMusic } from './music.js';
 
 // Minimum seconds between two plays of one sound, so 120 anomalies make texture, not mush.
-const GAP = { hit: 0.03, crit: 0.05, kill: 0.04, killElite: 0.1, purify: 0.05, swing: 0.03, mote: 0.035, xp: 0.04, coin: 0.05, glitch: 0.11, hop: 0.07, step: 0.06,
+const GAP = { sniff: 1.2, petAct: 0.25, secretNo: 0.4, hit: 0.03, crit: 0.05, kill: 0.04, killElite: 0.1, purify: 0.05, swing: 0.03, mote: 0.035, xp: 0.04, coin: 0.05, glitch: 0.11, hop: 0.07, step: 0.06,
   strike: 0.08, tell: 0.15, land: 0.06, break: 0.035, ignite: 0.12, crash: 0.08, explode: 0.1, block: 0.08, freeze: 0.08, bolt: 0.05, blast: 0.06, click: 0.03, denied: 0.2, hurt: 0.08 };
 // Sounds that must play even when the voice budget is full.
-const MUST = new Set(['invert', 'adjust', 'bassDrop', 'flood', 'riser', 'hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
+const MUST = new Set(['secret', 'secretWake', 'invert', 'adjust', 'bassDrop', 'flood', 'riser', 'hurt', 'death', 'bossIntro', 'bossPhase', 'bossDying', 'bossGone', 'domainWave', 'domainCharge', 'orbFull', 'level', 'complete', 'boon']);
 
 export function createPlayer(E, listener = () => null) {
   const last = {}, heat = {};
@@ -111,6 +111,11 @@ export function createAudio(game) {
         play(e.kind === 'coin' ? 'coin' : e.kind === 'heart' ? 'heart' : e.kind === 'xp' ? 'xp' : 'mote', { n: pickN }); break;
       }
       case 'loot': play('loot', { r: e.item?.r | 0 }); break;
+      case 'secret': case 'sanctumSecret': play(e.boss ? 'secretWake' : 'secret'); break;
+      case 'secretWon': play('secret'); break;
+      case 'secretNo': play('secretNo'); break;
+      case 'sniff': play('sniff', { k: e.k, x: e.x, z: e.z }); break;
+      case 'petAct': play('petAct', e); break;
       case 'level': play('level'); break;
       case 'offer': play('offer'); break;
       case 'boon': play('boon', e); break;

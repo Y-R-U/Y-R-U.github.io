@@ -122,8 +122,35 @@ uq('mimicsGrin', 'tooth', 'The Mimic’s Grin', ['f4ecd8', '3c3444', 'c8a8ff'], 
   on: { dashEnd(W, c, v) { W.hazard({ team: 'player', shape: 'circle', x: c.x0, z: c.z0, r: 3, wind: 0.25, dmg: W.st.power * 2 * v, knock: 8, el: 'light' }); W.emit({ t: 'decoy', x: c.x0, z: c.z0, life: 0.4 }); } } }, { boss: 'mimic10' });
 uq('secondSkin', 'blackCloak', 'Second Skin', ['18141c', '060406', 'c8a8ff'], 'The first hit each 6 s is copied back at what threw it, for twice the damage.', {
   on: { hurt(W, c, v, m) { if ((m.at || 0) > W.S.time || !c.by || c.by.hp <= 0) return; m.at = W.S.time + 6; W.hurtFoe(c.by, Math.max(W.st.power * 3, c.dmg * 2) * v, { src: 'boon', el: 'light' }); } } }, { boss: 'mimic10' });
+// ---- found only through secrets (js/data/secrets.js); never rolled ----
+const sq = (id, base, name, pal, text, eff) => uq(id, base, name, pal, text, eff, { secret: true });
+sq('ceremonialBlade', 'armingSword', 'The Ceremonial Blade', ['f4f0e8', 'b89040', 'fff8d0'], 'The first swing after a dash is always a critical hit, and lands half again as hard.', {
+  on: { dash(W, c, v, m) { m.ready = true; } }, mul(W, c, v, m) { if (!m.ready || c.src !== 'hit') return 1; m.ready = false; c.crit = true; return W.st.critMul * 1.5 * v; } });
+sq('goldenBuoy', 'charm', 'The Gilded Lifebuoy', ['ffd860', 'c83c3c', 'fff4c0'], 'Once each stage, the blow that drops you under a quarter of your life, even a killing one, floats you instead: 1.5 s untouchable and a fifth of your life back.', {
+  on: { wave(W, c, v, m) { m.used = false; }, hurt(W, c, v, m) { if (m.used || W.P.hp > W.st.maxHp * 0.25) return; m.used = true; W.P.hp = Math.max(W.P.hp, 1); W.P.inv = Math.max(W.P.inv, 1.5); W.heal(W.st.maxHp * 0.2 * v); } } });
+sq('luckyPaw', 'brassRing', 'The Backwards Paw', ['ffd860', 'c84c3c', 'ffffff'], 'Kills have a 6% chance to cough up a heart and a coin.', {
+  on: { kill(W, c) { if (W.R.chance(0.06)) { W.put('heart', c.e.x, c.e.z, 10); W.put('coin', c.e.x, c.e.z, 3); } } } });
+sq('perfectRose', 'locket', 'The Perfect Rose', ['e8304c', '3c7c3c', 'ffb0c0'], 'Whatever hits you bleeds, and takes back three times your damage.', {
+  on: { hurt(W, c, v) { if (!c.by || c.by.hp <= 0) return; W.afflict(c.by, 'bleed', W.st.dmg * 0.3 * v); W.hurtFoe(c.by, W.st.power * 3 * v, { src: 'boon', el: 'bleed' }); } } });
+sq('returnTicket', 'runners', 'The Return Ticket', ['c8e8ff', '3c5c8c', 'fff4c0'], 'Dash recovers 12% faster, and anything you dash through is chilled.', {
+  applies: 'chill', mods: () => [{ s: 'dashCd', inc: -0.12 }], on: { dashEnd(W, c) { const dx = c.x - c.x0, dz = c.z - c.z0, l = Math.hypot(dx, dz); if (l < 0.5) return; for (const e of W.foesIn((c.x + c.x0) / 2, (c.z + c.z0) / 2, l / 2 + 1)) W.afflict(e, 'chill', 2); } } });
+sq('coldIngot', 'ovenGloves', 'The Cold Ingot', ['c8f0ff', '5c6c80', 'ffffff'], 'Hits on burning anomalies chill them; hits on chilled ones set them alight.', {
+  applies: 'burn', on: { hit(W, c) { if (c.src !== 'hit') return; const e = c.e; if (e.st.burn.t > 0) W.afflict(e, 'chill', 1); if (e.st.chill.t > 0) W.afflict(e, 'burn', W.st.dmg * 0.25); } } });
+sq('invertedCandle', 'candle', 'The Upside-Down Candle', ['f4ecd8', '8c6c48', 'ffb060'], 'Your aura burns a metre wider, and anomalies inside it slowly catch.', {
+  applies: 'burn', mods: () => [{ s: 'aura', add: 1 }], on: { tick(W, c, v, m) { if (!every(W, m, 1)) return; for (const e of W.foesIn(W.P.x, W.P.z, W.st.aura)) W.afflict(e, 'burn', W.st.dmg * 0.12 * v); } } });
+sq('glassEye', 'mask', 'The Glass Coconut', ['f4f8ff', '5c8cc8', 'ffffff'], '+8% critical chance. Critical hits arc to one more anomaly.', {
+  mods: () => [{ s: 'crit', add: 0.08 }], on: { hit(W, c, v) { if (c.crit && c.src === 'hit') W.chainFrom(c.e, 1, c.dmg * 0.6 * v); } } });
+sq('redPen', 'signet', 'The Red Pen', ['e8ecf8', 'c82c3c', 'ff5c5c'], 'Anomalies under a fifth of their life are struck off by your next hit. Not bosses or elites.', {
+  mul(W, c) { const e = c.e; return c.src === 'hit' && !e.boss && !e.elite && e.hp < e.maxHp * 0.2 ? 20 : 1; } });
+sq('childsCrown', 'circlet', 'The Child’s Crown', ['ffe070', 'c0c8d8', 'fff8d0'], 'At full life: +12% damage and +8% speed.', {
+  mul(W) { return W.P.hp >= W.st.maxHp - 0.5 ? 1.12 : 1; }, on: { tick(W, c, v, m) { const on = W.P.hp >= W.st.maxHp - 0.5; if (on !== !!m.on) { m.on = on; W.buff('crown', on ? [{ s: 'speed', inc: 0.08 }] : null); } } } });
+sq('emberOfHome', 'ward', 'The Cold Brazier’s Coal', ['8cc8ff', '2c3c6c', 'e8f8ff'], 'You mend 0.6 life a second anywhere, and twice that out in the Murk.', {
+  mods: () => [{ s: 'regen', add: 0.6 }], on: { tick(W, c, v) { if (!W.P.inside && W.P.hp > 0 && !W.S.over) W.heal(0.6 * v * W.dt, true); } } });
+sq('dimmerSwitch', 'jetRing', 'The Dimmer Switch', ['3c3450', '141020', 'c8a8ff'], 'Out in the Murk you hit 15% harder and Dread builds a quarter slower.', {
+  mul(W) { return W.P.inside ? 1 : 1.15; }, on: { tick(W, c, v, m) { const out = !W.P.inside; if (out !== !!m.out) { m.out = out; W.buff('dimmer', out ? [{ s: 'dreadIn', more: 0.75 }] : null); } } } });
 export const UNIQUES = U;
-export const UNIQUE_IDS = Object.keys(U);
+export const UNIQUE_IDS = Object.keys(U).filter((k) => !U[k].secret);
+export const SECRET_UNIQUE_IDS = Object.keys(U).filter((k) => U[k].secret);
 
 // ---- sets: name per piece, 2- and 4-piece bonuses. Bonus defs are sources like any other. ----
 const SETS = {}, set = (id, name, pal, pieces, two, four) => { SETS[id] = { id, name, pal, pieces, two, four }; };

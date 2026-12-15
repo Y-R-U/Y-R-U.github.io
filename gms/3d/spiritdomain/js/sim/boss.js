@@ -63,7 +63,7 @@ export function installBoss(W) {
     b.moved = Math.hypot(pos.x - b.x, pos.z - b.z) / dt; b.x = pos.x; b.z = pos.z; if (def.arena && b.moved > 0.2) W.crush(b);
   };
   // A house walks through street furniture. Buildings and the Anchor survive; lane 3 may take over.
-  W.crush = (b) => { const L = []; zone.collider.near(b.x, b.z, b.r * 0.95, (k) => { if (k.bld === undefined && k.kind !== 'anchor') L.push(k); }); for (const k of L) { zone.collider.remove(k); k.solid = false; k.stage = 3; W.emit({ t: 'crush', id: k.id, x: k.x, z: k.z }); } if (L.length) W.nav.rebuild(b.x - 8, b.z - 8, b.x + 8, b.z + 8); };
+  W.crush = (b) => { const L = []; zone.collider.near(b.x, b.z, b.r * 0.95, (k) => { if (k.bld === undefined && k.kind !== 'anchor' && !k.secret) L.push(k); }); for (const k of L) { zone.collider.remove(k); k.solid = false; k.stage = 3; W.emit({ t: 'crush', id: k.id, x: k.x, z: k.z }); } if (L.length) W.nav.rebuild(b.x - 8, b.z - 8, b.x + 8, b.z + 8); };
   W.bossDown = (b) => {
     if (b.def.onDown?.(W, b)) return;
     b.dead = false; b.hp = 0.0001; b.act = 'dying'; b.t = 0; b.dur = b.def.death || 3; b.immune = true; b.open = false; b.lift = 0; W.pull = null; b.move = null;

@@ -27,5 +27,13 @@ export function bestiaryBodies(BODIES) {
   big('strongman', 'brute', { hue: 15, sat: 3, lum: 1.25, glow: 'ffe27a' });
   big('notary', 'clerk', { hue: 300, sat: 1.3, lum: 0.75, glow: 'ff4a3c' });
   big('usher', 'herald', { hue: 140, sat: 0.6, lum: 0.6, glow: 'ffd870' });
+  // Secret mini-bosses (js/data/secretbosses.js): the same bodies in the wrong colours.
+  const odd = (id, base, o) => { B[id] = variant(B[base] || BODIES[base], id, o); };
+  odd('sbDebt', 'bailiff', { hue: 150, sat: 0.5, lum: 0.8, glow: '8cffb0' });
+  odd('sbPlusOne', 'doorman', { hue: 170, sat: 1.2, lum: 1.1, glow: '7cf0ff' });
+  odd('sbGuard', 'stationmaster', { hue: 190, sat: 0.3, lum: 1.5, glow: 'c8f4ff' });
+  odd('sbMatron', 'matron', { hue: 250, sat: 1.4, lum: 0.55, glow: 'c890ff' });
+  odd('sbTwin', 'strongman', { hue: 200, sat: 1.2, lum: 0.9, glow: '8ce8ff' });
+  odd('sbCounter', 'notary', { hue: 120, sat: 1.1, lum: 1.0, glow: '9cff8c' });
   return B;
 }

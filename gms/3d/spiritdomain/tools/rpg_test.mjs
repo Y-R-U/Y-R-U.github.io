@@ -134,7 +134,7 @@ function memStore() { const d = new Map(); return { getItem: (k) => (d.has(k) ? 
 const BZ = generateZone(1, 3), still = { mx: 0, mz: 0, aimX: 0, aimZ: 0 };
 function mk(loadout) { const s = createSim({ seed: 9, zone: BZ, stage: 2, loadout }); s.state.calm = true; return s; }
 // The same scripted brawl as tools/test.mjs: swings, dashes, skills, an expansion, damage taken, spirit picked up.
-function brawl(loadout, secs = 14, murk = false) {
+export function brawl(loadout, secs = 14, murk = false) {
   let pre = ''; const s = mk(loadout), S = s.state, P = S.player, W = s.W; P.x = P.px = murk ? 22 : 2; P.z = P.pz = murk ? 12.6 : 8;
   for (let i = 0; i < secs * 60; i++) {
     if (P.hp < 30) P.hp = 60; if (i % 100 === 0) for (let k = 0; k < 5; k++) W.spawnFoe(['anomaly', 'swift', 'anomaly', 'stoker', 'brute'][k], P.x + Math.cos(k * 1.26) * 4, P.z + Math.sin(k * 1.26) * 3, {});

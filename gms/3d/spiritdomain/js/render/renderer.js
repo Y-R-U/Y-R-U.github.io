@@ -14,6 +14,7 @@ import { createDebris } from './debris.js';
 import { createBreakView } from './breakview.js';
 import { wear as dressHero, createLoot } from './gear.js';
 import { createSanctum } from './sanctum.js';
+import { createSecretView } from './secretview.js';
 
 // Owns everything on screen. Reads sim.state, never writes it. onEvent() receives every sim event.
 export function createRenderer({ canvas, sim, quality = 'high' }) {
@@ -44,6 +45,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
   const shades = Array.from({ length: 4 }, () => ({ a: actors.spawn({ parts: {}, scale: 1.12 }), t: 9 })); let shadeN = 0, shadeT = 0;
 
   const sanctum = createSanctum({ actors, lights, zone });
+  const secrets = createSecretView({ actors, fx, lights, zone, sanctum }); secrets.setSim(sim);
   const noShadow = []; pipe.scene.traverse((o) => { if (o.userData.noShadow) noShadow.push(o); });
   pipe.setCasters((on) => { world.casters(on); actors.casters(on); view.big.casters(on); for (const o of noShadow) o.visible = !on; });
 
@@ -68,13 +70,13 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
   }
 
   return {
-    pipe, lights, world, clouds, actors, twin, hero, shades, loot, sanctum,
+    pipe, lights, world, clouds, actors, twin, hero, shades, loot, sanctum, secrets,
     // Dress the hero: { weapon, helm, chest, cloak } items and the ascension rank (js/render/gear.js).
     wear(look) { cloakId = dressHero(hero, [actors, twin], look); glint = -1; }, fx, cam, zone, view, opts, debris, bview, get sim() { return sim; },
     get tier() { return tier; },
     onEvent(e) {
       const p = sim.state.player;
-      view.onEvent(e); bview.onEvent(e); if (e.t === 'dash') shadeT = 0.2;
+      view.onEvent(e); bview.onEvent(e); secrets.onEvent(e); if (e.t === 'dash') shadeT = 0.2;
       if (e.t === 'domainCharge') pulse = 0.12;
       else if (e.t === 'domainWave') { pulse = 0.5; cam.shake = 0.7 * opts.shake; lights.flash({ x: zone.anchor.x, z: zone.anchor.z, r: 22, color: 'ffd890', i: 2.2, life: 0.9 }); }
     },
@@ -83,7 +85,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
     advance(dt) { const s = sim.state; view.update(1, dt, s.time); bview.update(dt, s); debris.update(dt); fx.update(dt, cam.x, cam.z, s.domain); },
     resize() { pipe.resize(); },
     // A new run on the same map: hand over the new sim and forget the old fight.
-    setSim(n) { sim = n; pipe.setLook(lookFor(kit.look, n.W.zd.id)); loot.reset(); view.setSim(n); view.reset(); bview.reset(); debris.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
+    setSim(n) { sim = n; secrets.setSim(n); pipe.setLook(lookFor(kit.look, n.W.zd.id)); loot.reset(); view.setSim(n); view.reset(); bview.reset(); debris.reset(); clouds.border.m.visible = true; cam.x = n.state.player.x; cam.z = n.state.player.z; cam.shake = 0; },
     // Freeze the view on a point {x, z, zoom} (staged shots, cutscenes). null hands it back to the player.
     fix(v) { fixed = v; },
     draw(alpha, dt) {
@@ -104,7 +106,7 @@ export function createRenderer({ canvas, sim, quality = 'high' }) {
       if (p.speed > 4 && Math.floor(p.phase / 3.14) !== step) { step = Math.floor(p.phase / 3.14); fx.burst({ x, z, y: 0.08, n: 2, color: 'a898a0', speed: 0.7, up: 0.7, size: 1, life: 0.35, grav: 1.5 }); }
       pulse = Math.max(0, pulse - dt * 1.3); pipe.grade.uPulse.value = pulse - d.charge * 0.22 + view.grade;
       const tx = fixed ? fixed.x : cam.x + cam.sx + cam.kx, tz = fixed ? fixed.z : cam.z + cam.sz + cam.kz;
-      view.update(alpha, dt, time); bview.update(dt, s); debris.update(dt); loot.update(s, time); sanctum.update(time);
+      view.update(alpha, dt, time); bview.update(dt, s); debris.update(dt); loot.update(s, time); sanctum.update(time); secrets.update(dt, time);
       lights.update(dt, time, d, aura); clouds.update(d); fx.update(dt, tx, tz, d);
       frame.tx = tx; frame.tz = tz; const zw = wantZoom(d); cam.zoom = d.phase === 'idle' ? cam.zoom + (zw - cam.zoom) * zk : zw; frame.zoom = fixed?.zoom ?? cam.zoom; frame.time = time; hole.x = x; hole.z = z;
       pipe.render(frame);

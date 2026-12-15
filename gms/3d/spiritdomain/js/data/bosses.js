@@ -3,6 +3,7 @@ import { LIEUTENANTS_A } from './lieutenants.js';
 import { LIEUTENANTS_B } from './lieutenantsB.js';
 import { LIEUTENANTS_C } from './lieutenantsC.js';
 import { CHOROCH, MIMIC } from './choroch.js';
+import { secretBosses } from './secretbosses.js';
 // Boss scripts for js/sim/boss.js. Every attack is a hazard with a wind-up, so it shows on the ground and can be dashed.
 const T = (W, b) => Math.atan2(W.P.x - b.x, W.P.z - b.z);
 const ahead = (b, d, yaw = b.yaw) => ({ x: b.x + Math.sin(yaw) * d, z: b.z + Math.cos(yaw) * d });
@@ -47,3 +48,4 @@ export const BOSSES = {
 };
 Object.assign(BOSSES, MINIBOSSES, standIns(BOSSES.landlord), LIEUTENANTS_A, LIEUTENANTS_B, LIEUTENANTS_C, CHOROCH, MIMIC);
 BOSSES.bailiff.zone = 1;
+Object.assign(BOSSES, secretBosses(BOSSES));

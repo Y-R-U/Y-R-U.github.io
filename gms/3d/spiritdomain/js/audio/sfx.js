@@ -76,6 +76,16 @@ export const SFX = {
     tone(E, { t: t + 0.06, f: 2637, d: 0.22, g: o.g * 0.09, type: 'square', lp: 5000 });
   } },
   xp: { len: 0.2, play(E, t, o) { tone(E, { t, f: 880 * (1 + (o.n || 0) * 0.04), d: 0.12, g: o.g * 0.08, type: 'triangle' }); } },
+  // secrets: a shimmer that climbs and hangs; a dull no; something waking; the dog's whine; a companion's chirp
+  secret: { len: 2.2, play(E, t, o) {
+    [523, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(E, { t: t + i * 0.07, f, d: 0.9 - i * 0.08, g: o.g * 0.07, type: 'triangle', send: 0.7 }));
+    tone(E, { t: t + 0.42, f: 262, f2: 263, d: 1.6, g: o.g * 0.08, type: 'sine', send: 0.8 });
+    hiss(E, { t, f: 6000, f2: 9000, q: 2, a: 0.3, d: 1.4, g: o.g * 0.04 });
+  } },
+  secretNo: { len: 0.4, play(E, t, o) { tone(E, { t, f: 140, f2: 90, d: 0.25, g: o.g * 0.14, type: 'square', lp: 600 }); hiss(E, { t, f: 400, q: 1, d: 0.12, g: o.g * 0.05 }); } },
+  secretWake: { len: 1.6, play(E, t, o) { [196, 185, 147].forEach((f, i) => tone(E, { t: t + i * 0.22, f, f2: f * 0.97, d: 0.7, g: o.g * 0.12, type: 'sawtooth', lp: 900, send: 0.6 })); } },
+  sniff: { len: 0.5, play(E, t, o) { const k = o.k || 0; tone(E, { t, f: 700 + k * 500, f2: 1100 + k * 700, d: 0.16 + k * 0.1, g: o.g * (0.03 + k * 0.05), type: 'triangle' }); tone(E, { t: t + 0.18, f: 1000 + k * 600, f2: 800, d: 0.14, g: o.g * (0.02 + k * 0.04), type: 'triangle' }); } },
+  petAct: { len: 0.3, play(E, t, o) { tone(E, { t, f: 1760, f2: 2200, d: 0.1, g: o.g * 0.05, type: 'triangle', send: 0.4 }); } },
   heart: { len: 0.5, play(E, t, o) { [523, 659, 784].forEach((f, i) => tone(E, { t: t + i * 0.06, f, d: 0.3, g: o.g * 0.1, type: 'triangle', send: 0.3 })); } },
   loot: { len: 1.2, play(E, t, o) {
     const r = o.r || 0, n = 2 + Math.min(4, r);

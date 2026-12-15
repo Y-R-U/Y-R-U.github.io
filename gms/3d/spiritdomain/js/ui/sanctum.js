@@ -7,6 +7,7 @@ import { describe, MAX_PLUS, slotOf, sortItems, salvageYield, itemName } from '.
 import { itemIcon, tooltip } from './itemart.js';
 import { statDiff } from './gear.js';
 import { icon } from './pix.js';
+import { TITLES } from '../data/titles.js';
 
 // The Sanctum's furniture: labels pinned to the 3D stall, forge and stone, a bar of the same buttons for thumbs and
 // keys, and the three screens behind them. api: meta, open(screen), start(), gear(), project(x,y,z,out), changed(), touch()
@@ -19,10 +20,10 @@ export function createSanctumUI({ root, api, spots }) {
   const pins = {}, P = {};
   function build() {
     const m = api.meta, z = zoneData(m.zone);
-    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p>${m.final?.cleared ? `<p class="fine g">Mimic-Breaker · cleared ${m.final.clears}×</p>` : ''}${m.endless ? '<p class="fine endl">Endless: coming soon</p>' : ''}</div>
+    el.innerHTML = `<div class="stl">${purse(m)}<p class="fine">Level ${m.level}${m.asc.rank ? ' · ascended ' + m.asc.rank : ''} · ${icon('lamp', 'ffe27a', 1)} ${m.anchors} · ${icon('heart', 'ff8c98', 1)} ${m.potions}</p>${m.title && TITLES[m.title] ? `<p class="fine g">${icon('crown', 'ffe27a', 1)} ${TITLES[m.title].name}${m.final?.cleared ? ` · cleared ${m.final.clears}×` : ''}</p>` : ''}${m.endless ? '<p class="fine endl">Endless: coming soon</p>' : ''}</div>
       <h2 class="stitle">The Sanctum</h2>
       ${['shop', 'smith', 'seer', 'anchor'].map((k) => `<button class="pin pin-${k}" data-a="${k}">${{ shop: 'Shop', smith: 'Smith', seer: 'Seer', anchor: `Enter ${z.name}` }[k]}</button>`).join('')}
-      <div class="sbar">${btn('gear', `Gear${api.touch() ? '' : ' <kbd>I</kbd>'}`)}${btn('shop', 'Shop')}${btn('smith', 'Smith')}${btn('seer', 'Seer')}${btn('anchor', `Dimension ${m.zone} ▶`, 'big')}</div>
+      <div class="sbar">${btn('gear', `Gear${api.touch() ? '' : ' <kbd>I</kbd>'}`)}${btn('shop', 'Shop')}${btn('smith', 'Smith')}${btn('seer', 'Seer')}${btn('codex', 'Codex')}${btn('anchor', `Dimension ${m.zone} ▶`, 'big')}</div>
       <div class="scorner"><button data-a="help" aria-label="How to play">?</button><button data-a="settings" aria-label="Settings">${icon('spin', 'f4e6c4', 1.4)}</button><button data-a="title" aria-label="Title screen">${icon('house', 'f4e6c4', 1.4)}</button></div>`;
     el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => { const a = b.dataset.a; if (a === 'anchor') api.start(); else if (a === 'gear') api.gear(); else api.open(a); }));
     for (const k of ['shop', 'smith', 'seer', 'anchor']) pins[k] = el.querySelector('.pin-' + k);
