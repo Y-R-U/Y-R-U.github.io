@@ -30,6 +30,7 @@ GAMES=(
   "gms/3d/outpace"
   "gms/3d/heirframe"
   "gms/3d/voidcast"
+  "gms/3d/spiritdomain"
 )
 # SYNTHWILD is NOT listed: it ships (client + Go API) via gms/3d/synthwild/server/deploy.sh
 # GAMBIT is NOT listed either: it ships (client + Go API) via CONFIRM=yes STATIC=1 gms/3d/gambit/server/deploy.sh
@@ -77,6 +78,8 @@ for g in "${GAMES[@]}"; do
   if [[ "$g" == "gms/2d/silt" ]]; then EXTRA=(--exclude=/shots/ --exclude=/dev/ --exclude=/tools/ --exclude=/docs/); fi
   # voidcast: controls test and review screenshots stay in the repo
   if [[ "$g" == "gms/3d/voidcast" ]]; then EXTRA=(--exclude=/tools/ --exclude=/docs/); fi
+  # spiritdomain: ~200 MB of review shots under docs/, plus test tools and art refs
+  if [[ "$g" == "gms/3d/spiritdomain" ]]; then EXTRA=(--exclude=/tools/ --exclude=/docs/ --exclude=/refs/); fi
   rsync -az --delete --exclude='PLAN.md' --exclude='*.md' ${EXTRA[@]+"${EXTRA[@]}"} \
     "$GAME_SOURCE/" "$HOST:$SITE/$g/"
 done

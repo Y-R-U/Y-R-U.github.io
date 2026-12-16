@@ -17,6 +17,12 @@
 
 export const GAMES = [
   {
+    id: "spiritdomain", name: "Spirit Domain", tag: "Push back the dark",
+    path: "/gms/3d/spiritdomain/", shot: "spiritdomain", accent: "#f5c26b",
+    short: "Pixel-art action RPG: grow your light through ten broken cities.",
+    blurb: "Trapped in a folded pocket of the world, you fight from a small circle of light and push it outward in a rolling wave. Ten dimensions, each with its own city, anomalies and boss, then Qettarak the Foldish. Gear, prestige, hidden secrets and an endless mode.",
+  },
+  {
     id: "clued", name: "Clued", tag: "Trivia for curious minds",
     path: "/gms/2d/clued/", shot: "clued", accent: "#7b61ff",
     short: "Picture, map and music quizzes, solo or with friends.",

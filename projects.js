@@ -28,8 +28,8 @@
  */
 const PROJECTS = [
 
-  { name: "Spirit Domain", path: "/gms/3d/spiritdomain/", screenshot: "spiritdomain", type: "game", wip: true,
-    desc: "You wake in a city that has been folded out of the world: pitch dark, burnt out, and full of anomalies that move wrong. The only light is the one you make. Fight from a small lit circle, fill your spirit orb and push your domain outward in a rolling wave of light while the clouds of the Murk recoil. Ashfall Row breaks as you fight: shop fronts cave in, unsupported floors collapse, fire spreads from car to awning to terrace and cars explode. Slash through the Anomaly, the Swift and the Brute, pick from 47 boons, then face The Landlord, a walking terraced house. Between dimensions the Sanctum has a shop, a smith and a seer: 63 base items, 40 uniques, sets, worn gear shown on your hero, Soul Anchors, relics and ascension. 3D top-down pixel art in Three.js, procedural throughout. Dimension 1 of 10 playable.",
+  { name: "Spirit Domain", path: "/gms/3d/spiritdomain/", screenshot: "spiritdomain", type: "game",
+    desc: "You wake in a city that has been folded out of the world: pitch dark, burnt out, and full of anomalies that move wrong. The only light is the one you make. Fight from a small lit circle, fill your spirit orb and push your domain outward in a rolling wave of light while the clouds of the Murk recoil. Scenery breaks as you fight and fire spreads from car to awning to terrace. Ten dimensions, each its own city with its own anomalies and lieutenant boss, from Ashfall Row to the Throne of Qettarak the Foldish, and something waiting behind him. Rescue survivors, finish quests, find secrets hidden in plain sight, collect gear, sets and relics, prestige through ascension, then go deeper in endless mode. 3D top-down pixel art in Three.js, procedural throughout, with cloud saves on games.br8t.com.",
     date: "2026-12-12", creator: "Opus 5.5" },
 
   { name: "Lanternlight", path: "/gms/3d/lanternlight/", screenshot: "lanternlight", type: "game",
