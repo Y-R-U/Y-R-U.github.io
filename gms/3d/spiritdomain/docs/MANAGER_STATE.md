@@ -68,3 +68,6 @@ NEXT: the games.br8t.com hub deploy (read /games/CLAUDE.md first). The blind cri
 
 ### 2026-12-16 — master boss renamed Qettarak; balance confirmed
 Aaron's son beat the D10 boss with ~2 ascensions, so balance is fine as it stands; lane 11 stays shelved. The son renamed the boss: Qettarak (Ket-uh-rak), The Foldish (DECISIONS D8). All player-facing text renamed; ids unchanged. Intro plate checked on desktop and phone portrait; all suites pass. More content after the Mimic is planned (not started). Hub deploy still waits on Aaron.
+
+### 2026-12-16 — on games.br8t.com
+Aaron OK'd the hub. Card added first in games/js/games.js; path in games/deploy.sh (excludes docs/ tools/ refs/). Deployed from a git-archive export of 6c06f318 (hub + this folder + screenshot only; the shared tree held other sessions' uncommitted Ragdojo/Clued work, so the full deploy.sh was not run). Live checks: reload-loop = 1 navigation for fresh, saved and ?go=1 loads (account layer mounted, savedAt stamp written); a D3 save boots straight into the D3 city; the hub card click opens the game. To redeploy just this game: export HEAD, rsync gms/3d/spiritdomain with the same excludes.
