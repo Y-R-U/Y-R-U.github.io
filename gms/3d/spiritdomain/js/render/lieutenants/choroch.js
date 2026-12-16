@@ -1,6 +1,6 @@
 import { Model } from '../model.js';
 
-// Cho'roch: a king made of his lieutenants. A tiered black-and-gold robe whose hem is patched from all nine cities, the
+// Qettarak: a king made of his lieutenants. A tiered black-and-gold robe whose hem is patched from all nine cities, the
 // Landlord's roofs for pauldrons with Flatline's records on them, a speaker-rib cuirass round Undertow's porthole full of
 // Crucible's slag (the tell), the Gardener's antlers through a crown of folded spires, Suture's needle claw, the 00:00's
 // iron legs under the hem and hoses trailing behind. The robe and cuirass are two halves on hinges: at the reveal they

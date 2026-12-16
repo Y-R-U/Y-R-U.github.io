@@ -9,7 +9,7 @@ export const ENDLESS = {
   elite: 0.08, eliteGrow: 0.004, eliteCap: 0.3,
   quotaK: 0.75,                                    // shorter depths than a campaign dimension
   bossK: 800, bossDmgK: 0.4,                      // lieutenant life and damage against the depth's anomaly scaling
-  echoEvery: 5,                                    // Cho'roch looks in: his usher holds the border and he speaks
+  echoEvery: 5,                                    // Qettarak looks in: his usher holds the border and he speaks
   lieutenants: ['landlord', 'lt2', 'lt3', 'lt4', 'lt5', 'lt6', 'lt7', 'lt8', 'lt9'],
   minis: ['bailiff', 'lockkeeper', 'doorman', 'topiary', 'stationmaster', 'pourer', 'matron', 'strongman', 'notary'],
 };

@@ -26,7 +26,7 @@ export async function storyTests(ok) {
   ok(op.length >= 4 && OPENING.end <= 30 && op.every((l) => l.at + l.dur <= OPENING.end + 0.5 && short(l.text)) && OPENING.light < OPENING.wake && OPENING.wake < OPENING.end, 'opening: under 30 s, every line short and inside it', `${OPENING.end} s, ${op.length} lines`);
   ok(dims.every((d) => ARRIVAL[d]?.length >= 1 && ARRIVAL[d].every(([w, t]) => typeof w === 'string' && short(t))), 'an arrival line for every dimension');
   ok(dims.every((d) => EXPAND[d] && Object.keys(EXPAND[d]).length >= 1 && Object.keys(EXPAND[d]).length <= 2 && Object.values(EXPAND[d]).every(([, t]) => short(t))), '1-2 expansion lines for every dimension');
-  ok(dims.every((d) => CLEAR[d]?.length >= 1) && dims.filter((d) => CLEAR[d].some(([w]) => /Cho.roch/.test(w))).length >= 8, 'a clear beat per dimension, most tie back to Cho\'roch');
+  ok(dims.every((d) => CLEAR[d]?.length >= 1) && dims.filter((d) => CLEAR[d].some(([w]) => /Qettarak/.test(w))).length >= 8, 'a clear beat per dimension, most tie back to Qettarak');
   const lts = [...new Set(Object.values(ZONES).map((z) => z.boss))];
   ok(lts.every((id) => BOSSES[id] && short(BOSSES[id].line || '')) && BOSSES.landlord.line === LT_LINE.landlord, 'every lieutenant has an intro line', lts.join(' '));
   ok(SURVIVORS.every((s) => LINES[s.id] && short(LINES[s.id].seen) && short(LINES[s.id].rescue) && short(LINES[s.id].home)), 'every survivor has seen / rescue / home lines');
@@ -105,7 +105,7 @@ export async function storyTests(ok) {
   const finite = (o) => Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));
   ok(Z.every((z, i) => z.id === endlessCity(i + 1) && z.depth === i + 1 && finite(z) && z.quota.every(Number.isFinite) && BOSSES[z.boss] && BOSSES[z.mini.boss]), 'depths 1-50: finite, a real lieutenant and mini every time');
   ok(Z.every((z, i) => !i || (z.hp > Z[i - 1].hp && z.dmg > Z[i - 1].dmg && z.bossHp > Z[i - 1].bossHp)), 'life and damage rise every depth', `hp ${Z[0].hp.toFixed(0)} -> ${Z[49].hp.toFixed(0)}`);
-  ok(JSON.stringify(endlessZone(37)) === JSON.stringify(Z[36]) && Z.filter((z) => z.echo).length === 10 && Z.every((z) => z.echo === isEcho(z.depth) && (!z.echo || z.mini.boss === 'usher')), 'deterministic; a Cho\'roch echo every 5th depth');
+  ok(JSON.stringify(endlessZone(37)) === JSON.stringify(Z[36]) && Z.filter((z) => z.echo).length === 10 && Z.every((z) => z.echo === isEcho(z.depth) && (!z.echo || z.mini.boss === 'usher')), 'deterministic; a Qettarak echo every 5th depth');
   ok(new Set(Z.map((z) => z.boss)).size >= 6 && Z.every((z) => z.guests.length === 2 && !z.guests.includes(z.id)), 'mixed rosters and a spread of lieutenants');
 
   // ---- endless: sim smoke 1-50 ----

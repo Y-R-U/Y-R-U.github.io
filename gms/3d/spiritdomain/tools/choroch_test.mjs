@@ -1,4 +1,4 @@
-// Cho'roch, the reveal, the Mimic and the full clear (Dimension 10).   node tools/choroch_test.mjs [--v] [--tune] [--break phase|reveal]
+// Qettarak, the reveal, the Mimic and the full clear (Dimension 10).   node tools/choroch_test.mjs [--v] [--tune] [--break phase|reveal]
 //   default   the gates: intro, all 4 phases, every move, the reveal (and its skip), the Mimic copying your weapon, the end
 //             flags in meta and through a save, finite, deterministic, killable
 //   --tune    fight lengths with a mortal bot at the D10 normal band (lives lost are refilled and counted)
@@ -46,7 +46,7 @@ function fight(seed, o = {}) {
 if (A.includes('--tune')) {
   for (const kind of ['normal', 'ascended']) for (const seed of [4, 5, 6, 7]) {
     const r = fight(seed, { god: false, band: kind, secs: 600 }), mins = r.secs / 60, ch = r.revealOn, mi = r.revealOff >= 0 ? r.secs - r.revealOff : -1;
-    console.log(`${kind} seed ${seed}: ${r.S.over || 'timeout'} in ${r.secs.toFixed(0)} s (Cho'roch ${ch.toFixed(0)} s, reveal ${(r.revealOff - r.revealOn).toFixed(1)} s, Mimic ${mi.toFixed(0)} s), lives lost ${r.lives} (${(r.lives / mins).toFixed(2)}/min), phases at ${r.ph.join(', ')}`);
+    console.log(`${kind} seed ${seed}: ${r.S.over || 'timeout'} in ${r.secs.toFixed(0)} s (Qettarak ${ch.toFixed(0)} s, reveal ${(r.revealOff - r.revealOn).toFixed(1)} s, Mimic ${mi.toFixed(0)} s), lives lost ${r.lives} (${(r.lives / mins).toFixed(2)}/min), phases at ${r.ph.join(', ')}`);
   }
   process.exit(0);
 }
@@ -54,10 +54,10 @@ if (A.includes('--tune')) {
 const r = fight(4), r2 = fight(4), all = Object.keys(def.moves), used = { ...r.moves }, mAll = Object.keys(BOSSES.mimic10.moves), mUsed = { ...r.mm }, U = { ...r.seen };
 for (let k = 5; k < 9 && (all.some((m) => !used[m]) || mAll.some((m) => !mUsed[m])); k++) { const f = fight(k); for (const [m, n] of Object.entries(f.moves)) used[m] = (used[m] || 0) + n; for (const [m, n] of Object.entries(f.mm)) mUsed[m] = (mUsed[m] || 0) + n; for (const [e, n] of Object.entries(f.seen)) U[e] = (U[e] || 0) + n; if (f.leftover) U.stuck = 1; }
 const miss = all.filter((m) => !used[m]), mMiss = mAll.filter((m) => !mUsed[m]);
-ok(r.seen.bossIntro >= 1 && !def.standin && def.phases.length >= 4, 'Cho’roch spawns as himself with 4 phases', `${def.phases.length} phases`);
+ok(r.seen.bossIntro >= 1 && !def.standin && def.phases.length >= 4, 'Qettarak spawns as himself with 4 phases', `${def.phases.length} phases`);
 ok(r.seated && r.z0 < -5 && r.introZ > -3, 'he sits on the throne for the intro, then steps down off the dais', `z ${r.z0.toFixed(1)} -> ${r.introZ.toFixed(1)}`);
 ok(r.lines.length >= 1 && /candle|purified/.test(r.lines[0] || ''), 'the intro taunts about the domain you grew', r.lines[0]);
-ok(miss.length === 0 && all.length >= 13, `every Cho’roch move fires (${all.length} moves, seeds 4 and up)`, miss.length ? 'missing ' + miss : all.map((m) => m + ' ' + used[m]).join(', '));
+ok(miss.length === 0 && all.length >= 13, `every Qettarak move fires (${all.length} moves, seeds 4 and up)`, miss.length ? 'missing ' + miss : all.map((m) => m + ' ' + used[m]).join(', '));
 ok(r.ph.length === def.phases.length - 1, 'every phase', `changes at ${r.ph.join(', ')} s`);
 ok(U.tide >= 2 && U.strobe >= 2 && U.beat >= 8 && U.rail >= 1 && U.pour >= 1 && U.tether >= 2 && U.court >= 1, 'the lieutenants’ signatures: tide, blackout on the beat, roots, train, pour, stitches', `${U.tide} tides, ${U.beat} beats, ${U.rail} rails, ${U.tether} tethers`);
 ok(U.fold >= 2 && U.foldWall >= 2 && U.mirror >= 2, 'his own folds: the edge moves in, walls fold up, he mirrors you', `${U.fold} folds, ${U.foldWall} walls, ${U.mirror} mirrors`);

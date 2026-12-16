@@ -59,7 +59,7 @@ export const AURA = ['', 'a8d8ff', '8ce8a8', 'ffd060', 'ff8cc8', 'c8a0ff', 'ffff
 
 export const STORY = [
   'The city was pulled out of the world in one night, and folded into a pocket with no outside.',
-  'Whatever Cho’roch touches forgets its own shape. Those are the anomalies.',
+  'Whatever Qettarak touches forgets its own shape. Those are the anomalies.',
   'You woke holding a wardlight: a scrap of domain that pushes the dark back.',
   'Expand it, or be forgotten.',
 ];

@@ -33,7 +33,7 @@ const frost = (n) => ({ dur: 2.4, turn: 2, cues: [[0, (W, b) => { b.yaw = T(W, b
   [1.05, (W, b) => { W.emit({ t: 'whistle', x: b.x, z: b.z, yaw: b.yaw }); for (let i = 0; i < n; i++) { const a = b.yaw + (i / (n - 1) - 0.5) * 1.1, d = 4 + (i % 2) * 3; H(W, b, { shape: 'circle', ...ahead(b, d, a), r: 1.8, live: 5, dps: 5, fx: 'ice', quiet: true, drag: 0 }); } }]], each: halt });
 
 export const LIEUTENANTS_B = {
-  lt5: { ...base, name: 'The 00:00', title: 'Lieutenant of Last Platform', line: 'Mind the gap. Cho’roch sold every ticket in the city, and none of them go home.',
+  lt5: { ...base, name: 'The 00:00', title: 'Lieutenant of Last Platform', line: 'Mind the gap. Qettarak sold every ticket in the city, and none of them go home.',
     obj: 'Derail The 00:00', hp: 14000, hpK: 0.29, dmgK: 0.95, addHp: 0.6, r: 3.6, h: 12, speed: 2.2, phaseLines: ['', 'It unfolds another pair of legs', 'Last call: the carriages come loose'],
     phases: [
       { at: 0.67, rest: 1.2, speed: 1, moves: [['legs', 3], ['rails', 3], ['frost', 2]] },
@@ -73,7 +73,7 @@ const rain = { dur: 3.4, turn: 1, cues: Array.from({ length: 10 }, (_, i) => [0.
 const stamp = { dur: 2.4, need: (W, b, d) => d < 9, cues: [[0, (W, b) => { b.yaw = T(W, b); H(W, b, { shape: 'circle', ...ahead(b, 2), r: 4.6, wind: 1, dmg: 30, knock: 15, shake: 0.8, status: ['burn', 2] }); }],
   [1, (W, b) => H(W, b, { shape: 'ring', ...ahead(b, 2), r: 4.6, w: 1.2, grow: 10, live: 1.2, dmg: 14, knock: 7 })]], each: halt };
 
-LIEUTENANTS_B.lt6 = { ...base, name: 'Foreman Crucible', title: 'Lieutenant of the Slagworks', line: 'Shift’s not over. Cho’roch wants the whole city melted down and poured again. You first.',
+LIEUTENANTS_B.lt6 = { ...base, name: 'Foreman Crucible', title: 'Lieutenant of the Slagworks', line: 'Shift’s not over. Qettarak wants the whole city melted down and poured again. You first.',
   obj: 'Crack Foreman Crucible', hp: 14000, hpK: 0.068, dmgK: 0.42, addHp: 0.6, r: 3.6, h: 12.5, speed: 1.9, drop: true, phaseLines: ['', 'He pours himself into the moulds', 'The whole works runs hot'],
   phases: [
     { at: 0.67, rest: 1.25, speed: 1, moves: [['pour', 3], ['stamp', 2], ['hook', 2], ['belts', 2]] },
@@ -108,7 +108,7 @@ const gurneys = (n) => ({ dur: 2.6, rest: 1.1, need: (W) => W.S.foes.length < 22
   [1.4, (W, b) => { for (const [i, p] of b.gs.entries()) add(W, b, i % 2 ? 'chair' : 'choir', p.x, p.z, { pop: true }); }]], each: halt });
 const hem = { dur: 2.4, cues: [0, 0.7].map((t0, i) => [t0, (W, b) => H(W, b, { shape: 'cross', x: W.P.x, z: W.P.z, yaw: i ? 0.785 : 0, len: 10, w: 1.5, wind: 0.95, dmg: 22, knock: 8, status: ['bleed', 2], fx: 'thread' })]) };
 
-LIEUTENANTS_B.lt7 = { ...base, name: 'Sister Suture', title: 'Lieutenant of Saint Vesper’s', line: 'Lie still. Cho’roch wants you kept, so I will sew you into the congregation.',
+LIEUTENANTS_B.lt7 = { ...base, name: 'Sister Suture', title: 'Lieutenant of Saint Vesper’s', line: 'Lie still. Qettarak wants you kept, so I will sew you into the congregation.',
   obj: 'Unpick Sister Suture', hp: 14000, hpK: 0.095, dmgK: 0.24, addHp: 0.6, r: 3.3, h: 13, speed: 2.1, rise: true, phaseLines: ['', 'She unpicks herself', 'The glass bleeds light'],
   phases: [
     { at: 0.67, rest: 1.2, speed: 1, moves: [['needles', 3], ['stitch', 2], ['beam', 2], ['gurneys', 1.5]] },

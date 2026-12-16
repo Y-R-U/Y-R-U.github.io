@@ -1,7 +1,7 @@
 import { buildBuilding } from '../building.js';
 
 // Dimension 10, The Folded Throne. Every earlier city folded into one palace of black gold. The throne room is the
-// old square: a red runner from the anchor to Cho'roch's dais. South of the Processional lies the Fold, a floor stitched
+// old square: a red runner from the anchor to Qettarak's dais. South of the Processional lies the Fold, a floor stitched
 // from nine cities with seams of gold.
 export const meta = {
   id: 10, kit: 'throne', name: 'The Folded Throne',

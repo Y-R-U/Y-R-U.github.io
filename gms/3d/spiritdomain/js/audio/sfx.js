@@ -238,7 +238,7 @@ export const SFX = {
   shred: { len: 2.4, play(E, t, o) { for (let i = 0; i < 14; i++) tone(E, { t: t + 1.4 + i * 0.07, f: R(90, 160), d: 0.06, g: o.g * 0.12, type: 'sawtooth', crush: 4, lp: 1400 }); hiss(E, { t: t + 1.4, f: 4000, q: 1, a: 0.1, d: 0.9, g: o.g * 0.15 }); tone(E, { t, f: 880, f2: 880, d: 0.1, g: o.g * 0.06, type: 'square', lp: 3000 }); } },
   adjust: { len: 0.6, play(E, t, o) { tone(E, { t, f: o.n === 1 ? 988 : 784, d: 0.18, g: o.g * 0.12, type: 'square', lp: 2600 }); } },
   invert: { len: 1.2, play(E, t, o) { tone(E, { t, f: o.on === false ? 300 : 600, f2: o.on === false ? 600 : 300, d: 0.5, g: o.g * 0.12, type: 'triangle', send: 0.5 }); tone(E, { t, f: o.on === false ? 450 : 900, f2: o.on === false ? 900 : 450, d: 0.5, g: o.g * 0.07, type: 'sine' }); } },
-  // Cho'roch and the Mimic.
+  // Qettarak and the Mimic.
   fold: { len: 3.0, play(E, t, o) { tone(E, { t, f: 55, f2: 41, a: 0.4, hold: 1.6, d: 0.9, g: o.g * 0.35, type: 'sawtooth', lp: 400, send: 0.5 }); for (let i = 0; i < 6; i++) hiss(E, { t: t + i * 0.32, f: 300 + i * 120, q: 3, a: 0.05, d: 0.25, g: o.g * 0.12, pan: o.pan }); tone(E, { t, f: 220, f2: 233, a: 0.8, hold: 1, d: 1, g: o.g * 0.05, type: 'square', lp: 900, send: 0.7 }); } },
   foldOut: { len: 1.4, play(E, t, o) { hiss(E, { t, f: 400, f2: 3000, q: 1.5, a: 0.2, d: 0.9, g: o.g * 0.18, send: 0.5 }); tone(E, { t, f: 330, f2: 494, d: 0.9, g: o.g * 0.06, type: 'triangle', send: 0.6 }); } },
   foldWall: { len: 1.2, play(E, t, o) { tone(E, { t, f: 90, f2: 40, d: 0.5, g: o.g * 0.35, type: 'square', crush: 4, lp: 700, pan: o.pan }); hiss(E, { t, f: 2500, f2: 400, type: 'lowpass', d: 0.6, g: o.g * 0.25, pan: o.pan }); tone(E, { t: t + 0.15, f: 1400, f2: 900, d: 0.2, g: o.g * 0.04, type: 'square', lp: 3000 }); } },

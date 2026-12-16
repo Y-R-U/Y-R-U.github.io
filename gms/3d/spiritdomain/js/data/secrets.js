@@ -1,7 +1,7 @@
 // Hidden things in plain sight. Pure data. Every dimension's city places its four (js/world/secrets.js) near `at`, on the
 // street template every kit shares. `where: 'sanctum' | 'menu'` ones live outside the streets.
 //   reward  { item: uniqueId } | { title } | { skill } | { pet } | { boss: bossId, title }   (a boss pays when it dies)
-//   cond    { stage } domain stage reached | { relic } held | { cleared } this street beaten before | { final } Cho'roch beaten
+//   cond    { stage } domain stage reached | { relic } held | { cleared } this street beaten before | { final } Qettarak beaten
 //           | { quiet } nothing within 8 m | { count } secrets already found
 //   r       reach in metres; shape [hx, hz] if it is solid
 export const SECRETS = [

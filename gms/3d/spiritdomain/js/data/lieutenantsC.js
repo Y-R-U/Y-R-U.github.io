@@ -63,7 +63,7 @@ const mirrors = (k) => ({ dur: 3.4, rest: 1, need: (W, b) => !b.sh?.some((e) => 
   [3.2, (W, b) => W.emit({ t: 'mirrors', on: false, x: b.x, z: b.z })]], each: halt });
 
 export const LIEUTENANTS_C = {
-  lt8: { ...base, name: 'Ringmaster Nobody', title: 'Lieutenant of the Carnival That Stayed', line: 'Roll up! Cho’roch bought the whole show and sold you a seat. Find me, if you can tell which of me is real.',
+  lt8: { ...base, name: 'Ringmaster Nobody', title: 'Lieutenant of the Carnival That Stayed', line: 'Roll up! Qettarak bought the whole show and sold you a seat. Find me, if you can tell which of me is real.',
     obj: 'Strike Nobody’s real shadow', hp: 14000, hpK: 0.036, dmgK: 0.36, addHp: 0.6, r: 2.6, h: 13, speed: 2.3, intro: 4.4, shell: true, phaseLines: ['', 'The big top is coming down', 'Every mirror has a shadow in it'],
     phases: [
       { at: 0.67, rest: 1.2, speed: 1, moves: [['whip', 3], ['hoops', 2], ['shuffle', 2], ['clowns', 1.5]] },
@@ -123,7 +123,7 @@ const adjust = (secs) => ({ dur: 2.1 + secs, rest: 1.2, need: (W) => !(W.S.inver
   [2.1 + secs * 0.35, (W, b) => H(W, b, { shape: 'circle', x: W.P.x, z: W.P.z, r: 2.8, wind: 1.6, dmg: 20, knock: 10, fx: 'stamp', shake: 0.6 })]], each: halt });
 const clerks = { dur: 2.2, rest: 1, need: (W) => W.S.foes.length < 22 && !W.S.foes.some((e) => e.kind === 'clerk' && e.hp > 0), cues: [[0.8, (W, b) => { b.open = true; call(W, b, ['paper', 'clerk', 'paper']); }]], each: halt };
 
-LIEUTENANTS_C.lt9 = { ...base, name: 'The Auditor', title: 'Lieutenant of Inverted Heights', line: 'Item by item. Cho’roch keeps the books on every soul in his city, and yours do not balance.',
+LIEUTENANTS_C.lt9 = { ...base, name: 'The Auditor', title: 'Lieutenant of Inverted Heights', line: 'Item by item. Qettarak keeps the books on every soul in his city, and yours do not balance.',
   obj: 'Close the Auditor’s books', hp: 14000, hpK: 0.042, dmgK: 0.23, addHp: 0.6, r: 3, h: 13.5, speed: 2, rise: true, phaseLines: ['', 'He opens the second ledger', 'Final reconciliation'],
   phases: [
     { at: 0.67, rest: 1.2, speed: 1, moves: [['paper', 3], ['stamp', 3], ['columns', 2], ['fine', 2]] },

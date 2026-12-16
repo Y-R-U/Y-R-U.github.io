@@ -8,7 +8,7 @@ export function props({ Model, Voxels, emis }) {
   const B = (m, list) => { for (const [x, y, z, w, h, d, c, t, e] of list) m.box(x, y, z, w, h, d, { c, topC: t || c, e: e || 0 }); };
   const steps = (m, w, d, n, y0 = 0) => { for (let i = 0; i < n; i++) m.box(-w / 2 + i * 3, y0 + i * 3, -d / 2 + i * 2, w - i * 6, 3, d - i * 4, { c: i & 1 ? JET[2] : JET[1], top: 'marbleT' }); };
 
-  // Cho'roch's seat: five black steps, a seat for something far bigger than a man, wings of folded city (lit windows
+  // Qettarak's seat: five black steps, a seat for something far bigger than a man, wings of folded city (lit windows
   // still in them) and a gold sunburst of blades behind a crown of spires. The red eye in the back is lit.
   def('throne', 'stone', '0c080c', (m) => {
     for (let i = 0; i < 4; i++) { const w = 150 - i * 18, d = 52 - i * 8, y = i * 3; m.box(-w / 2, y, -d / 2, w, 3, d, { c: i & 1 ? JET[2] : JET[1], top: 'marbleT' }); m.box(-w / 2, y + 2, d / 2 - 0.6, w, 1, 1, { c: GOLD[1], e: 0.15 }); }

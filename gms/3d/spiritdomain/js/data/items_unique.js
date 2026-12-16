@@ -114,7 +114,7 @@ uq('ringmastersCane', 'crook', 'The Ringmaster’s Cane', ['d83040', 'f0d070', '
   on: { hit(W, c, v, m) { if (c.src !== 'hit' || c.e.hp <= 0) return; m.n = (m.n || 0) + 1; if (m.n < 5) return; m.n = 0; W.emit({ t: 'decoy', x: c.e.x * 2 - W.P.x, z: c.e.z * 2 - W.P.z, life: 0.35 }); W.hurtFoe(c.e, c.dmg * 0.9 * v, { src: 'boon', el: 'light' }); } } }, { boss: 'lt8' });
 uq('redInk', 'silverRing', 'Red Ink', ['e8ecf8', 'c82c3c', 'ff8c8c'], 'Anomalies you hit go into the red: each hit marks them for +3% from you, up to +24%.', {
   mul(W, c, v) { if (c.src !== 'hit') return 1; const k = 1 + Math.min(8, c.e.ink || 0) * 0.03 * v; c.e.ink = (c.e.ink || 0) + 1; return k; } }, { boss: 'lt9' });
-// ---- Cho'roch and the Mimic (Dimension 10) ----
+// ---- Qettarak and the Mimic (Dimension 10) ----
 uq('foldedSceptre', 'halberd', 'The Folded Sceptre', ['f0d070', '141014', 'fff4c0'], 'Every fourth swing folds the ground ahead: a ring closes on whatever is in front of you.', {
   on: { swing(W, c, v, m) { m.n = (m.n || 0) + 1; if (m.n < 4) return; m.n = 0; const x = W.P.x + Math.sin(c.yaw) * 4, z = W.P.z + Math.cos(c.yaw) * 4; W.hazard({ team: 'player', shape: 'circle', x, z, r: 3.2, wind: 0.3, dmg: W.st.power * 2.6 * v, knock: -12, el: 'light' }); } } }, { boss: 'lt10' });
 uq('emptyCrown', 'hornHelm', 'The Empty Crown', ['f0d070', '241c24', 'ff4030'], 'Bosses and elites take +25%, everything else +6%. A crown with nobody under it still gives orders.', { mul: (W, c) => (c.e.boss || c.e.elite ? 1.25 : 1.06) }, { boss: 'lt10' });

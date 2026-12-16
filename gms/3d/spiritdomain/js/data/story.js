@@ -24,7 +24,7 @@ export const ARRIVAL = {
   7: [['', 'A hospital grown into a cathedral. Both still taking patients.'], ['A whisper from a pew', 'Visiting hours are over. Visit anyway. Quietly.']],
   8: [['', 'One more go. One more go. One more go.'], ['A hoarse barker', 'Everyone’s a winner. Nobody leaves.']],
   9: [['', 'The towers hang from the ground. The paper falls upwards.'], ['A clerk, upside down', 'Please hold. Your soul is important to us.']],
-  10: [['', 'Everything he took, folded into one room.'], ['', 'Nine cities in the walls. One chair.'], ['Cho’roch', 'Come in, little light. Wipe your feet.']],
+  10: [['', 'Everything he took, folded into one room.'], ['', 'Nine cities in the walls. One chair.'], ['Qettarak', 'Come in, little light. Wipe your feet.']],
 };
 
 // At most two per dimension, keyed by the stage the domain has just reached.
@@ -38,25 +38,25 @@ export const EXPAND = {
   7: { 2: ['', 'The candles lean towards you. One of them sighs.'], 5: ['A whisper from a pew', 'Someone has been praying for that. For a very long time.'] },
   8: { 2: ['', 'The carousel stops for the first time in a year. Then starts again, sulking.'] },
   9: { 3: ['A clerk, upside down', 'That expansion was not budgeted.'], 5: ['', 'For a moment the right way up feels wrong.'] },
-  10: { 2: ['', 'A street from Ashfall Row, folded into a wall. You know that bin.'], 5: ['Cho’roch', 'Closer. I have kept your chair warm.'] },
+  10: { 2: ['', 'A street from Ashfall Row, folded into a wall. You know that bin.'], 5: ['Qettarak', 'Closer. I have kept your chair warm.'] },
 };
 
-// The street is won: what was left behind, then Cho'roch, who is always listening.
+// The street is won: what was left behind, then Qettarak, who is always listening.
 export const CLEAR = {
-  1: [['', 'The Landlord comes down like a condemned house.'], ['Cho’roch', 'Evicted? How rude. I have other houses.']],
-  2: [['', 'The water lets go of the streets.'], ['Cho’roch', 'Drain one canal. The rest remember you.']],
-  3: [['', 'The music stops. The silence is enormous.'], ['Cho’roch', 'I liked that song. I will make another.']],
-  4: [['', 'The garden lies down.'], ['Cho’roch', 'Prune all you like. I keep the roots.']],
-  5: [['', 'The last train leaves. Empty, finally.'], ['Cho’roch', 'You are running late, little light. Keep running.']],
-  6: [['', 'The furnaces go out one by one, like eyes closing.'], ['Cho’roch', 'Cold now. That was my foundry.']],
-  7: [['', 'The congregation is unpicked. They thank you, in pieces.'], ['Cho’roch', 'I kept them safe. You let them go cold.']],
-  8: [['', 'The big wheel stops. Nobody gets off. Nobody needs to.'], ['Cho’roch', 'Show’s over. Mine isn’t.']],
-  9: [['', 'The books close. The towers settle the right way up.'], ['Cho’roch', 'Balanced? Nothing about you balances.']],
+  1: [['', 'The Landlord comes down like a condemned house.'], ['Qettarak', 'Evicted? How rude. I have other houses.']],
+  2: [['', 'The water lets go of the streets.'], ['Qettarak', 'Drain one canal. The rest remember you.']],
+  3: [['', 'The music stops. The silence is enormous.'], ['Qettarak', 'I liked that song. I will make another.']],
+  4: [['', 'The garden lies down.'], ['Qettarak', 'Prune all you like. I keep the roots.']],
+  5: [['', 'The last train leaves. Empty, finally.'], ['Qettarak', 'You are running late, little light. Keep running.']],
+  6: [['', 'The furnaces go out one by one, like eyes closing.'], ['Qettarak', 'Cold now. That was my foundry.']],
+  7: [['', 'The congregation is unpicked. They thank you, in pieces.'], ['Qettarak', 'I kept them safe. You let them go cold.']],
+  8: [['', 'The big wheel stops. Nobody gets off. Nobody needs to.'], ['Qettarak', 'Show’s over. Mine isn’t.']],
+  9: [['', 'The books close. The towers settle the right way up.'], ['Qettarak', 'Balanced? Nothing about you balances.']],
   10: [['', 'The fold lets go.']],
 };
 
 // Lieutenants whose intro has no line of their own (the rest speak from js/data/lieutenants*.js).
-export const LT_LINE = { landlord: 'Rent’s due. Cho’roch owns the freehold, and you are in arrears.' };
+export const LT_LINE = { landlord: 'Rent’s due. Qettarak owns the freehold, and you are in arrears.' };
 
 // Survivors (js/data/survivors.js): seen = when they appear, rescue = when you reach them, home = in the Sanctum.
 export const SURVIVOR = {
@@ -77,7 +77,7 @@ export const SURVIVOR = {
 // Endless (js/data/endless.js). {n} is the depth.
 export const ENDLESS_LINES = {
   arrive: [['', 'Depth {n}. The city folds again, in a different order.'], ['', 'Depth {n}. You have walked these streets. They have not walked you.'], ['', 'Depth {n}. Same streets. Wrong way round.']],
-  echo: [['Cho’roch', 'Still here? So am I.'], ['Cho’roch', 'You broke my coat. I have other coats.'], ['Cho’roch', 'Deeper, little light. There is always deeper.'], ['Cho’roch', 'I folded this one just for you.']],
+  echo: [['Qettarak', 'Still here? So am I.'], ['Qettarak', 'You broke my coat. I have other coats.'], ['Qettarak', 'Deeper, little light. There is always deeper.'], ['Qettarak', 'I folded this one just for you.']],
   clear: [['', 'Depth {n} is quiet. For now.']],
 };
 

@@ -2,7 +2,7 @@ import { Model } from '../model.js';
 import { STYLE } from '../overlay.js';
 import { KIND } from '../chibi.js';
 
-// What Cho'roch and the Mimic do to the world: the folding edge, city walls hinging up out of the floor, the mirror line,
+// What Qettarak and the Mimic do to the world: the folding edge, city walls hinging up out of the floor, the mirror line,
 // the reveal's glitches and peel, and the sliver of real sky when the fold lets go. Owns no rules.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, sm = (k) => k * k * (3 - 2 * k);
 const rig = { slots: { p: { at: [0, 0, 0] } }, animate(J, s) { J.p.ry = s.ry; J.p.rx = s.rx || 0; } };

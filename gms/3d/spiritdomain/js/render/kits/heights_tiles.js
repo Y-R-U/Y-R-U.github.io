@@ -49,7 +49,7 @@ export function paintTiles(a) {
   sign('s.audit', 'AUDIT OFFICE', '1c2420', 'c8c070', 'e8e0a0');
   sign('s.compl', 'COMPLIANCE', '2c3834', '9caca8', 'e0e8e4');
   // the ticker never stops: every price is down
-  a.add('s.ticker', 128, 10, (t) => { t.rect(0, 0, 128, 10, BG); t.frame(0, 0, 128, 10, '2c3c38'); let x = 3; for (const [s, c] of [['LDG -99', 'ff5040'], ['ASH -12', 'ff5040'], ['SOUL -0.01', 'ff5040'], ['YOU -100', 'ff5040'], ['CHOROCH +', '6cf080']]) { x = t.text(s, x, 3, c, 1, 200) + 6; } });
+  a.add('s.ticker', 128, 10, (t) => { t.rect(0, 0, 128, 10, BG); t.frame(0, 0, 128, 10, '2c3c38'); let x = 3; for (const [s, c] of [['LDG -99', 'ff5040'], ['ASH -12', 'ff5040'], ['SOUL -0.01', 'ff5040'], ['YOU -100', 'ff5040'], ['QTRK +', '6cf080']]) { x = t.text(s, x, 3, c, 1, 200) + 6; } });
   a.add('s.quotes', 64, 40, (t) => { t.rect(0, 0, 64, 40, BG); t.frame(0, 0, 64, 40, '2c3c38'); for (let r = 0; r < 6; r++) { const up = h2(r, 1, 915) > 0.8; t.text(['LDG', 'ASH', 'DRN', 'NEO', 'FRS', 'SLG'][r], 3, 3 + r * 6, 'a8c8b8', 1, 210); t.text(up ? '+0.1' : '-' + (1 + Math.floor(h2(r, 2, 915) * 90)), 30, 3 + r * 6, up ? '6cf080' : 'ff5040', 1, 200); } });
   a.add('s.cup', 16, 16, (t) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 7.5) t.set(x, y, d > 6.4 ? 'f0ecd8' : '1c4c34'); } t.text('B', 6, 5, 'f0ecd8'); flip180(t); });
   a.add('s.clockH', 16, 16, (t) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8) t.set(x, y, d > 6.8 ? '141a1a' : 'd8dcd0', d > 6.8 ? 255 : 200); } t.line(8, 8, 8, 13, '141a1a'); t.line(8, 8, 11, 10, '141a1a'); });

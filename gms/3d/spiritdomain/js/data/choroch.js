@@ -1,4 +1,4 @@
-// Dimension 10: Cho'roch, the master boss, and the Mimic that was wearing him. Script shape: js/sim/boss.js.
+// Dimension 10: Qettarak, the master boss, and the Mimic that was wearing him. Script shape: js/sim/boss.js.
 // He calls on every lieutenant's signature in reworked form and adds his own: folding the arena (fold), city walls that
 // pop up like a book (walls) and mirroring you through the middle of the hall (mirror). At zero life he does not die:
 // def.onDown starts the reveal (S.reveal), the husk peels and the Mimic climbs out and takes over S.boss.
@@ -8,7 +8,7 @@ import { WEAPONS } from './weapons.js';
 const PI2 = Math.PI / 2, CZ = 5.25;
 const add = (W, b, kind, x, z, o = {}) => { const e = W.spawnFoe(kind, x, z, o); if (e) { e.hp = e.maxHp = e.maxHp * (b.def.addHp || 1); e.dmg *= b.def.dmgK || 1; } return e; };
 const go = (b, yaw, v) => { b.wx = Math.sin(yaw) * v; b.wz = Math.cos(yaw) * v; };
-const line = (W, b, text, who = 'Cho’roch', dur = 3) => W.emit({ t: 'line', who, text, dur, x: b.x, z: b.z });
+const line = (W, b, text, who = 'Qettarak', dur = 3) => W.emit({ t: 'line', who, text, dur, x: b.x, z: b.z });
 // The city's own fire and blasts scale with the dimension's anomalies, which would melt a boss in seconds: he takes a sliver.
 const guard = (W, e, o) => (o.src === 'world' || o.fire ? 0.02 : 1), capBurn = (W, b) => { const c = W.st.dmg * 3; if (b.st.burn.p > c) b.st.burn.p = c; };
 const words = (n) => { const U = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], T2 = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -22,7 +22,7 @@ export function record(W) {
   if ((E.k -= W.dt) <= 0) { E.k = 0.25; E.trail.push({ x: P.x, z: P.z }); if (E.trail.length > 14) E.trail.shift(); }
 }
 
-// ---- Cho'roch's court: the lieutenants' signatures, refolded ----
+// ---- Qettarak's court: the lieutenants' signatures, refolded ----
 const scepter = { dur: 2.6, turn: 2.4, cues: [[0, -1], [0.95, 1]].map(([t0, s]) => [t0, (W, b) => { b.yaw = T(W, b); b.swing = s; H(W, b, { shape: 'cone', x: b.x, z: b.z, yaw: b.yaw + s * 0.25, r: 8, arc: 2.1, wind: t0 ? 0.75 : 0.95, dmg: 26, knock: 14, shake: 0.6, fx: 'scepter' }); }]),
   each(W, b, t) { const k = t % 0.95; if (t < 1.9 && k > 0.1 && k < 0.45) go(b, b.yaw, 3); else halt(b); } };
 // Undertow's tide, but the safe islands are seams of gold that drift toward him.
@@ -95,11 +95,11 @@ const court = { dur: 2.4, rest: 1, need: (W) => W.S.foes.length < 18, cues: [[0.
 
 // The reveal, in seconds from the moment his life hits zero. Lines: [t, who, text].
 export const REVEAL = { dur: 20, glitch: [0.8, 4.4], peel: 4.6, rise: 7, turn: 9.6, end: 19.2,
-  lines: [[1.4, 'Cho’roch', 'No. No, I am the one who folds —'], [3.2, 'Cho’roch', 'I am the one who f— who f— who'], [5.2, '', 'The crown is empty. It always was.'],
+  lines: [[1.4, 'Qettarak', 'No. No, I am the one who folds —'], [3.2, 'Qettarak', 'I am the one who f— who f— who'], [5.2, '', 'The crown is empty. It always was.'],
     [9.8, 'The Mimic', 'Hold still. I nearly have your shape.'], [12.6, 'The Mimic', 'He sent me to wear him. You came all this way for a coat.'], [15.6, 'The Mimic', 'The real one is still out there, folding. Let me show you what you look like.']] };
 
 export const CHOROCH = {
-  lt10: { ...base, name: 'Cho’roch', title: 'Who Folded the City', obj: 'Unfold Cho’roch', hp: 14000, hpK: 0.016, dmgK: 0.12, addHp: 0.5, r: 4, h: 15, speed: 2.1, at: { x: 0, z: -5.9 }, seatY: 0.75,
+  lt10: { ...base, name: 'Qettarak', plate: 'Qettarak (Ket-uh-rak)', title: 'The Foldish', obj: 'Unfold Qettarak', hp: 14000, hpK: 0.016, dmgK: 0.12, addHp: 0.5, r: 4, h: 15, speed: 2.1, at: { x: 0, z: -5.9 }, seatY: 0.75,
     intro: 7.6, stagger: 2.6, enrage: 240, husk: true, final: true, guard, camZ: -3.5,
     line: 'So you are the little light. I felt every time you pushed my dark back.',
     phaseLines: ['', 'The crown splits. His court answers', 'He stops pretending to have a shape', 'The fold tightens. There is no outside'],
@@ -110,7 +110,7 @@ export const CHOROCH = {
       { at: 0, rest: 0.8, speed: 1.4, moves: [['scepter', 1], ['fold2', 3], ['mirror', 1.5], ['blackout2', 2], ['express2', 2], ['stitch', 1], ['pour', 1], ['court', 1]] }],
     moves: { scepter, tide: tide(2), blackout: blackout(10), blackout2: blackout(14), roots, express: express(false), express2: express(true), pour, stitch, fold: fold(false), fold2: fold(true), walls: walls(2), walls2: walls(3), mirror, court },
     // He sits until the last two seconds, then rises and steps down off the dais.
-    introStep(W, b) { const t = b.t; if (!b.said2 && t > 3.3) { b.said2 = 1; const n = W.S.kills; line(W, b, `${n ? words(n)[0].toUpperCase() + words(n).slice(1) + ' of my subjects, purified' : 'Not one of my subjects touched'}. Your domain is a candle in my pocket.`, 'Cho’roch', 3.6); }
+    introStep(W, b) { const t = b.t; if (!b.said2 && t > 3.3) { b.said2 = 1; const n = W.S.kills; line(W, b, `${n ? words(n)[0].toUpperCase() + words(n).slice(1) + ' of my subjects, purified' : 'Not one of my subjects touched'}. Your domain is a candle in my pocket.`, 'Qettarak', 3.6); }
       const k = clamp((t - 5.6) / 1.8, 0, 1); b.z = b.pz = -5.9 + 4.4 * k * k * (3 - 2 * k); b.y = 0.75 * (1 - k); b.yaw = 0; b.seated = k <= 0; },
     onPhase(W, b) { const k = [[], ['gilt', 'folded', 'gilt'], ['folded', 'brute10', 'folded'], ['gilt', 'gilt', 'folded', 'gilt']][b.phase] || []; k.forEach((kind, i) => { const a = (i / k.length) * 6.283, p = inArena(W, b.x + Math.cos(a) * 6, b.z + Math.sin(a) * 6, 1); add(W, b, kind, p.x, p.z, { pop: true, from: { x: b.x, z: b.z, y: 8 } }); }); },
     tick(W, b, dt) {

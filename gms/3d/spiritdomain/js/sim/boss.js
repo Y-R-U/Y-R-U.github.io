@@ -17,7 +17,7 @@ export function installBoss(W) {
     b.maxHp = b.hp; S.foes.push(b); if (def.mini) S.mini = b; else S.boss = b; if (def.solid !== false && def.mini) S.boss ??= null;
     if (o.quiet) return b;
     S.cine = { kind: def.mini ? 'mini' : 'boss', t: 0, dur: def.intro, x, z: z + (def.camZ || 0), name: def.name, title: def.title };
-    W.emit({ t: 'bossIntro', id, x, z, name: def.name, title: def.title, line: def.line || '', mini: !!def.mini, dur: def.intro }); return b;
+    W.emit({ t: 'bossIntro', id, x, z, name: def.plate || def.name, title: def.title, line: def.line || '', mini: !!def.mini, dur: def.intro }); return b;
   };
   W.runBoss = (b) => {
     b.flash = Math.max(0, b.flash - W.dt * 9);

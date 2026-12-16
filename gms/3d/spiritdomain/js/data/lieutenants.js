@@ -26,7 +26,7 @@ const tide = (n) => ({ dur: 6.6, rest: 1.2, cues: [
   each(W, b, t) { halt(b); if (t < 2.6 || t > 6.2) return; const wet = !onIsland(W); W.pull = wet ? toward(W, b, 1.6) : null; if (wet && (b.tk = (b.tk || 0) - W.dt) <= 0) { b.tk = 0.5; W.hurtPlayer(5 * b.dmg, { dot: true, name: b.kind }); } } });
 
 export const LIEUTENANTS_A = {
-  lt2: { ...base, name: 'Mother Undertow', title: 'Lieutenant of the Drowned Quarter', line: 'Hush now. Cho’roch folded the tide in with us. Come and lie down in it.',
+  lt2: { ...base, name: 'Mother Undertow', title: 'Lieutenant of the Drowned Quarter', line: 'Hush now. Qettarak folded the tide in with us. Come and lie down in it.',
     obj: 'Surface Mother Undertow', hp: 14000, r: 3.4, h: 10.5, speed: 1.9, rise: true, phaseLines: ['', 'The tide is coming in', 'She is all hoses now'],
     phases: [
       { at: 0.67, rest: 1.3, speed: 1, moves: [['lash', 3], ['hands', 3], ['bell', 2]] },
@@ -52,7 +52,7 @@ const BT = [0.5, 0.46, 0.4];
 const kicks = (n) => ({ dur: n + 3, cues: Array.from({ length: n }, (_, i) => [i, (W, b) => H(W, b, { shape: 'circle', ...lead(W, 0.25), r: 2.2, wind: 2 * b.sc, dmg: 15, knock: 6, beat: true })]) });
 const lasers = (n) => ({ dur: n + 3, cues: Array.from({ length: n }, (_, i) => [i, (W, b) => { const a = W.zd.arena, v = i % 2 === 0, o = (i >> 1) % 2 ? 1.8 : -1.8;
   H(W, b, v ? { shape: 'line', x: W.P.x + o, z: a.z0, yaw: 0, len: a.z1 - a.z0, w: 2, wind: 2 * b.sc, dmg: 14, knock: 5, fx: 'laser' } : { shape: 'line', x: a.x0, z: W.P.z + o, yaw: Math.PI / 2, len: a.x1 - a.x0, w: 2, wind: 2 * b.sc, dmg: 14, knock: 5, fx: 'laser' }); }]) });
-LIEUTENANTS_A.lt3 = { ...base, name: 'DJ Flatline', title: 'Lieutenant of Neon Mortuary', line: 'One more track for the man upstairs. Cho’roch never lets the music stop.',
+LIEUTENANTS_A.lt3 = { ...base, name: 'DJ Flatline', title: 'Lieutenant of Neon Mortuary', line: 'One more track for the man upstairs. Qettarak never lets the music stop.',
   obj: 'Kill the music', hp: 14000, r: 3.3, h: 10.5, speed: 1.7, drop: true, beat: (b) => BT[b.phase], phaseLines: ['', 'The lights go out', 'He picks up the tempo'],
   phases: [
     { at: 0.67, rest: 1.2, speed: 1, moves: [['kicks', 3], ['sub', 2], ['scratch', 3]] },
@@ -78,7 +78,7 @@ LIEUTENANTS_A.lt3 = { ...base, name: 'DJ Flatline', title: 'Lieutenant of Neon M
 const shears = { dur: 2.2, cues: [[0, -0.3], [0.55, 0.3]].map(([t0, o]) => [t0, (W, b) => { b.yaw = T(W, b); b.snip = (b.snip || 0) + 1; H(W, b, { shape: 'cone', x: b.x, z: b.z, yaw: b.yaw + o, r: 6.5, arc: 1, wind: t0 ? 0.7 : 0.85, dmg: 20, knock: 9, status: ['bleed', 2], fx: 'shears' }); }]),
   each(W, b, t) { const k = t % 0.55; if (t < 1.3 && k > 0.05 && k < 0.3) { b.wx = Math.sin(b.yaw) * 2.6; b.wz = Math.cos(b.yaw) * 2.6; } else halt(b); } };
 const wall = (W, b, x, z, yaw, len) => H(W, b, { shape: 'line', x, z, yaw, len, w: 1.3, wind: 1.1, dmg: 18, knock: 10, live: 6, dps: 8, fx: 'root', shake: 0.3 });
-LIEUTENANTS_A.lt4 = { ...base, name: 'The Gardener', title: 'Lieutenant of the Overgrowth', line: 'Cho’roch asked for a garden that never ends. Hold still while I prune you.',
+LIEUTENANTS_A.lt4 = { ...base, name: 'The Gardener', title: 'Lieutenant of the Overgrowth', line: 'Qettarak asked for a garden that never ends. Hold still while I prune you.',
   obj: 'Uproot the Gardener', hp: 14000, r: 3.2, h: 11, speed: 2, rise: true, phaseLines: ['', 'She is grafting them on', 'The whole garden is her'],
   phases: [
     { at: 0.67, rest: 1.3, speed: 1, moves: [['shears', 3], ['spores', 2], ['sow', 2], ['hedge', 2]] },

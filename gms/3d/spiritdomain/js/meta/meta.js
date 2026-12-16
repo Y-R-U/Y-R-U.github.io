@@ -97,7 +97,7 @@ export function onComplete(m, S) {
   const fin = z === DIMENSIONS ? finalClear(m, S) : null; checkTitles(m);
   return { zone: z, name: zd.name, first, relics: offer, coins: S.run.coins, loot: S.run.loot || [], time: S.time, final: fin };
 }
-// Cho'roch and his Mimic are down: the full clear. The title and the Grin come once; endless opens (lane 9 builds it).
+// Qettarak and his Mimic are down: the full clear. The title and the Grin come once; endless opens (lane 9 builds it).
 export function finalClear(m, S, rand = Math.random) {
   const f = m.final, first = !f.cleared; f.cleared = true; f.clears++; f.best = f.best ? Math.min(f.best, Math.round(S.time)) : Math.round(S.time); f.at = Date.now(); m.endless = true;
   let item = null; if (first) { gainTitle(m, FINAL.title.id); m.title = FINAL.title.id; item = give(m, rollItem(rand, { ilvl: 100, u: FINAL.reward })); }
