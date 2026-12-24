@@ -8,6 +8,6 @@ plan.js = land, trench, pit, solids, `THIN` (no three). layout.js = what stands 
 - [x] step 1: reality, registered in js/places/index.js, two workers
 - [x] step 2: js/skins/magic/road (NOTES there); fights at all four fires, tidying, thin place both ways and the door home tested in the real game with the numbers below put in by the test
 - High, 390x844, 2736 looks each: reality at most 213k triangles / 68 calls, magical 288k / 86, without creatures and workers
-- [ ] not done: phone test, sounds, start picture, landscape not looked at
-For js/game/tuning.js: `thin.at.road` = `THIN` (plan.js), `camps.road` = `CAMPS` (camps.js), `meet.road` = { start: 2, each: 7, most: 4, order: [] }, `after.from.never.road` as for the park. Until then nobody can switch by himself here.
-Way in: a door at home (front door, next to the park) with to: 'road', at: 'start'.
+- [x] step 3: the way in. Front door at home (`works`, last in `doors`), barred by `bars` in js/game/after.js until the save knows the park (`places.park`). A parent speaks of it on coming home from the park: event `street`, conditions `works:new` / `works:seen` in js/story/walks. Start picture, loading words. Test: tools/game/test_street.mjs door|loop|trips|old
+- Memory: the second visit holds 2 textures more than the first (the park does the same), then nothing is added
+- [ ] not done: phone test, sounds of its own ('road' is not in PLACES of js/audio/sounds.js), 'road' in tools/start_files.mjs and FILES in index.html (only a faster start when the page is opened in the street)

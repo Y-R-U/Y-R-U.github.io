@@ -3,12 +3,13 @@
 // Run it again whenever a place has changed its looks. Chrome must run with --use-angle=metal.
 import fs from 'node:fs';
 import { openPage, sleep } from './lib_cdp.mjs';
-const [port = '9244', which = 'ward,home,bush,park,station,unit'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname;
+const [port = '9244', which = 'ward,home,bush,park,station,unit,road'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname;
 // where the eyes are: a little inside the view a new arrival gets
 const VIEW = {
   ward: { p: { x: -0.35, z: 3.5, yaw: 0.16, pitch: -0.05 }, l: { x: -0.35, z: 3.6, yaw: 0.12, pitch: -0.06 } },
   home: { p: { x: -1.2, z: -2.0, yaw: 0.95, pitch: -0.08 }, l: { x: -0.9, z: -2.0, yaw: 1.0, pitch: -0.08 } },
   park: { p: { x: 1.2, z: 21.6, yaw: 0.10, pitch: 0.0 }, l: { x: 1.6, z: 22.0, yaw: 0.10, pitch: 0.0 } },
+  road: { p: { x: -29.8, z: -0.3, yaw: -1.36, pitch: -0.05 }, l: { x: -29.8, z: -0.3, yaw: -1.32, pitch: -0.05 } },
   station: { p: { x: 5.2, z: 3.85, yaw: 1.57, pitch: -0.05 }, l: { x: 5.2, z: 3.75, yaw: 1.62, pitch: -0.06 } },
   unit: { p: { x: -0.7, z: -5.3, yaw: 3.0, pitch: -0.06 }, l: { x: 0.9, z: -1.75, yaw: 1.2, pitch: -0.08 } },
   bush: { p: { x: -27.4, z: 21.2, yaw: -1.45, pitch: 0.02 }, l: { x: -27.4, z: 21.2, yaw: -1.45, pitch: 0.02 } },

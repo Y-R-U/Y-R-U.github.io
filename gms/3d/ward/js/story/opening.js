@@ -34,7 +34,7 @@ export const OPENING = [
     { mark: 'start' }, { scene: false }, { hold: true }, { teach: ['', 'look'] }, { wait: 0.9 }, { do: 'toadWakes' }, { wait: 0.7 }, { say: 'g_late', view: false }, { teach: ['look', 'look'] }, { say: 'g_over', view: false },
     { until: 'seesToad', nag: ['g_nag_look'], every: 8, help: 14, stop: true }, { teach: ['', 'look'] }, { say: 'g_look' }, { say: 'g_name' },
     { ask: [{ tone: 'honest', say: 'g_h_honest', reply: ['g_r_honest'] }, { tone: 'joke', say: 'g_h_joke', reply: ['g_r_joke'] }, { tone: 'scared', say: 'g_h_scared', reply: ['g_r_scared'] }, { tone: 'silent', reply: ['g_r_silent'] }] },
-    { mark: 'come' }, { do: 'toadAwake' }, { hold: false }, { teach: ['stick', 'walk'] }, { say: 'g_come', view: 'guide' }, { until: 'nearToad', nag: ['g_nag_walk'], every: 14, stop: true }, { teach: ['', 'walk'] }, { say: 'g_near' },
+    { mark: 'come' }, { do: 'toadAwake' }, { hold: false }, { teach: ['stick', 'walk'] }, { say: 'g_come', view: 'guide' }, { until: 'nearToad', nag: ['g_nag_walk'], every: 14, stop: true }, { teach: ['', 'walk'] }, { do: 'swordForms' }, { say: 'g_near' },
     { mark: 'mouse' }, { do: 'toadAwake' }, { hold: false }, { teach: ['', 'walk'] }, { do: 'mouse' }, { do: 'point' }, { say: 'g_mouse', view: 'mouse' }, { do: 'unpoint' }, { do: 'mouseWakes' }, { teach: ['hit', 'hit'] }, { say: 'g_hit', view: false },
     { until: 'hits', nag: ['g_nag_hit'], every: 14, stop: true }, { teach: ['', 'hit'] }, { say: 'g_finish', view: false },
     { until: 'beaten', every: 99, stop: true }, { wait: 1.3 }, { do: 'overturn' }, { hold: true }, { view: 'guide' }, { say: 'g_won' }, { say: 'g_bye' }, { view: null }, { switch: 'real', warn: 1.6, stop: true },

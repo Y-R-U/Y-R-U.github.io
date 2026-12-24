@@ -1,5 +1,5 @@
 // Which small thing Mum or Dad says next. No three.js and no clock of its own: tools/story/life.mjs plays years of it in Node.
-//   lines: [{ id, who, on, if }]   on: any | in | yard | kitchen | hedge | line, or something that happened: broke:in | broke:yard | tidied | tidied:<room or thing> | mended | episode
+//   lines: [{ id, who, on, if }]   on: any | in | yard | kitchen | hedge | line, or something that happened: broke:in | broke:yard | tidied | tidied:<room or thing> | mended | episode | street (home from the park, see ../walks)
 const AGAIN = 420, FRESH = 45;
 export function createLife(lines, said = {}) {
   const news = [];

@@ -3,7 +3,7 @@ import { land } from '../engine/land.js';
 import * as THREE from 'three';
 import { createFx } from '../fx/index.js';
 import { createSpells, SPELL } from '../spells/index.js';
-import { createTool } from '../spells/tool.js';
+import { createTool, outline } from '../spells/tool.js';
 import { formGeometry, FORM_NAMES } from '../spells/toolforms.js';
 import { prepareAtlas } from '../fx/atlas.js';
 import { createMobs } from '../mobs/index.js';
@@ -19,7 +19,7 @@ const { hero: HERO, strike: STRIKE, lock: LOCK, stop: STOP, hop: HOP } = TUNE, w
 const NOBODY = [], HARMLESS = new Set(['light', 'shield', 'heal', 'mend', 'move', 'block']);
 
 // Paints the effects and pours the tool's shapes ahead of time, away from the frames.
-export async function prepareFight(turn) { await prepareAtlas(); await turn(true); for (const f of FORM_NAMES) { await turn(true); formGeometry(f); } }
+export async function prepareFight(turn) { await prepareAtlas(); await turn(true); for (const f of FORM_NAMES) { await turn(true); formGeometry(f); await turn(true); outline(f); } }
 // tell(event, data): hit, hurt, beaten, down, target, cast, xp, swing, dodged, asleep, mob (everything the creatures do). skills: see skills.js
 // record: { kind and place counts of what was beaten } kept in the save
 export function createFight({ quality, player, rig, skills, tell, record }) {
@@ -28,7 +28,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   const P = { x: 0, z: 0, r: HERO.radius, y: 1.55, safe: false }, cools = {}, hits = new Map();
   let keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
   const ring = new THREE.Mesh(ringShape(), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.name = 'fx:ring'; ring.renderOrder = 4; ring.userData.noOcclude = ring.userData.dynamic = true; ring.visible = false;
-  tool.object.visible = false; const marks = createMarks();
+  tool.tell = (what, d) => tell('tool', { what, ...d }); tool.object.visible = false; const marks = createMarks();
   const foes = () => keeper?.awake ? [...mobs.list, keeper.mob] : mobs.list;
   const most = () => Math.round(HERO.health + HERO.perLevel * (skills.level('striking') + skills.level('warding') - 2));
   const facing = () => rig.view === 'first' ? rig.yaw : player.heading - Math.PI, yawTo = m => Math.atan2(player.pos.x - m.x, player.pos.z - m.z), far = m => Math.hypot(m.x - player.pos.x, m.z - player.pos.z), roomFor = m => m.radius + (m.def.boss ? STRIKE.roomBoss : STRIKE.room), tall = m => (m.stage === 2 ? 1.35 : m.def.height) * m.size, alive = m => m && m.up && m.state !== 'gone' && m.state !== 'defeat';
@@ -50,7 +50,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   function stroked(r, skill, heavy = false) { if (!r) return; calm = 0; r.heavy = heavy; learn(skill, TUNE.keeper.learn); tell('hit', r); }
   // ---- blows
   function begin() {
-    const s = STRIKE.chain[comboT > 0 ? combo % STRIKE.chain.length : 0]; combo = comboT > 0 ? combo + 1 : 1; if (tool.form !== 'sword') tool.become('sword', { seconds: 0.28 });
+    const s = STRIKE.chain[comboT > 0 ? combo % STRIKE.chain.length : 0]; combo = comboT > 0 ? combo + 1 : 1; if (tool.form !== 'sword' || tool.changing) tool.become('sword', { need: 'blow' });
     const t = tool.swing(s.swing); hold.swing(t.seconds); tell('swing', { heavy: !!s.heavy }); swing = { s, t: 0, hitAt: t.hitAt, end: t.seconds * 0.82 + (s.heavy ? STRIKE.breath : 0), done: false }; comboT = t.seconds + STRIKE.combo + (s.heavy ? STRIKE.breath : 0); idle = 0;
     if (target) { const d = far(target), yaw = yawTo(target); player.aim(yaw, 0.4); aimT = 0.45; const near = roomFor(target) + 0.05, go = Math.min(STRIKE.step, d - near); if (go > 0.02 && d < near + 1.9) player.push(-Math.sin(yaw) * go, -Math.cos(yaw) * go); } else player.aim(facing(), 0.35);
   }
@@ -121,7 +121,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
       for (const m of list) { const e = twin.sim.get(m.twin), o = mobs.spawn(m.kind, m); if (o.up) { o.health = Math.max(1, o.max * e.health / e.max); o.hp = o.health / o.max; } }
       mobs.brain.nav.ready();
     },
-    // plain: the tool is a sword and nothing else yet
+    // plain: the tool is a sword and nothing else yet, and before it was ever needed not even that
     plain: false,
     get sleepers() { return sleepers; }, get marks() { return marks; }, get hopping() { return hopT < HOP.safe; },
     // whoever sleeps in this thing gets up. Only ever because the player asked for it
@@ -130,8 +130,8 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     hop(move = null) { if (!on || down || hopT < HOP.cool) return false; hopT = 0; const y = rig.yaw, s = Math.sin(y), c = Math.cos(y), l = move && Math.hypot(move.x, move.y) > 0.3 ? Math.hypot(move.x, move.y) : 0, mx = l ? move.x / l : 0, my = l ? move.y / l : -1; player.push((mx * c - my * s) * HOP.far, (-mx * s - my * c) * HOP.far); swing = null; queued = 0; tell('hop'); return true; },
     // the next one to that side: -1 left, 1 right
     turnTo(side) { const t = target, y = t ? yawTo(t) : rig.yaw, l = foes().filter(m => alive(m) && m !== t && m.state !== 'arrive' && far(m) < LOCK.far).map(m => ({ m, a: wrap(y - yawTo(m)) * side })).filter(q => q.a > 0.02).sort((a, b) => a.a - b.a); if (!l.length) return false; api.choose(l[0].m); aimT = 0.9; return true; },
-    start() { on = true; down = 0; calm = idle = 99; venom = 0; swing = null; queued = 0; health = most(); tool.become(api.plain ? 'sword' : 'lump', { seconds: 0.05 }); tool.setTier(skills.tier(TUNE.tiers), { instant: true }); tool.object.visible = true; tool.object.userData.held = false; },
-    stop() { on = false; down = 0; spells.clear(); shield = null; if (hedge) hedge.rect.x = hedge.rect.z = 999; target = null; chosen = false; swing = null; queued = 0; slow = stop = 0; gained = {}; sleepers = []; keeper?.reset(); rig.frame(null); marks.clear(); tool.object.visible = ring.visible = false; if (twin) for (const e of twin.sim.list()) twin.veil(e.id, false); },
+    start() { on = true; down = 0; calm = idle = 99; venom = 0; swing = null; queued = 0; health = most(); tool.setTier(skills.tier(TUNE.tiers), { instant: true }); tool.set(api.plain && Object.keys(record.kinds).length ? 'sword' : 'lump'); tool.object.visible = true; tool.object.userData.held = false; },
+    stop() { on = false; tool.settle(); down = 0; spells.clear(); shield = null; if (hedge) hedge.rect.x = hedge.rect.z = 999; target = null; chosen = false; swing = null; queued = 0; slow = stop = 0; gained = {}; sleepers = []; keeper?.reset(); rig.frame(null); marks.clear(); tool.object.visible = ring.visible = false; if (twin) for (const e of twin.sim.list()) twin.veil(e.id, false); },
     attack() { if (!on || down) return false; if (swing) queued = 0.35; else begin(); return true; },
     // what the finds in the pockets do. False if it would be a waste
     use(id) { if (!on || down) return false; if (id === 'fluff') { if (health >= most()) return false; health = Math.min(most(), health + TUNE.bag.fluff); } else if (id === 'goo') { venom = 0; proof = TUNE.bag.goo; } else if (id === 'leaf') { if (!Object.values(cools).some(c => c > 0)) return false; for (const k in cools) cools[k] = 0; } else if (id === 'coal') sharp = TUNE.bag.coal.blows; else return false; return true; },
@@ -163,7 +163,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
       if (on) {
         idle += real; calm += real; for (const k in cools) cools[k] = Math.max(0, cools[k] - dt); comboT = Math.max(0, comboT - dt); queued = Math.max(0, queued - real);
         if (swing) { swing.t += dt; if (!swing.done && swing.t >= swing.hitAt) { swing.done = true; blow(swing); } if (swing && swing.t >= swing.end) { swing = null; if (queued > 0 && !down) { queued = 0; begin(); } } }
-        hopT += dt; proof = Math.max(0, proof - dt); focus(); if (target && tool.form !== 'sword' && far(target) < 4.5) tool.become('sword', { seconds: 0.6 }); else if (!api.plain && !target && idle > 6 && tool.form !== 'lump' && !tool.busy) tool.become('lump');
+        hopT += dt; proof = Math.max(0, proof - dt); focus(); if (target && tool.form !== 'sword' && far(target) < 4.5) { idle = 0; tool.become('sword', { need: 'fight' }); } else if (!api.plain && !target && idle > 6 && tool.form !== 'lump' && !tool.busy) tool.become('lump');
         if (!down) { if (venom > 0) { venom = Math.max(0, venom - dt); health -= HERO.venomRate * dt; if (health <= 0) fall(); } else if (calm > HERO.regenAfter) health = Math.min(most(), health + HERO.regen * dt); } else down += real;
         const tier = skills.tier(TUNE.tiers); if (tier !== tool.tier) tool.setTier(tier);
       }

@@ -24,6 +24,7 @@ export default {
     { id: 'frontDoor', from: 'hall', to: 'ward', at: 'door', way: 'To the hospital', x: -0.3, z: -11.4, w: 1.05, open: false }, { id: 'street', from: 'hall', to: 'park', at: 'gate', text: 'To the park', way: 'To the park', x: -0.3, z: -11.4, w: 1.05, open: false }, { id: 'backDoor', from: 'kitchen', to: 'yard', x: 1.15, z: -1.08, w: 1.2, open: true },
     { id: 'parentsDoor', from: 'hall', to: null, x: 1.2, z: -7.6, w: 0.86, open: false }, { id: 'bathDoor', from: 'hall', to: null, x: 1.2, z: -10.1, w: 0.86, open: false },
     { id: 'gate', from: 'yard', to: 'bush', at: 'start', text: 'Go for a walk', x: -5.2, z: 11.4, w: 0.98, open: false },
+    { id: 'works', from: 'hall', to: 'road', at: 'start', text: 'To the street works', way: 'To the street works', x: -0.3, z: -11.4, w: 1.05, open: false },
   ],
   light: LIGHT, sun: SUN, sky: SKY,
   build({ quality = 'high' } = {}) {

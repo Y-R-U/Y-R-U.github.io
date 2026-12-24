@@ -121,7 +121,7 @@ export async function createHome(K) {
       if (t > (n.next ??= t + 8 + Math.random() * 10) && n.stare <= 0 && !K.talking()) { if (clock() - (rec.chore || 0) > 45 && next() !== 'living' && next() !== 'kitchen' && chore(n)) continue; errand(n); }
     }
     // nobody came close enough to say anything about it: somebody tries again
-    const last = life.news.at(-1); if (last?.what[0].startsWith('broke') && clock() - last.clock < 34 && !Object.keys(last.heard).length && t > again && calm() && !family.list.some(n => n.path.length && n.quietTill === 0)) { again = t + 5; heard(); }
+    const last = life.news.at(-1); if (/^(broke|street)/.test(last?.what[0]) && clock() - last.clock < 34 && !Object.keys(last.heard).length && t > again && calm() && !family.list.some(n => n.path.length && n.quietTill === 0)) { again = t + 5; heard(); }
     if (t > soon && calm()) { const news = life.news.at(-1), hot = news && clock() - news.clock < 40, n = family.list.filter(q => !q.path.length && !q.job && t > (q.quietTill || 0) && far(p, q.def.x, q.def.z) < (hot ? 4.5 : 3.4) && (room(q.def.x, q.def.z) === room() || hot && clear(q.def.x, q.def.z))).sort((a, b) => far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n && (hot && !news.heard[n.id] || player.speed < 0.4)) { soon = t + (hot ? 9 : 19); speak(n).then(ok => { if (!ok) soon = t + 6; }); } }
   }
 

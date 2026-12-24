@@ -77,8 +77,8 @@ export function createAfter({ save, game, harm, player, story, force = null, ran
     collect: null, visit: null, get stay() { return A.stay || null; }, get painted() { return A.painted || 0; },
     // something of the day was done: breakfast, art, garden, talk
     did(what, how) { const s = A.stay; if (how === 'paint') A.painted = (A.painted || 0) + 1; if (!s || s.free) return; if (what === 'talk') { if (t - talkAt < T.out.talk.gap) return; talkAt = t; s.said = (s.said || 0) + 1; if (s.said < 2) return; s.said = 0; } s.done[what] = true; },
-    // a door that somebody else opens
-    bars: d => stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
+    // a door that somebody else opens; the street works are only spoken of once the park is known
+    bars: d => d.to === 'road' && !D.places.park || stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
     get enabled() { return enabled(); }, set enabled(v) { forced = v; }, fetch: null, get busy() { return going; }, get waiting() { return !!wait; }, state: A, judge, weigh: () => before && weigh(),
     get held() { return A.held && !A.held.free ? A.held : null; }, get free() { return !!A.held?.free; }, get count() { return A.count?.station || 0; },
     // talking counts once in a while, not once per tap

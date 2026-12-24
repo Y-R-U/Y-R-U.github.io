@@ -46,7 +46,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
     tvOn() { odd.tv(true); sound.play('chime', pan(odd.tvAt)); }, tvOff() { odd.tv(false); }, eyesOn() { odd.eyes(true); sound.play('scratch', pan(odd.eyesAt)); }, eyesOff() { odd.eyes(false); }, closeAsk() { odd.tv(false); odd.eyes(false); free = false; },
     toadWakes() { guide.wake(); sound.play('croak', pan(guide.at)); }, toadAwake() { if (!guide.awake) guide.wake(); },
     mouse() { const f = game.fight, d = keep.mobs.find(m => m.kind === 'mouse'); hits = cast = beaten = 0; stage.twin.repair(d.twin, 'story'); stage.twin.veil(d.twin, true); f.mobs.clear(); mouse = f.mobs.spawn('mouse', d); docile = true; low = false; f.fill(); sound.play('scratch', pan({ x: mouse.x, z: mouse.z })); },
-    mouseWakes() { docile = false; }, point() { guide.pointing = true; }, unpoint() { guide.pointing = false; },
+    swordForms() { game.fight.tool?.become('sword', { need: 'calm' }); }, mouseWakes() { docile = false; }, point() { guide.pointing = true; }, unpoint() { guide.pointing = false; },
     // where there was no room to go over it only leans on something; the nurse has to find it on the floor
     overturn() { const t = stage.twin, bad = () => { const e = t.sim.get('armchair4'); return e.step < 3 || e.fall < 0; }; for (const d of [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }]) { if (!bad()) return; t.repair('armchair4', 'story'); t.hit('armchair4', 999, d, 'story'); } },
     witness() { for (const id of ['visitor', 'priya']) { const n = who(id); if (n) n.gaze = eyeOf; } const e = stage.twin.sim.get('armchair4'); if (e.step < 3 || e.fall < 0) DO.overturn(); },
