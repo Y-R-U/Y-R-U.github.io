@@ -1,0 +1,99 @@
+// Feet that stand still. Whoever moves a person (npcs.js, family.js) sets the object's place and turn as before; the body follows a moment later on steps of its own:
+// it leans on one leg, lifts the other foot and sets it down where it will be needed. A foot on the floor stays where it is, whatever the object does.
+// plan(dt) before the rig, pose(k) after it; k: 1 on the feet, 0 sitting or lying.
+import * as THREE from 'three';
+import { bend } from './limb.js';
+const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, sin, cos, exp, atan2, hypot, sqrt, sign, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x, wrap = a => atan2(sin(a), cos(a)), lerp = (a, b, k) => a + (b - a) * k;
+const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); }, X = new V(1, 0, 0), Y = new V(0, 1, 0);
+const SMALL = 0.436, DONE = 0.56, OUT = 1.62, IN = 1.0, STANCE = 0.62, FOLLOW = 5.2;      // 25 degrees: up to there only trunk and head turn | a foot may stay that far off | most between the feet, toes out and in | share of a stride on the floor
+
+export function createSteps(person, { ground = null, side = 1 } = {}) {
+  const { rig, object } = person, B = rig.B, body = person.meshes[0].parent, S = body.scale.x, sole = -body.position.y / S, up = (b, v) => { while (b.parent.isBone) { v.add(b.position); b = b.parent; } return v; };
+  const leg = ['l', 'r'].map((s, i) => { const g = i ? -1 : 1, f = up(B['foot_' + s], new V()), ball = B['ball_' + s].position; return { g, thigh: B['thigh_' + s], calf: B['calf_' + s], foot: B['foot_' + s], ball: B['ball_' + s], h: f.y, hx: abs(f.x) * 0.98, hz: f.z - 0.012, toe: new V(0, ball.y, ball.z), heel: new V(0, sole - f.y, -0.036), max: (B['calf_' + s].position.length() + B['foot_' + s].position.length()) * 0.994,
+    x: 0, z: 0, y: 0, yaw: 0, fx: 0, fz: 0, fy: 0, fyaw: 0, tx: 0, tz: 0, tyaw: 0, lift: 0, pitch: 0, p0: 0, strike: 0, since: 9, on: true, at: new V(), q: new Q(), q1: new Q(), q2: new Q(), splay: g * (0.09 + (g === side ? 0.07 : 0)), ahead: g === side ? 0.018 : -0.012 }; });
+  // the shoe rolls over the point of its own heel, and that is not quite as low as the sole
+  { const m = person.meshes[0], P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, id = leg.map(l => m.skeleton.bones.indexOf(l.foot)), best = [9, 9]; leg[0].round = leg[1].round = 0;
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > sole + 0.05) continue; for (let j = 0; j < 4; j++) { const k = id.indexOf(I.getComponent(i, j)); if (k < 0 || W.getComponent(i, j) < 0.6) continue; const l = leg[k], z = P.getZ(i) - l.hz - 0.012, h = y * 0.98 + z * 0.2; if (h < best[k]) { best[k] = h; l.heel.set(0, sole - l.h, z); l.round = max(0, y - sole); } } } }
+  const st = { x: 0, z: 0, yaw: 0, speed: 0, twist: 0, lead: 0, amp: 0, phase: 0, busy: false, steps: 0, dt: 0 }, b = { vx: 0, vz: 0, vyaw: 0, sx: 0, sz: 0, svx: 0, svz: 0, tv: 0, f: 1, top: 0.7 }, o = { x: 0, z: 0, vx: 0, vz: 0 }, goal = { x: 0, z: 0, yaw: 0 };
+  let ready = false, swing = -1, u = 0, Ts = 0.4, Td = 0.1, ds = 9, last = side > 0 ? 1 : 0, turning = false, first = -1, sink = 0, dip = 0, T = 1.1, hop = 0;
+  const home = (l, x, z, yaw, k, out) => { const lx = l.g * l.hx * k * S, lz = (l.hz + l.ahead) * S, c = cos(yaw), s = sin(yaw); out.x = x + lx * c + lz * s; out.z = z - lx * s + lz * c; out.yaw = yaw + l.splay * (k > 0.9 ? 1 : 0.4); return out; };
+  function snap() {
+    const p = object.position; st.x = o.x = p.x; st.z = o.z = p.z; st.yaw = object.rotation.y; o.vx = o.vz = b.vx = b.vz = b.vyaw = b.sx = b.sz = b.svx = b.svz = b.tv = st.twist = st.speed = st.amp = sink = dip = 0; swing = -1; ds = 9; turning = false; first = -1; ready = true;
+    for (const l of leg) { home(l, p.x, p.z, st.yaw, 1, goal); l.x = goal.x; l.z = goal.z; l.yaw = goal.yaw; l.y = ground ? ground(l.x, l.z) : p.y; l.lift = l.pitch = l.strike = 0; l.since = 9; l.on = true; }
+  }
+  const mean = () => { const d = wrap(leg[1].yaw - leg[0].yaw); return leg[0].yaw - leg[0].splay + wrap(d - leg[1].splay + leg[0].splay) / 2; };
+  // where a foot has to be when it comes down `t` seconds from now: under the body half a stance later
+  function aim(i, t, out) {
+    const l = leg[i], other = leg[1 - i], still = hypot(o.vx, o.vz) < 0.05, w = FOLLOW, h = t + STANCE * T * 0.43 + (still ? 0.5 : 0), e = exp(-w * h), kx = 2 * o.vx / w, kz = 2 * o.vz / w, zx = st.x - o.x + kx, zz = st.z - o.z + kz;
+    let px = o.x + o.vx * h - kx + (zx + (b.vx - o.vx + w * zx) * h) * e, pz = o.z + o.vz * h - kz + (zz + (b.vz - o.vz + w * zz) * h) * e, go = sm(0.2, 0.6, max(st.speed, hypot(o.vx, o.vz))), yaw = still ? object.rotation.y : lerp(object.rotation.y, object.rotation.y + wrap(face() - object.rotation.y), go);
+    { const dx = px - st.x, dz = pz - st.z, d = hypot(dx, dz), most = st.speed * h + 0.9 * b.f * h * h + 0.03; if (d > most) { px = st.x + dx * most / d; pz = st.z + dz * most / d; } }      // no farther than the body can come
+    home(l, 0, 0, yaw, 1, out); const rel = clamp(wrap(out.yaw - other.yaw) * l.g, -IN, OUT), turn = other.yaw + rel * l.g - l.splay; home(l, px, pz, turn, lerp(turning ? 1.3 : 1, 0.66, still ? 0 : go), out); { const dx = out.x - other.x, dz = out.z - other.z, d = hypot(dx, dz), most = (0.40 + 0.32 * min(1.05, l.on ? st.speed : l.v)) * S; if (d > most) { out.x = other.x + dx * most / d; out.z = other.z + dz * most / d; } } return out;
+  }
+  const face = () => st.speed > 0.3 ? atan2(b.vx, b.vz) : object.rotation.y;
+  function off(i) { aim(i, 0.4, goal); return max(hypot(goal.x - leg[i].x, goal.z - leg[i].z) / 0.055, abs(wrap(goal.yaw - leg[i].yaw)) / DONE); }
+  function lift(i) { const l = leg[i]; swing = i; u = 0; l.on = false; l.pass = 0; l.v = st.speed; l.fx = l.x; l.fz = l.z; l.fy = l.y; l.fyaw = l.yaw; l.p0 = l.pitch; aim(i, Ts, goal); l.tx = goal.x; l.tz = goal.z; l.tyaw = l.yaw + wrap(goal.yaw - l.yaw); st.steps++; }
+
+  function plan(dt) {
+    const p = object.position; if (!ready || hypot(p.x - o.x, p.z - o.z) > 0.4) snap(); st.dt = dt; if (dt <= 0) return st;
+    { const k = 1 - exp(-dt * 25), vx = (p.x - o.x) / dt, vz = (p.z - o.z) / dt, go = hypot(vx, vz) > 0.03; o.vx = go ? o.vx + (vx - o.vx) * k : 0; o.vz = go ? o.vz + (vz - o.vz) * k : 0; o.x = p.x; o.z = p.z; }
+    const pace = hypot(o.vx, o.vz), ex = o.x - st.x, ez = o.z - st.z, away = hypot(ex, ez), moving = pace > 0.05 || away > 0.10;
+    // the body: a spring that is slow to start while it still faces the wrong way
+    { const f = moving && away > 0.02 && st.speed < 0.5 ? 0.30 + 0.70 * sm(-0.2, 0.8, cos(wrap(atan2(ex, ez) - st.yaw))) : 1, k = lerp(f, 1, sm(0.6, 1.2, away)), w = FOLLOW; b.f = k; let ax = w * w * ex * k - 2 * w * b.vx, az = w * w * ez * k - 2 * w * b.vz; const a = hypot(ax, az), q = a > 2.6 ? 2.6 / a : 1; b.vx += ax * q * dt; b.vz += az * q * dt; b.top += (max(0.7, pace * 1.2) - b.top) * (1 - exp(-dt * 5)); const v = hypot(b.vx, b.vz), top = b.top; if (v > top) { b.vx *= top / v; b.vz *= top / v; } st.x += b.vx * dt; st.z += b.vz * dt; st.speed = min(v, top); }
+    const go = sm(0.12, 0.55, st.speed); st.amp += (go - st.amp) * (1 - exp(-dt * 9)); T = clamp(106 / sqrt(9230 * max(0.35, st.speed, pace * 0.85) / S), 0.80, 1.4);
+
+    // which foot, and when
+    const want = object.rotation.y, m = mean(), e = wrap(want - m); let need = false;
+    if (swing < 0) {
+      ds += dt; const next = 1 - last;
+      if (moving) { need = true; turning = abs(e) > SMALL; if (first < 0 && ds > 0.5) { first = abs(e) > 0.5 ? (e > 0 ? 0 : 1) : (ex * cos(st.yaw) - ez * sin(st.yaw)) * leg[0].g > 0.05 ? 0 : next; last = 1 - first; ds = 0; Td = 0.10; } else if (first < 0) first = next; }
+      else if (!turning && abs(e) > SMALL && ds > 0.2) { turning = true; first = e > 0 ? 0 : 1; last = 1 - first; ds = 0; Td = 0.20; }
+      if (turning && !moving || !moving && first >= 0) { const a = off(1 - last), c = off(last); if (a > 1) need = true; else if (c > 1) { last = 1 - last; need = true; } else { turning = false; first = -1; } }
+      const n = 1 - last; if (need && (ds >= Td || hypot(leg[n].x - st.x, leg[n].z - st.z) > 0.46 * S)) { Ts = moving && pace > 0.05 ? (1 - STANCE) * T : clamp(0.36 + 0.09 * abs(wrap(aim(n, 0.4, goal).yaw - leg[n].yaw)) + 0.25 * hypot(goal.x - leg[n].x, goal.z - leg[n].z), 0.38, 0.56); lift(n); hop = lerp(0.034, 0.026, go); }
+    }
+    if (swing >= 0) {
+      const l = leg[swing]; u = min(1, u + dt / Ts); if (u < 0.8) { aim(swing, (1 - u) * Ts, goal); const k = 1 - exp(-dt * 16); l.tx += (goal.x - l.tx) * k; l.tz += (goal.z - l.tz) * k; l.tyaw += wrap(goal.yaw - l.tyaw) * k; }
+      const k = ease(max(0, u * 1.18 - 0.03)), s = sin(PI * min(1, u ** 0.74)), dx = l.tx - l.fx, dz = l.tz - l.fz; l.x = l.fx + dx * k; l.z = l.fz + dz * k; l.yaw = l.fyaw + (l.tyaw - l.fyaw) * ease(u * 1.17);
+      // round the standing foot, not through it
+      { const c = leg[1 - swing], L = hypot(dx, dz); if (L > 0.08) { const nx = dz / L, nz = -dx / L, by = (l.fx - c.x) * nx + (l.fz - c.z) * nz, m = ((c.x - l.fx) * dx + (c.z - l.fz) * dz) / (L * L); if (!l.pass) l.pass = abs(by) > 0.03 ? sign(by) : l.g; const a = max(0, 0.115 * S - by * l.pass) * l.pass * sm(-0.1, 0.25, m) * (1 - sm(0.75, 1.1, m)) * s * s * sm(0.1, 0.4, u); l.x += nx * a; l.z += nz * a; } }
+      const y1 = ground ? ground(l.tx, l.tz) : p.y; l.y = lerp(l.fy, y1, k); l.lift = (hop + min(0.03, 0.02 * abs(l.tyaw - l.fyaw))) * s * (0.55 + 0.45 * s);
+      const ahead = (dx * sin(l.yaw) + dz * cos(l.yaw)) / S; l.strike = -0.30 * sm(0.22, 0.60, ahead); l.pitch = lerp(l.p0, l.strike, sm(0, 0.92, u));
+      if (u >= 1) { l.x = l.tx; l.z = l.tz; l.yaw = l.tyaw; l.y = y1; l.lift = 0; l.on = true; l.since = 0; last = swing; swing = -1; ds = 0; Td = moving && pace > 0.05 ? (STANCE - 0.5) * T : 0.13; }
+    }
+
+    // hips over the leg that carries; in a walk the rig's own sway does it
+    { let tx = 0, tz = 0; const c = swing >= 0 ? 1 - swing : (need || turning && first >= 0) ? last : -1; if (c >= 0) { const l = leg[c], k = (swing >= 0 ? 0.62 : 0.45) * (1 - st.amp); tx = clamp(l.x - st.x, -0.14, 0.14) * k; tz = clamp(l.z - st.z, -0.14, 0.14) * k; } else if (!moving) { const cx = (leg[0].x + leg[1].x) / 2 - st.x, cz = (leg[0].z + leg[1].z) / 2 - st.z; tx = clamp(cx, -0.05, 0.05) * 0.5; tz = clamp(cz, -0.05, 0.05) * 0.5; }
+      const w = 9.5; b.svx += (w * w * (tx - b.sx) - 2 * w * b.svx) * dt; b.svz += (w * w * (tz - b.sz) - 2 * w * b.svz) * dt; b.sx += b.svx * dt; b.sz += b.svz * dt; }
+    // hips turn between the feet, the chest is ahead of them and the head ahead of both
+    { const f = mean(), a = clamp(wrap(want - f) * 0.5, -0.62, 0.62), stand = f + a, run = face(), k = go, w1 = wrap(stand - st.yaw), w2 = wrap(run - st.yaw), t = lerp(w1, w2, k), w = 7.5; b.vyaw += (w * w * t - 2 * w * b.vyaw) * dt; st.yaw += b.vyaw * dt; const rest = wrap(lerp(want, want + wrap(run - want), k) - st.yaw), wt = 7; st.lead = rest; b.tv += (wt * wt * (clamp(rest, -0.52, 0.52) - st.twist) - 2 * wt * b.tv) * dt; st.twist += b.tv * dt; }
+
+    // heels: down after the strike, up again when the body has gone past or the hip has turned further than the leg can follow
+    for (const l of leg) if (l.on) { l.since += dt; const past = ((st.x - l.x) * sin(l.yaw) + (st.z - l.z) * cos(l.yaw)) / S + l.hz, tw = abs(wrap(st.yaw - l.yaw + l.splay)), want = 0.78 * clamp((past - 0.06) / 0.30, 0, 1) ** 1.35 + 0.55 * max(0, tw - 0.62), down = l.strike * (1 - sm(0, 0.13, l.since)); l.pitch = down < -1e-3 ? down : l.since < 9 && l.pitch < 0 ? 0 : l.pitch + (want - l.pitch) * (1 - exp(-dt * 22)); }
+    // one stride, counted from the left heel coming down, for the arms and the hips of the rig
+    { const f = last === 0 ? 0 : 0.5; st.phase = swing >= 0 ? ((swing === 0 ? 0 : 0.5) + STANCE + u * (1 - STANCE)) % 1 : (f + min(STANCE - 0.5, ds / max(T, 0.1))) % 1; }
+    st.busy = moving || turning || swing >= 0; return st;
+  }
+
+  const root = new V(), hip = new V(), qr = new Q(), qp = new Q(), qb = new Q(), qi = new Q(), qt = new Q(), v = new V(), pole = new V();
+  let cc = 1, ss = 0; const put = (x, z, y, out) => { const p = object.position, dx = (x - p.x) / S, dz = (z - p.z) / S; return out.set(dx * cc - dz * ss, y, dx * ss + dz * cc); };
+  function pose(k) {
+    const p = object.position, oy = object.rotation.y, R = B.Root, yaw = st.yaw - oy; cc = cos(oy); ss = sin(oy);
+    qr.setFromAxisAngle(Y, yaw); root.set(R.position.x, 0, R.position.z).applyQuaternion(qr); put(st.x + b.sx, st.z + b.sz, 0, v); root.add(v); root.y = R.position.y * lerp(1, 0.55, st.amp);
+    qp.copy(qr).multiply(B.pelvis.quaternion);
+    let need = 0; for (const l of leg) {
+      const f = l.yaw - oy; hip.copy(l.thigh.position).applyQuaternion(qp).add(v.copy(B.pelvis.position).applyQuaternion(qr)).add(root); let n = 0;
+      for (let turn = 0; turn < 3; turn++) {
+        put(l.x, l.z, (l.y - p.y) / S, l.at); const piv = l.pitch > 0 ? l.toe : l.heel; l.q.setFromAxisAngle(Y, f); v.copy(piv).applyQuaternion(qt.setFromAxisAngle(X, l.pitch)).negate().add(piv).applyQuaternion(l.q); l.at.add(v); l.at.y += l.h + l.lift - l.round * clamp(l.pitch / -0.2, 0, 1); l.q.multiply(qt);
+        const r = hypot(l.at.x - hip.x, l.at.z - hip.z); n = hip.y - l.at.y - sqrt(max(0.01, l.max * l.max - r * r)); if (n < 0.035 || !l.on || l.pitch < 0 || l.since < 0.3 || l.pitch > 0.73) break; l.pitch = min(0.74, l.pitch + (n - 0.034) * 9);      // a leg left behind goes up on its toes before it pulls the hips down
+      }
+      need = max(need, n * (l.on ? 1 : sm(0.55, 0.95, u)));
+    }
+    { const was = sink; dip += (196 * (need - sink) - 28 * dip) * st.dt; sink += dip * st.dt; if (sink < need) { dip = st.dt > 0 ? clamp((need - was) / st.dt, 0, 1) : 0; sink = need; } } root.y -= sink;
+    for (const l of leg) {
+      hip.copy(l.thigh.position).applyQuaternion(qp).add(v.copy(B.pelvis.position).applyQuaternion(qr)).add(root); const tw = clamp(wrap(l.yaw - st.yaw), -1.2, 1.2), f = yaw + tw * 0.75; qb.setFromAxisAngle(Y, tw * 0.7).multiply(qp); pole.set(sin(f) , 0, cos(f)); bend(qb, hip, l.calf.position, l.foot.position, l.at, pole, l.q1, l.q2);
+      qi.copy(qp).invert().multiply(l.q1); if (k >= 1) l.thigh.quaternion.copy(qi); else l.thigh.quaternion.slerp(qi, k); qi.copy(l.q1).invert().multiply(l.q2); if (k >= 1) l.calf.quaternion.copy(qi); else l.calf.quaternion.slerp(qi, k);
+      qi.copy(l.q2).invert().multiply(l.q); if (k >= 1) l.foot.quaternion.copy(qi); else l.foot.quaternion.slerp(qi, k); qi.setFromAxisAngle(X, l.pitch > 0 ? -l.pitch : 0); if (k >= 1) l.ball.quaternion.copy(qi); else l.ball.quaternion.slerp(qi, k);
+    }
+    if (k >= 1) { R.position.copy(root); R.quaternion.copy(qr); } else { R.position.lerp(root, k); R.quaternion.identity().slerp(qr, k); }
+  }
+  return Object.assign(st, { plan, pose, snap: () => { ready = false; }, leg, get swing() { return swing; }, ground: f => { ground = f; } });
+}

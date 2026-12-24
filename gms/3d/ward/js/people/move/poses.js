@@ -5,6 +5,9 @@ export const HANDS = {        // per finger: knuckle, middle, tip (radians), ind
   open:    { f: [[0.02, 0.08, 0.05], [0.07, 0.12, 0.06], [0.12, 0.15, 0.08], [0.15, 0.18, 0.10]], t: [-0.10, 0.02, 0.05], close: 0.5 },
   flat:    { f: [[-0.02, 0.08, 0.04], [0.00, 0.08, 0.04], [0.02, 0.10, 0.05], [0.02, 0.12, 0.06]], t: [0.10, 0.05, 0.05] },
   point:   { f: [[0.02, 0.16, 0.10], [0.34, 0.52, 0.30], [0.50, 0.66, 0.36], [0.58, 0.72, 0.38]], t: [0.16, 0.12, 0.15] },
+  // the hand of the mesh is a little bent as it was made: a flat hand needs less than nothing
+  lying:   { f: [[-0.52, -0.08, 0.00], [-0.52, -0.06, 0.00], [-0.50, -0.04, 0.02], [-0.44, 0.00, 0.03]], t: [0.10, 0.02, 0.08], close: 1 },
+  cupped:  { f: [[-0.36, 0.03, 0.05], [-0.33, 0.05, 0.06], [-0.28, 0.10, 0.08], [-0.22, 0.14, 0.10]], t: [0.14, 0.08, 0.12], close: 1 },
   clasp:   { f: [[0.44, 0.46, 0.24], [0.38, 0.46, 0.24], [0.42, 0.50, 0.26], [0.44, 0.52, 0.28]], t: [0.22, 0.15, 0.10] },
 };
 const DOWN = [0.30, -1, -0.45];
@@ -14,6 +17,22 @@ export const RESTS = {
   folded: {
     l: { at: [-0.075, -0.415, 0.150], dir: [-0.92, -0.42, 0.10], face: [-0.15, 0.1, -1], hand: 'clasp', pole: [0.75, -0.55, -0.55], clav: [0, 0.03] },
     r: { at: [-0.055, -0.390, 0.185], dir: [-0.93, -0.36, 0.02], face: [-0.10, -0.1, -1], hand: 'clasp', pole: [0.75, -0.55, -0.55], clav: [0, 0.03] } },
+};
+// hands of somebody who sits. on: which thigh; t: how far from hip to knee; at = [out, up, forward] from the top of the thigh there; out, dir, face and pole as above
+const LOW = [0.75, -0.55, -0.6];
+export const SEATED = {
+  thighs: { l: { on: 'l', t: 0.60, at: [-0.008, -0.014, -0.045], dir: [-0.16, -0.07, 0.98], face: [0.10, -1, -0.05], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.014, -0.012, -0.045], dir: [-0.30, -0.06, 0.95], face: [0.10, -1, -0.05], hand: 'cupped', pole: LOW } },
+  lap:    { l: { on: 'l', t: 0.52, at: [-0.050, -0.018, -0.030], dir: [-0.80, -0.06, 0.60], face: [0.04, -1, -0.04], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.55, at: [-0.052, 0.008, -0.020], dir: [-0.84, -0.05, 0.54], face: [0.04, -1, -0.04], hand: 'cupped', pole: LOW } },
+  wrist:  { l: { on: 'l', t: 0.58, at: [-0.018, -0.014, -0.045], dir: [-0.42, -0.07, 0.90], face: [0.08, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.066, 0.002, -0.020], dir: [-0.90, -0.02, 0.44], face: [0.04, -1, -0.04], hand: 'cupped', pole: LOW } },
+  apart:  { l: { on: 'l', t: 0.48, at: [0.004, -0.012, -0.045], dir: [-0.24, -0.06, 0.97], face: [-0.10, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.64, at: [-0.002, -0.014, -0.045], dir: [-0.12, -0.08, 0.98], face: [0.10, -1, -0.05], hand: 'lying', pole: LOW } },
+};
+// hands of somebody who lies on the back, feet forward. on: bed (beside the hip) or belly; at = [out, up, toward the feet]
+const WIDE = [0.55, -1, 0], FLAT = [1, -0.42, 0];      // the elbow goes down to the mattress
+export const LYING = {
+  belly: { l: { on: 'bed', at: [0, 0, 0], dir: [0.10, -0.10, 1], face: [-0.25, -1, 0], hand: 'lying', pole: FLAT }, r: { on: 'belly', at: [0.085, 0, -0.20], dir: [-0.93, -0.06, 0.32], face: [0, -1, 0.05], hand: 'lying', pole: WIDE } },
+  both:  { l: { on: 'belly', at: [0.095, 0, -0.17], dir: [-0.92, -0.06, 0.34], face: [0, -1, 0.05], hand: 'lying', pole: WIDE }, r: { on: 'belly', at: [0.080, 0.020, -0.215], dir: [-0.95, -0.08, 0.26], face: [0, -1, 0.05], hand: 'cupped', pole: WIDE } },
+  sides: { l: { on: 'bed', at: [0.010, 0, 0.01], dir: [0.10, -0.10, 1], face: [-0.40, -0.9, 0], hand: 'cupped', pole: FLAT }, r: { on: 'bed', at: [0, 0, -0.03], dir: [0.14, -0.10, 1], face: [-0.25, -1, 0], hand: 'lying', pole: FLAT } },
+  low:   { l: { on: 'belly', at: [0.100, -0.004, -0.13], dir: [-0.86, -0.08, 0.48], face: [0, -1, 0.05], hand: 'cupped', pole: WIDE }, r: { on: 'bed', at: [0.004, 0, 0], dir: [0.08, -0.10, 1], face: [-0.30, -1, 0], hand: 'cupped', pole: FLAT } },
 };
 // a gesture is made ready (prep), falls on the word (stroke), is held a little lower and looser (hold), and goes back to the rest
 // time: seconds of prep and of stroke; keep: seconds held; body: [chest pitch, yaw, roll, head pitch, yaw, roll], yaw and roll toward the hand that moves

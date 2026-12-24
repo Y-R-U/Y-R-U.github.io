@@ -137,7 +137,7 @@ export function createRig(names, J, info, rnd) {
   const wt = { loco: 1, sit: 0, lie: 0 }, opts = { sit: { seat: 0.475, depth: 0.43, recline: 0.17 }, lie: { surface: 0.675, back: 0.14, hinge: -0.075, pillow: 0.42 } };
   let pose = 'stand', time = 0, hold = false;
   return {
-    bones, B, opts, st, get pose() { return pose; }, get time() { return time; },
+    bones, B, opts, st, info, get pose() { return pose; }, get time() { return time; },
     setPose(n, o, snap) { pose = n; if (o && opts[n]) Object.assign(opts[n], o); if (snap) for (const k in wt) wt[k] = (n === k || (k === 'loco' && !(n in wt))) ? 1 : 0; },
     update(dt, speed, target, o = {}) {
       time += dt; const main = pose === 'sit' || pose === 'lie' ? pose : 'loco', r = dt / 0.75; let sum = 0;
