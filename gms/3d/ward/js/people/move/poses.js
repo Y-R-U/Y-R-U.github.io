@@ -29,6 +29,14 @@ export const SEATED = {
   wrist:  { l: { on: 'l', t: 0.58, at: [-0.018, -0.014, -0.045], dir: [-0.42, -0.07, 0.90], face: [0.08, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.066, 0.002, -0.020], dir: [-0.90, -0.02, 0.44], face: [0.04, -1, -0.04], hand: 'cupped', pole: LOW } },
   apart:  { l: { on: 'l', t: 0.48, at: [0.004, -0.012, -0.045], dir: [-0.24, -0.06, 0.97], face: [-0.10, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.64, at: [-0.002, -0.014, -0.045], dir: [-0.12, -0.08, 0.98], face: [0.10, -1, -0.05], hand: 'lying', pole: LOW } },
 };
+// arms: on the arm rests; push: hands near the knees, to get up; knees, clasp: on the ground, forearms on the knees; prop: one hand on the ground behind
+{ const T = SEATED.thighs, W = SEATED.wrist, REST = { on: 'arms', at: [0, 0, 0], dir: [-0.06, -0.10, 1], face: [0.06, -1, -0.05], hand: 'cupped', pole: [0.8, -0.4, -0.8] };
+  SEATED.arms = { l: REST, r: { ...REST, at: [0.004, 0, -0.05], dir: [-0.12, -0.12, 1] } }; SEATED.arm = { l: REST, r: W.r };
+  SEATED.push = { l: { ...T.l, t: 0.74, dir: [-0.10, -0.25, 0.96], hand: 'cupped', pole: [0.9, -0.2, -0.6] }, r: { ...T.r, t: 0.70, dir: [-0.16, -0.25, 0.95], pole: [0.9, -0.2, -0.6] } };
+  const K = { on: 'knee', at: [-0.10, 0.02, 0.10], dir: [-0.45, -0.75, 0.55], face: [-0.5, -0.5, -0.6], hand: 'relaxed', pole: [0.8, -0.5, -0.4] };
+  SEATED.knees = { l: K, r: { ...K, at: [-0.085, 0.035, 0.075], dir: [-0.55, -0.70, 0.45] } };
+  SEATED.clasp = { l: { ...K, at: [-0.165, 0.00, 0.085], dir: [-0.85, -0.35, 0.40], face: [-0.2, -0.3, -1], hand: 'clasp' }, r: { ...K, at: [-0.150, 0.025, 0.110], dir: [-0.88, -0.30, 0.30], face: [-0.2, -0.3, -1], hand: 'clasp' } };
+  SEATED.prop = { l: { ...K, at: [0.01, -0.07, 0.075], dir: [-0.40, -0.90, 0.10], face: [-0.1, -0.1, -1], hand: 'cupped', pole: [0.9, -0.3, -0.2] }, r: { on: 'ground', at: [0.34, 0.045, -0.44], dir: [0.70, -0.10, -0.40], face: [0, -1, 0], hand: 'lying', pole: [0.8, 0, -0.9] } }; }
 // hands of somebody who lies on the back, feet forward. on: bed (beside the hip) or belly; at = [out, up, toward the feet]
 const WIDE = [0.55, -1, 0], FLAT = [1, -0.42, 0];      // the elbow goes down to the mattress
 export const LYING = {

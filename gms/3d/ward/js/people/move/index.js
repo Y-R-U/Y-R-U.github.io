@@ -1,6 +1,8 @@
 // How a person stands, listens and speaks. attach(person) once, right after createPerson; it runs at the end of person.update() by itself.
 // On the feet (step.js) it turns and walks with real steps, sitting and lying (rest.js) it breathes, shifts and lets the hands lie.
 //   person.move.x, .z, .yaw: where the body really is (the object is a little ahead of it)    .busy: still stepping    .snap(): be there at once    .ground(f): height of the floor
+//   sitting down and getting up (seat.js) take about two seconds: .rising is true until somebody who was told to stand may be sent off
+//   person.move.pull: 0..1, how fast the object may go on: whoever moves it multiplies its step by this, so that it waits at a sharp corner for the body to come round
 //   person.move.say({ id, text, env, rate, time })  time: () => seconds into the voice file    person.move.hush()    person.move.rest('folded' | 'sides')
 // Every movement has a reason: a phrase, a stressed word, a breath, somebody to look at. Nothing here is a sine wave but the breath. Nothing is allocated between two lines.
 import * as THREE from 'three';
@@ -12,6 +14,7 @@ import { createMouth } from './mouth.js';
 import { know, track } from './words.js';
 import { createSteps } from './step.js';
 import { createRest } from './rest.js';
+import { createSeat } from './seat.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, exp, atan2, hypot, sqrt } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); };                      // least jerk
 const E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
@@ -19,7 +22,7 @@ const MADE = [0.90, 0.95, 1.05, 1.19], FAN = [0.35, 0, -0.3, -0.6];      // how 
 const ARM = ['clavicle', 'upperarm', 'lowerarm', 'hand'], LAG = [-0.05, 0, 0.045, 0.10], FLAG = [0.17, 0.155, 0.14, 0.125, 0.11];           // shoulder, elbow, wrist, fingers: one after the other
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
 
-export function attach(person, { ground = null, seats, beds } = {}) {
+export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   const rig = person.rig, B = rig?.B; if (!B || person.move) return person.move; moreFingers(person);
   const at = {}; { const up = (b, v) => { while (b && b.isBone) { v.add(b.position); b = b.parent; } return v; }; for (const s of ['_l', '_r']) for (const n of ARM) at[n + s] = up(B[n + s], new V()); }
   const scale = (at.upperarm_l.distanceTo(at.lowerarm_l) + at.lowerarm_l.distanceTo(at.hand_l)) / 0.4506, sides = [['l', 1], ['r', -1]];
@@ -56,6 +59,7 @@ export function attach(person, { ground = null, seats, beds } = {}) {
   // hanging hands: open or in a loose fist, each side for itself, how often depends on the person
   const hang = [0, 1].map(() => ({ a: 0, b: 0, t: 9, d: 1, next: 0, arm: 0 })), Rh = rng(seed + 11), fisty = 0.12 + Rh() * 0.5, stiff = Rh() * 0.16; let went = false; for (const h of hang) { h.a = h.b = Rh() < fisty ? 0.8 + Rh() * 0.2 : stiff; h.next = 5 + Rh() * 14; }
   function hands(h, late = 0) { h.a = h.b; h.b = Rh() < fisty ? 0.75 + Rh() * 0.25 : stiff + Rh() * 0.10; h.t = -late; h.d = 0.9 + Rh() * 0.7; h.next = 9 + Rh() * 16; }
+  const p0 = person.setPose, seat = createSeat(person, { steps, quiet, R: rng(seed + 3), setPose: p0, slow: slow ?? (age === 'old' ? 1.15 : 1) });
   let R = rng(seed), clock = 0, on = 1, still = 1, line = null, iBeat = 0, iPhrase = 0, iEnd = 0, blink = 0, target = null, rest = 'sides', idle = 2.5, slot = 0, last = '', pose = 'stand', lidAngle = 0.5, wait = 0, mouth = null, step = 0, lift = 0, liftTill = 0, uneven = 0, wide = 0, wideTo = 0, wideNext = 1;
   import('../blend/pack.js').then(m => m.pack('body')).then(P => { lidAngle = P.lidAngle; if (person.mouth) mouth = createMouth(person, P.jawAngle); }).catch(e => console.error('ward: mouth', e)); know('opening');
   const w1 = (o, t) => t <= o.from ? 0 : ease((t - o.from) / o.take) * (t <= o.till ? 1 : 1 - ease((t - o.till) / o.leave));
@@ -102,6 +106,7 @@ export function attach(person, { ground = null, seats, beds } = {}) {
     // body: breath, posture, and what the gestures ask of it
     let cp = 0, cy = 0, cr = 0, hp = 0, hy = 0, hr = 0; for (let i = 0; i < 2; i++) { const b = body[i]; if (!b.v) continue; const w = w1(b, t); cp += b.v[0] * w; cy += b.v[1] * w * b.g; cr -= b.v[2] * w * b.g; hp += b.v[3] * w; hy += b.v[4] * w * b.g; hr -= b.v[5] * w * b.g; }
     const talk = wait += ((line ? 1 : 0) - wait) * (1 - exp(-dt * 2.5)), k = (on + sit * 0.7) * still, bt = (t * 0.235 + seed * 0.13) % 1, br = bt < 0.4 ? ease(bt / 0.4) : 1 - ease((bt - 0.4) / 0.6);
+    if (steps.slope && on) B.spine_01.quaternion.premultiply(eq(qa, clamp(steps.slope * 0.35, -0.10, 0.14) * steps.amp * on, 0, 0));      // uphill one leans into it
     add(B.spine_01, 0.018 * talk + cp * 0.3, cy * 0.3, cr * 0.3, k); add(B.spine_02, 0.014 * talk + cp * 0.3 + chest.x * 0.5 - 0.006 * br, cy * 0.3 + tilt[1].x * 0.18, cr * 0.3 + tilt[2].x * 0.10, k); add(B.spine_03, cp * 0.4 + chest.x * 0.5 - 0.012 * br, cy * 0.4 + tilt[1].x * 0.18, cr * 0.4, k);
 
     // the chest goes ahead of the hips in a turn
@@ -127,7 +132,7 @@ export function attach(person, { ground = null, seats, beds } = {}) {
     if (!see) { gx = clamp(steps.lead - steps.twist, -1.1, 1.1) * on; if (on < 1) { if ((muse.t -= dt) < 0) { muse.t = 3.5 + R() * 6; muse.x = (R() - 0.5) * 0.9; muse.y = sit > 0.5 ? R() * 0.45 : (R() - 0.3) * 0.2; } gx += muse.x * (1 - on); gy += muse.y * (1 - on); } }
     if (t > (glance.from ?? 1e9) && t < glance.till) { gx = clamp(gx + glance.x, -1.2, 1.2); gy += glance.y; }
     if ((look.next -= dt) < 0) { look.next = 0.7 + R() * 1.6; const r = see ? 0.028 : 0.09; look.mx = (R() - 0.5) * 2 * r; look.my = (R() - 0.5) * r; } const ke = 1 - exp(-dt * 32); look.ex += (gx + look.mx - look.ex) * ke; look.ey += (gy + look.my - look.ey) * ke;
-    const wx = clamp(gx * 0.78, -1 + 0.3 * lie, 1 - 0.3 * lie), wy = clamp(gy * 0.72, -0.5, 0.55) * awake, wh = 5.2; look.vx += ((wx - look.hx) * wh * wh - 2 * wh * look.vx) * dt; look.hx += look.vx * dt; look.vy += ((wy - look.hy) * wh * wh - 2 * wh * look.vy) * dt; look.hy += look.vy * dt;
+    const wx = clamp(gx * 0.78, -1 + 0.3 * lie, 1 - 0.3 * lie), wy = clamp(gy * 0.72 - (see ? 0 : seat.lean * 0.75), -0.6, 0.55) * awake, wh = 5.2; look.vx += ((wx - look.hx) * wh * wh - 2 * wh * look.vx) * dt; look.hx += look.vx * dt; look.vy += ((wy - look.hy) * wh * wh - 2 * wh * look.vy) * dt; look.hy += look.vy * dt;
     // on a pillow the head only rolls: no nodding, no tilting
     const tp = look.hy + ((tilt[0].x + hp) * still + nod.x) * awake + 0.016 * lie, ty = look.hx + (tilt[1].x * 0.8 + hy * 0.4) * still * awake, tr = (tilt[2].x + hr) * still * awake; B.neck_01.quaternion.premultiply(eq(qa, tp * 0.42, ty * 0.42, tr * 0.4)); B.head.quaternion.premultiply(eq(qa, tp * 0.58, ty * 0.58, tr * 0.6));
     F.set(0, 0, 1).applyQuaternion(B.head.quaternion).applyQuaternion(B.neck_01.quaternion); const ax = clamp(look.ex - atan2(F.x, F.z), -0.55, 0.55), ay = clamp(look.ey - atan2(-F.y, hypot(F.x, F.z)), -0.34, 0.36);
@@ -136,16 +141,19 @@ export function attach(person, { ground = null, seats, beds } = {}) {
     { const was = 2 * Math.asin(clamp(B.lid_l.quaternion.x, -1, 1)), full = lidAngle * 1.04, open = min(full, was + lidAngle * clamp(ay, -0.25, 0.4) * 0.45), a = open + (full - open) * lid + lidAngle * wide * (1 - lid); eq(qa, a, 0, 0); B.lid_l.quaternion.copy(qa); B.lid_r.quaternion.copy(qa); }
   }
 
-  const u0 = person.update, l0 = person.look, p0 = person.setPose, scaleOf = person.meshes[0].parent.scale.x; let cost = 0, whole = 0;
+  const u0 = person.update, l0 = person.look, scaleOf = person.meshes[0].parent.scale.x; let cost = 0, whole = 0;
   person.look = t => { target = t ? (t.isObject3D ? t : (F0.copy(t), F0)) : null; l0(null); }; const F0 = new V();
-  person.setPose = (n, o, snap) => { pose = n; p0(n === 'talk' ? 'stand' : n, o, snap); if (snap) { for (const k in wt) wt[k] = (n in wt ? n === k : k === 'loco') ? 1 : 0; steps.snap(); } };
+  person.setPose = (n, o, snap) => { pose = n; const m = n === 'talk' ? 'stand' : n; if (n === 'sit' && o) rig.opts.sit.arms = o.arms; if (!snap) { if (n === 'sit' && (seat.on || wt.loco > 0.99)) { if (seat.phase !== 'down') seat.down(o); return; } if (m === 'stand' && (seat.on || wt.sit > 0.99)) { seat.up(); return; } } if (seat.on) seat.stop(); steps.back = snap || m !== 'stand' ? 0 : steps.back; p0(m, o, snap); if (snap) { for (const k in wt) wt[k] = (n in wt ? n === k : k === 'loco') ? 1 : 0; steps.snap(); } };
+  const poseOn = () => steps.pose(1);
   person.update = (dt, speed = 0) => {
-    const a = performance.now(), d = min(dt, 0.1), main = rig.pose === 'sit' || rig.pose === 'lie' ? rig.pose : 'loco'; for (const k in wt) wt[k] = clamp(wt[k] + (k === main ? d : -d) / 0.75, 0, 1);
+    const a = performance.now(), d = min(dt, 0.1); if (seat.on) seat.before(d);
+    if (seat.on && seat.phase !== 'come' && seat.phase !== 'wait') { steps.dt = d; const c = performance.now(); u0(dt, 0); const e = performance.now(); seat.after(d); apply(d, 0, seat.k, 0); if (seat.finish()) { for (const k in wt) wt[k] = (k === 'sit') === (seat.k > 0.5) && k !== 'lie' ? 1 : 0; if (seat.take() === 'up') seat.up(); } const f = performance.now(); cost += (f - e + c - a - cost) * 0.05; whole += (f - a - whole) * 0.05; return; }
+    const main = rig.pose === 'sit' || rig.pose === 'lie' ? rig.pose : 'loco'; for (const k in wt) wt[k] = clamp(wt[k] + (k === main ? d : -d) / 0.75, 0, 1);
     const l = soft(wt.loco), s = soft(wt.sit), b = soft(wt.lie), sum = l + s + b || 1, k = l / sum; let v = 0;
     if (k > 0) { steps.plan(d); v = steps.speed; const q = v > 0.05 * scaleOf ? 1 - exp(-d * 11) : 0; rig.st.amp = q ? (steps.amp - q) / (1 - q) : steps.amp / exp(-d * 11); rig.st.phase = steps.phase; if (steps.busy && rig.st.w) rig.st.w *= exp(-d * 5); } else steps.snap();
-    const c = performance.now(); u0(dt, v); const e = performance.now(); if (k > 0) steps.pose(k); apply(d, v, s / sum, b / sum); const f = performance.now(); cost += (f - e + c - a - cost) * 0.05; whole += (f - a - whole) * 0.05;
+    const c = performance.now(); u0(dt, v); const e = performance.now(); if (k >= 1) seat.settle(poseOn); else if (k > 0) steps.pose(k); apply(d, v, s / sum, b / sum); const f = performance.now(); cost += (f - e + c - a - cost) * 0.05; whole += (f - a - whole) * 0.05;
   };
   // the story sets the mouth after update(): it hands over the loudness, the shapes come from here
   const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice); }; const dice = rng(seed + 5);
-  return person.move = { hang, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, get busy() { return steps.busy; }, snap: steps.snap, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
+  return person.move = { hang, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
 }
