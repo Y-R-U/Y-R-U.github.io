@@ -30,5 +30,9 @@ export function meadow(quality) {
     // seed heads: a stalk that has gone to straw, heavy at the top
     if (R() < 0.05 + 0.35 * Math.max(0, h0 - 0.26)) { const a = R() * 6.283, h = Math.min(0.62, h0 * 1.55 + 0.10 * R()), l = h * 0.28, dx = -Math.sin(a), dz = Math.cos(a); c.set('#6f6748'); blade(X, Z, h, 0.0035, a, l, c); c.set(R() < 0.5 ? '#8f8460' : '#776a4c'); for (let q = 0; q < 3; q++) blade(X + dx * l * 0.55, Z + dz * l * 0.55, h * 1.12, 0.011, a + q * 1.05, l * 0.7, c); }
   }
-  const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', u1, 2], ['color', col, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(ix); return g;
+  const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['uv1', u1, 2], ['color', col, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
+  // the blades in any order, so that a part of the list is a thinner meadow everywhere (thinner())
+  const n = ix.length / 9; for (let i = n - 1; i > 0; i--) { const j = R() * (i + 1) | 0; for (let q = 0; q < 9; q++) [ix[i * 9 + q], ix[j * 9 + q]] = [ix[j * 9 + q], ix[i * 9 + q]]; } g.setIndex(ix); return g;
 }
+// high: how far above the lawn the eyes are. From up there a blade is less than a pixel wide
+export const thinner = (g, high) => { const k = Math.min(1, Math.max(0, (high - 7) / 4)); g.setDrawRange(0, Math.round(g.index.count / 9 * (1 - 0.5 * k)) * 9); };

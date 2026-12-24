@@ -23,6 +23,8 @@
 .magic #ways { right: auto; left: 50%; margin-left: -105px; } @media (orientation: portrait) { .magic #ways { bottom: calc(var(--b) + 260px); } }
 /* in reality a remark is read against a bright day */
 html:not(.magic) #line { background: rgba(12, 28, 32, .78); padding: 8px 16px 10px; border-radius: 16px; color: #fff; text-shadow: none; font-weight: 500; } @media (orientation: portrait) { html:not(.magic) #line { bottom: calc(var(--b) + 212px); } }
+/* seen from outside the hero stands in the middle: remarks go above */
+html.third:not(.magic) #line:not(.black) { bottom: auto; top: calc(var(--t) + 56px); } @media (orientation: landscape) and (max-height: 500px) { html.third:not(.magic) #line:not(.black) { top: var(--t); max-width: calc(100vw - 470px); } }
 /* buttons the hero has not met yet, and one that has just come */
 #hud .fb.locked { display: none; }
 #hud .born { animation: born 2.4s cubic-bezier(.2, 1.5, .4, 1); overflow: visible; } #hud .born::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 3px solid #ffe28a; animation: ring 1.2s ease-out 2; pointer-events: none; }

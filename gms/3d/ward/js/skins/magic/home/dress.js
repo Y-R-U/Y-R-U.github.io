@@ -7,7 +7,7 @@ import { Form, MATS } from '../form.js';
 import { TEX } from '../texture.js';
 import { SKY_GLSL, TRAIL } from './world.js';
 import { volC, volD, setHomeLamps } from './light.js';
-import { trail, trailStep, tread, meadow } from './grass.js';
+import { trail, trailStep, tread, meadow, thinner } from './grass.js';
 import { SHELL_EXTRAS } from './building.js';
 import { LIGHT, setMobLight } from '../../../mobs/material.js';
 import { U } from '../../../places/light/shading.js';
@@ -65,8 +65,8 @@ const FRONT = new Set(['yard', 'living', 'kitchen']);
 const nearOnly = () => { for (const t of thinned) { const want = !sight || !sight.third && t.rooms.includes(sight.here) ? t.full : sight.third || FRONT.has(sight.here) === FRONT.has(t.rooms[0]) && (sight.here === 'yard') === (t.rooms[0] === 'yard') ? t.far : t.away; if (t.g.index !== want) t.g.setIndex(want); } };
 
 let dressed = false, sight = null;                                                        // what the place says can be seen: { here, seen, third }
-let level = null;
-export const enter = ({ built, quality }) => { level = quality || null; if (!dressed) { dressed = true; onPaint(dress); } sight = null; thinned.length = 0; const { update } = built; built.update = i => { sight = i; update?.call(built, i); nearOnly(); }; };
+let level = null, blades = null;
+export const enter = ({ built, quality }) => { level = quality || null; if (!dressed) { dressed = true; onPaint(dress); } sight = blades = null; thinned.length = 0; const { update } = built; built.update = i => { sight = i; update?.call(built, i); nearOnly(); if (blades) thinner(blades, i.third ? i.camera.position.y : 0); }; };
 async function dress(scene, turn) {
   const house = scene.getObjectByName('house'); if (!house) return;
   own ||= { flora: haunt(mine('home-flora', 'flora')), sap: mine('home-sap', 'sap') }; meadowMat ||= mine('meadow', 'flora', { noOcclude: true }); sky = house.getObjectByName('sky');
@@ -82,7 +82,7 @@ async function dress(scene, turn) {
     for (const m of list) { let on = true; Object.defineProperty(m, 'visible', { get: () => on && (!sight || (!outside || sight.here === 'yard' || sight.third) && from.some(r => sight.seen.has(r))), set(v) { on = v; } }); }
     if (id === 'yard') yard.add(...list); else if (host(g) && !host(g).userData.follows) host(g).add(...list); else follow(g, list);
   }
-  await turn(true); const lawn = new THREE.Mesh(meadow(quality), meadowMat); lawn.name = 'meadow'; Object.defineProperty(lawn, 'visible', { get: turfOn, set() {} }); yard.add(lawn);
+  await turn(true); const lawn = new THREE.Mesh(blades = meadow(quality), meadowMat); lawn.name = 'meadow'; Object.defineProperty(lawn, 'visible', { get: turfOn, set() {} }); yard.add(lawn);
   scene.traverse(o => { if (o.isMesh && o !== lawn && o.parent?.name === 'only:magic') moonShadow(o); });
   for (const [n, rooms] of [['day', ['living', 'kitchen']], ['night', ['bedroom', 'hall']], ['yard', ['yard']]]) for (const m of host(props.getObjectByName(n)).children) if (m.isMesh && m !== lawn) { await turn(); thin(m, rooms); }
   for (const [id, , rooms] of SHELL_EXTRAS) if (id !== 'yard') { const g = host(house.children.find(c => c.name === id)); for (const m of g?.children || []) if (m.isMesh && !thinned.some(t => t.g === m.geometry)) { await turn(); thin(m, rooms.filter(r => r !== 'yard' || id !== 's')); } }

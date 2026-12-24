@@ -108,7 +108,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     },
     onDark(v) { if (v !== dark) { dark = v; root.classList.toggle('dark', v); } },
     relayout() { home = null; },
-    setView(v) { btn.view.setAttribute('aria-pressed', v === 'third'); btn.view.setAttribute('aria-label', v === 'third' ? 'Switch to first person' : 'Switch to third person'); },
+    setView(v) { root.classList.toggle('third', v === 'third'); btn.view.setAttribute('aria-pressed', v === 'third'); btn.view.setAttribute('aria-label', v === 'third' ? 'Switch to first person' : 'Switch to third person'); },
     setAutorun(v) { btn.autorun.setAttribute('aria-pressed', v); },
   };
 }
