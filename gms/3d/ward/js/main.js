@@ -41,6 +41,10 @@ async function start() {
   const player = createPlayer(), size = { w: 0, h: 0 };
   let wild = null, stage = null, scene = null, rig = null, camera = null, mirror = null, npcs = null, hud = null, input = null, ready = false, travelling = true, story = null, snap = true, wantRatio = 1, last = 0, raf = 0, bodily = false, viewSoon = null, settled = Promise.resolve();
   save.part(d => { if (wild?.gardener) (d.folk ||= {}).gardener = +wild.warm.toFixed(3); });
+  // the view the player chose stays until he chooses again. A scene that needs his eyes borrows them, and gives the chosen view back once it has let go for a moment
+  let chosen = save.data.view || save.data.at?.view || 'first', lent = false, insist = false, letGo = 0; save.part(d => { d.view = chosen; });
+  function choose(v) { chosen = v; insist = lent; setView(v); }
+  function lend(dt) { if (story?.eyes) { letGo = 0.5; if (!lent) { lent = true; insist = false; } } else if (lent && (letGo -= dt) <= 0) lent = false; const v = lent && !insist ? 'first' : chosen; if (v !== rig.view || viewSoon && viewSoon !== v) setView(v); }
   const supports = new Set(['shadows', 'reflections', 'ao']);
   const resolution = createResolution(settings, r => { wantRatio = r; });
 
@@ -61,7 +65,7 @@ async function start() {
   // the place is built while the player reads and chooses
   const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : 'ward';
   let first = loadPlace(known(query.get('place') || save.data.place)), asked = null;
-  if (told) asked = import('./story/index.js').then(({ createStory }) => { story = createStory({ save, game, rig, player, input: () => input, surface, hud: hudRoot, npcs: () => npcs, wild: () => wild, renderer, forge, boot, dress: redress }); game.view = setView; return story.before(); });
+  if (told) asked = import('./story/index.js').then(({ createStory }) => { story = createStory({ save, game, rig, player, input: () => input, surface, hud: hudRoot, npcs: () => npcs, wild: () => wild, renderer, forge, boot, dress: redress }); game.view = v => { if (v === 'first') setView(v); }; return story.before(); });
   else heroIs(save.data.story?.hero);
 
   function applyFx() {
@@ -89,7 +93,7 @@ async function start() {
     // whoever was met over there stands here for a moment, and runs for home
     let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } });
     await game.enter(s, body); await story?.enter(s);
-    const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = saved?.view === 'third' && !story?.active;
+    const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes;
     if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
     s.wake(); await say(0.92, words.ready); size.w = 0; resize(true); applyFx(); if (third) setView('third'); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
     mark('shaders'); await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); await say(0.98, words.ready); step(0); draw1(); mark('seen');
@@ -157,12 +161,12 @@ async function start() {
     if (ready && !travelling && force !== true) { step(0); draw1(); }      // resizing blanks the canvas, so redraw before the browser paints
   }
   function setView(v) {
-    if (v === rig.view) return; if (v === 'third' && bodily !== stage && ready) { viewSoon = v; return; } viewSoon = null;
+    if (v === rig.view) { viewSoon = null; return; } if (v === 'third' && bodily !== stage && ready) { viewSoon = v; return; } viewSoon = null;
     if (v === 'third') { rig.tilt = 0; if (rig.blend === 0) player.face(rig.yaw); } else rig.pitch = 0;
     rig.setView(v); input.viewChanged(); hud.setView(v); stage?.lighting.setView?.(v);
   }
   function act(a) {
-    if (a === 'view') setView(rig.view === 'first' ? 'third' : 'first');
+    if (a === 'view') choose((viewSoon || rig.view) === 'first' ? 'third' : 'first');
     else if (a === 'autorun') { player.autorun = !player.autorun; hud.setAutorun(player.autorun); }
     else if (a === 'fullscreen') hud.fullscreen();
     else if (a === 'settings') hud.openPanel();
@@ -176,7 +180,7 @@ async function start() {
     if (wantRatio !== renderer.getPixelRatio()) renderer.setPixelRatio(wantRatio);
     const look = input.takeLook(), looking = !!(look.x || look.y); if (looking) rig.look(look.x, look.y, settings.raw.sens);
     const z = input.takeZoom(); if (z && rig.view === 'third') rig.zoomBy(z);
-    if (player.autorun && !player.hold && !game.paused && player.speed < 0.25) { if ((pinned += real) > 2.5) player.autorun = false; } else pinned = 0; safely('before', () => game.before(real, looking || input.pinching)); safely('steer', () => story?.steer(real, looking)); safely('walk', () => walk.update(real, looking)); player.update(dt, input.movement(), rig.yaw); if (ran !== player.autorun) hud.setAutorun(ran = player.autorun);
+    if (player.autorun && !player.hold && !game.paused && player.speed < 0.25) { if ((pinned += real) > 2.5) player.autorun = false; } else pinned = 0; safely('before', () => game.before(real, looking || input.pinching)); safely('view', () => lend(real)); safely('steer', () => story?.steer(real, looking)); safely('walk', () => walk.update(real, looking)); player.update(dt, input.movement(), rig.yaw); if (ran !== player.autorun) hud.setAutorun(ran = player.autorun);
     safely('ring', () => walk.draw(real, size.w, size.h, looking)); rig.update(real, player.pos, player.bob); player.show(camera, rig.blend);
     cutaway.update(camera.position, rig.focus, rig.blend, rig.dist, real, snap); snap = false;
     safely('people', () => npcs?.update(real)); if (wild) safely('wild', () => { const real1 = twin.world === 'real' && !twin.switching; wild.group.visible = real1; if (real1) wild.update(dt, { x: player.pos.x, z: player.pos.z, loud: player.speed > 2.6 }, camera); }); safely('twin', () => twin.update(dt)); safely('game', () => game.update(dt, camera, real, size.w, size.h)); game.fight.shake(camera); safely('story', () => story?.update(real, camera));
@@ -204,11 +208,11 @@ async function start() {
   first = await first; await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => { boot.step(text, k); await breathe(); }, asked);
 
   window.__ward = { story, forge, get settled() { return settled; },
-    get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView, act, stats, go, draw: draw1,
+    get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView: choose, act, stats, go, draw: draw1,
     get stage() { return stage; }, get world() { return stage.world; }, get cutaway() { return stage.cutaway; }, get lighting() { return stage.lighting; }, get mirror() { return mirror; }, get wild() { return wild; }, get npcs() { return npcs; }, get twin() { return stage.twin; }, get registry() { return stage.registry; },
     pose({ x, z, yaw, pitch, zoom, view, tilt } = {}) {
       if (x !== undefined || z !== undefined) player.teleport(x ?? player.pos.x, z ?? player.pos.z);
-      if (view) setView(view);
+      if (view) choose(view);
       if (yaw !== undefined) { rig.yaw = yaw; player.face(yaw); }
       if (pitch !== undefined) rig.pitch = pitch;
       if (tilt !== undefined) rig.tilt = tilt;

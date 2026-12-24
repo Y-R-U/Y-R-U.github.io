@@ -58,6 +58,9 @@ export const BRAIN = { cell: 0.2, think: 0.12, forget: 5, search: 1400, circle: 
   rest: 0.9, again: [0.8, 0.35],          // a breath between two creatures' turns; and before the same one, or the boss, goes again
   stop: 0.62, elbow: 0.56, elbowBoss: 0.8,   // how far from you a jump lands, how close anybody stands
   commit: 0.3, firm: 2.2,                // share of a wind-up after which a light blow no longer stops it; seconds before the same creature can be made to flinch again
+  // from level `from` on no two of a kind are alike: `sly` ones keep to the hero's back and, for up to `wait` seconds, hold off while he looks at them; `bold` ones stand closer and may go twice in a row;
+  // from level `feint` on a warning may be broken off half-way (share `trick`), and the real one follows after `after` seconds
+  temper: { from: 5, feint: 8, trick: 0.2, after: 0.3, twice: 0.5, wait: 2.6, sneak: 0.6, near: 0.82 },
   steady: [3.5, 7],                      // seconds on its feet before it can be knocked silly once more; the boss longer
 };
 export function stats(kind, level = 1) {

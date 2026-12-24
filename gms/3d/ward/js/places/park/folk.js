@@ -10,8 +10,9 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
   const life = await createParkLife({ turn, scene: group, world, lighting: { adopt: lighting.adopt, addBody: lighting.addBody }, quality, paint: o => twin.paintPerson(o, true) }); await turn(true);
   const gardener = await createGardener({ scene: group, camera, surface, world, player, twin, quality, labels, warm, turn, adopt: o => { twin.paintPerson(o, true); lighting.adopt(o); } });
   const thief = createThief({ scene: group, groundAt, adopt: o => { twin.paintPerson(o, true); lighting.adopt(o); } }); await turn(true);
+  const say0 = gardener.say, told = {}; let now = 0; gardener.say = (kind = 'greet', force = false) => { if (!force && now - (told[kind] ?? -999) < 170) return null; const l = say0(kind, force); if (l) told[kind] = now; return l; };      // his own words need a rest, unless he is asked
   gardener.onLine = (text, kind) => say(text, kind, LINES[kind]?.indexOf(text) ?? 0); gardener.busy = busy; await turn(true); await prepare(group);
-  return { group, gardener, life, get warm() { return gardener.warm; }, bodies: () => gardener.bodies(), quiet(v) { gardener.quiet = v; }, update(dt, hero, cam) { life.update(dt, hero, cam); gardener.update(dt); thief.update(dt); },
+  return { group, gardener, life, get warm() { return gardener.warm; }, bodies: () => gardener.bodies(), quiet(v) { gardener.quiet = v; }, update(dt, hero, cam) { now += dt; life.update(dt, hero, cam); gardener.update(dt); thief.update(dt); },
     // whoever was the Emperor a moment ago: an ibis in front of the hero, off with half a sandwich
     thief(p, yaw) { const s = Math.sin(yaw), c = Math.cos(yaw), q = world.nearestFree(p.x - s * 3.2, p.z - c * 3.2) || p; thief.play({ x: q.x, z: q.z }, { x: -s * 0.8 + c * 0.6, z: -c * 0.8 - s * 0.6 }); }, get stealing() { return thief.busy; },
     dispose() { thief.dispose(); life.dispose(); gardener.dispose(); group.removeFromParent(); } };

@@ -10,6 +10,7 @@ import { land } from '../../engine/land.js';
 import { region } from './art.js';
 import { createHens } from './hens.js';
 import { roomAt } from './plan.js';
+import { turnOf } from '../../game/turns.js';
 const far = (a, x, z) => Math.hypot(a.x - x, a.z - z), STAFF = ['desmond', 'wren'];
 export async function createFolk({ camera, surface, world, player, twin, lighting, quality, labels, turn, prepare, say, busy, door, sound = () => {}, seen = null, custody = null, random = Math.random }) {
   const group = new THREE.Group(); group.name = 'folk'; group.userData.dynamic = true; const stay = () => custody?.stay || null;
@@ -21,7 +22,7 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
   await prepare(group); hang();
   door.join(world); door.set(!stay() || !!stay().free, true); const [desmond, wren, walter, kit, ines] = crew.list, view = new THREE.Vector3(), eyes = () => view.copy(camera.position), last = {}, did = {}, when = {}; let t = 0, quiet = 0, opened = door.open, welcomed = false, bye = false, calls = null, doorT = -99;
   const near = n => far(player.pos, n.def.x, n.def.z);
-  function speak(n, kind, force = false) { const l = LINES[n.id][kind]; if (!l || api.quiet || !force && quiet > 0) return false; let i = random() * l.length | 0; if (l.length > 1 && i === last[n.id + kind]) i = (i + 1) % l.length; last[n.id + kind] = i; quiet = 5 + l[i].length * 0.05; n.talk = 1.2 + l[i].length * 0.05; n.gaze = eyes; n.mouth = () => n.talk > 0.3 ? Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.2 * Math.sin(t * 21)) : 0; crew.stare(n); say(l[i], kind, i, n.id); return true; }
+  function speak(n, kind, force = false) { const l = LINES[n.id][kind]; if (!l || api.quiet || !force && quiet > 0) return false; const i = turnOf(n.id + kind, l.length, { force, random }); if (i < 0) return false; quiet = 5 + l[i].length * 0.05; n.talk = 1.2 + l[i].length * 0.05; n.gaze = eyes; n.mouth = () => n.talk > 0.3 ? Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.2 * Math.sin(t * 21)) : 0; crew.stare(n); say(l[i], kind, i, n.id); return true; }
   const rise = n => { n.play = false; n.bend = 0; if (n.still) crew.pose(n, 'stand'); };
   function send(n, spot, pace = 0.9, now = false) {
     const s = SPOTS[spot]; if (s.sit && twin.sim.get(s.sit[0])?.step || crew.list.some(o => o !== n && o.spot === spot)) return false; rise(n); n.job = null; n.spot = spot; n.gaze = null; n.carry = !!s.cup; n.next = t + 26 + random() * 26;
@@ -58,7 +59,7 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
     dawn() { for (const k of Object.keys(did)) delete did[k]; if (stay()) stay().did = did; welcomed = false; quiet = 0; hang(); for (const n of crew.list) { rise(n); n.path = []; n.job = null; n.at = random() * 3 | 0; for (let i = 0; i < 4; i++) if (send(n, ROUND[n.id][(n.at + i) % ROUND[n.id].length], 1, true)) { n.at += i; break; } } if (custody?.stay) send(desmond, 'board', 1, true); },
     update(dt) {
       t += dt; quiet -= dt; door.update(dt); for (const n of crew.list) if (n.talk > 0 && (n.talk -= dt) <= 0) n.gaze = n.mouth = null;
-      if (stay()?.free && !opened) api.open(); if (desmond.key && !desmond.path.length) { desmond.key = false; door.set(true); sound('unit:door'); quiet = 0; speak(desmond, 'open'); desmond.next = t + 45; }
+      if (stay()?.free && !opened) api.open(); if (desmond.key && !desmond.path.length) { desmond.key = false; door.set(true); sound('unit:door'); quiet = 0; speak(desmond, 'open', true); desmond.next = t + 45; }
       if (!welcomed && t > 2.5 && !api.quiet && stay()) { if (stay().day === 1 && !stay().hello) { stay().hello = true; send(desmond, 'board', 1.2); quiet = 0; } speak(desmond, stay().day === 1 ? 'wake' : 'morning', true); welcomed = true; }
       if (stay() && !opened && far(player.pos, 8.4, -7.18) < 1.5 && t - doorT > 40 && quiet < 0) { doorT = t; speak(desmond, 'door', true); }
       if (opened && !bye && stay() && far(player.pos, 8.4, -7.18) < 1.8 && !desmond.key && quiet < 0) { bye = true; speak(desmond, 'bye', true); }

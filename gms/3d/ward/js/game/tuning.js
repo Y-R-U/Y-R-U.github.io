@@ -42,15 +42,17 @@ export const TUNE = {
   // when a button comes by itself: seconds between two of them; share of health that counts as wounded; wounds after the heart until the shield; levels of Embercraft and Shaping
   unlock: { gap: 30, wound: 0.6, shield: 3, ice: 4, tool: 8 },
   // who is about. The first time `order`, the first `start` of it; afterwards whoever is near, one more for every `each` beaten there, never more than `most`. Sleepers never come by themselves.
-  // near: how far creatures come from, metres; level = 1 + (hero - 1) * rise, give or take one; big: how often one of them is two levels up
+  // near: how far creatures come from, metres; level = 1 + (hero - 1) * rise, give or take one, from a hero of later[0] on only later[1] for each level; big: how often one of them is two levels up
   // experience for each point of damage: plenty for the first levels, so that they come quickly, `to` of it from level `by` on
-  learn: { from: 0.8, to: 0.26, by: 8 },
-  foes: { near: 11, far: 18, rise: 0.36, big: 0.3, kinds: 0.6 },
+  // brave: more or less of it for each level a creature stands above or below what suits the hero, within least and best, once the camps have begun to grow
+  learn: { from: 0.8, to: 0.26, by: 8, brave: 0.09, least: 0.75, best: 1.5 },
+  foes: { near: 11, far: 18, rise: 0.36, later: [8, 0.27], big: 0.3, kinds: 0.6 },
   // fires that belong to somebody (positions: CAMPS in js/skins/magic/bush/scenery.js). Near one, those who come are its owners: how many, and between which levels, though never more than the hero is ready for
-  camps: { near: 15, round: 7.5, bush: [{ id: 'gully', x: 1.5, z: 7.8, n: [2, 3], level: [2, 3] }, { id: 'ford', x: 15.9, z: -0.1, n: [2, 3], level: [2, 3] }, { id: 'grove', x: -19.1, z: -12.5, n: [2, 3], level: [3, 5] }, { id: 'upper', x: 6.2, z: -18.7, n: [2, 3], level: [3, 5] }],
+  // from the hero's overall level `grow` on they keep up with him: around the level that suits him plus `lean` (below nought: many and easy, well above: few and hard), `late` of them; `lean` comes on over the first four levels
+  camps: { grow: 6, near: 15, round: 7.5, bush: [{ id: 'gully', x: 1.5, z: 7.8, n: [2, 3], level: [2, 3], lean: -2, late: [3, 4] }, { id: 'ford', x: 15.9, z: -0.1, n: [2, 3], level: [2, 3], lean: -0.5, late: [2, 3] }, { id: 'grove', x: -19.1, z: -12.5, n: [2, 3], level: [3, 5], lean: 0.6, late: [2, 3] }, { id: 'upper', x: 6.2, z: -18.7, n: [2, 3], level: [3, 5], lean: 2.5, late: [2, 2] }],
     // the park has little to live in near its fires: `round` per fire, and whoever comes from further than `gather` waits beside the fire
-    gather: 5, road: [{ id: 'lane', x: -13.4, z: -11.6, round: 9.5, n: [2, 2], level: [2, 4] }, { id: 'pit', x: 15.4, z: -4.9, round: 9.5, n: [2, 3], level: [3, 5] }, { id: 'yard', x: 11.4, z: 10.4, round: 9, n: [2, 3], level: [3, 5] }, { id: 'end', x: 26.6, z: -7.6, round: 9, n: [2, 2], level: [4, 6] }],
-    park: [{ id: 'nook', x: -17.5, z: -20.5, round: 12.6, n: [2, 3], level: [2, 4] }, { id: 'pines', x: -28.5, z: 9.6, round: 10, n: [2, 2], level: [2, 4] }, { id: 'play', x: 23.5, z: 22.0, round: 10, n: [2, 2], level: [3, 5] }, { id: 'hedge', x: 22.5, z: -4.4, round: 8.5, n: [2, 3], level: [3, 5] }] },
+    gather: 5, road: [{ id: 'lane', x: -13.4, z: -11.6, round: 9.5, n: [2, 2], level: [2, 4], lean: -1, late: [3, 3] }, { id: 'pit', x: 15.4, z: -4.9, round: 9.5, n: [2, 3], level: [3, 5], lean: 0.5, late: [2, 3] }, { id: 'yard', x: 11.4, z: 10.4, round: 9, n: [2, 3], level: [3, 5], lean: 0.8, late: [2, 3] }, { id: 'end', x: 26.6, z: -7.6, round: 9, n: [2, 2], level: [4, 6], lean: 2.2, late: [2, 2] }],
+    park: [{ id: 'nook', x: -17.5, z: -20.5, round: 12.6, n: [2, 3], level: [2, 4], lean: -2, late: [3, 4] }, { id: 'pines', x: -28.5, z: 9.6, round: 10, n: [2, 2], level: [2, 4], lean: 0, late: [2, 3] }, { id: 'play', x: 23.5, z: 22.0, round: 10, n: [2, 2], level: [3, 5], lean: 2.2, late: [2, 2] }, { id: 'hedge', x: 22.5, z: -4.4, round: 8.5, n: [2, 3], level: [3, 5], lean: 0.6, late: [2, 3] }] },
   meet: {
     ward: { start: 1, each: 2, most: 2, order: ['armchair4', 'plant', 'bins'] },
     home: { start: 2, each: 9, most: 3, order: ['pot4', 'bush15', 'pot9', 'gardenchair3', 'bush12', 'chair4', 'pot11', 'bush18', 'deskchair1'] },
@@ -63,7 +65,7 @@ export const TUNE = {
   // Old Grumblewood is for later: below this level of the best fighting skill (Striking, Embercraft or Frostcraft) nobody can wake him; he only talks, see game.on('keeper')
   keeper: { challenge: 30, near: 4.2, room: 6.2, blow: 13, learn: 6 },     // how close one has to be to wake him, metres; room: how far back one is pushed when he gets up, or there would be nothing but chest; what a blow of the tool counts for
   tidy: { reach: 1.5, hold: [0, 0.28, 0.42, 0.55], heavy: [45, 90], next: 0.14, door: 0.8, long: 2.9, behind: ['oaksofa2', 'oakchair2', 'houseplant1', 'pianostool1', 'feeder1'] },      // seconds of work by how broken it is, less for small things (up to heavy[0] points), more for big ones; until the next; until a door may take the button; behind: things nobody can walk up to, done from further off
-  bag: { stack: 5, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 } },     // places in the backpack by Shaping level; what the finds are good for
+  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
   lore: { perLevel: 0.004, numbers: 5 }, will: 0.8,                               // extra damage per level of Beastlore, from when health shows as a number; experience a second for being there
   tiers: [1, 12, 30, 55, 80],         // Shaping level at which the tool gets better
   door: 1.25,

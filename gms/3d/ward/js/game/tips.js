@@ -7,6 +7,7 @@ export const TIPS = {
   heal: 'The heart button fixes most of you',
   next: 'Flick sideways to pick another one',
   book: 'The book knows what you have learnt',
+  slot: 'Hold a spell button to change it',
   venom: 'Green is not your colour. It wears off',
   king: 'Something in that grill is snoring',
   poke: 'Asleep. Hold the button if you must',

@@ -5,7 +5,7 @@ import { createNav, boundsOf, rectDistance } from './nav.js';
 const { sin, cos, PI, min, max, hypot, atan2, abs } = Math;
 export const wrap = a => a - 2 * PI * Math.floor((a + PI) / (2 * PI));
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const BUSY = new Set(['attack', 'hit', 'stagger', 'defeat', 'notice', 'arrive', 'shift', 'gone', 'taunt']);
+const TEMPER = BRAIN.temper, BUSY = new Set(['attack', 'hit', 'stagger', 'defeat', 'notice', 'arrive', 'shift', 'gone', 'taunt']);
 
 // out: { attack(info), entity(id, amount, dir, info), defeat(mob), event(e) }, all optional
 export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {}, shots = true }) {
@@ -20,7 +20,7 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
 
   function spawn(kind, { twin = null, x, z, level = 1, seed: s = ++serial * 7919 + seed, home = null, up = true } = {}) {
     const def = KINDS[kind], S = stats(kind, level), e = twin ? sim?.get(twin) : null; if (twin && !e) throw new Error('no such thing: ' + twin);
-    const m = { id: ++serial, name: `${kind}-${serial}`, kind, def, stats: S, level: S.level, size: S.size, seed: s, rnd: rng(s), twin, x: x ?? e?.x ?? 0, z: z ?? e?.z ?? 0, yaw: 0, vx: 0, vz: 0, spin: 0, speed: 0, air: 0, hp: 1, health: S.hp, max: S.hp, poise: 0, stage: def.boss ? 1 : 0, state: 'idle', act: 'idle', sub: null, phase: null, t: 0, u: 0, dur: 1, face: 0, hitB: 0, hitS: 0, sneak: false, bare: false, up: true,
+    const m = { id: ++serial, name: `${kind}-${serial}`, kind, def, stats: S, level: S.level, size: S.size, seed: s, rnd: rng(s), twin, x: x ?? e?.x ?? 0, z: z ?? e?.z ?? 0, yaw: 0, vx: 0, vz: 0, spin: 0, speed: 0, air: 0, hp: 1, health: S.hp, max: S.hp, temper: def.boss || S.level < BRAIN.temper.from ? '' : ['sly', 'bold', ''][(s >>> 0) % 3], again: false, tricked: false, held: 0, poise: 0, stage: def.boss ? 1 : 0, state: 'idle', act: 'idle', sub: null, phase: null, t: 0, u: 0, dur: 1, face: 0, hitB: 0, hitS: 0, sneak: false, bare: false, up: true,
       path: null, leg: 0, want: null, planAt: 0, search: null, stuck: 0, lost: 0, aware: 0, cool: 0, cools: {}, slot: s % 628 / 100, slotAt: 0, token: false, player: null, idleAt: 0, attack: null };
     const spot = nav.openSpot(m.x, m.z, R(m) + 0.02); if (spot) Object.assign(m, spot);
     m.home = home || { x: m.x, z: m.z }; m.yaw = m.rnd() * 6.28 - PI; m.radius = R(m); m.link = twin && sim?.addMob ? sim.addMob({ id: 'mob:' + m.name, twin, boss: !!def.boss, up }) : null; if (m.link && e.step === 3) m.link.up = false;
@@ -82,9 +82,10 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
   }
   function attack(m, dt, p) {
     const a = m.attack, W = a.wind * m.stats.wind;
+    if (m.phase === 'wind' && !m.tricked && m.level >= TEMPER.feint && !m.def.boss && m.u > 0.42) { m.tricked = true; if (p && !a.shots && m.rnd() < TEMPER.trick) { m.token = false; m.attack = null; m.cool = t + TEMPER.after; rest = t; last = m; m.slotAt = 0; act(m, 'circle', 'wait'); emit('feint', m); return; } }
     if (m.phase === 'wind') { m.dur = W; if (p && m.u < 0.75) turnTo(m, dt, p, 0.8); else m.spin = 0; slow(m, dt); m.face = p ? max(-0.9, min(0.9, wrap(atan2(p.x - m.x, p.z - m.z) - m.yaw))) : 0; if (m.t >= W) { m.phase = 'strike'; m.t = 0; m.u = 0; m.dur = a.strike; m.swept = m.bumped = false; m.struck = null; m.spin = 0; m.lx = sin(m.yaw); m.lz = cos(m.yaw); emit('strike', m, { attack: m.act }); } }
     else if (m.phase === 'strike') { m.dur = a.strike; m.u = min(1, m.t / m.dur); strike(m, dt, p); if (m.t >= m.dur) { m.phase = 'recover'; m.t = 0; m.u = 0; m.dur = a.recover; m.air = 0; if (a.lunge) { m.vx *= 0.25; m.vz *= 0.25; } emit('recover', m, { attack: m.act, missed: !m.dealt && !a.shots }); } }
-    else { m.dur = a.recover; slow(m, dt); m.spin = 0; if (m.t >= m.dur) { m.cools[m.act] = t + a.cool * (0.8 + 0.5 * m.rnd()); m.cool = t + BRAIN.again[m.def.boss ? 1 : 0] * (0.7 + 0.6 * m.rnd()); m.token = false; m.attack = null; m.slotAt = 0; last = m; rest = t + BRAIN.rest * max(0.35, 1 - m.level / 20); act(m, 'circle', 'wait'); } }
+    else { m.dur = a.recover; slow(m, dt); m.spin = 0; if (m.t >= m.dur) { m.cools[m.act] = t + a.cool * (0.8 + 0.5 * m.rnd()); m.cool = t + BRAIN.again[m.def.boss ? 1 : 0] * (0.7 + 0.6 * m.rnd()); m.token = false; m.attack = null; m.slotAt = 0; last = m; rest = t + BRAIN.rest * max(0.35, 1 - m.level / 20); m.tricked = false; m.held = 0; m.again = m.temper === 'bold' && !m.again && m.rnd() < TEMPER.twice; if (m.again) { m.cool = t + 0.15; m.cools[m.act] = t; } act(m, 'circle', 'wait'); } }
   }
 
   // ---- one creature, one tick
@@ -115,7 +116,7 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
   }
   // the ring round the player: everyone keeps an angle of their own, only a few may come in
   function hunt(m, dt, p, d, walk, run) {
-    if (!p) return; const pack = fighting(), most = max(...pack.map(o => LEVEL.attackers(o.level))), busy = pack.filter(o => o.token).length, keep = val(m, 'keep') * (0.9 + 0.1 * m.size), see = m.lost === 0, ready = t > m.cool && (t > rest || last === m) && see && (m.token || busy < most);
+    if (!p) return; const pack = fighting(), most = max(...pack.map(o => LEVEL.attackers(o.level))), busy = pack.filter(o => o.token).length, keep = val(m, 'keep') * (0.9 + 0.1 * m.size) * (m.temper === 'bold' ? TEMPER.near : 1), seen = m.temper === 'sly' && p.face && (m.x - p.x) * p.face.x + (m.z - p.z) * p.face.z > 0.5 * d && pack.length > 1 && (m.held += dt) < TEMPER.wait, see = m.lost === 0, ready = !seen && t > m.cool && (t > rest || last === m) && see && (m.token || busy < most);
     if (ready) { const n = choose(m, p, d); if (n && abs(wrap(atan2(p.x - m.x, p.z - m.z) - m.yaw)) < 0.6) { begin(m, n); return; } }
     if (!see) { const g = m.seen || m.home; m.state = 'chase'; m.act = 'move'; if (go(m, dt, g.x, g.z, run, { near: 0.5 })) { m.lost += dt * 2; m.act = 'wait'; } return; }
     if (ready && !pack.some(o => o !== m && !o.token && o.cool < m.cool - 0.4 && D(o, p) < d)) {        // come in close
@@ -124,8 +125,8 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
       m.state = 'chase'; m.act = 'move'; const w = p.r ?? 0.24, near = best > 1.6 ? best : min(best, 1.5), k = (near + w) / max(d, 0.01); if (d > near + w) { go(m, dt, p.x + (m.x - p.x) * k * 0.92, p.z + (m.z - p.z) * k * 0.92, run, { near: 0.1, face: d < 1.8 ? p : null }); } else { slow(m, dt); turnTo(m, dt, p); } return;
     }
     m.state = 'circle'; const mine = atan2(m.x - p.x, m.z - p.z);
-    if (t > m.slotAt) { m.slotAt = t + BRAIN.settle * (0.6 + 0.9 * m.rnd()); let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = mine + (i - 5.5) * 0.52 + (m.rnd() - 0.5) * 0.3, q = keep * (0.9 + 0.35 * m.rnd()), x = p.x + sin(a) * q, z = p.z + cos(a) * q; if (nav.space(x, z) < R(m) + 0.03) continue; let s = -abs(wrap(a - mine)) * 0.5 - max(0, hypot(x - m.home.x, z - m.home.z) - m.def.leash) * 2; for (const o of pack) if (o !== m) s -= 1.6 * max(0, 1 - hypot(o.x - x, o.z - z) / 1.5) + (o.spot ? 1.6 * max(0, 1 - hypot(o.spot.x - x, o.spot.z - z) / 1.4) : 0); if (!nav.sees(x, z, p.x, p.z, low)) s -= 1.5; if (p.look) s -= 1.3 * max(0, 0.45 - (sin(a) * p.look.x + cos(a) * p.look.z)); if (s > bs) { bs = s; best = { x, z, a, q }; } } m.spot = best; if (m.rnd() < 0.18 && d > 1.8) { act(m, 'taunt', 'taunt', 1.6); m.spot = null; emit('taunt', m); return; } }
-    const sp = m.spot; if (!sp) { slow(m, dt); turnTo(m, dt, p); m.act = 'wait'; return; } m.sneak = d < keep * 1.6; m.act = 'move'; const near = d < keep * 0.6; if (go(m, dt, sp.x, sp.z, near ? run * 0.8 : d > keep * 1.7 ? run : walk * 1.35, { near: 0.18, face: d < keep * 1.5 ? p : null })) { m.act = 'wait'; turnTo(m, dt, p); }
+    if (t > m.slotAt) { m.slotAt = t + BRAIN.settle * (0.6 + 0.9 * m.rnd()); let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = mine + (i - 5.5) * 0.52 + (m.rnd() - 0.5) * 0.3, q = keep * (0.9 + 0.35 * m.rnd()), x = p.x + sin(a) * q, z = p.z + cos(a) * q; if (nav.space(x, z) < R(m) + 0.03) continue; let s = -abs(wrap(a - mine)) * 0.5 - max(0, hypot(x - m.home.x, z - m.home.z) - m.def.leash) * 2; for (const o of pack) if (o !== m) s -= 1.6 * max(0, 1 - hypot(o.x - x, o.z - z) / 1.5) + (o.spot ? 1.6 * max(0, 1 - hypot(o.spot.x - x, o.spot.z - z) / 1.4) : 0); if (!nav.sees(x, z, p.x, p.z, low)) s -= 1.5; if (m.temper === 'sly' && p.face) s -= 3 * max(0, sin(a) * p.face.x + cos(a) * p.face.z + 0.4); else if (p.look) s -= 1.3 * max(0, 0.45 - (sin(a) * p.look.x + cos(a) * p.look.z)); if (s > bs) { bs = s; best = { x, z, a, q }; } } m.spot = best; if (m.rnd() < 0.18 && d > 1.8) { act(m, 'taunt', 'taunt', 1.6); m.spot = null; emit('taunt', m); return; } }
+    const sp = m.spot; if (!sp) { slow(m, dt); turnTo(m, dt, p); m.act = 'wait'; return; } m.sneak = d < keep * 1.6; m.act = 'move'; const near = d < keep * 0.6; if (go(m, dt, sp.x, sp.z, near ? run * 0.8 : d > keep * 1.7 ? run : m.temper === 'sly' && d < keep * 1.6 ? run * TEMPER.sneak : walk * 1.35, { near: 0.18, face: d < keep * 1.5 ? p : null })) { m.act = 'wait'; turnTo(m, dt, p); }
   }
   const slide = (m, dt) => { const k = Math.exp(-dt * 7); m.vx = m.vz = 0; m.kx = (m.kx || 0) * k; m.kz = (m.kz || 0) * k; nav.move(m, m.kx * dt, m.kz * dt, R(m)); };
   function defeated(m, dt, p) {
