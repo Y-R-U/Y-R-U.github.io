@@ -1,4 +1,5 @@
 # Stage D: corrects the packed people without baking them again. Reads assets/people (body.bin, outfit_*.bin), writes assets/people2 and its list.json.
+# The game has had its result in assets/people since 24 Dec 2026: run it on fresh files from bake.py (or on the ones in git before that day), never on its own result.
 # Point order stays the same, so hair, skins and cloth pictures of assets/people keep fitting.
 #   blender -b --python refine.py -- [woman_scrubs man_scrubs ...]      (nothing = every outfit)
 import os, sys, json, gzip, glob, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -17,8 +17,8 @@ export const CAST = [
   { id: 'nurse',   label: 'Nina',     by: 'blend', x: 1.9,   z: 3.15,  yaw: 2.6,   who: { sex: 'woman', outfit: 'nurse', seed: 21, skin: 'light' }, dress: { name: 'NINA', role: 'NURSE' } },
   { id: 'doctor',  label: 'Dr Bello', by: 'blend', x: 1.95,  z: -0.85, yaw: 1.72,  who: { sex: 'man', outfit: 'nurse', seed: 9, skin: 'tan', hair: 'short01', hairColor: 'grey' }, dress: { name: 'DR BELLO', role: 'DOCTOR', cloth: '#8b93b8', stethoscope: true } },
   { id: 'frank',   label: 'Frank',    by: 'blend', x: -3.23, z: -2.45, yaw: S,     pose: 'lie', toes: true, opts: { back: 0.215, hinge: -0.04, pillow: 0.11 }, who: { sex: 'man', outfit: 'patient', seed: 8, skin: 'light', hair: 'short02', hairColor: 'white', age: 'old' } },
-  { id: 'visitor', label: 'Joan',     by: 'blend', x: -2.94, z: -1.255, yaw: S + 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.2 }, who: { sex: 'woman', outfit: 'visitor', seed: 12, skin: 'light', hair: 'ponytail01', hairColor: 'white', age: 'old', top: '#b86a5a' } },
-  { id: 'priya',   label: 'Priya',    by: 'blend', x: 2.94,  z: -1.255, yaw: -S - 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.24 }, who: { sex: 'woman', outfit: 'patient', seed: 4, skin: 'medium', hair: 'braid01' } },
+  { id: 'visitor', label: 'Joan',     by: 'blend', x: -2.94, z: -1.255, yaw: S + 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.2, arms: [0.29, 0.645, -0.26] }, who: { sex: 'woman', outfit: 'visitor', seed: 12, skin: 'light', hair: 'ponytail01', hairColor: 'white', age: 'old', top: '#b86a5a' } },
+  { id: 'priya',   label: 'Priya',    by: 'blend', x: 2.94,  z: -1.255, yaw: -S - 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.24, arms: [0.29, 0.645, -0.26] }, who: { sex: 'woman', outfit: 'patient', seed: 4, skin: 'medium', hair: 'braid01' } },
 ];
 export async function makePerson(by, opts, _ = null, dress) {
   if (by === 'blend') await (await import('./move/mend.js')).mend(opts);

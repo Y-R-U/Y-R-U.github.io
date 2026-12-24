@@ -24,19 +24,22 @@ export const RESTS = {
 // hands of somebody who sits. on: which thigh; t: how far from hip to knee; at = [out, up, forward] from the top of the thigh there; out, dir, face and pole as above
 const LOW = [0.75, -0.55, -0.6];
 export const SEATED = {
+  // women: a hand on each thigh, near the knee, knees a little apart. The others are for men
+  even:   { l: { on: 'l', t: 0.66, at: [-0.012, 0, -0.045], dir: [-0.22, -0.14, 0.96], face: [0.12, -1, -0.10], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.58, at: [-0.012, 0, -0.045], dir: [-0.22, -0.14, 0.96], face: [0.12, -1, -0.10], hand: 'lying', pole: LOW } },
   thighs: { l: { on: 'l', t: 0.60, at: [-0.008, -0.014, -0.045], dir: [-0.16, -0.07, 0.98], face: [0.10, -1, -0.05], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.014, -0.012, -0.045], dir: [-0.30, -0.06, 0.95], face: [0.10, -1, -0.05], hand: 'cupped', pole: LOW } },
-  lap:    { l: { on: 'l', t: 0.52, at: [-0.050, -0.018, -0.030], dir: [-0.80, -0.06, 0.60], face: [0.04, -1, -0.04], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.55, at: [-0.052, 0.008, -0.020], dir: [-0.84, -0.05, 0.54], face: [0.04, -1, -0.04], hand: 'cupped', pole: LOW } },
-  wrist:  { l: { on: 'l', t: 0.58, at: [-0.018, -0.014, -0.045], dir: [-0.42, -0.07, 0.90], face: [0.08, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.066, 0.002, -0.020], dir: [-0.90, -0.02, 0.44], face: [0.04, -1, -0.04], hand: 'cupped', pole: LOW } },
+  lap:    { l: { on: 'l', t: 0.52, at: [-0.050, -0.018, -0.030], dir: [-0.80, -0.06, 0.60], face: [0.04, -1, -0.04], hand: 'lying', pole: LOW }, r: { on: 'r', t: 0.55, at: [-0.052, 0.008, -0.020], dir: [-0.84, -0.05, 0.54], face: [0.04, -1, -0.04], hand: 'cupped', over: true, pole: LOW } },
+  wrist:  { l: { on: 'l', t: 0.58, at: [-0.018, -0.014, -0.045], dir: [-0.42, -0.07, 0.90], face: [0.08, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.50, at: [-0.066, 0.002, -0.020], dir: [-0.90, -0.02, 0.44], face: [0.04, -1, -0.04], hand: 'cupped', over: true, pole: LOW } },
   apart:  { l: { on: 'l', t: 0.48, at: [0.004, -0.012, -0.045], dir: [-0.24, -0.06, 0.97], face: [-0.10, -1, -0.05], hand: 'cupped', pole: LOW }, r: { on: 'r', t: 0.64, at: [-0.002, -0.014, -0.045], dir: [-0.12, -0.08, 0.98], face: [0.10, -1, -0.05], hand: 'lying', pole: LOW } },
 };
-// arms: on the arm rests; push: hands near the knees, to get up; knees, clasp: on the ground, forearms on the knees; prop: one hand on the ground behind
+// arms: on the arm rests; push: hands near the knees, to get up; knees, clasp: on the ground, forearms on the knees; prop: one hand on the ground behind; lift: both, to get up from there
 { const T = SEATED.thighs, W = SEATED.wrist, REST = { on: 'arms', at: [0, 0, 0], dir: [-0.06, -0.10, 1], face: [0.06, -1, -0.05], hand: 'cupped', pole: [0.8, -0.4, -0.8] };
   SEATED.arms = { l: REST, r: { ...REST, at: [0.004, 0, -0.05], dir: [-0.12, -0.12, 1] } }; SEATED.arm = { l: REST, r: W.r };
-  SEATED.push = { l: { ...T.l, t: 0.74, dir: [-0.10, -0.25, 0.96], hand: 'cupped', pole: [0.9, -0.2, -0.6] }, r: { ...T.r, t: 0.70, dir: [-0.16, -0.25, 0.95], pole: [0.9, -0.2, -0.6] } };
+  SEATED.push = { l: { ...T.l, t: 0.82, dir: [-0.10, -0.25, 0.96], hand: 'cupped', pole: [0.9, -0.2, -0.6] }, r: { ...T.r, t: 0.78, dir: [-0.16, -0.25, 0.95], pole: [0.9, -0.2, -0.6] } };
   const K = { on: 'knee', at: [-0.10, 0.02, 0.10], dir: [-0.45, -0.75, 0.55], face: [-0.5, -0.5, -0.6], hand: 'relaxed', pole: [0.8, -0.5, -0.4] };
   SEATED.knees = { l: K, r: { ...K, at: [-0.085, 0.035, 0.075], dir: [-0.55, -0.70, 0.45] } };
   SEATED.clasp = { l: { ...K, at: [-0.165, 0.00, 0.085], dir: [-0.85, -0.35, 0.40], face: [-0.2, -0.3, -1], hand: 'clasp' }, r: { ...K, at: [-0.150, 0.025, 0.110], dir: [-0.88, -0.30, 0.30], face: [-0.2, -0.3, -1], hand: 'clasp' } };
-  SEATED.prop = { l: { ...K, at: [0.01, -0.07, 0.075], dir: [-0.40, -0.90, 0.10], face: [-0.1, -0.1, -1], hand: 'cupped', pole: [0.9, -0.3, -0.2] }, r: { on: 'ground', at: [0.34, 0.045, -0.44], dir: [0.70, -0.10, -0.40], face: [0, -1, 0], hand: 'lying', pole: [0.8, 0, -0.9] } }; }
+  SEATED.prop = { l: { ...K, at: [0.01, -0.07, 0.075], dir: [-0.40, -0.90, 0.10], face: [-0.1, -0.1, -1], hand: 'cupped', pole: [0.9, -0.3, -0.2] }, r: { on: 'ground', at: [0.34, 0.045, -0.44], dir: [0.70, -0.10, -0.40], face: [0, -1, 0], hand: 'lying', pole: [0.8, 0, -0.9] } };
+  SEATED.lift = { l: { ...SEATED.prop.r, at: [0.33, 0.045, -0.30], dir: [0.55, -0.10, 0.50] }, r: SEATED.prop.r }; }
 // hands of somebody who lies on the back, feet forward. on: bed (beside the hip) or belly; at = [out, up, toward the feet]
 const WIDE = [0.55, -1, 0], FLAT = [1, -0.42, 0];      // the elbow goes down to the mattress
 export const LYING = {

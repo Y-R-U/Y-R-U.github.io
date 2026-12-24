@@ -1,5 +1,6 @@
 # The dark oval on the back of all the women's clothes: a dent made in the bake (a hand resting on the hip) whose shadow is painted into the pictures too.
 # js/people/move/mend.js lays the cloth flat; this takes the shadow out of the colour and the relief: assets/people/*.webp -> assets/people2/*.webp, and enters them in list.json.
+# Already done to the pictures in assets/people: only for fresh ones.
 #   python3 tools/people_move/dent.py     (needs Pillow and cwebp; after refine.py, which writes list.json anew)
 import json, math, os, subprocess, tempfile
 from PIL import Image

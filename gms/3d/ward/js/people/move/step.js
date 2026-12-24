@@ -64,9 +64,9 @@ export function createSteps(person, { ground = null, side = 1 } = {}) {
       // and not out over the edge of a foot that stands: that is how legs get crossed
       for (const l of leg) if (l.on) { const c = cos(st.yaw) * l.g, s = -sin(st.yaw) * l.g, off = (st.x - l.x) * c + (st.z - l.z) * s, out = b.vx * c + b.vz * s; if (out > 0) { const q = out * sm(0.0, 0.12 * S, off) * (1 - exp(-dt * 20)); b.vx -= c * q; b.vz -= s * q; } }
       // nor farther ahead of the front foot than a stride allows
-      { const s = hypot(b.vx, b.vz); if (s > 0.04) { let off = 9; const near = pace < 0.05 ? 0.16 : 0; for (const l of leg) if (l.on) off = min(off, ((st.x - l.x) * b.vx + (st.z - l.z) * b.vz) / s); const q = 1 - sm(0.26 - near, 0.50 - near * 1.7, off / S) * (1 - exp(-dt * 14)); if (off < 9) { b.vx *= q; b.vz *= q; } } }
+      { const s = hypot(b.vx, b.vz); if (s > 0.04) { let off = 9; const near = pace < 0.05 ? 0.16 : 0; for (const l of leg) if (l.on) off = min(off, ((st.x - l.x) * b.vx + (st.z - l.z) * b.vz) / s); const q = 1 - sm(0.26 - near, 0.48 - near * 1.7 - 0.42 * min(0.3, abs(st.slope)), off / S) * (1 - exp(-dt * 14)); if (off < 9) { b.vx *= q; b.vz *= q; } } }
       st.x += b.vx * dt; st.z += b.vz * dt; st.speed = hypot(b.vx, b.vz); }
-    const go = sm(0.12, 0.55, st.speed); st.amp += (go - st.amp) * (1 - exp(-dt * 9)); T = clamp(106 / sqrt(9230 * max(0.35, st.speed, pace * 0.85) / S), 0.80, 1.4) * (1 - 0.6 * min(0.35, abs(st.slope)));      // shorter steps on a slope
+    const go = sm(0.12, 0.55, st.speed); st.amp += (go - st.amp) * (1 - exp(-dt * 9)); T = clamp(106 / sqrt(9230 * max(0.35, st.speed, pace * 0.85) / S), 0.80, 1.4) * (1 - 0.95 * min(0.35, max(abs(st.slope), ground ? abs(ground(st.x + sin(st.yaw) * 0.5, st.z + cos(st.yaw) * 0.5) - ground(st.x, st.z)) * 2 : 0)));      // shorter steps on a slope, and just before it
 
     // which foot, and when
     const want = face(), m = mean(), e = wrap(want - m); let need = false;
@@ -114,7 +114,7 @@ export function createSteps(person, { ground = null, side = 1 } = {}) {
       const f = l.yaw - oy; hip.copy(l.thigh.position).applyQuaternion(qp).add(v.copy(B.pelvis.position).applyQuaternion(qr)).add(root); let n = 0;
       for (let turn = 0; turn < 3; turn++) {
         put(l.x, l.z, (l.y - p.y) / S, l.at); const piv = l.pitch > 0 ? l.toe : l.heel; l.q.setFromAxisAngle(Y, f); v.copy(piv).applyQuaternion(qt.setFromAxisAngle(X, l.pitch)).negate().add(piv).applyQuaternion(l.q); v.y += l.h - sole; v.applyQuaternion(l.tilt); l.at.add(v); l.at.y += sole + l.lift - l.round * clamp(l.pitch / -0.2, 0, 1); l.q.premultiply(l.tilt).multiply(qt);
-        const r = hypot(l.at.x - hip.x, l.at.z - hip.z); n = hip.y - l.at.y - sqrt(max(0.01, l.max * l.max - r * r)); if (n < 0.035 || !l.on || l.pitch < 0 || l.since < 0.3 || l.pitch > 0.73) break; l.pitch = min(0.74, l.pitch + (n - 0.034) * 9);      // a leg left behind goes up on its toes before it pulls the hips down
+        const r = hypot(l.at.x - hip.x, l.at.z - hip.z); n = hip.y - l.at.y - sqrt(max(0.01, l.max * l.max - r * r)); if (n < 0.035 || !l.on || l.pitch < 0 || l.since < 0.3 || l.pitch > 0.87) break; l.pitch = min(0.88, l.pitch + (n - 0.034) * 9);      // a leg left behind goes up on its toes before it pulls the hips down
       }
       need = max(need, n * (l.on ? 1 : sm(0.55, 0.95, u)));
     }

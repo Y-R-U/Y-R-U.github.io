@@ -13,7 +13,7 @@ def walk(o):
         if isinstance(v, dict):
             if 'text' in v: TEXT[k] = v['text']
             else: walk(v)
-walk(json.load(open(ROOT + '/js/story/lines.json')))
+LINES = f'{ROOT}/js/story/{SET}/lines.json'; walk(json.load(open(LINES if os.path.exists(LINES) else ROOT + '/js/story/lines.json')))
 SHAPE = {**dict.fromkeys('mbp', 'M'), **dict.fromkeys('fv', 'F'), **dict.fromkeys('szntdlθðkɡŋgjɾxʔ', 'S'), **dict.fromkeys('ʃʒɹr', 'C'), **dict.fromkeys('aæɑʌɐ', 'A'), **dict.fromkeys('ɛəɜeɚ', 'E'), **dict.fromkeys('iɪ', 'I'), **dict.fromkeys('ɔɒo', 'O'), **dict.fromkeys('uʊw', 'U')}; VOWEL = 'AEIOU'
 def sounds(w):
     ipa = {'a': 'ə', 'the': 'ðə', 'and': 'ənd', 'to': 'tə', 'of': 'əv'}.get(w.lower()) or subprocess.run(['espeak-ng', '-v', 'en-gb', '-q', '--ipa', w], capture_output=True, text=True).stdout.strip()
@@ -31,7 +31,7 @@ def sounds(w):
 M = json.load(open(DIR + '/manifest.json')); D = json.load(open(OUT)) if os.path.exists(OUT) else {}; m = WhisperModel('small.en', device='cpu', compute_type='int8'); norm = lambda w: re.sub(r"[^a-z0-9]", '', w.lower())
 for k, e in M.items():
     text = TEXT.get(k) or TEXT.get(re.sub('_(man|woman)$', '', k))
-    if not text or ONLY and k not in ONLY or not ONLY and k in D and D[k][0] == e['key']: continue
+    if e.get('voice', '').startswith('hero') or not text or ONLY and k not in ONLY or not ONLY and k in D and D[k][0] == e['key']: continue
     pcm = np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f'{DIR}/{k}.mp3', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); end = len(pcm) / 16000
     env = np.array([np.sqrt((pcm[i:i + 320] ** 2).mean()) for i in range(0, max(1, len(pcm) - 320), 160)]); low = env.max() * .07; loud = lambda t: env[min(len(env) - 1, max(0, int(t * 100)))] > low
     want = re.findall(r"[^\W_]+(?:['’][^\W_]+)*", text); got = [w for s in m.transcribe(pcm, beam_size=5, language='en', word_timestamps=True, initial_prompt=text)[0] for w in s.words]

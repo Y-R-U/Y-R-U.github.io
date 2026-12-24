@@ -6,15 +6,15 @@ import { quat } from '../people/blend/rig.js';
 const { clamp } = THREE.MathUtils, gauss = (d, r) => Math.exp(-d * d / (r * r));
 // smile, inner = inner ends of the brows up, brow = whole brow up, lid = lids lower (+) or wider (-)
 export const MOODS = {
-  rest:     { smile: 0.04, inner: 0.1, brow: -0.1, lid: 0.14 },
-  soft:     { smile: 0.18, inner: 0.42, brow: 0.12, lid: 0.2 },
-  smile:    { smile: 0.38, inner: 0.24, brow: 0.32, lid: 0.3 },
+  rest:     { smile: 0.16, inner: 0.1, brow: 0, lid: 0.14 },
+  soft:     { smile: 0.55, inner: 0.35, brow: 0.3, lid: 0.22 },
+  smile:    { smile: 0.9, inner: 0.24, brow: 0.45, lid: 0.26 },
   worry:    { smile: -0.35, inner: 1.15, brow: 0.1, lid: 0.1 },
   sad:      { smile: -0.15, inner: 0.9, brow: -0.2, lid: 0.32 },
   surprise: { smile: 0, inner: 0.4, brow: 1.2, lid: -0.16 },
   tired:    { smile: -0.1, inner: 0.3, brow: -0.4, lid: 0.42 },
   wild:     { smile: -0.12, inner: 0.85, brow: 0.75, lid: -0.6 },
-  dry:      { smile: 0.16, inner: -0.1, brow: 0.35, lid: 0.24 },
+  dry:      { smile: 0.36, inner: -0.1, brow: 0.35, lid: 0.24 },
 };
 const CH = ['smile', 'inner', 'brow'], turn = () => new Promise(r => setTimeout(r));   // made in small pieces, between frames
 
@@ -50,11 +50,11 @@ export async function faceOf(person) {
   let held = 0;
   const api = {
     mood: 'rest', feel(name, k = 1) { held = 0; const m = MOODS[name] || MOODS.rest, r = MOODS.rest; api.mood = name; for (const c in to) to[c] = r[c] + (m[c] - r[c]) * k; },
-    // wrinkles and softness of the head only: k 0..1
-    async age(k) { const d = P.a[`m_${sex}_old`], low = eye[1] - 0.13; for (let i = 0; i < from.length; i++) { const v = from[i], w = clamp((Y(v) - low) / 0.05, 0, 1) * k * (1 - gauss(Math.hypot(Math.abs(X(v)) - eye[0], Y(v) - eye[1]), 0.024)); if (w && P.a.kind[v * 4 + 1] < 128) for (let j = 0; j < 3; j++) pos.array[i * 3 + j] += d[v * 3 + j] * w; } pos.needsUpdate = true; await learn(); },
+    // wrinkles and softness of the head only: k 0..1. Not at the back under the hair, which would let it through. near: how far round the eyes nothing moves
+    async age(k, near = 0.024) { const scalp = G.attributes.kind, d = P.a[`m_${sex}_old`], low = eye[1] - 0.13; for (let i = 0; i < from.length; i++) { const v = from[i], w = clamp((Y(v) - low) / 0.05, 0, 1) * k * (1 - gauss(Math.hypot(Math.abs(X(v)) - eye[0], Y(v) - eye[1]), near)); if (w && P.a.kind[v * 4 + 1] < 128 && (scalp.getW(i) < 0.5 || Z(v) > eye[2] - 0.085)) for (let j = 0; j < 3; j++) pos.array[i * 3 + j] += d[v * 3 + j] * w; } pos.needsUpdate = true; await learn(); },
     apply(dt) {
       // a smile comes and goes; the eyes keep it a little longer
-      held += dt; const fade = to.smile > 0 ? 0.35 + 0.65 * Math.exp(-Math.max(0, held - 1.4) / 1.6) : 1; let move = 0; for (const c in now) now[c] += (to[c] * (c === 'smile' ? fade : 1) - now[c]) * (1 - Math.exp(-dt * (c === 'smile' ? 2.4 : 3.4))); for (const c of CH) move = Math.max(move, Math.abs(now[c] - drawn[c]));
+      held += dt; const fade = to.smile > 0 ? 0.6 + 0.4 * Math.exp(-Math.max(0, held - 1.4) / 1.6) : 1; let move = 0; for (const c in now) now[c] += (to[c] * (c === 'smile' ? fade : 1) - now[c]) * (1 - Math.exp(-dt * (c === 'smile' ? 2.4 : 3.4))); for (const c of CH) move = Math.max(move, Math.abs(now[c] - drawn[c]));
       const la = P.lidAngle, l = now.lid; if (Math.abs(l) > 0.01) for (const b of [B.lid_l, B.lid_r]) { const a = 2 * Math.asin(clamp(b.quaternion.x, -1, 1)); b.quaternion.copy(quat(a + la * l * (1 - clamp(a / la, 0, 1)), 0, 0)); }
       if (move < 0.012) return; Object.assign(drawn, { smile: now.smile, inner: now.inner, brow: now.brow });
       const pa = pos.array, na = nor.array; for (let i = 0; i < touched.length; i++) { const v = touched[i], o = at[v] * 3, q = p0[i]; let x = q[0], y = q[1], z = q[2], nx = q[3], ny = q[4], nz = q[5]; for (const c of CH) { const r = rows[c].get(v); if (r) { const w = drawn[c]; x += r[0] * w; y += r[1] * w; z += r[2] * w; nx += r[3] * w; ny += r[4] * w; nz += r[5] * w; } } pa[o] = x; pa[o + 1] = y; pa[o + 2] = z; na[o] = nx; na[o + 1] = ny; na[o + 2] = nz; }

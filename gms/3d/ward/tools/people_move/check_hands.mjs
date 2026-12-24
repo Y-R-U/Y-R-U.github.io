@@ -1,0 +1,13 @@
+// Does a finger or a hand go into the thighs, the hips or the trunk? Measured on the finished mesh (deep.js): sitting in every way of laying the hands, sitting down and getting up, setting off, walking and stopping, turning.
+//   node tools/people_move/check_hands.mjs PORT [who,who|all] [rest,seat,walk,turn] [after|before]
+import { openPage } from '../lib_cdp.mjs';
+export const LIMITS = { rest: 0.6, seat: 0.8, walk: 0.2, turn: 0.4 };      // cm: a palm that lies on cloth presses it in a little, a hanging hand has no business there
+const ALL = 'nurse,doctor,frank,visitor,priya,mum,dad,sergeant,constable,stranger,gardener,desmond,wren,walter,kit,ines', [port = '9271', people = 'all', acts = 'rest,seat,walk,turn', mode = 'after'] = process.argv.slice(2), who = (people === 'all' ? ALL : people).split(','), p = await openPage(port, { w: 300, h: 300, dpr: 1 }); let fails = 0; await p.cache(false);
+const run = (act, seat) => `(async()=>{const {deep}=await import('./tools/people_move/deep.js'),P=__who['${mode}'],D=deep(P),w={};const see=k=>{const r=D.at();for(const s of ['l','r'])if(!w[k]||r[s].cm>w[k].cm)w[k]={...r[s],t:+__clock().toFixed(2)};return r};
+ if('${act}'==='rest'){__act('${mode}');const q=P.move?.quiet;for(const name of q?[...(q.woman?['even']:[]),'thighs','lap','wrist','apart']:['old']){for(let k=0;k<4;k++){if(q){q.use('sit',name);if(k){for(let i=0;i<95;i++)__drive(1/60);q.shift('sit');q.use('sit',name)}}for(let i=0;i<150;i++){__drive(1/60);if(i%25===0||i>146)see(name)}}}}
+ else{__act('${mode}');const end={seat:11,walk:18,turn:20}['${act}'],hz=30;for(let i=0;i<end*hz;i++){__drive(1/hz);const t=i/hz;if('${act}'==='seat'&&(t<1.8||t>5&&t<7.8))continue;if(i%2===0||'${act}'==='seat')see('${act}'==='seat'?t<5?'down':'up':'${act}')}}return w})()`;
+for (const id of who) for (const act of acts.split(',')) for (const seat of act === 'seat' ? ['chair', 'armchair', 'desk', 'bed', 'floor'] : ['']) {
+  await p.go(`dev_people_move.html?still=1&bare=1&act=${act === 'rest' ? 'sit' : act}&who=${id}${seat ? '&seat=' + seat : ''}${process.env.SET === '0' ? '' : '&set=2'}`); if (!await p.until('window.__ready', 60000)) { console.log('FAIL', id, 'page', p.log.slice(0, 2).join(' ')); fails++; continue; }
+  const r = await p.ev(run(act, seat)); if (typeof r === 'string') { console.log('FAIL', id, act, r); fails++; continue; } const bad = Object.values(r).some(x => x.cm > LIMITS[act]); if (bad) fails++; console.log(bad ? 'FAIL' : 'ok  ', id.padEnd(9), act, seat.padEnd(8), Object.entries(r).map(([k, x]) => `${x.cm > LIMITS[act] ? '*' : ''}${k} ${x.cm}${x.cm ? ` ${x.hand}>${x.body}@${x.t}` : ''}`).join('  '));
+}
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); await p.close(); process.exit(fails ? 1 : 0);

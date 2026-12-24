@@ -1,6 +1,7 @@
 import { land } from './land.js';
 import * as THREE from 'three';
 import { CAST, NPCS, makePerson } from '../people/index.js';
+import { attach } from '../people/move/index.js';
 import { createBlobShadow } from './blob.js';
 
 import { work, turn as pauseTurn, CANCELLED } from './turn.js';
@@ -18,7 +19,7 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
 
   async function add(def) {
     const { person, label } = await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
-    if (off.signal.aborted) { person.dispose?.(); return; }
+    if (off.signal.aborted) { person.dispose?.(); return; } if (def.by === 'blend') attach(person, { ground: land.at, age: def.who.age });
     const o = person.object, shadow = createBlobShadow();
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc';
     shadow.position.set(def.x, land.at(def.x, def.z) + 0.012, def.z);
@@ -60,23 +61,23 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
     // walk along points [[x, z], ...] at `pace` metres a second, then face `yaw`
     go(n, path, { pace = 1.05, yaw = null } = {}) { n.path = path.map(p => [...p]); n.pace = pace; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; if (yaw !== null) n.def.yaw = yaw; },
     // be there at once
-    place(n, x, z, yaw) { n.path = []; n.speed = 0; n.def.x = x; n.def.z = z; if (yaw !== undefined) n.def.yaw = n.o.rotation.y = yaw; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; api.show(n, true); },
-    show(n, on) { n.here = on; n.o.visible = on; n.shadow.visible = on && !n.still; n.person.setOpacity(on ? 1 : 0); if (!on) { if (n.rect) n.rect.x = n.rect.z = 999; n.stare = 0; n.tag.hidden = true; } n.solid = false; },
+    place(n, x, z, yaw) { n.path = []; n.speed = 0; n.def.x = x; n.def.z = z; if (yaw !== undefined) n.def.yaw = n.o.rotation.y = yaw; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; api.show(n, true); n.o.position.set(x, land.at(x, z), z); n.person.move?.snap(); },
+    show(n, on) { if (on && !n.here) n.person.move?.snap(); n.here = on; n.o.visible = on; n.shadow.visible = on && !n.still; n.person.setOpacity(on ? 1 : 0); if (!on) { if (n.rect) n.rect.x = n.rect.z = 999; n.stare = 0; n.tag.hidden = true; } n.solid = false; },
     pose(n, name, opts, now) { n.still = name === 'sit' || name === 'lie'; n.person.setPose(name, opts, now); n.shadow.visible = n.here && !n.still; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; },
     busy: null,       // set by the game: true if a tap has already meant something else
     dispose() { off.abort(); for (const n of list) n.tag.remove(); },
     update(dt) {
       for (const n of list) {
         if (!n.here) continue; if (n.come < 1) { n.come = Math.min(1, n.come + dt * 2.2); n.person.setOpacity(n.come); }      // somebody who was not here yet when the picture opened
-        let left = dt * n.pace; n.speed = 0;
+        const m = n.person.move; let left = dt * n.pace * (m?.pull ?? 1); n.speed = 0;      // the body follows on its own feet: at a corner and while somebody gets up the way waits
         while (n.path.length && left > 0) { const [px, pz] = n.path[0], dx = px - n.def.x, dz = pz - n.def.z, d = Math.hypot(dx, dz), k = Math.min(1, left / (d || 1)); n.heading = d > 0.01 ? Math.atan2(dx, dz) : n.heading; n.def.x += dx * k; n.def.z += dz * k; n.speed = n.pace; left -= d; if (k === 1) n.path.shift(); }
-        const walking = n.speed > 0; n.o.position.x = n.shadow.position.x = n.def.x; n.o.position.z = n.shadow.position.z = n.def.z; if (walking && !land.flat) { n.o.position.y = land.at(n.def.x, n.def.z); n.shadow.position.y = n.o.position.y + 0.03; }
+        const walking = n.speed > 0 || n.path.length > 0; n.o.position.x = n.shadow.position.x = n.def.x; n.o.position.z = n.shadow.position.z = n.def.z; if (walking && !land.flat) { n.o.position.y = land.at(n.def.x, n.def.z); n.shadow.position.y = n.o.position.y + 0.03; }
         if (!n.solid && !walking) settle(n);
         n.stare = Math.max(0, n.stare - dt);
-        const want = walking ? n.heading : n.still ? n.def.yaw : n.stare > 0 ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : n.def.yaw, d = wrap(want - n.o.rotation.y);
+        const want = m?.rising ? n.o.rotation.y : walking ? n.heading ?? n.def.yaw : n.still ? n.def.yaw : n.stare > 0 ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : n.def.yaw, d = wrap(want - n.o.rotation.y);
         n.o.rotation.y += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 5)), dt * 3.2);
         const gaze = n.gaze?.(); n.person.look?.(gaze || (n.stare > 0 ? v.set(camera.position.x, Math.min(camera.position.y, 1.75), camera.position.z) : null));
-        n.person.update(dt, n.speed); const lids = n.lids?.(), mouth = n.mouth?.(); if (n.person.mouth && !contest) n.person.mouth(mouth || 0); if (lids) n.person.lids?.(lids); if (n.def.toes) n.person.toes?.();
+        n.person.update(dt, n.speed); if (m) { n.shadow.position.x = m.x; n.shadow.position.z = m.z; if (!land.flat) n.shadow.position.y = land.at(m.x, m.z) + 0.03; } const lids = n.lids?.(), mouth = n.mouth?.(); if (n.person.mouth && !contest) n.person.mouth(mouth || 0); if (lids) n.person.lids?.(lids); if (n.def.toes) n.person.toes?.();
         n.tag.hidden = !(n.stare > 0) || api.quiet;
         if (!n.tag.hidden) {
           v.set(n.def.x, n.still ? 1.35 : 1.92, n.def.z).project(camera);

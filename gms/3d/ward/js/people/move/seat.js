@@ -14,7 +14,7 @@ export function createSeat(person, { steps, quiet, R, setPose, slow = 1 }) {
   // hips, knees, ankles as the bones have them now, in the space of the body
   function read(to, feet) {
     q.copy(B.Root.quaternion); to.q.copy(q); v.copy(B.pelvis.position).applyQuaternion(q).add(B.Root.position); qp.copy(q).multiply(B.pelvis.quaternion); to.hip.copy(mid).applyQuaternion(qp).add(v);
-    if (feet) for (const f of leg) { f.hip.copy(f.thigh.position).applyQuaternion(qp).add(v); q1.copy(qp).multiply(f.thigh.quaternion); f.knee.copy(f.calf.position).applyQuaternion(q1).add(f.hip); q1.multiply(f.calf.quaternion); f.at.copy(f.foot.position).applyQuaternion(q1).add(f.knee); q1.multiply(f.foot.quaternion); w.set(0, 0, 1).applyQuaternion(q1); f.kyaw = atan2(w.x, w.z); f.pole.set(f.knee.x - f.hip.x, 0.25, 1); }
+    if (feet) for (const f of leg) { f.hip.copy(f.thigh.position).applyQuaternion(qp).add(v); q1.copy(qp).multiply(f.thigh.quaternion); f.knee.copy(f.calf.position).applyQuaternion(q1).add(f.hip); q1.multiply(f.calf.quaternion); f.at.copy(f.foot.position).applyQuaternion(q1).add(f.knee); q1.multiply(f.foot.quaternion); w.set(0, 0, 1).applyQuaternion(q1); f.kyaw = atan2(w.x, w.z); if (quiet.woman) f.pole.copy(f.knee).sub(f.hip); else f.pole.set(f.knee.x - f.hip.x, 0.25, 1); }
   }
   const rigAt = (n, o) => { setPose(n, o, true); rig.update(0, 0, null); };
   const local = () => { const c = cos(from.yaw), s = sin(from.yaw); for (const f of leg) { const dx = (f.l.x - from.x) / S, dz = (f.l.z - from.z) / S; f.x = dx * c - dz * s; f.z = dx * s + dz * c; f.yaw = wrap(f.l.yaw - from.yaw); f.lift = 0; f.t = 9; } };
@@ -24,7 +24,7 @@ export function createSeat(person, { steps, quiet, R, setPose, slow = 1 }) {
   function need() { const a = (leg[0].x * 0 + leg[0].z + leg[1].z) / 2, h = sit.hip.z * 0.92, k = (leg[0].knee.z + leg[1].knee.z) / 2; return st.low ? 0.66 : asin(clamp(((a + 0.03 - 0.10 * (h + k) - 0.14 * (k + a) / 2) / 0.66 - h) / 0.40, 0.42, 0.74)); }
   const kindOf = o => { st.low = (o?.seat ?? rig.opts.sit.seat * S) < 0.3; return o || rig.opts.sit; };
 
-  function down(o) { kindOf(o); st.on = true; st.phase = 'come'; st.o = o; st.k = 0; next = null; wait = 0; const depth = o?.depth ?? rig.opts.sit.depth * S; steps.back = st.low ? 0 : clamp(depth - 0.30, 0, 0.13); steps.stay = true; }
+  function down(o) { kindOf(o); st.on = true; st.phase = 'come'; st.o = o; st.k = 0; next = null; wait = 0; const depth = o?.depth ?? rig.opts.sit.depth * S; steps.back = st.low ? 0 : clamp(depth - 0.28, 0, 0.15); steps.stay = true; }
   function begin() {
     here(); read(stand); local(); const back = rig.st.w; rigAt('sit', st.o); read(sit, true); rigAt('stand'); rig.st.w = back;
     L = need(); st.phase = 'down'; st.t = 0; flipped = false; D = (st.low ? 2.5 : 1.95) * slow; st.hands = false; quiet.begin(st.low ? 'prop' : quiet.arms && R() < 0.75 ? 'arms' : 'thighs');
@@ -33,9 +33,9 @@ export function createSeat(person, { steps, quiet, R, setPose, slow = 1 }) {
     if (st.on) { if (st.phase === 'come') leave(); else next = 'up'; return; } kindOf(); st.on = true; st.k = 1; next = null; st.phase = 'wait'; wait = 0; quiet.hold = true; quiet.calm(); }
   function rise() {
     here(); read(sit, true); for (const f of leg) { f.x = f.at.x; f.z = f.at.z; f.yaw = f.kyaw; f.lift = 0; v.copy(f.at).sub(f.hip).normalize(); f.pole.copy(f.knee).sub(f.hip); f.pole.addScaledVector(v, -f.pole.dot(v)).normalize(); }
-    const depth = rig.opts.sit.depth * S; steps.back = st.low ? 0 : clamp(depth - 0.30, 0, 0.13); rigAt('stand'); steps.stand(); steps.dt = 0; steps.pose(1); read(stand); rigAt('sit');
+    const depth = rig.opts.sit.depth * S; steps.back = st.low ? 0 : clamp(depth - 0.28, 0, 0.15); rigAt('stand'); steps.stand(); steps.dt = 0; steps.pose(1); read(stand); rigAt('sit');
     const c = cos(from.yaw), s = sin(from.yaw), first = sit.hip.x > 0 ? 1 : 0; for (const f of leg) { const dx = (f.l.x - from.x) / S, dz = (f.l.z - from.z) / S; go(f, dx * c - dz * s, dx * s + dz * c, wrap(f.l.yaw - from.yaw), f === leg[first] ? 0 : 0.30); }
-    L = need(); st.phase = 'up'; st.t = 0; flipped = false; D = (st.low ? 2.6 : 2.05) * slow; quiet.hold = true; quiet.legs = false; quiet.use('sit', st.low ? 'prop' : quiet.arms ? 'arms' : R() < 0.7 ? 'push' : 'thighs');
+    L = need(); st.phase = 'up'; st.t = 0; flipped = false; D = (st.low ? 2.6 : 2.05) * slow; quiet.hold = true; quiet.legs = false; quiet.use('sit', st.low ? 'lift' : quiet.arms ? 'arms' : 'push');
   }
   function leave() { st.on = false; st.phase = ''; st.lean = 0; steps.stay = false; quiet.hold = false; quiet.legs = true; }
 
@@ -47,7 +47,7 @@ export function createSeat(person, { steps, quiet, R, setPose, slow = 1 }) {
   function after(dt) {
     const t = st.t, dn = st.phase === 'down', low = st.low; let z, y, l, turn, heel = 0, side = 0;
     if (dn) { z = low ? ease((t - 0.20) / 0.52) : ease((t - 0.05) / 0.64); y = low ? ease((t - 0.04) / 0.70) : ease((t - 0.10) / 0.60); l = sm(0, 0.42, t) * (1 - sm(low ? 0.74 : 0.60, 0.98, t)); turn = ease(t / 0.6); st.k = low ? ease((t - 0.20) / 0.35) : ease((t - 0.14) / 0.44); if (low) heel = 0.62 * sm(0.16, 0.44, t) * (1 - sm(0.60, 0.80, t)); if (low) side = sm(0.40, 0.66, t) * (1 - sm(0.80, 1, t)); }
-    else { z = 1 - (low ? ease((t - 0.20) / 0.50) : ease((t - 0.26) / 0.54)); y = 1 - (low ? ease((t - 0.30) / 0.66) : ease((t - 0.34) / 0.58)); l = sm(0, 0.36, t) * (1 - sm(0.46, 0.96, t)); turn = 1 - ease((t - 0.35) / 0.6); st.k = 1 - (low ? ease((t - 0.44) / 0.34) : ease((t - 0.44) / 0.40)); if (low) heel = 0.62 * sm(0.18, 0.36, t) * (1 - sm(0.52, 0.80, t)); if (low) side = sm(0.05, 0.28, t) * (1 - sm(0.36, 0.62, t)); }
+    else { z = 1 - (low ? ease((t - 0.20) / 0.50) : ease((t - 0.26) / 0.54)); y = 1 - (low ? ease((t - 0.30) / 0.66) : ease((t - 0.34) / 0.58)); l = sm(0, 0.36, t) * (1 - sm(0.46, 0.96, t)); turn = 1 - ease((t - 0.35) / 0.6); st.k = 1 - (low ? ease((t - 0.58) / 0.40) : ease((t - 0.44) / 0.40)); if (low) heel = 0.62 * sm(0.18, 0.36, t) * (1 - sm(0.52, 0.80, t)); if (low) side = sm(0.05, 0.28, t) * (1 - sm(0.36, 0.62, t)); }
     if (dn && !low && t > 0.72 && leg[0].t > 8 && leg[1].t > 8) { const a = leg[0].at.z - leg[0].z > leg[1].at.z - leg[1].z ? 0 : 1; go(leg[a], leg[a].at.x, leg[a].at.z, leg[a].kyaw); go(leg[1 - a], leg[1 - a].at.x, leg[1 - a].at.z, leg[1 - a].kyaw, 0.30); }
     if (dn && low && !st.hands && t > 0.84) { st.hands = true; quiet.use('sit', 'knees'); }
     if (dn && low && t > 0.80 && leg[0].t > 8 && leg[1].t > 8) { go(leg[0], leg[0].at.x, leg[0].at.z, leg[0].kyaw); go(leg[1], leg[1].at.x, leg[1].at.z, leg[1].kyaw, 0.28); }

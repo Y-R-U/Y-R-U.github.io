@@ -6,6 +6,7 @@ import { createVoice } from './voice.js';
 import { createSound } from './sound.js';
 import { OPENING, BED } from './opening.js';
 import { FEEL } from './feel.js';
+import { know as words } from '../people/move/words.js';
 import { heroWears } from '../people/index.js';
 import { work, turn, turnWhile } from '../engine/turn.js';
 const { clamp } = THREE.MathUtils, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), EAST = -Math.PI / 2, soft = k => k * k * (3 - 2 * k);
@@ -62,7 +63,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
     lids([k, s]) { lid.to = k; lid.v = s > 0 ? Math.abs(k - lid.k) / s : 99; if (!s || skip) lid.k = k; return until(() => Math.abs(lid.k - lid.to) < 0.004); },
     hear([hz, s]) { voice.hear(hz, skip ? 0 : s); }, view(n) { focus = spot(n); huge = n === 'bear'; beast = !!creature(n); person = beast || !!who(n); if (n === 'ceiling') { rig.yaw = EAST; rig.pitch = 1.05; } }, wait: (s, o) => o.then ? wait(s).then(() => run([o.then])) : wait(s),
     walk([id, path, yaw = null, pace]) { const n = who(id), e = path.at(-1); crew().show(n, true); n.gaze = yaw === 'hero' ? eyeOf : null; crew().go(n, path, { pace, yaw: e ? facing(e[0], e[1], yaw) : null }); }, place([id, x, z, yaw]) { crew().place(who(id), x, z, facing(x, z, yaw)); who(id).gaze = yaw === 'hero' ? eyeOf : null; }, away(id) { crew().show(who(id), false); },
-    pose([id, name, o]) { crew().pose(who(id), name, o); }, arrive(id) { const n = who(id); return firm(() => { if (skip && n.path.length) { const [x, z] = n.path.at(-1); crew().place(n, x, z, n.def.yaw); } return !n.path.length; }); },
+    pose([id, name, o]) { crew().pose(who(id), name, o); }, arrive(id) { const n = who(id); const from = t; return firm(() => { if (skip && n.path.length) { const [x, z] = n.path.at(-1); crew().place(n, x, z, n.def.yaw); } return !n.path.length && (!n.person.move?.busy || t - from > 20); }); },
     do: n => (nights?.DO[n] || walks?.DO[n] || home?.DO[n] || DO[n])(), act: a => walks.act(a), to: a => home.ops.to(a), feel: a => home.ops.feel(a), low(k, now) { sit.to = k; if (now) sit.k = k; }, when: (name, o) => { const l = nights?.holds(name) ?? walks?.holds(name) ?? home.holds(name) ? o.yes : o.no; return l && run(l); }, say: (id, o) => say(id, o), together: l => Promise.all(l.map(s => run([s]))),
     async ask(list) {
       const opts = list.map(o => ({ text: o.say ? all[o.say].text : 'Say nothing', quiet: !o.say })); let i = list.length - 1;
@@ -79,15 +80,18 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   const ids = steps => steps.flatMap(s => s.when ? ids([...(s.yes || []), ...(s.no || [])]) : s.ask ? ids(s.ask) : s.together ? ids(s.together) : [...(s.say ? [s.say] : []), ...(s.reply || []).flatMap(r => typeof r === 'string' ? [r] : ids([r])), ...(s.then ? ids([s.then]) : []), ...(s.nag || [])]), soon = steps => ids(steps).map(file), file = id => all[id].who === 'hero' ? `${id}_${story.hero}` : id;
 
   let hush = null;
+  // who sits or lies near turns the head to whoever speaks, if there is nothing else to look at
+  function listen(n) { const f = () => headOf(n.id), l = crew().list.filter(o => o !== n && o.here && o.still && !o.gaze && Math.hypot(o.def.x - n.def.x, o.def.z - n.def.z) < 5); for (const o of l) o.gaze = f; return () => { for (const o of l) if (o.gaze === f) o.gaze = null; }; }
   async function say(id, { as, view = true, cut = null, low = false } = {}) {
     if (skip) return; const me = token, l = all[id], s = speakers[l.who], c = await voice.get(file(id)); if (me !== token) return; if (skip || cut?.()) return;
     const beastly = creature(l.who), at = riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who), h = c && voice.play(c, { pan: at && !inBed ? pan(at) : 0, gain: low ? 0.5 : 1 }), n = who(l.who), from = t, v = ui.speed, read = v.cps ? l.text.length / v.cps + 0.9 : 0, len = Math.max(h ? h.seconds + v.gap : 0, read, h ? 0 : l.text.length / 15 + 0.7);
     ui.say(as || s.name, l.text, s.colour); tapped = false; if (fresh1) { fresh1 = false; opened = performance.now(); } if (view && (typeof view === 'string' || l.who !== 'hero')) ops.view(typeof view === 'string' ? view : l.who);
     const level = h ? () => h.ended ? 0 : h.level() : () => { const q = t - from; return q > l.text.length / 15 ? 0 : clamp(0.35 + 0.4 * Math.sin(q * 13) * Math.sin(q * 4.3 + 1) + 0.25 * Math.sin(q * 21), 0, 1); };
-    hush = () => { h?.stop(); if (n) n.mouth = null; if (beastly) beastly.mouth = null; talker = null; hush = null; ui.waiting(false); ui.say(null); };
-    talker = { id: l.who, at: () => riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who) }; if (n) { n.mouth = level; n.person.face?.feel(FEEL[id] || n.mood || 'rest'); if (!n.still && !n.path.length && !n.bend) n.person.setPose('talk'); } if (beastly) beastly.mouth = level;
+    const ears = n ? listen(n) : null;
+    hush = () => { h?.stop(); ears?.(); if (n) { n.mouth = null; n.person.move?.hush(); } if (beastly) beastly.mouth = null; talker = null; hush = null; ui.waiting(false); ui.say(null); };
+    talker = { id: l.who, at: () => riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who) }; if (n) { n.mouth = level; n.person.face?.feel(FEEL[id] || n.mood || 'rest'); if (!n.still && !n.path.length && !n.bend) n.person.setPose('talk'); n.person.move?.say({ id: file(id), text: l.text, env: c?.env, time: h ? () => h.t : undefined }); } if (beastly) beastly.mouth = level;
     await until(() => tapped || cut?.() || (v.cps ? t - from > len && (!h || h.ended) : (ui.waiting(t - from > (h ? h.seconds : 1)), false)));
-    if (me !== token) return; h?.stop(); ui.waiting(false); if (n) { n.mouth = null; if (!n.still) n.person.setPose('stand'); } if (beastly) beastly.mouth = null; hush = null; talker = null; ui.say(null); tapped = false; if (!skip) await wait(0.18);
+    if (me !== token) return; h?.stop(); ears?.(); ui.waiting(false); if (n) { n.mouth = null; n.person.move?.hush(); if (!n.still) n.person.setPose('stand'); } if (beastly) beastly.mouth = null; hush = null; talker = null; ui.say(null); tapped = false; if (!skip) await wait(0.18);
   }
 
   async function run(steps, top = false) {
@@ -129,7 +133,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
     return homing = import('./home/index.js').then(m => m.createHome({ ...kit(S), over: outing, also: n => walks?.holds(n) })).then(h => home = h);
   }
   const kit = S => ({
-      rec: S, D, game, player, rig, ops, sound, learn(L, set) { known(L); voice.know(set); }, eye: eyeOf, who, crew, npcs, hud, riding: v => { riding = v; }, faces, running: () => running, talking: () => !!talker, pan, cast: () => keep.mobs, seen, head: headOf, until, play, gate, odd: () => odd, save: () => save.write(), shut: () => lid.k < 0.03, fetch: l => voice.load(l.map(file), { add: true }), wait, again: v => { learning = v; if (v) cast = 0; }, resume: () => { if (late) { late = false; after(); } },
+      rec: S, D, game, player, rig, ops, sound, learn(L, set) { known(L); voice.know(set); words(set); }, eye: eyeOf, who, crew, npcs, hud, riding: v => { riding = v; }, faces, running: () => running, talking: () => !!talker, pan, cast: () => keep.mobs, seen, head: headOf, until, play, gate, odd: () => odd, save: () => save.write(), shut: () => lid.k < 0.03, fetch: l => voice.load(l.map(file), { add: true }), wait, again: v => { learning = v; if (v) cast = 0; }, resume: () => { if (late) { late = false; after(); } },
       foe(m, low) { mouse = m; lowLine = low; hits = cast = 1; beaten = 0; docile = true; }, wake() { docile = false; }, async nav() { const { createNav, boundsOf } = await import('../mobs/nav.js'); if (nav?.of !== stage) nav = { of: stage, map: createNav({ world: stage.world, ...boundsOf(stage.world) }) }; nav.map.ready(); return nav.map; },
       stageFor: s => ({ scene: s.scene, camera: rig.camera, surface, world: s.world, player, adopt: s.lighting.adopt, quality: game.quality, labels: hud, turn: work.covered ? turn : turnWhile(() => stage === s), prepare: work.covered ? null : o => forge ? forge.build(s.scene, forge.meshes(o), turnWhile(() => stage === s), { whole: false }) : renderer.compileAsync(o, rig.camera, s.scene) }),
   });
@@ -166,7 +170,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   game.talking = () => !!talker;
   game.on('say', async ({ who, group, index, text }) => {
     if (!SETS[who] || running || talker) return; const s = stage, crew = CROWD.has(who) ? s?.folk?.crew : who === 'gardener' ? s?.folk?.gardener : null, c = await clip(SETS[who], group, index), n = crew?.of(who); if (who === 'gardener' && n && walks?.rec.done.merv) n.def.label = n.label = 'Merv'; const m = n ? { x: n.def.x, z: n.def.z, def: { name: n.def.label } } : game.fight.keeper?.mob; if (!c || running || talker || who !== 'after' && stage !== s) return;
-    const h = voice.play(c, { pan: m && who !== 'after' && who !== 'bolster' ? pan(m) : 0 }), name = { after: 'Somebody', bolster: 'Sir Bolster' }[who] || m?.def.name; if (n) { n.talk = Math.max(n.talk || 0, h.seconds); n.mouth = () => h.ended ? 0 : h.level(); } if (name) game.ui.line(name, text, Math.max(3.4, h.seconds + 0.6)); });
+    const h = voice.play(c, { pan: m && who !== 'after' && who !== 'bolster' ? pan(m) : 0 }), name = { after: 'Somebody', bolster: 'Sir Bolster' }[who] || m?.def.name; if (n) { n.talk = Math.max(n.talk || 0, h.seconds); n.mouth = () => h.ended ? 0 : h.level(); n.person.move?.say({ id: `${SETS[who]}_${group}_${index}`, text, env: c.env, time: () => h.t }); clearTimeout(n.quiets); n.quiets = setTimeout(() => n.person.move?.hush(), h.seconds * 1000); } if (name) game.ui.line(name, text, Math.max(3.4, h.seconds + 0.6)); });
 
   // ?scene=door: straight to a scene of the second chapter, for trying things out. Everything before it counts as done
   async function jump() { const u = new URL(location.href), q = u.searchParams.get('scene'); if (!q) return; const { SCENES, ORDER } = await import('./home/scenes.js'), i = ORDER.indexOf(q); if (i < 0) return far(q, u); story = D.story = { hero: u.searchParams.get('me') === 'woman' ? 'woman' : story?.hero || 'man', done: true, tone: {}, home: { done: Object.fromEntries(ORDER.slice(0, i).map(k => [k, 1])), tone: {}, at: D.clock - 60 } }; D.place = SCENES[q].at; D.world = 'real'; D.at = null; if (q === 'door') D.at = { ...(await (await import('../places/index.js')).loadPlace('home')).spawns.frontDoor }; if (q === 'other') { story.home.scene = 'other'; story.home.mark = 'start'; D.world = 'magic'; } if (q === 'found') story.home.scene = 'found'; if (['yard', 'wrong', 'walk'].includes(q)) { const s = (await (await import('../places/index.js')).loadPlace('home')).spawns.patio; D.at = { ...s }; } u.searchParams.delete('scene'); history.replaceState(null, '', u); }
@@ -211,7 +215,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
     // before the player moves
     steer(dt, looking) {
       if (!running && !talker && !pre) return; sinceLook = looking ? 0 : sinceLook + dt; if (running || pre) player.hold ||= held || pre;
-      const f = focus?.(); if (f) focusAt.copy(f); if (f && sinceLook > 1.5 && lid.k > 0.05 || f && lid.k <= 0.05) { const yaw = Math.atan2(camAt.x - f.x, camAt.z - f.z), pitch = Math.atan2(f.y - camAt.y, Math.hypot(f.x - camAt.x, f.z - camAt.z)), k = 1 - Math.exp(-dt * (inBed ? 2.6 : 2.2)); rig.yaw += wrap(yaw - rig.yaw) * k; if (rig.view === 'first') rig.pitch += (clamp(pitch - rig.camera.fov * (person && close > 0.01 ? beast ? 0.0004 : 0.0024 : 0.0012), -1, 1.2) - rig.pitch) * k; }
+      let f = focus?.(); if (f && !Number.isFinite(f.x + f.y + f.z)) f = null; if (f) focusAt.copy(f); if (f && sinceLook > 1.5 && lid.k > 0.05 || f && lid.k <= 0.05) { const yaw = Math.atan2(camAt.x - f.x, camAt.z - f.z), pitch = Math.atan2(f.y - camAt.y, Math.hypot(f.x - camAt.x, f.z - camAt.z)), k = 1 - Math.exp(-dt * (inBed ? 2.6 : 2.2)); rig.yaw += wrap(yaw - rig.yaw) * k; if (rig.view === 'first') rig.pitch += (clamp(pitch - rig.camera.fov * (person && close > 0.01 ? beast ? 0.0004 : 0.0024 : 0.0012), -1, 1.2) - rig.pitch) * k; }
       if (inBed) { rig.yaw = EAST + clamp(wrap(rig.yaw - EAST), -1.35, 1.35); rig.pitch = clamp(rig.pitch, -0.75, 1.2); }
     },
     // after the camera has been placed and the bodies moved

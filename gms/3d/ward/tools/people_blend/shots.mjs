@@ -11,7 +11,7 @@ ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.
 const send = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), ev = async x => { const r = (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result; return r.exceptionDetails ? 'ERR ' + r.exceptionDetails.exception?.description : r.result.value; };
 for (const m of ['Runtime', 'Page', 'Network']) await send(m + '.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true }); await send('Emulation.setDeviceMetricsOverride', { width: 384, height: 692, deviceScaleFactor: 2, mobile: true });
 for (const [name, q] of jobs) {
-  bad = false; await send('Page.navigate', { url: `http://127.0.0.1:8815/gms/3d/ward/dev_people_blend.html?${/(^|&)t=/.test(q) ? '' : 't=2&'}${q}` }); await new Promise(r => setTimeout(r, 150));
+  bad = false; await send('Page.navigate', { url: `http://127.0.0.1:${process.env.PORT || 8815}/gms/3d/ward/dev_people_blend.html?${/(^|&)t=/.test(q) ? '' : 't=2&'}${q}` }); await new Promise(r => setTimeout(r, 150));
   const t0 = Date.now(); while (!bad && Date.now() - t0 < 40000 && await ev('window.__ready===true') !== true) await new Promise(r => setTimeout(r, 120));
   if (process.env.EXPR) console.log(name, JSON.stringify(await ev(process.env.EXPR)));
   const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${dir}/${name}.png`, Buffer.from(s.result.data, 'base64')); console.log(name, Date.now() - t0, 'ms');

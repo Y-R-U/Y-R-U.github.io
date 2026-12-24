@@ -1,5 +1,5 @@
 #!/bin/bash
-# Before and after side by side with the real voice.  video.sh PORT OUTDIR CAM[,CAM] line line ...   -> OUTDIR/before_after.mp4   (Chrome on PORT, server on 8815, ffmpeg)
+# Before and after side by side with the real voice.  video.sh PORT OUTDIR CAM[,CAM] line line ...   -> OUTDIR/before_after.mp4   (Chrome on PORT, server on $PORT, else 8815, ffmpeg)
 set -e; port=$1; out=$2; cams=$3; shift 3; here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$out"; : > "$out/list.txt"
 for l in "$@"; do for cam in ${cams//,/ }; do rm -f "$out/f/${l}_"*
   node "$here/film.mjs" "$port" "$out/f" "$l" before,after 30 "$cam" 540x720

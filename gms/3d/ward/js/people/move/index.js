@@ -15,6 +15,7 @@ import { know, track } from './words.js';
 import { createSteps } from './step.js';
 import { createRest } from './rest.js';
 import { createSeat } from './seat.js';
+import { createTouch } from './touch.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, exp, atan2, hypot, sqrt } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); };                      // least jerk
 const E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
@@ -50,7 +51,7 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   for (const k in GESTURES) { const G = GESTURES[k]; lib[k] = sides.map((_, i) => ['prep', 'stroke', 'hold'].map(p => solve(G[p], i))); }
 
   const shapes = {}; for (const h in HANDS) shapes[h] = sides.map(([, g]) => { const q = Array.from({ length: 19 }, () => new Q()); fingers(q, h, g); return q; });
-  const steps = createSteps(person, { ground, side: (person.info?.seed || 1) % 2 ? 1 : -1 }), quiet = createRest(person, { R: rng((person.info?.seed || 1) * 131), axes, shapes, seats, beds }), wt = { loco: 1, sit: 0, lie: 0 }, soft = x => x * x * (3 - 2 * x);
+  const steps = createSteps(person, { ground, side: (person.info?.seed || 1) % 2 ? 1 : -1 }), touch = createTouch(person, axes), quiet = createRest(person, { R: rng((person.info?.seed || 1) * 131), axes, shapes, touch, seats, beds, woman: person.info?.sex === 'woman' }), wt = { loco: 1, sit: 0, lie: 0 }, soft = x => x * x * (3 - 2 * x);
 
   // ---- layers: each eases in over the one below and out again; the joints follow one another ----
   const layer = () => ({ q: null, from: 1e9, take: 1, till: 1e9, leave: 1, more: 0 }), arms = [0, 1].map(() => Array.from({ length: 9 }, layer)), body = Array.from({ length: 4 }, () => ({ v: null, g: 1, from: 1e9, take: 1, till: 1e9, leave: 1 }));
@@ -111,7 +112,7 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
 
     // the chest goes ahead of the hips in a turn
     if (on > 0) { const w = steps.twist * on; B.spine_01.quaternion.premultiply(eq(qa, 0, w * 0.26, 0)); B.spine_02.quaternion.premultiply(eq(qa, 0, w * 0.34, 0)); B.spine_03.quaternion.premultiply(eq(qa, 0, w * 0.40, 0)); }
-    if (on < 1) quiet.pose(dt, sit, lie);
+    { const low = sit > 0 && rig.opts.sit.seat * scaleOf < 0.3; touch.frame(low); if (on < 1) { quiet.pose(dt, sit, lie); touch.frame(low); } }
 
     // arms
     { const go = steps.amp > 0.3; if (go !== went) { went = go; for (const h of hang) if (Rh() < 0.5) hands(h, Rh() * 0.5); } for (const h of hang) { h.t += dt; if ((h.next -= dt) < 0) hands(h); } }
@@ -125,6 +126,8 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
       }
       const g = i ? -1 : 1, b = beat[i].x * busy * k; if (b) { l[2].quaternion.premultiply(eq(qa, b * 0.55, 0, 0)); l[3].quaternion.multiply(eq(qa, b * 0.35, 0, 0)); } l[0].quaternion.premultiply(eq(qa, 0, 0, g * 0.016 * br * on * still));
     }
+
+    if (lie < 1 && person.object.visible) touch.clear(dt, on);
 
     // eyes first, then the head; the eyes stay on what they look at while the head nods
     let gx = 0, gy = 0, see = 0; if (target) { const p = target.isObject3D ? target.getWorldPosition(X) : X.copy(target); B.spine_03.updateWorldMatrix(true, true); B.head.getWorldPosition(Yv); Yv.y += 0.06; p.sub(Yv); B.spine_03.getWorldQuaternion(qb).invert(); p.applyQuaternion(qb); gx = atan2(p.x, p.z); gy = atan2(-p.y, hypot(p.x, p.z)); if (abs(gx) < 1.9) see = 1; else gx = gy = 0; }
@@ -155,5 +158,5 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   };
   // the story sets the mouth after update(): it hands over the loudness, the shapes come from here
   const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice); }; const dice = rng(seed + 5);
-  return person.move = { hang, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
+  return person.move = { hang, touch, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
 }
