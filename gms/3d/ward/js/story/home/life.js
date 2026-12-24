@@ -10,7 +10,7 @@ export function createLife(lines, said = {}) {
     happened(what, clock) { news.push({ what: [].concat(what), clock, heard: {} }); if (news.length > 12) news.shift(); },
     // tags: where they are, holds(name): conditions, tapped: the player asked, so say something even if it is not new. Null: nothing to say
     pick({ who, clock, tags = [], holds = () => true, tapped = false }) {
-      const mine = lines.filter(l => l.who === who && (!l.if || holds(l.if))), when = l => said[l.id] ?? -1e9, old = l => clock - when(l), by = (a, b) => old(b) - old(a) || (a.id < b.id ? -1 : 1), event = l => /^(broke|tidied|mended|episode|street)/.test(l.on);
+      const mine = lines.filter(l => l.who === who && (!l.if || holds(l.if))), when = l => said[l.id] ?? -1e9, old = l => clock - when(l), by = (a, b) => old(b) - old(a) || (a.id < b.id ? -1 : 1), event = l => /^(broke|tidied|mended|episode|street|today|over)/.test(l.on);
       const fresh = l => said[l.id] === undefined || old(l) > AGAIN && mine.filter(q => q !== l && when(q) > when(l)).length >= mine.length >> 1 && mine.every(q => q === l || q.on !== l.on || when(q) > when(l)), since = f => Math.min(1e9, ...mine.filter(f).map(old));
       for (const n of [...news].reverse()) { if (clock - n.clock > FRESH || n.heard[who]) continue; for (const w of n.what) { const l = mine.filter(q => q.on === w && fresh(q)).sort(by)[0]; if (!l || !w.startsWith('broke') && since(q => root(q) === root(l)) < THANKS) continue; n.heard[who] = true; said[l.id] = clock; return l.id; } }
       if (!tapped && since(l => !event(l)) < PAUSE) return null;

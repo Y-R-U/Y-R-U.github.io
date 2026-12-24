@@ -148,6 +148,11 @@ export function createSim({ items, bounds = null, fixed = [], seed = 1, avoid = 
     return true;
   }
 
+  // not here for so many seconds
+  function send(id, seconds) { const e = map.get(id); e.state = 'away'; e.back = S.t + seconds; e.due = -1; refit(e); emit({ type: 'gone', entity: e, changed: true }); }
+  // carried somewhere else by nobody in particular: counts as knocked, so that anybody can put it back. Nobody else does before `due` seconds are over
+  function move(id, to, due = 600) { const e = map.get(id); if (!e || e.state === 'away') return false; const from = e.step; Object.assign(e, to, { step: Math.max(1, e.step), health: Math.min(e.health, round(e.max * LIMITS[0])), due: S.t + due }); refit(e); emit({ type: 'move', entity: e, from, to: e.step, changed: true }); return true; }
+
   // watched(e): someone is looking at it. Helpers prefer to work unseen, but do not wait for ever.
   function tick(dt, watched = () => false) {
     S.t += dt;
@@ -163,7 +168,7 @@ export function createSim({ items, bounds = null, fixed = [], seed = 1, avoid = 
   }
 
   const sim = {
-    hit, repair, tick, fits, rectsOf, add, log, mobs,
+    hit, repair, move, send, tick, fits, rectsOf, add, log, mobs,
     entities: map, get: id => map.get(id), list: () => [...map.values()],
     get t() { return S.t; }, get world() { return S.world; },
     setWorld(w) { S.world = w; emit({ type: 'world', world: w }); },

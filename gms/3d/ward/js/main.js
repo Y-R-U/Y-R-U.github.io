@@ -32,6 +32,8 @@ async function start() {
     if (Date.now() - t > 60000) boot.reload();
   });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // three's own never ends when a material is thrown away while it waits for the shaders: a place left early
+  renderer.compileAsync = (o, camera, target = null) => { const left = renderer.compile(o, camera, target); return new Promise(done => { const look = () => { for (const m of left) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) left.delete(m); } if (left.size) setTimeout(look, 10); else done(o); }; look(); }); };
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.info.autoReset = false; if (query.get('dev') !== '1') renderer.debug.checkShaderErrors = query.has('check');      // asking for errors makes every program wait for the one before
 
@@ -56,7 +58,7 @@ async function start() {
   rig = createCamera({ w: 9, d: 9, h: 4, wall: 0.2 }, EYE_HEIGHT); camera = rig.camera; const forge = createForge(renderer, camera);
   hud = createHud({ settings, act, supports, builtLevel: quality, stats });
   input = createInput(surface, { isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
-  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), after: query.has('after') ? query.get('after') !== '0' : null });
+  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), today: query.get('happen'), after: query.has('after') ? query.get('after') !== '0' : null });
   // a tap on a creature chooses it and, unless a fight is on, walks up to it; in a fight that takes a tap on the one already chosen
   const walk = createWalk({ surface, hud: hudRoot, rig, player, input, stage: () => travelling ? null : stage, people: () => folkNow(), thin: () => game.thin.open ? game.thin.at : null,
     foe: { before: () => game.fight.target, still: m => game.fight.target === m, of: (e, was) => !game.tapUsed(e) ? null : game.fight.target && (game.fight.target === was || !game.fight.engaged) ? game.fight.target : 'chosen' },

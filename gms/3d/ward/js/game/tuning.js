@@ -72,7 +72,7 @@ export const TUNE = {
   // somebody who is away for a while after he was beaten (js/game/lair.js): minutes of play until he is back; `soon`: the last of them, when the candle says so; close: from how near one can read it
   lair: { minutes: 20, soon: 3, close: 2.7 },
   tidy: { reach: 1.5, hold: [0, 0.28, 0.42, 0.55], heavy: [45, 90], next: 0.14, door: 0.8, long: 2.9, behind: ['oaksofa2', 'oakchair2', 'houseplant1', 'pianostool1', 'feeder1'] },      // seconds of work by how broken it is, less for small things (up to heavy[0] points), more for big ones; until the next; until a door may take the button; behind: things nobody can walk up to, done from further off
-  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, hat: { blows: 6, k: 0.5 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
+  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, hat: { blows: 6, k: 0.5 }, soap: 2, wick: { casts: 6, k: 1.5 }, flag: 12, spoon: { reach: 7, hold: 2.2 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
   lore: { perLevel: 0.004, numbers: 5 }, will: 0.8,                               // extra damage per level of Beastlore, from when health shows as a number; experience a second for being there
   tiers: [1, 12, 30, 55, 80],         // Shaping level at which the tool gets better
   door: 1.25,
@@ -88,6 +88,8 @@ export const TUNE = {
     // instead of the station: after a wrecked ward, or when `trips` journeys within `lately` seconds went both to the ward and the station. days: good ones, one more from `heavy` on, never past `most`
     unit: { trips: 3, lately: 5400, days: 3, heavy: 30, most: 7, things: 3, least: 45, slow: 330, broke: 4, pause: 14, hurry: 40 },
   },
+  // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time
+  happen: { first: 240, pause: [600, 900], wait: 1500, keep: 600 },
   zoom: 0.36,                        // how near the third-person view comes for a fight (0 near, 1 far)
   tilt: -0.10,                       // and how much lower it looks from, in radians
 };

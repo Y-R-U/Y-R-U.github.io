@@ -18,19 +18,20 @@ const def = {
     for (const s of [-1, 1]) { k.part(s < 0 ? 'armL' : 'armR', { pivot: [s * 0.066, 0.205, 0] }); k.add(tube(spline([[s * 0.062, 0.205, 0], [s * 0.104, 0.17, 0.012], [s * 0.112, 0.125, 0.03]], 6), 0.022, { radial: 7 }), COAT, { grain: 0.4 }); k.add(ball(0.021, 0.020, 0.021, 8), SKIN, { p: [s * 0.112, 0.112, 0.035] }); k.add(tube([[s * 0.112, 0.108, 0.04], [s * 0.114, 0.082, 0.05]], 0.0075, { radial: 5 }), SKIN, {}); }
   },
 };
-export function createGnome({ twin, scene }) {
+// at: somewhere else than his own bed, for js/game/happenings/grout.js; then somebody else says when he is to be seen
+export function createGnome({ twin, scene }, at = null) {
   const e = twin.sim.get('gnome1'), f = buildForm(def, { ...e, id: 'grout', kind: 'gnome' }, { floorFree: () => true }), o = new THREE.Group(), parts = {}; for (const [n, p] of f.rig.parts) parts[n] = p; for (const n of ['browL', 'browR', 'hat']) parts.head.g.add(parts[n].g);
-  f.object.position.set(0, 0, 0); f.object.rotation.set(0, 0, 0); o.add(f.object); o.name = 'grout'; o.userData.dynamic = true; o.visible = false; const home = { x: e.home.x + 0.3, z: e.home.z, rot: PI / 2 }; o.position.set(home.x, 0, home.z); o.rotation.y = home.rot; // this garden's own light and colours, taken from what already grows in it
-  const own = {}; scene.getObjectByName('props')?.traverse(m => { if (m.isMesh && m.parent?.name === 'only:magic' && /^home-(flora|sap)$/.test(m.material.name)) own[m.material.name.slice(5)] ||= m.material; });
+  f.object.position.set(0, 0, 0); f.object.rotation.set(0, 0, 0); o.add(f.object); o.name = 'grout'; o.userData.dynamic = true; o.visible = false; const home = at || { x: e.home.x + 0.3, z: e.home.z, rot: PI / 2 }; o.position.set(home.x, 0, home.z); o.rotation.y = home.rot; // this garden's own light and colours, taken from what already grows in it
+  const own = {}; (at ? scene : scene.getObjectByName('props'))?.traverse(m => { if (m.isMesh && (at || m.parent?.name === 'only:magic') && /^(home|park)-(flora|sap)$/.test(m.material.name)) own[m.material.name.slice(5)] ||= m.material; });
   o.traverse(m => { m.castShadow = false; m.frustumCulled = false; if (m.isMesh && own[m.name]) m.material = own[m.name]; }); scene.add(o);
   const E = new THREE.Euler(), set = (n, x, y = 0, z = 0) => { const p = parts[n]; p.g.quaternion.setFromEuler(E.set(x, y, z)); p.g.position.copy(p.pivot).sub(p.pivot.clone().applyQuaternion(p.g.quaternion)); };
   let t = 0, up = 0, to = 0, size = 1, hop = 9, talk = 0, mood = 0, point = 0, turn = 0, on = false;
   const api = {
     object: o, mouth: null, pointing: false, target: null, at: new THREE.Vector3(home.x, 0.72, home.z), base: home.rot, get up() { return to === 1; },
     // face down in the soil until someone comes; then on his feet
-    lie() { to = up = 0; size = 1; hop = 9; }, wake(now) { to = 1; if (now) up = 1; else hop = 0; }, jump() { hop = 0; },
+    lie() { to = up = 0; size = 1; hop = 9; }, wake(now) { to = 1; if (now) up = 1; else hop = 0; }, jump() { hop = 0; }, stand(x, z) { home.x = x; home.z = z; o.position.set(x, 0, z); },
     update(dt, eye) {
-      const show = twin.world === 'magic'; if (show !== on) { on = show; if (show) twin.veil('gnome1', true); } o.visible = show; if (!show) return; t += dt; hop += dt;
+      const show = at ? o.visible : twin.world === 'magic' && e.state !== 'away'; if (!at && show !== on) { on = show; if (show) twin.veil('gnome1', true); } o.visible = show; if (!show) return; t += dt; hop += dt;
       up += (to - up) * (1 - Math.exp(-dt * 9)); size += ((to ? 1.95 : 1.25) - size) * (1 - Math.exp(-dt * 6)); const m = Math.min(1, api.mouth?.() || 0); talk += (m - talk) * (1 - Math.exp(-dt * 30)); mood += ((m > 0.05 ? 1 : 0) - mood) * (1 - Math.exp(-dt * 5)); point += ((api.pointing ? 1 : 0) - point) * (1 - Math.exp(-dt * 8));
       const h = Math.min(1, hop / 0.5), jump = 4 * h * (1 - h) * 0.32, stamp = mood * abs(sin(t * 7.3)) * 0.02 * up, look = api.pointing && api.target ? api.target : eye, want = wrap(Math.atan2(look.x - home.x, look.z - home.z) - home.rot); turn += (Math.max(-2, Math.min(2, want)) * up - turn) * (1 - Math.exp(-dt * 6)); o.rotation.set(0, home.rot + turn, 0); o.position.y = jump + stamp + (1 - up) * 0.09 * size; o.scale.setScalar(size);
       const kick = (1 - up) * (0.05 + mood * 0.12); f.object.rotation.set((1 - up) * (PI / 2 - 0.08) + kick * sin(t * 13) * 0.4 + (1 - h) * -0.25 * (hop < 0.5 ? 1 : 0), 0, (1 - up) * 0.12 * sin(t * 2)); api.at.set(o.position.x + (1 - up) * 0.3, up * 0.29 * size + 0.12, o.position.z);

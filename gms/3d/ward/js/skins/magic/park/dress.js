@@ -41,7 +41,7 @@ export function enter({ scene, built, quality = 'high' }) {
 // Shaders that nobody else builds ahead (js/engine/forge.js leaves out ShaderMaterial): one a frame, then one pixel of each
 async function warmUp(renderer, camera, list) {
   const holder = new THREE.Scene(), tiny = new THREE.WebGLRenderTarget(2, 2), frame = () => new Promise(r => requestAnimationFrame(r)); holder.matrixWorldAutoUpdate = false;
-  for (const o of list) { const c = new THREE.Mesh(o.geometry, o.material); c.frustumCulled = false; await frame(); if (!now) break; holder.children = [c]; await renderer.compileAsync(holder, camera); await frame(); const was = renderer.getRenderTarget(); renderer.setRenderTarget(tiny); renderer.render(holder, camera); renderer.setRenderTarget(was); } holder.children = []; tiny.dispose();
+  const mine = now; for (const o of list) { const c = new THREE.Mesh(o.geometry, o.material); c.frustumCulled = false; await frame(); if (now !== mine) break; holder.children = [c]; await renderer.compileAsync(holder, camera); await frame(); if (now !== mine) break; const was = renderer.getRenderTarget(); renderer.setRenderTarget(tiny); renderer.render(holder, camera); renderer.setRenderTarget(was); } holder.children = []; tiny.dispose();
 }
 export function leave() { now = null; forget(); }
 async function dress(scene, turn = async () => {}) {

@@ -82,6 +82,7 @@ export const LOOKS = {
     { name: 'Bruise', pal: ['#3c3540', '#544b55', '#67454c', '#35502a'], parts: ['bandage'] },
     { name: 'Rust', pal: ['#533a29', '#6a5240', '#704a42', '#3a4d22'], parts: ['peg'] },
     { name: 'Compost', pal: ['#3a4230', '#545a40', '#604a42', '#4a5a20'], parts: [] },
+    { name: 'Collector', pal: ['#a39c8c', '#b9b09c', '#8a6158', '#6d6a3a'], parts: ['bandage'], rare: true },      // only when asked for: js/game/happen/thief.js
   ] },
   thorn: { eye: ['#ffb84a', '#d8480a'], pupil: [1.3, 1.3, 0.24], variants: [
     { name: 'Privet', pal: ['#52603c', '#857b50', '#66503c', '#7a2428'], parts: ['berries'] },

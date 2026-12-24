@@ -3,14 +3,14 @@
 import { TUNE } from './tuning.js';
 const E = TUNE.episode, H = TUNE.ladder.hold, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // out(): somebody else sees to a hero who has been struck down, see faint.js
-export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () => ({}), out = () => false }) {
+export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () => ({}), out = () => false, stay = () => false }) {
   let twin = null, stage = null, t = 0, next = null, sense = null, over = null, touched = [], turn = null, count = 0, beaten = 0, still = 0, felt = 0, kept = null, heavy = false;
   const api = {
     auto: true, get count() { return count; }, get sensing() { return !!sense?.active; }, get next() { return Math.max(0, (next ?? E.first) - t); }, get over() { return over; },
     // seconds until the next change, either way, as far as anybody can tell; null: not by itself
     get left() {
       if (!twin || !twin.open || twin.switching || !api.auto) return null; if (twin.world === 'real') return kept ? H.least + H.warn + kept.t * H.give : sense?.active ? Math.max(0, felt) : Math.max(0, (next ?? E.first) - t) + still + (heavy ? H.warn : E.warn);
-      if (over) return Math.max(0, over.t); const f = fightNow(); if (f.down) return null; if (f.engaged) return Math.max(E.longest - t, E.after + E.afterWarn); const up = f.mobs?.list.some(m => m.up), l = [E.longest - t]; if (beaten) l.push((up ? E.linger : E.after) - f.calm); else if (!up) l.push((f.sleepers?.length || f.keeper ? E.empty * 4 : E.empty) - t); return Math.max(0, Math.min(...l)) + E.afterWarn;
+      if (over) return Math.max(0, over.t); if (stay()) return null; const f = fightNow(); if (f.down) return null; if (f.engaged) return Math.max(E.longest - t, E.after + E.afterWarn); const up = f.mobs?.list.some(m => m.up), l = [E.longest - t]; if (beaten) l.push((up ? E.linger : E.after) - f.calm); else if (!up) l.push((f.sleepers?.length || f.keeper ? E.empty * 4 : E.empty) - t); return Math.max(0, Math.min(...l)) + E.afterWarn;
     },
     // put off for as long as somebody holds on; the longer, the later it is back
     get kept() { return kept?.t ?? 0; },
@@ -40,7 +40,7 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
       if (twin.world === 'real') { still = Math.max(0, still - dt); if (busy) still = Math.max(still, sense?.active ? 0 : 6); if (!api.auto || busy || !twin.open || still > 0 && !sense?.active) return; t += dt; if (t > (next ?? E.first) && !sense?.active) { felt = heavy ? H.warn : E.warn; sense = twin.foreshadow(felt, heavy ? H.strength : E.strength, { then: 'magic', curve: E.curve }); tell('sense'); try { navigator.vibrate?.(18); } catch { /* not here */ } } return; }
       t += dt; if (over) { over.t -= dt; if (over.t <= 0 && !over.sent) { over.sent = true; twin.switchWorld('real', { reason: over.why, seconds: E.seconds }); } return; }
       const fight = fightNow(); if (fight.down) { if (out()) return; over = { why: 'fallen', t: E.fallen }; return; }
-      if (!api.auto) return;
+      if (!api.auto || stay()) return;
       if (fight.engaged) return; const left = fight.mobs?.list.some(m => m.up), more = left || fight.sleepers.length || fight.keeper;
       if (beaten && fight.calm > (left ? E.linger : E.after)) go('won'); else if (t > E.longest || !left && !beaten && t > (more ? E.empty * 4 : E.empty)) go('faded');
     },

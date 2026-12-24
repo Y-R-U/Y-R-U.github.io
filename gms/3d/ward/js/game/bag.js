@@ -7,6 +7,12 @@ export const ITEMS = {
   leaf: { name: 'Offended Leaf', from: 'thorn', blurb: 'Rustles whenever you say "salad".', use: 'Crush it: every spell is ready again' },
   coal: { name: 'Royal Briquette', from: 'king', blurb: 'By appointment to His Majesty, who would like a word.', use: 'Rub it on the tool: the next blows hit harder' },
   hat: { name: 'Hard Hat', from: 'foreman', blurb: 'One careful owner. Smells of Mondays.', use: 'Put it on: the next six blows count half' },
+  // from what is on after the story, js/game/happenings
+  soap: { name: "Somebody's Soap", from: 'queue', blurb: 'There is a hair on it. It is not your hair.', use: 'Lather up: the next two blows slide off' },
+  card: { name: 'Postcard', from: 'grout', blurb: 'From the gnome, to the gnome. "Weather fine. Stood still. Wish you were here."', use: 'Read it again: you feel completely better' },
+  wick: { name: 'A Bit of Wick', from: 'lamps', blurb: 'Burns at both ends. Nobody has checked the middle.', use: 'Light it: the next six spells hit harder' },
+  spoon: { name: "Somebody's Spoon", from: 'thief', blurb: 'Bent. Not by eating.', use: 'Bang it on something: everybody near you sees stars' },
+  flag: { name: 'The Winning Colours', from: 'brawl', blurb: 'A rag on a stick. Both sides had the same one.', use: 'Wave it: nobody bothers you for a little while' },
   // to keep: it does nothing, cannot be left behind and is given once
   acorn: { name: "Grumblewood's Acorn", from: 'keeper', blurb: 'It fell off somebody in the spring. Do not plant it indoors.', use: null, keep: true },
 };

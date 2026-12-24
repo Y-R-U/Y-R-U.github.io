@@ -5,6 +5,7 @@ import { SCENES, ORDER } from './scenes.js';
 import { createLife } from './life.js';
 import { createOmens } from './omens.js';
 import { KINDS } from '../../twin/kinds.js';
+import { HOME as TODAY } from '../../game/happenings/lines.js';
 const PI = Math.PI, S = PI / 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 // where the two of them like to stand: x, z, which way they look, and what lines go with it
 const SPOTS = {
@@ -15,10 +16,12 @@ const DAY = { mum: { in: ['cooker', 'sink', 'counter', 'table', 'arch', 'sofa'],
 const WATCH = [[4.3, -2.2, 0], [1.15, -1.95, 0], [-2.0, -2.0, 0], [-0.9, -7.4, 0], [5.6, -2.4, 0]];
 
 export async function createHome(K) {
-  const { rec, D, game, player, rig, ops, sound } = K, F = new THREE.Vector3(), L = await fetch(new URL('./lines.json', import.meta.url)).then(r => r.json()); K.learn(L, 'home');
-  const daily = ['mum', 'dad'].flatMap(k => Object.entries(L.scenes[k]).map(([id, l]) => ({ id, ...l }))), life = createLife(daily, rec.said ||= {});
+  const { rec, D, game, player, rig, ops, sound } = K, F = new THREE.Vector3(), L = await fetch(new URL('./lines.json', import.meta.url)).then(r => r.json()); K.learn(L, 'home'); K.learn({ speakers: {}, scenes: { today: Object.fromEntries(TODAY.map(l => [l.id, l])) } }, 'home');
+  const daily = [...['mum', 'dad'].flatMap(k => Object.entries(L.scenes[k]).map(([id, l]) => ({ id, ...l }))), ...TODAY], life = createLife(daily, rec.said ||= {});
   let stage = null, family = null, gnome = null, omens = null, offs = [], t = 0, tick = 0, soon = 0, walked = 0, last = null, talked = 0, turned = 0, foe = null, pot = null, ready = false, building = null, praise = 0;
   const done = rec.done, lift = { cast: null, making: null, drive: null }, sim = () => stage.twin.sim, clock = () => D.clock, mum = () => family?.of('mum'), dad = () => (family || lift.cast)?.of('dad'), hero = () => player.pos, room = (x = hero().x, z = hero().z) => stage.place.roomAt(x, z), at = () => stage?.place.id;
+  // what is on today, js/game/happen.js
+  game.on('today', what => { life.happened(what, clock()); soon = Math.min(soon, t + 1.2); });
   const inside = () => at() === 'home' && room() !== 'yard', next = () => ORDER.find(s => !done[s]);
   // everything a scene may ask about
   const holds = name => { const w = K.also?.(name); if (w !== undefined) return w; const [a, b] = name.split(':'); if (b) return rec.tone[a] === b; const step = id => sim().get(id)?.step; return a === 'kettle' ? step('kettle1') > 0 : a === 'newkettle' ? step('kettle1') === 0 : a === 'telly' ? step('telly1') > 0 : a === 'inside' ? inside() : false; };
@@ -121,7 +124,7 @@ export async function createHome(K) {
       if (t > (n.next ??= t + 8 + Math.random() * 10) && n.stare <= 0 && !K.talking()) { if (clock() - (rec.chore || 0) > 45 && next() !== 'living' && next() !== 'kitchen' && chore(n)) continue; errand(n); }
     }
     // nobody came close enough to say anything about it: somebody tries again
-    const last = life.news.at(-1); if (/^(broke|street)/.test(last?.what[0]) && clock() - last.clock < 34 && !Object.keys(last.heard).length && t > again && calm() && !family.list.some(n => n.path.length && n.quietTill === 0)) { again = t + 5; heard(); }
+    const last = life.news.at(-1); if (/^(broke|street|today|over)/.test(last?.what[0]) && clock() - last.clock < 34 && !Object.keys(last.heard).length && t > again && calm() && !family.list.some(n => n.path.length && n.quietTill === 0)) { again = t + 5; heard(); }
     if (t > soon && calm()) { const news = life.news.at(-1), hot = news && clock() - news.clock < 40, n = family.list.filter(q => !q.path.length && !q.job && t > (q.quietTill || 0) && far(p, q.def.x, q.def.z) < (hot ? 4.5 : 3.4) && (room(q.def.x, q.def.z) === room() || hot && clear(q.def.x, q.def.z))).sort((a, b) => far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n && (hot && !news.heard[n.id] || player.speed < 0.4)) { soon = t + (hot ? 9 : 19); speak(n).then(ok => { if (!ok) soon = t + 6; }); } }
   }
 
