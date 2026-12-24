@@ -154,6 +154,15 @@ export async function createWalks(K) {
   }
   // the first time over there belongs to the story, afterwards it comes when it likes
   const settle = () => { if (at() === 'bush') game.episode.auto = !!done.ring && !trial; else if (at() === 'park') game.episode.auto = !!done.bin; else if (at() === 'ward') game.episode.auto = done.thursday || !done.call; };
+  // somebody who has lost the track in the bush and stands still: the eyes go back to it, and along it towards the clearing
+  const lost = { t: 0, still: 0, yaw: 0, to: null, line: null };
+  function wayOn(dt) {
+    if (done.ring || stage.twin.world !== 'real') { lost.t = 0; lost.to = null; return; } if (calm()) lost.t += dt; const p = hero(), mine = Math.abs(wrap(rig.yaw - lost.yaw)) < 1e-4;
+    lost.still = calm() && mine && player.speed < 0.1 && !player.autorun ? lost.still + dt : 0; if (!lost.still) lost.to = null;
+    if (!lost.line) { lost.line = []; import('../../places/bush/plan.js').then(m => { lost.line = m.PATHS.find(q => q.id === 'track').line; }); }
+    if (!lost.to && lost.t > 75 && lost.still > 3 && lost.line.length) { const l = lost.line, end = l.reduce((b, q, i) => far(RING, q[0], q[1]) < far(RING, l[b][0], l[b][1]) ? i : b, 0), i = l.reduce((b, q, i) => far(p, q[0], q[1]) < far(p, l[b][0], l[b][1]) ? i : b, 0), q = l[far(p, l[i][0], l[i][1]) > 4 ? i : i + Math.sign(end - i) * Math.min(Math.abs(end - i), 8)]; lost.to = q; lost.t = 40; lost.k = 0; }
+    if (lost.to && (lost.k += dt) < 2.5) rig.yaw += wrap(Math.atan2(p.x - lost.to[0], p.z - lost.to[1]) - rig.yaw) * (1 - Math.exp(-dt * 2.2)); lost.yaw = rig.yaw;
+  }
   async function make(s) { return making ||= (async () => { const [{ createFamily }, { STRANGER }] = await Promise.all([import('../../people/family.js'), import('../../people/stranger.js')]), f = await createFamily({ ...K.stageFor(s), cast: [STRANGER] }); if (stage !== s) { f.dispose(); return; } cast = f; f.busy = game.tapUsed; f.onTap = n => { if (done.stranger && calm()) speak(n, true); }; const n = marj(); feel(n, 'wild'); if (rec.named) n.label = n.tag.textContent = 'Marjorie'; if (!done.stranger) f.show(n, false); else haunt(n); })(); }
   function haunt(n) { const p = hero(), l = HAUNTS.filter(h => far(p, h[0], h[1]) > 9), h = l[(rec.visits = (rec.visits || 0) + 1) % l.length], s = cast.free(h[0], h[1]); cast.place(n, s.x, s.z, Math.atan2(h[2] - s.x, h[3] - s.z)); n.haunt = h; n.act = 'look'; }
 
@@ -179,6 +188,7 @@ export async function createWalks(K) {
       const b = bear(); if (sitting && b && far(b.pos, -12, -11) < 1.2) { b.setMood('sit'); sitting = false; }
       if (trial) free0(dt); if (at() === 'bush' && done.stranger && stage.twin.world === 'real') day();
       if (at() === 'bush' && !done.bridge) walked += player.speed * dt; if (at() === 'bush' && !done.bridge && calm()) for (const [id, m] of THOUGHTS) if (!rec.said[id] && walked > m) { rec.said[id] = clock() + 1; ops.say(id, { view: false }); break; }
+      if (at() === 'bush') wayOn(dt);
       if ((tick += dt) > 0.3) { tick = 0; const s = due(); if (s) begin(s); }
     },
   };

@@ -79,7 +79,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   }
   let tidied = 9, greeted = false; const fighter = () => Math.max(...['striking', 'embercraft', 'frostcraft'].map(skills.level)), challenger = () => fighter() >= TUNE.keeper.challenge;
   // hold to wake somebody: a tap is not enough
-  function rouse(dt, o, f) { if (holding && !latch && offer?.wake === o.wake) { waking += dt; if (waking >= TUNE.wake.hold) { waking = 0; holding = false; offer = null; ui.offer(null); f(); return; } } else { waking = 0; if (latch) { holding = false; latch = 0; } } offer = o; ui.offer({ ...o, k: waking / TUNE.wake.hold }); }
+  function rouse(dt, o, f) { if (holding && !latch && offer?.wake === o.wake) { waking += dt; if (waking >= TUNE.wake.hold) { waking = 0; holding = false; offer = null; ui.offer(null); f(); return; } } else { waking = 0; if (latch) { holding = false; latch = 0; if (!ui.waiting) ui.note('Hold it down for a moment'); } } offer = o; ui.offer({ ...o, k: waking / TUNE.wake.hold }); }
   function chores(dt) {
     // a tap keeps going by itself until the stick is pushed anew
     if (!holding) latch = 0; else if (latch) { const m = input().movement(), push = Math.hypot(m.x, m.y ?? 0); if (latch === 1) { if (push < 0.2) latch = 2; } else if (push > 0.4) { latch = 0; holding = false; } }
@@ -123,7 +123,9 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   // on arriving, the eyes start on the way back and come round to the way ahead
   let glance = null; function turnRound(dt, looking) { if (looking || input().movement().active) { glance = null; return; } if (!window.__seen) return; glance.t += dt; const k = Math.min(1, Math.max(0, (glance.t - 0.9) / 1.7)); rig.yaw = glance.from + wrap(glance.to - glance.from) * k * k * (3 - 2 * k); if (k === 1) glance = null; }
   // a scene or a spell of tidying leaves the eyes on the floor; walking on brings them up again
-  function level(dt) { if (rig.view === 'first' && twin?.world === 'real' && lookT > 0.8 && !player.hold && !story() && !tidy && player.speed > 0.6 && Math.abs(rig.pitch + 0.05) > 0.1) rig.pitch += (-0.05 - rig.pitch) * (1 - Math.exp(-dt * 1.7)); }
+  // a scene that ended with a look at the sky lets go of it by itself
+  let sky = 0;
+  function level(dt) { if (story()) sky = 4; else if ((sky -= dt) < 0 || rig.pitch < 0) sky = 0; if (rig.view === 'first' && twin?.world === 'real' && lookT > 0.8 && !player.hold && !story() && !tidy && (player.speed > 0.6 || sky && rig.pitch > 0) && Math.abs(rig.pitch + 0.05) > (sky ? 0.02 : 0.1)) rig.pitch += (-0.05 - rig.pitch) * (1 - Math.exp(-dt * 1.7)); }
   const game = {
     tell, sound,
     quality, bag, setSlot, useItem, get audio() { return audio; }, parts: { rig, player }, get book() { return book; }, get paused() { return paused; },

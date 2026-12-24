@@ -132,7 +132,7 @@ export async function createHome(K) {
     if (s === 'leave') { const q = rec.rest; q.t += tick; return q.t > 55 && walked > 7 && talked > 0 && player.speed < 1.2 || q.t > 130 ? s : null; }
     if (s === 'ride') { if (!lift.cast) { fetchDad(); return null; } byDoors(); return since > 1 && (near(dad(), 2.1) || far(p, 0.9, 4.6) < 1.5 || since > 90 && player.speed < 0.3) ? s : null; }
     if (s === 'door') return s; if (s === 'living') return r === 'living' && near(dad(), 4.4) || r === 'living' && since > 14 ? s : null; if (s === 'kitchen') return r === 'kitchen' && (near(mum(), 4.2) || since > 14) ? s : null;
-    if (s === 'yard') return r === 'yard' && near(dad(), 4.6) || r === 'yard' && since > 30 ? s : null; if (s === 'wrong') return since > (rec.tidied > 2 ? REST.wrong * 0.7 : REST.wrong) && stage.twin.open ? s : null; if (s === 'other' || s === 'found') return s; if (s === 'walk') return since > REST.walk && r === 'yard' && near(dad(), 9) || since > REST.walk * 2.2 ? s : null; return null;
+    if (s === 'yard') return r === 'yard' && near(dad(), 4.6) && room(dad().def.x, dad().def.z) === 'yard' || r === 'yard' && since > 30 ? s : null; if (s === 'wrong') return since > (rec.tidied > 2 ? REST.wrong * 0.7 : REST.wrong) && stage.twin.open ? s : null; if (s === 'other' || s === 'found') return s; if (s === 'walk') return since > REST.walk && r === 'yard' && near(dad(), 9) || since > REST.walk * 2.2 ? s : null; return null;
   }
   async function begin(s) {
     const c = SCENES[s], f = family; rec.scene = s; rec.mark ||= 'start'; if (f) { for (const n of f.list) { n.job = null; n.bend = 0; n.stare = 0; } f.quiet = true; } game.episode.auto = false;

@@ -68,8 +68,8 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
       else rec.tone[rec.scene + (rec.mark === 'after' ? '2' : '')] ??= 'silent';
     },
     async until(name, { nag = [], every = 10, help = 0, giveUp = 0, stop: hard }) {
-      if (hard) skip = false; const f = nights?.CHECK[name] || walks?.CHECK[name] || home?.CHECK[name] || CHECK[name], aim = nights?.TARGET[name] || walks?.TARGET[name] || home?.TARGET[name] || TARGET[name], from = t; let next = t + every, i = 0;
-      while (!f() && !(giveUp && t - from > giveUp) && !skip) { await until(() => f() || extra.length || nag.length && t > next || help && t - from > help && !focus || giveUp && t - from > giveUp); if (help && t - from > help && aim) { focus = spot(aim); person = false; } if (f()) break; if (extra.length) { await say(extra.shift(), { view: false, cut: f }); next = Math.max(next, t + 5); } else if (nag.length && t > next) { await say(nag[i++ % nag.length], { view: false, cut: f }); next = t + every * (1 + i * 0.5); } }
+      if (hard) skip = false; const f = nights?.CHECK[name] || walks?.CHECK[name] || home?.CHECK[name] || CHECK[name], aim = nights?.TARGET[name] || walks?.TARGET[name] || home?.TARGET[name] || TARGET[name], from = t; let next = t + every, i = 0, had = hits;
+      while (!f() && !(giveUp && t - from > giveUp) && !skip) { await until(() => f() || extra.length || nag.length && t > next || help && t - from > help && !focus || giveUp && t - from > giveUp); if (help && t - from > help && aim) { focus = spot(aim); person = false; } if (f()) break; if (extra.length) { await say(extra.shift(), { view: false, cut: f }); next = Math.max(next, t + 5); } else if (nag.length && t > next && name === 'beaten' && hits !== had) { had = hits; next = t + every; } else if (nag.length && t > next) { await say(nag[i++ % nag.length], { view: false, cut: f }); next = t + every * (1 + i * 0.5); } }
       focus = null;
     },
     async switch(to, { warn = 0 }) { if (stage.twin.world === to) return; if (to === 'magic') { held = true; player.autorun = false; input().releaseAll(); voice.hear(1500, warn); held = false; } sound.world(null, 2); await game.episode.call(to, { warn, reason: 'story' }); sound.world(to, 2); },
@@ -163,7 +163,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   game.on('keeper', e => { if (e.type === 'wake') { const set = game.fight.keeper?.rival ? 'ibis' : 'bear'; voice.know(set).then(() => voice.load(voice.ids(set), { add: true })); } });
   game.talking = () => !!talker;
   game.on('say', async ({ who, group, index, text }) => {
-    if (!SETS[who] || running || talker) return; const s = stage, crew = CROWD.has(who) ? s?.folk?.crew : who === 'gardener' ? s?.folk?.gardener : null, c = await clip(SETS[who], group, index), n = crew?.of(who), m = n ? { x: n.def.x, z: n.def.z, def: { name: n.def.label } } : game.fight.keeper?.mob; if (!c || running || talker || who !== 'after' && stage !== s) return;
+    if (!SETS[who] || running || talker) return; const s = stage, crew = CROWD.has(who) ? s?.folk?.crew : who === 'gardener' ? s?.folk?.gardener : null, c = await clip(SETS[who], group, index), n = crew?.of(who); if (who === 'gardener' && n && walks?.rec.done.merv) n.def.label = n.label = 'Merv'; const m = n ? { x: n.def.x, z: n.def.z, def: { name: n.def.label } } : game.fight.keeper?.mob; if (!c || running || talker || who !== 'after' && stage !== s) return;
     const h = voice.play(c, { pan: m && who !== 'after' && who !== 'bolster' ? pan(m) : 0 }), name = { after: 'Somebody', bolster: 'Sir Bolster' }[who] || m?.def.name; if (n) { n.talk = Math.max(n.talk || 0, h.seconds); n.mouth = () => h.ended ? 0 : h.level(); } if (name) game.ui.line(name, text, Math.max(3.4, h.seconds + 0.6)); });
 
   // ?scene=door: straight to a scene of the second chapter, for trying things out. Everything before it counts as done
