@@ -3,13 +3,16 @@ export const TUNE = {
   episode: {
     first: 70, calm: [170, 260],      // quiet time in reality before the first one, and between later ones, should the hero not go by himself
     lull: 25,                         // it does not come while somebody tidies or talks, nor this long afterwards
-    warn: 12, strength: 0.75,         // how long the feeling builds, and how far
+    warn: 14, strength: 0.8, curve: 1.2,   // how long the feeling builds, how far, and how evenly (1) or late
     longest: 240,                     // the other world lets go by itself after this, once nothing is after you
-    after: 5, afterWarn: 2.2,         // peace needed after the last creature is gone before going back, then the short feeling on the way out
+    after: 5, afterWarn: 2.8,         // peace needed after the last creature is gone before going back, then the short feeling on the way out
     linger: 26, empty: 14,            // the same with creatures left that nobody is fighting; and where there are none at all
     fallen: 1.5,                      // on the ground before waking up
     seconds: 2.1, turn: 1.5,          // the switch itself; turning to face what happened
   },
+  // a say in it, by level of Will (js/game/will.js). far: the little moon shows from so many seconds before a change, here and over there; hold: offered from `from` seconds before it comes, lasts `most`,
+  // buys `least` and `give` for each second held, then comes back with less notice (`warn`) and stronger, and is spent for `cool`; press: seconds on the button; call.cool: rest after coming back; leave.calm: seconds without a blow
+  ladder: { read: { level: 5, far: [100, 45] }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 14, press: 0.9, cool: 45 }, leave: { level: 18, press: 0.9, calm: 2.5 } },
   hero: { health: 100, perLevel: 1.2, regenAfter: 6, regen: 4, wake: 0.6, venomRate: 1.6, taken: 0.85, pushed: 0.55, radius: 0.24 },
   pace: 1.2,                          // how much quicker feet are in the other world
   strike: {

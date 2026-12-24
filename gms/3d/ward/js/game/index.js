@@ -15,6 +15,7 @@ import { TUNE } from './tuning.js';
 import { createAfter } from './after.js';
 import { createThin } from './thin.js';
 import { createUnlocks } from './unlock.js';
+import { createWill } from './will.js';
 const MISSED = ['Missed!', 'Nope!', 'Rude!', 'Over there!', 'So close!'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createGame({ quality, rig, player, input, hud, surface, save, go, quiet = false, story = () => false, after: always = null }) {
@@ -41,9 +42,10 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   // fight.js, the book and the sounds are fetched while the player already looks round
   const calm = createCalm(skills); let fight = calm, real = null, book = null, audio = null, person = null;
   const swap = to => { if (fight === to) return; to.health = fight.health; to.plain = !unlocks.has('tool'); fight.slots.forEach((id, i) => to.setSlot(i, id)); fight = to; ui.slots(fight.slots); };
-  const episode = createEpisode({ fight: () => fight, rig, player, tell: e => sound(e), fixed: () => thin.fixed }), thin = createThin({ save, player, rig, fight: () => fight, episode, audio: () => audio, story, quiet });
+  const episode = createEpisode({ fight: () => fight, rig, player, tell: e => sound(e), fixed: () => thin.fixed }), thin = createThin({ save, player, rig, fight: () => fight, episode, audio: () => audio, story, quiet, pull: () => will.pull });
   const cast = i => unlocks.button(i) && fight.cast(i);
-  const ui = createControls({ hud, look: (x, y) => input().addLook(x, y), on: { attack: () => fight.attack(), cast, hold: grip, use: () => out(), aside: () => out(side), learnt: () => SPELLS.filter(d => skills.can(d) && unlocks.spell(d.id)).map(d => d.id), slot: (i, id) => { fight.setSlot(i, id); ui.slots(fight.slots); } } });
+  const ui = createControls({ hud, look: (x, y) => input().addLook(x, y), on: { attack: () => fight.attack(), cast, will: x => x === 'tap' ? will.tap() : will.press(x), hold: grip, use: () => out(), aside: () => out(side), learnt: () => SPELLS.filter(d => skills.can(d) && unlocks.spell(d.id)).map(d => d.id), slot: (i, id) => { fight.setSlot(i, id); ui.slots(fight.slots); } } });
+  const will = createWill({ save, skills, episode, thin, player, fight: () => fight, ui, story, sound, book: () => book, talking: () => !!game.talking?.(), waiting: () => game.after.waiting });
   const bag = createBag(D.hero?.bag, skills); let paused = false;
   const pops = createPops(hud), tips = createTips(t => ui.note(t), D.hero?.told), size = { w: 1, h: 1 }; let missed = 0, latch = 0, visits = 0, fullAt = -1;
   let stage = null, twin = null, npcs = null, off = [], holding = false, offer = null, side = null, tidy = null, rest = 0, row = 0, extras = 0, lookT = 9, waking = 0, doing = 0, busy = false, tapped = null, zoom = null;
@@ -114,7 +116,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     if (!t.stick && performance.now() - t.t < TUNE.flick.ms && Math.hypot(fx, fy) > TUNE.flick.px) { const side = Math.abs(fx) > Math.abs(fy) * 1.3, done = side ? fight.turnTo(Math.sign(fx)) : fy > Math.abs(fx) * 1.3 && fight.hop(input().movement()); if (done) { Object.assign(rig, { yaw: t.yaw, pitch: t.pitch, tilt: t.tilt }); input().takeLook(); if (side) sound('target'); } return; }
     if (performance.now() - t.t > 350 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return; const m = fight.pick(e.clientX, e.clientY, surface.getBoundingClientRect(), rig.camera); if (m) { fight.choose(m); tapped = e; } });
   const KEYS = { Space: () => fight.attack(), KeyJ: () => fight.attack(), Digit1: () => cast(0), Digit2: () => cast(1), Digit3: () => cast(2), Digit4: () => cast(3), KeyQ: () => fight.turnTo(-1), KeyX: () => fight.turnTo(1), KeyC: () => fight.hop(input().movement()) };
-  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('#panel, button')) return; if (e.code === 'KeyE' && !e.repeat) { if (offer?.hold) { grip(true); keyAt = performance.now(); } else out(); } if (e.code === 'KeyF' && !e.repeat && side) out(side); if (fight.active && !paused && KEYS[e.code]) { e.preventDefault(); KEYS[e.code](); } }); addEventListener('keyup', e => { if (e.code === 'KeyE' && holding) { if (performance.now() - keyAt < 400) grip(true, true); else grip(false); } });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('#panel, button')) return; if (e.code === 'KeyE' && !e.repeat) { if (offer?.hold) { grip(true); keyAt = performance.now(); } else out(); } if (e.code === 'KeyF' && !e.repeat && side) out(side); if (e.code === 'KeyG' && !e.repeat && !paused) will.press(true); if (fight.active && !paused && KEYS[e.code]) { e.preventDefault(); KEYS[e.code](); } }); addEventListener('blur', () => will.press(false)); addEventListener('keyup', e => { if (e.code === 'KeyG') will.press(false); if (e.code === 'KeyE' && holding) { if (performance.now() - keyAt < 400) grip(true, true); else grip(false); } });
 
   const setSlot = (i, id) => { if (fight.setSlot(i, id)) ui.slots(fight.slots); }, useItem = k => { const s = bag.slots[k]; if (!s || !fight.use(s.id)) return false; bag.take(k); return true; };
   let heard = false, keyAt = 0;
@@ -125,7 +127,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   const game = {
     tell, sound,
     quality, bag, setSlot, useItem, get audio() { return audio; }, parts: { rig, player }, get book() { return book; }, get paused() { return paused; },
-    get fight() { return fight; }, episode, skills, harm, ui, save, pops, tips, record, tune: TUNE, get stage() { return stage; }, get busy() { return busy; }, get offer() { return offer; }, get aside() { return side; }, thin,
+    get fight() { return fight; }, episode, skills, harm, ui, save, pops, tips, record, tune: TUNE, get stage() { return stage; }, get busy() { return busy; }, get offer() { return offer; }, get aside() { return side; }, thin, will,
     // the story hands over a button: see unlock.js for the names; 'all' for tests. unlocked(name): has the hero met it
     unlock: (name, o) => unlocks.give(name, o), unlocked: name => unlocks.has(name), spellKnown: id => unlocks.spell(id), slotKnown: i => unlocks.button(i),
     // may the hero wake the old bear yet; until then game.on('keeper', e => e.type === 'talk') tells whenever he comes near him: { level, need }
@@ -137,14 +139,14 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     say(who, text, group, index) { ui.line({ gardener: D.story?.walks?.done?.merv ? 'Merv' : 'Gardener', sergeant: 'Sergeant', constable: 'Constable', desmond: 'Desmond', wren: 'Wren', walter: 'Walter', kit: 'Kit', ines: 'Ines' }[who] || who, text, Math.max(2.6, 1.4 + text.length * 0.06)); tell('say', { who, group, index, text }); },
     async enter(s, body) {
       stage = s; twin = s.twin; npcs = null; heard = false; if (quiet) { stage.place = { ...stage.place, mobs: [] }; episode.auto = false; }
-      s.cast = stage.place.mobs || []; person = body; episode.enter(s); thin.enter(s); game.after.enter(s); if (heard) audio.enter(game, s);
-      off = [twin.on(ev => { if (ev.type === 'switch') { if (ev.phase === 'start' && ev.to === 'magic') { visits++; harm.episode(stage.place.id); } episode.onSwitch(ev); thin.onSwitch(ev); if (ev.phase === 'start') beatenHere = 0; if (ev.phase === 'start' && ev.to === 'real') magic(false); if (ev.phase === 'end') { if (ev.to === 'magic') magic(true); save.write(); } sound('switch:' + ev.phase, ev.to); tell('switch', ev); } if (ev.type === 'hit' || ev.type === 'repair') harm.note(ev, D.clock); if (ev.type === 'repair') thin.mended(ev); }), game.on('say', () => episode.lull()), game.on('beaten', () => { beatenHere++; })];
+      s.cast = stage.place.mobs || []; person = body; episode.enter(s); thin.enter(s); will.enter(s); game.after.enter(s); if (heard) audio.enter(game, s);
+      off = [twin.on(ev => { if (ev.type === 'switch') { if (ev.phase === 'start' && ev.to === 'magic') { visits++; harm.episode(stage.place.id); } episode.onSwitch(ev); thin.onSwitch(ev); will.onSwitch(ev); if (ev.phase === 'start') beatenHere = 0; if (ev.phase === 'start' && ev.to === 'real') magic(false); if (ev.phase === 'end') { if (ev.to === 'magic') magic(true); save.write(); } sound('switch:' + ev.phase, ev.to); tell('switch', ev); } if (ev.type === 'hit' || ev.type === 'repair') harm.note(ev, D.clock); if (ev.type === 'repair') thin.mended(ev); }), game.on('say', d => { episode.lull(); will.said(d?.text); }), game.on('beaten', () => { beatenHere++; })];
     },
     body(b) { person = b; }, people(n) { npcs = n; npcs.busy = game.tapUsed; }, keep: () => real ? real.keep() : [],
     // everything for a fight in this place; it takes over once warm() is through
     async arm(turn) {
       const s = stage, { createFight, prepareFight } = await import('./fight.js'); await turn(true); if (!real) { await prepareFight(turn); real = createFight({ quality, player, rig, skills, tell: (e, d) => said[e]?.(d), record }); await turn(true); } if (stage !== s) return;
-      await real.enter(s, person); if (!book) { const { createBook } = await import('../ui/book.js'); await turn(); book = createBook({ hud, game, spellIcon, sound: n => sound(n), onOpen: on => { paused = on; ui.release(); holding = false; input()?.releaseAll(); hud.classList.toggle('reading', on); } }); }
+      await real.enter(s, person); if (!book) { const { createBook } = await import('../ui/book.js'); await turn(); book = createBook({ hud, game, spellIcon, sound: n => sound(n), onOpen: on => { paused = on; will.press(false); ui.release(); holding = false; input()?.releaseAll(); hud.classList.toggle('reading', on); } }); }
     },
     // spells light up whatever is under root
     shine: root => real.fx.lights.patch(root),
@@ -153,11 +155,11 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     async settle(turn) { const s = stage; if (!audio) { const [{ audio: a }, { addVolumes }] = await Promise.all([import('../audio/index.js'), import('../ui/volume.js')]); await turn(true); if (!audio) { audio = a; addVolumes(a); } } if (stage === s && !heard) { heard = true; audio.enter(game, s); } },
     // once the place stands: in case the player left it in the other world
     begin() { const g = stage.place.glance, a = g && stage.place.spawns[g.at]; glance = null; if (a && twin.world === 'real' && rig.view === 'first' && Math.hypot(player.pos.x - a.x, player.pos.z - a.z) < 0.3) { glance = { from: g.yaw, to: a.yaw, t: 0 }; rig.yaw = g.yaw; } if (twin.world === 'magic') { fight.populate(); magic(true); } else magic(false); },
-    leave() { game.after.leave(); thin.leave(); off.forEach(f => f()); off = []; ui.magic(false); ui.aside(null); side = tidy = null; book?.show(false); audio?.leave(); swap(calm); real?.leave(); stage = twin = npcs = person = null; },
+    leave() { game.after.leave(); thin.leave(); will.leave(); off.forEach(f => f()); off = []; ui.magic(false); ui.aside(null); side = tidy = null; book?.show(false); audio?.leave(); swap(calm); real?.leave(); stage = twin = npcs = person = null; },
     bodies: () => fight.mobs ? [...fight.mobs.bodies(), ...(fight.keeper && twin?.world === 'magic' ? fight.keeper.bodies() : [])] : [],
-    before(dt, looking) { if (paused) { player.hold = true; return; } if (fight.active && !fight.down) skills.gain('will', dt * TUNE.will); lookT = looking ? 0 : lookT + dt; player.hold = fight.lying > 0.35 || !!tidy || busy; if (ui.held) fight.attack(); fight.assist(dt, lookT < 0.35); if (zoom) { if (Math.abs(rig.zoom - zoom.at) > 0.01) zoom = null; else { rig.setZoom(zoom.at += (zoom.to - zoom.at) * (1 - Math.exp(-dt * 2.5))); if (looking) zoom.free = true; if (!zoom.free) rig.tilt += (zoom.tilt - rig.tilt) * (1 - Math.exp(-dt * 2.5)); if (zoom.to === zoom.back && Math.abs(zoom.at - zoom.to) < 0.004) zoom = null; } } if (glance) turnRound(dt, looking); level(dt); episode.update(dt, looking, busy || !!tidy || holding || game.after.busy || thin.hold > 0); if (game.after.busy) player.hold = true; D.clock += dt; game.after.update(dt); },
+    before(dt, looking) { if (paused) { player.hold = true; return; } if (fight.active && !fight.down) skills.gain('will', dt * TUNE.will); lookT = looking ? 0 : lookT + dt; player.hold = fight.lying > 0.35 || !!tidy || busy; if (ui.held) fight.attack(); fight.assist(dt, lookT < 0.35); if (zoom) { if (Math.abs(rig.zoom - zoom.at) > 0.01) zoom = null; else { rig.setZoom(zoom.at += (zoom.to - zoom.at) * (1 - Math.exp(-dt * 2.5))); if (looking) zoom.free = true; if (!zoom.free) rig.tilt += (zoom.tilt - rig.tilt) * (1 - Math.exp(-dt * 2.5)); if (zoom.to === zoom.back && Math.abs(zoom.at - zoom.to) < 0.004) zoom = null; } } if (glance) turnRound(dt, looking); level(dt); episode.update(dt, looking, busy || !!tidy || holding || game.after.busy || thin.hold > 0 || will.busy); if (game.after.busy) player.hold = true; D.clock += dt; game.after.update(dt); },
     pace: dt => paused ? 0 : fight.pace(dt),
-    update(dt, camera, real, w, h) { size.w = w; size.h = h; audio?.update(real); fight.update(dt, camera, real); if (paused) { /* the book is open */ } else if (!twin.switching && !busy) { chores(real); news(real); company(real); } else if (offer || side) { offer = side = null; ui.offer(null); ui.aside(null); } if (!paused) thin.update(real, busy || holding || !!offer?.wake && holding || game.after.busy); ui.update(real, fight, camera, w, h); },
+    update(dt, camera, real, w, h) { size.w = w; size.h = h; audio?.update(real); fight.update(dt, camera, real); if (paused) { /* the book is open */ } else if (!twin.switching && !busy) { chores(real); news(real); company(real); } else if (offer || side) { offer = side = null; ui.offer(null); ui.aside(null); } if (!paused) will.update(real, busy || game.after.busy || paused, holding || !!tidy || thin.hold > 0); if (!paused) thin.update(real, busy || holding || !!offer?.wake && holding || game.after.busy); ui.update(real, fight, camera, w, h); },
   };
   game.after = createAfter({ save, game, harm, player, story, force: always });
   return game;

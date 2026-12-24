@@ -1,14 +1,25 @@
 // When the world changes, and what happens round it. For now it comes by itself after a quiet while (tuning.js); the story will call it instead:
 //   episode.call('magic', { warn: 12 })   with the feeling beforehand     episode.call('real', { reason: 'story' })     episode.auto = false
 import { TUNE } from './tuning.js';
-const E = TUNE.episode, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const E = TUNE.episode, H = TUNE.ladder.hold, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () => ({}) }) {
-  let twin = null, stage = null, t = 0, next = null, sense = null, over = null, touched = [], turn = null, count = 0, beaten = 0, still = 0;
+  let twin = null, stage = null, t = 0, next = null, sense = null, over = null, touched = [], turn = null, count = 0, beaten = 0, still = 0, felt = 0, kept = null, heavy = false;
   const api = {
     auto: true, get count() { return count; }, get sensing() { return !!sense?.active; }, get next() { return Math.max(0, (next ?? E.first) - t); }, get over() { return over; },
+    // seconds until the next change, either way, as far as anybody can tell; null: not by itself
+    get left() {
+      if (!twin || !twin.open || twin.switching || !api.auto) return null; if (twin.world === 'real') return kept ? H.least + H.warn + kept.t * H.give : sense?.active ? Math.max(0, felt) : Math.max(0, (next ?? E.first) - t) + still + (heavy ? H.warn : E.warn);
+      if (over) return Math.max(0, over.t); const f = fightNow(); if (f.down) return null; if (f.engaged) return Math.max(E.longest - t, E.after + E.afterWarn); const up = f.mobs?.list.some(m => m.up), l = [E.longest - t]; if (beaten) l.push((up ? E.linger : E.after) - f.calm); else if (!up) l.push((f.sleepers?.length || f.keeper ? E.empty * 4 : E.empty) - t); return Math.max(0, Math.min(...l)) + E.afterWarn;
+    },
+    // put off for as long as somebody holds on; the longer, the later it is back
+    get kept() { return kept?.t ?? 0; },
+    keep(on) {
+      if (on) { if (kept || !twin || twin.world !== 'real' || twin.switching || !api.auto) return false; kept = { t: 0 }; sense?.cancel(1.4); sense = null; return true; }
+      if (!kept) return false; next = H.least + kept.t * H.give; t = still = 0; kept = null; heavy = true; return true;
+    },
     // somebody is busy or talking: not now, nor for a while
     lull(s = E.lull) { still = Math.max(still, s); }, get lulled() { return still > 0; },
-    enter(s) { stage = s; twin = s.twin; t = 0; sense = over = turn = null; touched = []; if (count) next = pause(); },
+    enter(s) { stage = s; twin = s.twin; t = 0; sense = over = turn = kept = null; heavy = false; touched = []; if (count) next = pause(); },
     // resolves when the change is complete; false if there was nothing to change
     async call(to, { warn = 0, strength = E.strength, reason = 'story', seconds = E.seconds } = {}) {
       if (!twin || twin.world === to) return false; const here = twin; if (!here.open && !await here.whenOpen || here !== twin) return false; if (warn) { sense = here.foreshadow(warn, strength); await new Promise(r => { const wait = () => here !== twin || !sense?.active || here.unease >= strength * 0.9 ? r() : setTimeout(wait, 60); wait(); }); if (here !== twin) return false; }
@@ -16,6 +27,7 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
     },
     touched(id) { touched = touched.filter(q => q !== id); touched.push(id); },
     onSwitch(ev) {
+      if (ev.phase === 'start') { kept = null; heavy = false; }
       if (ev.phase === 'start' && ev.to === 'magic') { touched = []; count++; fightNow().populate(fixed()); }
       if (ev.phase === 'start' && ev.to === 'real') face();
       if (ev.phase === 'end') { sense = over = null; t = 0; next = pause(); }
@@ -23,7 +35,8 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
     update(dt, looking, busy) {
       if (turn) { if (looking) turn = null; else { turn.t += dt; const k = 1 - Math.exp(-dt * 3.2); rig.yaw += wrap(turn.yaw - rig.yaw) * k; if (rig.view === 'first') rig.pitch += (turn.pitch - rig.pitch) * k; if (turn.t > E.turn * 1.6) turn = null; } }
       if (!twin || twin.switching) return;
-      if (twin.world === 'real') { still = Math.max(0, still - dt); if (busy) still = Math.max(still, sense?.active ? 0 : 6); if (!api.auto || busy || !twin.open || still > 0 && !sense?.active) return; t += dt; if (t > (next ?? E.first) && !sense?.active) { sense = twin.foreshadow(E.warn, E.strength, { then: 'magic' }); tell('sense'); } return; }
+      if (kept) { kept.t += dt; return; } if (sense?.active) felt -= dt;
+      if (twin.world === 'real') { still = Math.max(0, still - dt); if (busy) still = Math.max(still, sense?.active ? 0 : 6); if (!api.auto || busy || !twin.open || still > 0 && !sense?.active) return; t += dt; if (t > (next ?? E.first) && !sense?.active) { felt = heavy ? H.warn : E.warn; sense = twin.foreshadow(felt, heavy ? H.strength : E.strength, { then: 'magic', curve: E.curve }); tell('sense'); try { navigator.vibrate?.(18); } catch { /* not here */ } } return; }
       t += dt; if (over) { over.t -= dt; if (over.t <= 0 && !over.sent) { over.sent = true; twin.switchWorld('real', { reason: over.why, seconds: E.seconds }); } return; }
       const fight = fightNow(); if (fight.down) { over = { why: 'fallen', t: E.fallen }; return; }
       if (!api.auto) return;

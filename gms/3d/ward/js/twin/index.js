@@ -107,9 +107,9 @@ export function createTwin({ room, place = 'ward', store = null }) {
       await sw.done; return true;
     },
     // The feeling that it is coming. Builds over `seconds` up to `strength` (0..1) and stays until switchWorld or cancel().
-    // opts.then: 'magic' | 'real' goes straight on into that switch.
-    foreshadow(seconds = 12, strength = 0.7, { then = null, reason = 'episode' } = {}) {
-      const u = unease = { from: T.twMix.value.w, t: 0, seconds: Math.max(0.2, seconds), strength: Math.min(1, Math.max(0, strength)), fade: 0, then, reason };
+    // opts.then: 'magic' | 'real' goes straight on into that switch. opts.curve: 1 builds evenly, more starts softer
+    foreshadow(seconds = 12, strength = 0.7, { then = null, reason = 'episode', curve = 1.6 } = {}) {
+      const u = unease = { from: T.twMix.value.w, t: 0, seconds: Math.max(0.2, seconds), strength: Math.min(1, Math.max(0, strength)), fade: 0, then, reason, curve };
       return { cancel(fade = 2) { if (unease === u) { u.fade = fade; u.then = null; } }, get active() { return unease === u && !u.fade; } };
     },
 
@@ -200,7 +200,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
   function feel(dt) {
     const u = unease, m = T.twMix.value; if (!u) { if (leaning > 0 || m.w > 0) { m.w += (leaning - m.w) * (1 - Math.exp(-dt * 4)); if (leaning <= 0 && m.w < 0.004) m.w = 0; } if (air) air.edge.visible = m.w > 0.01; return; }
     if (u.fade) { m.w = Math.max(0, m.w - dt * Math.max(0.05, u.peak ?? (u.peak = m.w)) / u.fade); if (m.w <= 0) unease = null; }
-    else { u.t += dt; const k = Math.min(1, u.t / u.seconds), breath = 0.93 + 0.07 * Math.sin(T.twTime.value * 1.9); m.w = (u.from + (u.strength - u.from) * k ** 1.6) * breath; if (k === 1 && u.then) { const to = u.then; u.then = null; twin.switchWorld(to, { reason: u.reason }); } }
+    else { u.t += dt; const k = Math.min(1, u.t / u.seconds), breath = 0.93 + 0.07 * Math.sin(T.twTime.value * 1.9); m.w = (u.from + (u.strength - u.from) * k ** u.curve) * breath; if (k === 1 && u.then) { const to = u.then; u.then = null; twin.switchWorld(to, { reason: u.reason }); } }
     m.w = Math.max(m.w, sw ? 0 : leaning); if (air) air.edge.visible = m.w > 0.01;
   }
   function placeLamps() { for (const l of lamps) { const e = sim.get(l.id); l.node.updateWorldMatrix(true, false); l.pos.set(...l.at).applyMatrix4(l.node.matrixWorld); l.power = veiled.get(l.id)?.on ? 0 : l.steps[e.step]; } }

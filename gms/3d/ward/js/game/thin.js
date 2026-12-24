@@ -9,7 +9,7 @@ import { T } from '../twin/look.js';
 import { TUNE } from './tuning.js';
 const Q = TUNE.thin, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, OTHERS = new Set(['story', 'debug', 'test']);
 
-export function createThin({ save, player, rig, fight, episode, audio, story, quiet = false }) {
+export function createThin({ save, player, rig, fight, episode, audio, story, quiet = false, pull = () => 0 }) {
   const D = save.data, all = D.thin ||= {}; let stage = null, twin = null, rec = null, k = 0, hold = 0, armed = false, checked = 0, going = false, hum = null, away = 9, fixed = {};
   const uni = { twTime: T.twTime, uP: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector4() } }, mesh = new THREE.Mesh(shape(), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: FS }));
   mesh.name = 'fx:thin'; mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; mesh.userData.dynamic = mesh.userData.noOcclude = mesh.userData.noMerge = true;
@@ -45,7 +45,7 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
       const d = away = far(rec.x, rec.z), in1 = d < Q.radius; if ((checked -= dt) < 0) { checked = 1; if (d > 2.5 && !stage.world.free(rec.x, rec.z)) put([rec.x, rec.z]); }
       const calm = !f.engaged && !f.down && f.calm > Q.calm; if (real) want = may ? rec.open ? 1 : 0.4 * api.work : 0; else want = !may || f.down ? 0 : f.engaged ? 0.25 : 1; k += (want - k) * (1 - Math.exp(-dt * 1.6)); if (k < 0.003) k = 0;
       if (d > Q.radius + 0.6) armed = true; const on = may && !busy && !going && in1 && (real ? rec.open && armed : armed && calm); hold = on ? Math.min(1, hold + dt / (real ? Q.stand : Q.back)) : Math.max(0, hold - dt / 1.3);
-      twin.lean(real ? k * (0.17 * (1 - ss(Q.radius, 5, d)) + 0.62 * hold ** 1.4) : 0.45 * hold);
+      twin.lean(Math.max(pull(), real ? k * (0.17 * (1 - ss(Q.radius, 5, d)) + 0.62 * hold ** 1.4) : 0.45 * hold));
       if (hold >= 1 && !going) { going = true; hold = 0.999; episode.call(real ? 'magic' : 'real', { warn: 0, reason: 'thin' }).then(ok => { if (!ok) going = false; }); }
       const y = land.at(rec.x, rec.z), sun = stage.place.sun?.dir || [0.6, 1, 0.8], l = Math.hypot(sun[0], sun[2]) || 1; T.twThin.value.set(rec.x, y, rec.z, k); T.twThinS.value.set(sun[0] / l, sun[2] / l, Q.radius, hold);
       mesh.visible = k > 0.01 && d < 26; uni.uP.value.set(rec.x, y, rec.z, Q.radius); uni.uK.value.set(k, hold, real ? 0 : 1, 0); sound(real, d);
