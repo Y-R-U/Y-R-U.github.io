@@ -13,8 +13,10 @@ const NOTE = '<h1>Before you start</h1><p>This game follows someone who sees and
 
 export function createStory({ save, game, rig, player, input, surface, hud, npcs, wild = () => null, renderer, forge = null, boot, dress = async () => {} }) {
   const D = save.data, prefs = readPrefs(), voice = createVoice(), sound = createSound(voice);
-  const ui = createStoryUi({ hud, prefs, on: { skip: () => { if (!running) return; skip = true; ui.ask(null); tapped = true; }, tap: () => { tapped = true; }, replay, erase: () => { save.reset(); fresh(); } } });
+  const ui = createStoryUi({ hud, prefs, on: { skip: () => { if (!running) return; skip = true; ui.ask(null); tapped = true; }, tap: () => { touched(); }, replay, erase: () => { save.reset(); fresh(); } } });
   let lines = {}, speakers = {}, stage = null, guide = null, odd = null, running = false, t = 0, waits = [], token = 0, skip = false, tapped = false, picked = null, focus = null, sinceLook = 9, held = false, inBed = 0, lid = { k: 1, to: 1, v: 1 }, learning = false, talker = null, extra = [], hits = 0, cast = 0, beaten = 0, mouse = null, docile = false, low = false, keep = null, free = false, joan = 0, rise = null, close = 0, person = false, focusAt = new THREE.Vector3(), eye = new THREE.Vector3(), home = null, homing = null, walks = null, walking = null, nights = null, duskly = null, riding = false, beast = false, huge = false, nav = null, sit = { k: 0, to: 0 }, lowLine = 'g_low', wasThird = false, rec = null, pre = false, early = 0, camAt = new THREE.Vector3(), warned = false;
+  // a tap meant for walking as a scene begins must not take its first line away
+  let opened = 0, fresh1 = false; const touched = () => { if (performance.now() - opened > 500) tapped = true; };
   const NOBODY = { list: [], quiet: false, of() {} };
   const V = new THREE.Vector3(), all = {}, F = new THREE.Vector3(), crew = () => nights?.crew || home?.family || home?.crew || walks?.crew || npcs() || NOBODY, who = id => crew()?.of(id), head = new Map();
   function fresh() { const u = new URL(location.href); for (const k of ['fresh', 'r', 'place', 'at']) u.searchParams.delete(k); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.href); }
@@ -80,7 +82,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   async function say(id, { as, view = true, cut = null, low = false } = {}) {
     if (skip) return; const me = token, l = all[id], s = speakers[l.who], c = await voice.get(file(id)); if (me !== token) return; if (skip || cut?.()) return;
     const beastly = creature(l.who), at = riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who), h = c && voice.play(c, { pan: at && !inBed ? pan(at) : 0, gain: low ? 0.5 : 1 }), n = who(l.who), from = t, v = ui.speed, read = v.cps ? l.text.length / v.cps + 0.9 : 0, len = Math.max(h ? h.seconds + v.gap : 0, read, h ? 0 : l.text.length / 15 + 0.7);
-    ui.say(as || s.name, l.text, s.colour); tapped = false; if (view && (typeof view === 'string' || l.who !== 'hero')) ops.view(typeof view === 'string' ? view : l.who);
+    ui.say(as || s.name, l.text, s.colour); tapped = false; if (fresh1) { fresh1 = false; opened = performance.now(); } if (view && (typeof view === 'string' || l.who !== 'hero')) ops.view(typeof view === 'string' ? view : l.who);
     const level = h ? () => h.ended ? 0 : h.level() : () => { const q = t - from; return q > l.text.length / 15 ? 0 : clamp(0.35 + 0.4 * Math.sin(q * 13) * Math.sin(q * 4.3 + 1) + 0.25 * Math.sin(q * 21), 0, 1); };
     hush = () => { h?.stop(); if (n) n.mouth = null; if (beastly) beastly.mouth = null; talker = null; hush = null; ui.waiting(false); ui.say(null); };
     talker = { id: l.who, at: () => riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who) }; if (n) { n.mouth = level; n.person.face?.feel(FEEL[id] || n.mood || 'rest'); if (!n.still && !n.path.length && !n.bend) n.person.setPose('talk'); } if (beastly) beastly.mouth = level;
@@ -108,7 +110,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
     running = true; pre = false; rec = r; const me = ++token, first = list === OPENING; hush?.(); ui.telling(true); game.episode.auto = false; if (first) { lid.k = lid.to = 0; ui.lids(0); }
     let i = Math.max(0, list.findIndex(s => s.id === r.scene));
     for (; i < list.length; i++) {
-      const s = list[i], again = r.scene === s.id && r.mark && r.mark !== 'start'; r.scene = s.id; if (!again) r.mark = 'start'; save.write(); skip = false;
+      const s = list[i], again = r.scene === s.id && r.mark && r.mark !== 'start'; r.scene = s.id; if (!again) r.mark = 'start'; save.write(); skip = false; fresh1 = true; opened = performance.now();
       await voice.load([...new Set(list.slice(i, i + 2).flatMap(q => soon(q.steps)))], { add: !!stage.place.keeper }); if (first && i < 2) faces([who('nurse'), who('doctor')]); for (const e of s.enter) await (nights?.ENTER[e] || walks?.ENTER[e] || home?.ENTER[e] || ENTER[e])(); if (me !== token) return false;
       const at = again ? Math.max(0, s.steps.findIndex(q => q.mark === r.mark)) : 0; if (!(await run(at ? s.steps.slice(at) : s.steps, true))) return false;
     }
@@ -152,9 +154,9 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   const OUT = new Set(['bush', 'park', 'station', 'unit']);
   let tell = null; const tips = game.tips?.say;
 
-  addEventListener('keydown', e => { if (!running || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; const b = document.querySelectorAll('#answers button'); if (b.length && /^Digit[1-4]$/.test(e.code) && b[+e.code.slice(-1) - 1]) picked = +e.code.slice(-1) - 1; else if (e.code === 'Enter' || e.code === 'Space' && held) { tapped = true; } });
+  addEventListener('keydown', e => { if (!running || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; const b = document.querySelectorAll('#answers button'); if (b.length && /^Digit[1-4]$/.test(e.code) && b[+e.code.slice(-1) - 1]) picked = +e.code.slice(-1) - 1; else if (e.code === 'Enter' || e.code === 'Space' && held) touched(); });
   const down = new Map(); surface.addEventListener('pointerdown', e => down.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() })); surface.addEventListener('pointercancel', e => down.delete(e.pointerId));
-  surface.addEventListener('pointerup', e => { const d = down.get(e.pointerId); down.delete(e.pointerId); if (running && held && document.documentElement.classList.contains('scene') && d && performance.now() - d.t < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) tapped = true; });
+  surface.addEventListener('pointerup', e => { const d = down.get(e.pointerId); down.delete(e.pointerId); if (running && held && document.documentElement.classList.contains('scene') && d && performance.now() - d.t < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) touched(); });
   game.on('sound', ({ name }) => { if (name === 'hit') hits++; if (name === 'cast') cast = t; }); game.on('beaten', () => { beaten = 1; });
   // remarks made over the game rather than in a scene (the bear, the Emperor, Merv, the officers, Sir Bolster, voices on the way). A line is fetched when it is first said, and the rest
   // of its group after it; a whole set when a duel begins, where a late word would be wrong

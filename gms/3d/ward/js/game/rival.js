@@ -21,14 +21,15 @@ export function createRival({ boss, player, ring = () => {}, tell }) {
       if (i.phase === 'end') return null; if (casts.size > 40) casts.clear(); let seen = casts.get(i.cast), got = null; if (!seen) casts.set(i.cast, seen = new Set());
       for (const who of boss.overlap(p.x, p.z, Math.max(0.15, i.radius || 0.3))) { if (i.phase !== 'tick' && seen.has(who)) continue; seen.add(who); got = strike(i.amount, i.dir ? { x: i.dir.x, z: i.dir.z } : { x: b.x - p.x, z: b.z - p.z }, who) || got; } return got;
     },
-    before() { boss.push(player.pos); },
+    // sitting, he and his throne are wider than they look from in front
+    before() { boss.push(player.pos, b.state === 'court' ? 0.95 : 0.24); },
     update(dt, { here, safe }, camera) { const p = player.pos; SAFE.x = p.x; SAFE.z = p.z; SAFE.safe = safe; if (here) boss.update(dt, SAFE, camera); else boss.draw(0, null, camera); },
     // He is all neck close up. While he gets up the hero steps back and looks at him; on a tall screen the eyes stay further off than the sword
     frame(dt, camera, rig, free) {
       const p = player.pos, x = p.x - b.x, z = p.z - b.z, d = Math.hypot(x, z) || 1, first = rig.view === 'first'; rose += dt;
       if (b.state === 'rise') { if (d < ROOM) { const k = Math.min(ROOM - d, 3.4 * dt); player.push(x / d * k, z / d * k); } if (first && rose < 1.8) { const y = Math.atan2(x, z) - rig.yaw, k = 1 - Math.exp(-dt * 4); rig.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k; rig.pitch += (0.02 - rig.pitch) * k; } }
       const court = b.state === 'court', want = (b.up || court) && first && camera.aspect < 0.8 ? Math.min(court ? 2.8 : 1.7, Math.max(0, (court ? 5.2 : 4.3) - d)) : 0; back += (want - back) * (1 - Math.exp(-dt * 3)); if (back < 0.01) return;
-      let k = back; while (k > 0.1 && !free(p.x + Math.sin(rig.yaw) * k, p.z + Math.cos(rig.yaw) * k)) k -= 0.2; if (k < back) back = Math.max(0, k); camera.position.x += Math.sin(rig.yaw) * back; camera.position.z += Math.cos(rig.yaw) * back; camera.position.y += back * 0.1; camera.updateMatrixWorld();
+      let k = back; const inside = k => !free(p.x + Math.sin(rig.yaw) * k, p.z + Math.cos(rig.yaw) * k) || Math.hypot(p.x + Math.sin(rig.yaw) * k - b.x, p.z + Math.cos(rig.yaw) * k - b.z) < Math.min(d, 2.4); while (k > 0.1 && inside(k)) k -= 0.2; if (k < back) back = Math.max(0, k); camera.position.x += Math.sin(rig.yaw) * back; camera.position.z += Math.cos(rig.yaw) * back; camera.position.y += back * 0.1; camera.updateMatrixWorld();
     },
     shake() {}, bodies: () => boss.bodies(), giveUp() { boss.giveUp(); }, reset() { boss.reset(); ring(0); met = false; casts.clear(); }, dispose() { boss.dispose(); },
   };

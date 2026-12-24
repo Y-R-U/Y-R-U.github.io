@@ -25,7 +25,7 @@ export const TUNE = {
   stop: { light: 0.055, heavy: 0.11, spell: 0.035, hurt: 0.05, defeat: 0.13, slow: 0.42, creep: 0.35 },
   hop: { far: 1.3, cool: 1.0, safe: 0.28 },                                      // flick down: a jump back, untouchable for a moment
   flick: { ms: 210, px: 52 },
-  lock: { far: 8, keep: 10, first: 1.0, third: 1.5, tap: 64, aside: 0.6 },      // tap: how near on screen, in pixels, a finger may be. aside: from above, how far the view stands off the line between you and it
+  lock: { far: 8, keep: 10, first: 1.0, third: 1.5, tap: 64, aside: 0.45, start: 0.8, swing: 1.05, beside: 0.3 },      // tap: how near on screen, in pixels, a finger may be. from outside, radians: aside: how far the view may stand off the line to it, start: when it begins to come round, swing: how fast at most, per second, beside: nearer the line than this the hero would cover it
   spells: { slots: ['spark_bolt', 'ice_shard', 'bubble_shield', 'heal_swirl'], things: 0.8, cool: { heal_swirl: 8, bubble_shield: 9 } },     // cool: seconds, where the spell book is too generous
   // Where reality is thin (js/game/thin.js): the first spot of each place is there from the start, later ones open near what was put right.
   // radius, metres; stand: seconds on it before the world changes; back: the same on the way home, after `calm` seconds without a blow; need: things put right, or all within `round` metres; quiet: seconds until one opens by itself; tidy: the same when nothing lies broken anywhere near

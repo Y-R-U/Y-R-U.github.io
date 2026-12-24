@@ -3,7 +3,7 @@ import { player, sleep } from './lib.mjs';
 const [port, out, trips = '10', npc = 'off'] = process.argv.slice(2), g = await player({ port, out, query: 'fresh=1&npc=' + npc }), { ev, ok } = g;
 const mem = () => ev('(()=>{const s=__ward.stats();return {geometries:s.geometries,textures:s.textures,programs:s.programs}})()');
 await ev('__ward.game.episode.auto=false'); ok('wakes in the ward', await ev("__ward.stage.place.id==='ward'")); await sleep(500);
-ok('no door offered at the bed', !await g.mid('#bUse')); await ev("__ward.pose({x:0.9,z:3.9,yaw:Math.PI})"); await sleep(300); ok('the door offers Leave', await ev("document.querySelector('#bUse span').textContent==='Leave'") && await g.mid('#bUse'));
+ok('no door offered at the bed', !await g.mid('#bUse')); await ev("__ward.pose({x:0.9,z:3.9,yaw:Math.PI})"); await sleep(300); ok('the door says where it leads', await ev("document.querySelector('#bUse span').textContent==='Go home'") && await g.mid('#bUse'));
 await g.press('#bUse'); const t0 = Date.now(); ok('the picture of the next place covers it', await g.until("!document.querySelector('#loading').hidden&&!document.querySelector('#loading').classList.contains('off')&&/home-[pl].webp/.test(document.querySelector('#lidT').style.backgroundImage)", 3000)); await sleep(500); await g.shot('travel_dark');
 ok('arrives at home', await g.until("!__ward.game.busy&&__ward.stage?.place.id==='home'", 40000), `${Date.now() - t0} ms`); await sleep(1200); await g.shot('home_first');
 ok('at the front door', await ev('Math.hypot(__ward.player.pos.x+0.3,__ward.player.pos.z+10.9)<0.6')); const log = [];

@@ -24,18 +24,27 @@ export function createCamera(room, eye) {
   }
   // a fight: whom to keep in the picture, eased in and out. dip: how far the eyes drop to someone small and close
   const fight = { on: false, k: 0, x: 0, z: 0, h: 1, dip: 0, rise: 0 };      // rise: how far they lift to somebody much taller
+  // Both in the clear part of the picture (the part no button lies on) with the camera moved as little as possible. The answer is a shift along the camera's own axes, eased, so nothing swings.
+  // pts: right, up, back of the corners of both bodies, seen from the hero's feet. free: a pinch lets go of it for a while
+  const pts = new Float32Array(24), clear = { l: -0.8, r: 0.8, b: -0.3, t: 0.7 }, shift = { x: 0, y: 0, d: 0, vx: 0, vy: 0, vd: 0 }; let free = 9;
+  function corner(i, x, y, z, r, sy, cy, sp, cp) { const X = x * cy - z * sy, flat = x * sy + z * cy, up = y * cp - flat * sp, back = flat * cp + y * sp; for (const s of [-r, r]) { pts[i++] = X + s; pts[i++] = up; pts[i++] = back; } return i; }
+  // the nearest place to `at` along one axis from which every corner is inside a..b, or the best for the hero (the first four) if there is none
+  function middle(axis, a, b, d, at) { let lo = -1e9, hi = 1e9, l4 = 0, h4 = 0; for (let i = 0; i < 24; i += 3) { const q = d - pts[i + 2]; lo = Math.max(lo, pts[i + axis] - b * q); hi = Math.min(hi, pts[i + axis] - a * q); if (i === 9) { l4 = lo; h4 = hi; } } return lo <= hi ? clamp(at, lo, hi) : l4 <= h4 ? clamp((lo + hi) / 2, l4, h4) : (l4 + h4) / 2; }
+  function need(axis, a, b) { let d = 0; for (let i = 0; i < 24; i += 3) for (let j = 0; j < 24; j += 3) d = Math.max(d, (pts[i + axis] - pts[j + axis] + b * pts[i + 2] - a * pts[j + 2]) / (b - a)); return d; }
+  // critically damped: starts and ends softly, whatever the goal does
+  function follows(k, to, dt, w) { const v = 'v' + k, a = w * w * (to - shift[k]) - 2 * w * shift[v]; shift[v] += a * dt; shift[k] += shift[v] * dt; }
   const rig = {
     get groundAt() { return land.flat ? null : land.at; }, camera, yaw: 0, pitch: 0, tilt: 0, focus, dist: 0,
     get blend() { return blend; }, get view() { return view; }, get zoom() { return zoomTo; },
     setView(v) { view = v; },
     setPlace(r) { room = r; big = Math.max(r.w, r.d) > 12; far = big ? 15 : fit(0, basePitch(1)).dist; },
     // log scale: a pinch that doubles the finger gap halves the distance
-    zoomBy(d) { zoomTo = clamp(zoomTo + d / Math.log(far / NEAR_DIST), 0, 1); },
+    zoomBy(d) { free = 0; zoomTo = clamp(zoomTo + d / Math.log(far / NEAR_DIST), 0, 1); },
     // t: { x, z, h } to keep in view, null to let go
-    frame(t) { fight.on = !!t; if (t) { const far = fight.k < 0.02; fight.x = far ? t.x : fight.x; fight.z = far ? t.z : fight.z; fight.tx = t.x; fight.tz = t.z; fight.h = t.h; } },
+    frame(t) { fight.on = !!t; if (t) { fight.r = t.r || 0.3; fight.help = t.help !== false; const far = fight.k < 0.02; fight.x = far ? t.x : fight.x; fight.z = far ? t.z : fight.z; fight.tx = t.x; fight.tz = t.z; fight.h = t.h; } },
     get dip() { return fight.dip; },
     setZoom(z) { zoomTo = clamp(z, 0, 1); },
-    snap() { zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
+    snap() { zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; shift.x = shift.y = shift.d = shift.vx = shift.vy = shift.vd = 0; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
     look(dx, dy, sens) {
       const k = 0.0046 * sens * (view === 'third' ? 1 : camera.fov / 72);
       rig.yaw -= dx * k;
@@ -47,6 +56,7 @@ export function createCamera(room, eye) {
       fovFirst = clamp(2 * Math.atan(Math.tan(degToRad(40)) / a) * 57.2958, 56, 82);
       fovThird = lerp(54, 38, smoothstep(a, 0.5, 1.6));
       if (!big) far = fit(0, basePitch(1)).dist;
+      const tall = h > w, px = (left, right) => [left / w * 2 - 1, 1 - right / w * 2]; [clear.l, clear.r] = tall ? px(30, 30) : px(150, 230); clear.t = 1 - (tall ? 104 : 62) / h * 2; clear.b = (tall ? 226 : 34) / h * 2 - 1;
     },
     update(dt, p, bob) {
       zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 12)); if (Math.abs(zoom - zoomTo) < 1e-4) zoom = zoomTo;
@@ -60,15 +70,15 @@ export function createCamera(room, eye) {
       const down = lerp(-rig.pitch + Math.max(0, fight.dip - Math.max(0, -rig.pitch)) - Math.max(0, fight.rise - Math.abs(rig.pitch)), clamp(basePitch(zoom) + rig.tilt, 0.1, 1.45), e);
       const whole = fit(rig.yaw, down), lift = whole.shift * wide * e;
       rig.dist = NEAR_DIST * (far / NEAR_DIST) ** zoom * lerp(1, whole.dist / far, wide) * e;
-      const k3 = fight.k * e * (1 - smoothstep(apart, 5, 9)); if (k3 > 0.001) rig.dist = lerp(rig.dist, Math.max(rig.dist, (1.1 + apart * 0.5 + fight.h * 0.95) / (2 * Math.tan(degToRad(fovThird / 2)) * Math.min(1, camera.aspect * 1.5))), k3);
       const sy = Math.sin(rig.yaw), cy = Math.cos(rig.yaw), sp = Math.sin(down), cp = Math.cos(down);
       // the far end of the zoom frames the whole room instead of the player
-      const lead = 0.4 * k3 * (1 - wide), tx = (p.x + (fight.x - p.x) * lead) * (1 - wide * e), tz = (p.z + (fight.z - p.z) * lead) * (1 - wide * e);
+      const tx = p.x * (1 - wide * e), tz = p.z * (1 - wide * e);
       if (!(Math.abs(follow.x - tx) < 3) || blend < 1) follow.set(tx, 0, tz);
       else { const k = 1 - Math.exp(-dt * 14); follow.x += (tx - follow.x) * k; follow.z += (tz - follow.z) * k; }
       const side = 0.42 * near * e, h = lerp(low1, lerp(1.45, FOCUS_H, smoothstep(zoom, 0, 0.4)), e);
       focus.set(p.x, 1.0, p.z);
       camera.position.set(follow.x + cy * side + sy * (cp * rig.dist - sp * lift), h + sp * rig.dist + cp * lift, follow.z - sy * side + cy * (cp * rig.dist - sp * lift));
+      help(Math.min(dt, 0.05), p, e, sy, cy, sp, cp);
       if (blend < 1 && !reduced.matches) camera.position.y += Math.cos(bob.phase * Math.PI * 4) * 0.014 * bob.amp * (1 - e);
       camera.position.y = Math.max(0.2, camera.position.y);
       // the land under the feet, eased so that steps do not jolt the eyes; never under the land from behind
@@ -79,5 +89,17 @@ export function createCamera(room, eye) {
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     },
   };
+  function help(dt, p, e, sy, cy, sp, cp) {
+    free += dt; const c = camera.position, on = fight.on && fight.help && e > 0.98; let x = 0, y = 0, d = 0;
+    if (on) {
+      const t = Math.tan(degToRad(fovThird / 2)), s = t * camera.aspect, dx = fight.x - p.x, dz = fight.z - p.z, lift = land.flat ? 0 : clamp(land.at(fight.x, fight.z) - land.at(p.x, p.z), -2, 2), r = Math.min(fight.r, 1.2);
+      let i = corner(0, 0, 0, 0, 0.3, sy, cy, sp, cp); i = corner(i, 0, 1.8, 0, 0.3, sy, cy, sp, cp); i = corner(i, dx, lift, dz, r, sy, cy, sp, cp); corner(i, dx, lift + fight.h * 1.12, dz, r, sy, cy, sp, cp);
+      const a = c.x - p.x, b = c.z - p.z, flat = a * sy + b * cy, x0 = a * cy - b * sy, y0 = c.y * cp - flat * sp, d0 = flat * cp + c.y * sp, most = Math.max(d0, 8.2 + fight.h * 0.8), l = clear.l * s, r1 = clear.r * s, b1 = clear.b * t, t1 = clear.t * t;
+      const d1 = Math.min(most, Math.max(d0, need(0, l, r1), need(1, b1, t1))), k = smoothstep(free, 1.2, 2.6) * (1 - smoothstep(Math.hypot(dx, dz), 7.5, 9)); d = (d1 - d0) * k; x = (middle(0, l, r1, d1, x0) - x0) * k; y = (middle(1, b1, t1, d1, y0) - y0) * k;
+    }
+    if (!on && Math.abs(shift.x) + Math.abs(shift.y) + Math.abs(shift.d) < 1e-3) { shift.x = shift.y = shift.d = 0; return; }
+    follows('x', x, dt, on ? 6 : 2.5); follows('y', y, dt, on ? 6 : 2.5); follows('d', d, dt, d > shift.d ? 6 : 2.2);
+    const X = shift.x * e, Y = shift.y * e, D = shift.d * e; c.x += cy * X + sy * (cp * D - sp * Y); c.y += cp * Y + sp * D; c.z += -sy * X + cy * (cp * D - sp * Y); rig.dist += D;
+  }
   return rig;
 }

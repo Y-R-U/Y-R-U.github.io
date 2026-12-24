@@ -26,7 +26,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   const fx = createFx({ quality }), spells = createSpells(fx, { style: 'toon' }), tool = createTool({ fx, form: 'lump', tier: 0 }), hold = createHold(tool);
   const hand = new THREE.Vector3(), feet = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), w = new THREE.Vector3();
   const P = { x: 0, z: 0, r: HERO.radius, y: 1.55, safe: false }, cools = {}, hits = new Map();
-  let keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
+  let play = null, playT = 0, spin = 0, keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
   const ring = new THREE.Mesh(ringShape(), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.name = 'fx:ring'; ring.renderOrder = 4; ring.userData.noOcclude = ring.userData.dynamic = true; ring.visible = false;
   tool.tell = (what, d) => tell('tool', { what, ...d }); tool.object.visible = false; const marks = createMarks();
   const foes = () => keeper?.awake ? [...mobs.list, keeper.mob] : mobs.list;
@@ -89,7 +89,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   function wall(b, info = null) { const B = stage.place.bounds; return { point: new THREE.Vector3(clamp(b.x, -B.w / 2 + 0.03, B.w / 2 - 0.03), b.y, clamp(b.z, -B.d / 2 + 0.03, B.d / 2 - 0.03)), normal: dir.clone().negate(), info }; }
 
   const api = {
-    fx, spells, tool, hold, get mobs() { return mobs; }, get keeper() { return keeper; }, get target() { return alive(target) ? target : null; }, get health() { return health; }, get most() { return most(); }, get venom() { return venom; }, get shield() { return shield?.left || 0; }, get active() { return on; }, get down() { return down; }, get lying() { return lying; }, get calm() { return calm; },
+    fx, spells, tool, hold, get mobs() { return mobs; }, get keeper() { return keeper; }, get target() { return alive(target) ? target : null; }, get play() { return alive(play) ? play : null; }, get health() { return health; }, get most() { return most(); }, get venom() { return venom; }, get shield() { return shield?.left || 0; }, get active() { return on; }, get down() { return down; }, get lying() { return lying; }, get calm() { return calm; },
     get engaged() { return !!mobs && !!keeper?.awake || !!mobs && mobs.list.some(m => m.up && m.aware && m.state !== 'return'); }, get spellsOn() { return spells.active; }, cools,
     set health(h) { health = clamp(h, 1, most()); }, fill() { health = most(); venom = 0; },
     slots: [...TUNE.spells.slots], setSlot(i, id) { if (!SPELL[id] || !skills.can(SPELL[id])) return false; const at = api.slots.indexOf(id); if (at >= 0) api.slots[at] = api.slots[i]; api.slots[i] = id; return true; },
@@ -131,7 +131,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     // the next one to that side: -1 left, 1 right
     turnTo(side) { const t = target, y = t ? yawTo(t) : rig.yaw, l = foes().filter(m => alive(m) && m !== t && m.state !== 'arrive' && far(m) < LOCK.far).map(m => ({ m, a: wrap(y - yawTo(m)) * side })).filter(q => q.a > 0.02).sort((a, b) => a.a - b.a); if (!l.length) return false; api.choose(l[0].m); aimT = 0.9; return true; },
     start() { on = true; down = 0; calm = idle = 99; venom = 0; swing = null; queued = 0; health = most(); tool.setTier(skills.tier(TUNE.tiers), { instant: true }); tool.set(api.plain && Object.keys(record.kinds).length ? 'sword' : 'lump'); tool.object.visible = true; tool.object.userData.held = false; },
-    stop() { on = false; tool.settle(); down = 0; spells.clear(); shield = null; if (hedge) hedge.rect.x = hedge.rect.z = 999; target = null; chosen = false; swing = null; queued = 0; slow = stop = 0; gained = {}; sleepers = []; keeper?.reset(); rig.frame(null); marks.clear(); tool.object.visible = ring.visible = false; if (twin) for (const e of twin.sim.list()) twin.veil(e.id, false); },
+    stop() { on = false; tool.settle(); down = 0; spells.clear(); shield = null; if (hedge) hedge.rect.x = hedge.rect.z = 999; target = play = null; spin = 0; chosen = false; swing = null; queued = 0; slow = stop = 0; gained = {}; sleepers = []; keeper?.reset(); rig.frame(null); marks.clear(); tool.object.visible = ring.visible = false; if (twin) for (const e of twin.sim.list()) twin.veil(e.id, false); },
     attack() { if (!on || down) return false; if (swing) queued = 0.35; else begin(); return true; },
     // what the finds in the pockets do. False if it would be a waste
     use(id) { if (!on || down) return false; if (id === 'fluff') { if (health >= most()) return false; health = Math.min(most(), health + TUNE.bag.fluff); } else if (id === 'goo') { venom = 0; proof = TUNE.bag.goo; } else if (id === 'leaf') { if (!Object.values(cools).some(c => c > 0)) return false; for (const k in cools) cools[k] = 0; } else if (id === 'coal') sharp = TUNE.bag.coal.blows; else return false; return true; },
@@ -155,7 +155,14 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     // what the game does with time: a blow that lands holds it for a moment
     pace(dt) { if (stop > 0) { stop -= dt; return dt * 0.06; } if (slow > 0) { slow -= dt; const k = 1 - Math.max(0, slow) / STOP.slow; return dt * (STOP.creep + (1 - STOP.creep) * k * k); } return dt; },
     // while hitting, the view helps a thumb that is busy: eases towards the target unless the player is looking about
-    assist(dt, looking) { aimT = Math.max(0, aimT - dt); if (!on || looking || !alive(target)) return; const first = rig.view === 'first'; if (first && !aimT) return; let d = wrap(yawTo(target) - rig.yaw); if (!first) { if (far(target) > 4) return; d += d > 0 ? -LOCK.aside : LOCK.aside; if (Math.abs(d) < 0.12) return; } if (Math.abs(d) > 0.06) rig.yaw += d * (1 - Math.exp(-dt * (first ? 5 : aimT ? 2.4 : 1.2))); },
+    assist(dt, looking) { aimT = Math.max(0, aimT - dt); if (!on || looking || !alive(target)) return; const first = rig.view === 'first'; if (!first || !aimT) return; const d = wrap(yawTo(target) - rig.yaw); if (Math.abs(d) > 0.06) rig.yaw += d * (1 - Math.exp(-dt * 5)); },
+    // from outside: comes round slowly until the one in play is ahead, never faster than LOCK.swing, and not at all while the hero runs away from it, or the way would bend under the feet
+    // looked: seconds since the player last turned the view; moving: the stick is pushed
+    orbit(dt, looked, moving) {
+      const m = play, on1 = on && !down && rig.view === 'third' && alive(m) && (m.aware || idle < 3) && looked > 0.9 && far(m) < 7.5; let want = 0;
+      if (on1) { const d = wrap(yawTo(m) - rig.yaw), a = Math.abs(d), side = a > 2.6 && spin ? Math.sign(spin) : Math.sign(d), over = a - (Math.abs(spin) > 0.02 ? LOCK.aside : LOCK.start); const away = moving && a > 1.9 ? Math.abs(wrap(player.heading - Math.PI - yawTo(m))) < 0.9 ? 0.6 : 0 : moving ? 0.7 : 1; if (over > 0) want = side * Math.min(LOCK.swing * away, over * 2); else if (a < LOCK.beside && far(m) < 2.6 && !moving) want = -Math.sign(d || 1) * Math.min(0.5, (LOCK.beside + 0.06 - a) * 3); want *= clamp((looked - 0.9) / 1.2, 0, 1); }
+      spin += (want - spin) * (1 - Math.exp(-dt * (looked < 0.35 ? 30 : 5))); if (Math.abs(spin) < 0.005) spin = 0; if (looked > 0.35) rig.yaw += spin * dt;
+    },
     update(dt, camera, real) {
       if (on && !down) keeper?.frame?.(real, camera, rig, (x, z) => stage.world.free(x, z));
       lying = down ? Math.min(1, lying + real / 0.7) : Math.max(0, lying - real / 1.3); const flat = lying * lying * (3 - 2 * lying), o = player.character.object; o.rotation.order = 'YXZ'; o.rotation.x = -1.45 * flat; o.position.y = land.at(player.pos.x, player.pos.z) + 0.13 * flat;
@@ -170,7 +177,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
       hold.pose(dt, { armed: on && !down, heading: player.heading, first, camera, bend: api.bend || 0 }); tool.object.visible = on && !down; if (tool.object.visible) { tool.object.updateMatrixWorld(true); tool.update(dt); tool.tip(hand); if (first) hand.lerp(w.setFromMatrixPosition(tool.object.matrixWorld), 0.6); }
       // arm's length: nobody can stand inside a creature and see only fur
       if (on && !down && keeper) keeper.before(); if (on) for (const m of mobs.list) { if (!alive(m)) continue; const d = far(m), gap = roomFor(m); if (d < gap && d > 0.01) { const k = (gap - d) / d * Math.min(1, dt * 9); stage.world.move(player.pos, (player.pos.x - m.x) * k, (player.pos.z - m.z) * k); } }
-      Object.assign(P, { x: player.pos.x, z: player.pos.z, safe: !on || !!down || hopT < HOP.safe }); mobs.update(dt, P, camera); keeper?.update(dt, { here: on, safe: P.safe }, camera); if (on) rig.frame(alive(target) && !down && far(target) < 7 ? { x: target.x, z: target.z, h: tall(target) } : null); marks.height = stage.place.roomAt(P.x, P.z) === 'yard' ? 0.13 : 0; marks.update(on && !down ? mobs.list : NOBODY, dt); spells.update(dt); if (!land.flat) fx.setFloor(feet.y); fx.update(real);
+      Object.assign(P, { x: player.pos.x, z: player.pos.z, safe: !on || !!down || hopT < HOP.safe }); mobs.update(dt, P, camera); keeper?.update(dt, { here: on, safe: P.safe }, camera); if (on) view(real); marks.height = stage.place.roomAt(P.x, P.z) === 'yard' ? 0.13 : 0; marks.update(on && !down ? mobs.list : NOBODY, dt); spells.update(dt); if (!land.flat) fx.setFloor(feet.y); fx.update(real);
       ring.visible = on && alive(target) && !down; if (ring.visible) { const k = target.radius * 2.1 + 0.12; ring.position.set(target.x, land.at(target.x, target.z) + (land.flat ? 0.02 : 0.05), target.z); ring.scale.set(k, 1, k); ring.rotation.y += real * 0.9; ring.material.opacity = chosen ? 0.95 : 0.5; }
     },
     shake(camera) { const s = fx.shake; if (on && (s.amount || s.x || s.y)) { camera.translateX(s.x); camera.translateY(s.y); camera.rotateZ(s.roll); } if (on) keeper?.shake(camera); if (lying) { const e = lying * lying * (3 - 2 * lying); if (rig.view === 'first') { camera.position.y -= e * 1.15; camera.rotateZ(e * 0.55); camera.rotateX(-e * 0.1); } } camera.updateMatrixWorld(); },
@@ -181,6 +188,13 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     if (!on || down) return; if (hopT < HOP.safe) { tell('dodged', i.mob); return; } const d = i.dir; let n = i.amount * HERO.taken; calm = 0;
     if (shield?.left > 0) { const k = Math.min(n, shield.left); shield.left -= k; n -= k; spells.strike(shield.cast, -d.x, 0.2, -d.z); learn('warding', k * 1.4); if (shield.left <= 0 && shield.cast) spells.release(shield.cast); tell('shielded', i); if (n <= 0) { fx.jolt(0.12); return; } }
     if (i.push) player.push(d.x * i.push * HERO.pushed, d.z * i.push * HERO.pushed); if (i.venom && proof <= 0) venom = Math.min(8, venom + i.venom); health -= n; if (i.shot !== 'puddle') stop = Math.max(stop, STOP.hurt); fx.jolt(Math.min(0.6, 0.2 + n / 40), d.x * 0.3, -0.2); tell('hurt', { amount: n, dir: d }); if (health <= 0) fall();
+  }
+  // whom the picture is about: the target, or with the back turned whoever is after the hero, and not somebody new every moment
+  const FRAME = { x: 0, z: 0, h: 1, r: 0.3, help: true };
+  function view(dt) {
+    playT += dt; const third = rig.view === 'third'; if (down) play = null; else if (alive(target)) { if (play !== target) playT = 0; play = target; }
+    else if (!alive(play) || !play.aware || far(play) > 8 || playT > 1.2) { let best = null, d0 = 8; for (const m of foes()) { if (!alive(m) || !m.aware || m.state === 'return' || m.state === 'arrive') continue; const d = far(m) - (m === play ? 1 : 0); if (d < d0) { d0 = d; best = m; } } play = best; playT = 0; }
+    const m = third ? play : alive(target) && !down && far(target) < 7 ? target : null; if (!m) { rig.frame(null); return; } FRAME.x = m.x; FRAME.z = m.z; FRAME.h = tall(m); FRAME.r = m.radius; FRAME.help = !!m.aware || idle < 3; rig.frame(FRAME);
   }
   function focus() {
     if (down) { target = null; return; } if (chosen && alive(target) && far(target) < LOCK.keep) return; chosen = false; const yaw = facing(), cone = rig.view === 'first' ? LOCK.first : LOCK.third; let best = null, s0 = 9;

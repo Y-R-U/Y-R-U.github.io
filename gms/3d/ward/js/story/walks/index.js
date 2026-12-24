@@ -64,7 +64,7 @@ export async function createWalks(K) {
   const come = (crew, n, d, pace) => { const own = n === M(); if (own) facing = n; n.gaze = watch; n.def.yaw = own ? toward(n) : () => toward(n); if (far(hero(), n.def.x, n.def.z) < d + 0.8 && far(hero(), n.def.x, n.def.z) > 0.9) { n.path = []; return; } const s = front(d); crew.walk(n, s.x, s.z, { yaw: own ? toward(n) : () => toward(n), pace }); };
   const DO = {
     // out of the trees, over the track and gone
-    bearThere() { const b = bear(); if (!b) return; b.put(-1.5, -4.4, PI / 2); b.flee(); }, bearRuns() { const b = bear(); if (!b) return; sound.play('step', K.pan(b.pos)); },
+    bearThere() { const b = bear(); if (!b) return; const c = hero().x > 8 ? [13.6, -5.2] : [-1.5, -4.4]; b.put(c[0], c[1], PI / 2); b.flee(); }, bearRuns() { const b = bear(); if (!b) return; sound.play('step', K.pan(b.pos)); },
     oldWakes() { const k = keeper(); if (!k) return; k.talk(true); const p = hero(), x = p.x - k.mob.x, z = p.z - k.mob.z, d = Math.hypot(x, z) || 1, back = Math.max(0, 5.6 - d); player.push(x / d * back, z / d * back); }, oldSleeps() { keeper()?.talk(false); }, breathes() { const k = keeper(); if (k) sound.play('breath', K.pan(k.mob)); }, turnsAway() { DO.breathes(); keeper()?.talk('away'); },
     bearOff() { const b = bear(); if (!b) return; sitting = false; if (b.state !== 'flee') { if (far(b.pos, RING.x, RING.z) > 9 && far(b.pos, hero().x, hero().z) > 12) b.put(RING.x + 2.2, RING.z + 0.6, 0.6); b.flee(); } sound.play('step', K.pan(b.pos)); },
     alone() { game.fight.mobs?.clear(); for (const m of K.cast()) stage.twin.veil(m.twin, false); },
@@ -139,7 +139,7 @@ export async function createWalks(K) {
   const evening = here => { if (clock() - (D.story?.nights?.used?.clothes ?? -99) < 45) return false; const free = clock() - (K.home().rec.at || 0); return done.bridge ? here > 25 : free > 420 || free > 200 && (rec.trips || 0) >= 3; };
   function due() {
     const s = next(); if (!s || SCENES[s].at !== at() || !calm() || player.hold || !ready) return null; const p = hero(), since = clock() - (rec.at || 0), here = t - rec0;
-    if (s === 'bridge') { if (p.z < 1.5) { done.bridge = 1; return null; } return far(p, -0.1, 8.2) < 2.3 && bear() ? s : null; }
+    if (s === 'bridge') { if (p.z < 1.5) { done.bridge = 1; return null; } return (far(p, -0.1, 8.2) < 2.3 || Math.abs(p.x - 16.1) < 2.4 && p.z < 8.4) && bear() ? s : null; }      // the bridge, or the stepping stones
     if (s === 'ring') return far(p, RING.x, RING.z) < 9.4 && stage.twin.open ? s : null;
     if (s === 'old') return null; if (s === 'stranger') return cast ? s : null;
     const f = family(); if (s === 'call' && !evening(here)) return null; if (s === 'call' || s === 'air') return f && here > 9 && since > 6 && K.home().quietNow !== false && K.home().comes('mum') ? s : null; if (s === 'thursday') return K.who('nurse') && K.who('doctor') && here > 0.8 ? s : null;

@@ -11,4 +11,5 @@ export const TIPS = {
   king: 'Something in that grill is snoring',
   poke: 'Asleep. Hold the button if you must',
 };
-export function createTips(note, told = {}) { return { told, say(id) { if (told[id] || !TIPS[id]) return false; told[id] = 1; note(TIPS[id]); return true; } }; }
+// full: other words are waiting; a hint keeps quiet then and comes the next time it is wanted
+export function createTips(note, told = {}, full = () => false) { return { told, say(id) { if (told[id] || !TIPS[id] || full()) return false; told[id] = 1; note(TIPS[id]); return true; } }; }

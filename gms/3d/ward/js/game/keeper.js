@@ -26,7 +26,7 @@ export function createKeeper({ guardian, player, ring = () => {}, tell }) {
     // each cast counts once
     spell(p, i) { if (i.phase === 'end' || i.phase === 'tick' || !api.reach(p.x, p.z, Math.max(0.2, i.radius || 0.3))) return null; if (casts.size > 30) casts.clear(); if (casts.has(i.cast)) return null; casts.set(i.cast, 1); return api.hit(i.amount, i.dir ? { x: i.dir.x, z: i.dir.z } : { x: b.x - p.x, z: b.z - p.z }); },
     // after the hero has moved: he cannot be walked through, and while he puts somebody out he decides where they are
-    before() { if (b.carry) { player.pos.x = b.carry.x; player.pos.z = b.carry.z; } else guardian.push(player.pos); },
+    before() { if (b.carry) { player.pos.x = b.carry.x; player.pos.z = b.carry.z; } else guardian.push(player.pos, b.state === 'asleep' ? 0.6 : 0.24); },
     // safe: nothing of his can touch the hero just now. here: the other world is the one being played
     update(dt, { here, safe }, camera) {
       sway *= Math.exp(-dt * 6); const p = player.pos; SAFE.x = p.x; SAFE.z = p.z; SAFE.r = safe ? -9 : 0.24; if (here && b.state !== 'asleep') guardian.update(dt, SAFE, camera); else if (here) { SAFE.x = p.x + 60; guardian.update(dt, SAFE, camera); } else guardian.draw(0, null, camera);      // asleep: he does not notice anybody by himself

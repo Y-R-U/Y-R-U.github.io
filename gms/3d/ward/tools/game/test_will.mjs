@@ -11,9 +11,11 @@ const learn = l => ev(`${G}.skills.set('will',${l}),1`), news = s => until(`${G}
 const far = () => ev(`(()=>{const w=__ward,t=w.game.thin.at;for(const [x,z] of [[2,4.6],[-2.1,8],[4.1,7.2],[-4.6,2.6]])if(Math.hypot(x-t.x,z-t.z)>2&&w.world.free(x,z)){w.player.teleport(x,z);return 1}return 0})()`);
 const overlap = async () => { await until(`!document.querySelector('#bWill.born')`, 4000); return ev(`(()=>{const vis=e=>!e.closest('[hidden],#dev,#panel')&&e.offsetWidth&&getComputedStyle(e).visibility!=='hidden',m=document.querySelector('${B}');if(!vis(m))return ['no button'];const a=m.getBoundingClientRect(),bad=a.width<44||a.height<44||a.x<0||a.y<0||a.right>innerWidth||a.bottom>innerHeight?['size']:[];for(const e of document.querySelectorAll('#hud button,#stick,#life')){if(e===m||!vis(e))continue;const b=e.getBoundingClientRect();if(a.x<b.right-1&&b.x<a.right-1&&a.y<b.bottom-1&&b.y<a.bottom-1)bad.push(e.id)}return bad})()`); };
 const view = v => ev(`__ward.setView('${v}'),1`);
-await until('window.__ready===true&&__ward.twin.open', 45000); await far(); await rest(); await ev(`${G}.after.enabled=false,1`);
+// every part begins with a new hero on a new page: the parts change levels, saves and the tuning itself
+const Q = 'fresh=1&story=off&npc=mobs&quality=low&place=home&at=yard'; let used = false;
+const part1 = async p => { if (!on(p)) return false; if (used) await g.reload(Q); used = true; await until('window.__ready===true&&__ward.twin.open', 45000); await far(); await rest(); await ev(`${G}.after.enabled=false,1`); return true; };
 
-if (on('steps')) {
+if (await part1('steps')) {
   ok('a new hero has none of it', await ev(`['read','hold','call','leave'].every(s=>!${G}.will.has(s))`)); await ev(`${G}.episode.auto=false,1`); let shut = true;
   for (const [i, s] of ['read', 'hold', 'call', 'leave'].entries()) {
     await learn(L[s].level - 1); await to('magic'); await rest(); await ev(`${G}.fight.mobs.clear(),1`); await sleep(9500); shut = !(await ev(`${G}.will.has('${s}')`)); ok(`${s}: shut at Will ${L[s].level - 1}`, shut);
@@ -23,7 +25,7 @@ if (on('steps')) {
   }
 }
 
-if (on('acts')) {
+if (await part1('acts')) {
   await learn(L.leave.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,hold:1,call:1,leave:1}),1`); await ev(`__ward.settings&&1`);
   for (const v of ['first', 'third']) {
     await view(v); await far(); await rest(); if (await ev('__ward.twin.world') !== 'real') await to('real'); await quiet(); await rest(); ok(`${v}: go over is offered`, await until(`${G}.will.mode==='call'`, 5000)); let o = await overlap(); ok(`${v}: real, touches nothing else`, !o.length, o); await g.shot(`will_${size}_${v}_call`);
@@ -36,7 +38,7 @@ if (on('acts')) {
 }
 
 const near = () => ev(`(()=>{const g=${G};g.tune.episode.first=1;g.tune.episode.calm[0]=g.tune.episode.calm[1]=1;g.episode.enter(__ward.game.stage);return 1})()`);
-if (on('hold')) {
+if (await part1('hold')) {
   await ev(`${G}.episode.auto=false,1`); await to('magic'); await rest(); await ev(`${G}.episode.auto=false,1`); await to('real'); await quiet();
   await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,hold:1}),1`); await rest(); await near(); await ev('window.__n=0,1'); await until(`${G}.episode.sensing`, 9000); await sleep(5000); ok('while it is felt, there is something to hold', await step() === 'hold'); const o = await overlap(); ok('touches nothing else', !o.length, o); const moon0 = await ev(`${G}.will.moon`), un = await ev('__ward.twin.unease'); ok('the moon is nearly full', moon0 > 0.85, moon0); await g.shot(`will_${size}_near`);
   const m = await mid(B); await down(9, m[0], m[1]); await sleep(2500); ok('the feeling draws back', await ev('__ward.twin.unease') < Math.max(0.2, un * 0.6) && await ev(`__ward.twin.world==='real'&&!${G}.episode.sensing`), [un, await ev('__ward.twin.unease')]); await g.shot(`will_${size}_holding`);
@@ -44,7 +46,7 @@ if (on('hold')) {
   await ev(`(()=>{const g=${G};g.tune.ladder.hold.least=0;g.tune.ladder.hold.give=0;g.save.data.will.hold=0;window.__strong=0;const f=__ward.twin.foreshadow;__ward.twin.foreshadow=(...a)=>{window.__strong=a;return f(...a)};return 1})()`); await near(); await until(`${G}.episode.sensing`, 9000); await sleep(300); await press(B, 700, 9); ok('it comes back stronger and with less notice', await until('window.__strong&&window.__strong[1]>.9', 8000), await ev('JSON.stringify(window.__strong)')); await until(`${G}.episode.sensing`, 3000); ok('spent: no second hold', await step() === null); ok('and this time it comes', await world('magic'));
 }
 
-if (on('refuse')) {
+if (await part1('refuse')) {
   await learn(L.leave.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,hold:1,call:1,leave:1}),1`); if (await ev('__ward.twin.world') !== 'real') await to('real'); await rest(); await quiet(); await rest(); ok('ready', await until(`${G}.will.mode==='call'`, 9000));
   await ev(`${G}.say('gardener','A test of a fairly long remark by somebody',"x",0),1`); await sleep(200); ok('not while somebody talks', await step() === null); await until(`${G}.will.mode==='call'`, 40000); await ev(`${G}.talking=()=>true,1`); await sleep(200); ok('nor in a story remark', await step() === null); await ev(`delete ${G}.talking,1`);
   await ev(`${G}.episode.auto=false,1`); await sleep(200); ok('nor when a scene owns the switch', await step() === null); await rest(); await ev(`${G}.thin.enabled=false,1`); await sleep(200); ok('nor when the way is shut', await step() === null); await ev(`${G}.thin.enabled=null,1`); ok('and again afterwards', await until(`${G}.will.mode==='call'`, 40000));
@@ -52,7 +54,7 @@ if (on('refuse')) {
   await to('magic'); await until(`${G}.fight.mobs?.list.length`, 8000); await ev(`(()=>{const f=${G}.fight,p=__ward.player.pos;f.mobs.clear();const q=__ward.world.nearestFree(p.x+1,p.z);const m=f.mobs.spawn('mouse',{x:q.x,z:q.z,level:1});return 1})()`); await until(`${G}.fight.engaged`, 8000); await sleep(200); ok('no going back in a fight', await step() === null); await ev(`${G}.will.press(true),1`); await sleep(1500); ok('nor by any other road', await ev(`__ward.twin.world==='magic'&&!__ward.twin.switching`)); await g.shot(`will_${size}_fight`);
 }
 
-if (on('save')) {
+if (await part1('save')) {
   const q = 'story=off&npc=mobs&quality=low&place=home&at=yard';
   await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,hold:1}),1`); await rest(); await near(); await until(`${G}.episode.sensing`, 9000); await sleep(1500); const m = await mid(B); await down(9, m[0], m[1]); await sleep(1500); await up(9); const spent = await ev(`${G}.save.data.will.hold`); ok('spent is written down', spent > 0, spent); await ev(`${G}.save.write(),1`); await g.reload(q); ok('after a reload: known, and still spent', await ev(`${G}.will.has('hold')&&!${G}.will.has('call')&&${G}.save.data.will.hold>${G}.save.data.clock`)); ok('real, and nothing held', await ev(`__ward.twin.world==='real'&&${G}.will.acting===null&&${G}.episode.kept===0`));
   // in the middle of holding
@@ -62,7 +64,7 @@ if (on('save')) {
   await g.reload(q); await until('__ward.twin.open', 30000); ok('an old save has what its level earned', await ev(`['read','hold','call','leave'].every(s=>${G}.will.has(s))`)); await to('magic'); await sleep(4000); const said = await ev(`document.querySelector('#note').textContent`); ok('without a word', !/New/.test(said || ''), said);
 }
 
-if (on('book')) {
+if (await part1('book')) {
   await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,hold:1}),1`); await to('magic'); await ev(`${G}.book.open('skills','will'),1`); await sleep(400); const l = await ev(`[...document.querySelectorAll('.page.will li')].map(e=>(e.className+' '+e.innerText).replace(/\\s+/g,' '))`); console.log(l.join('\n')); ok('the page tells what is known and nothing more', l.some(t => t.startsWith('got') && t.includes('Not yet')) && !l.some(t => /Go over|Go back/.test(t))); await ev(`document.querySelector('.page.will ol').scrollIntoView(),1`); await g.shot(`will_${size}_book`); await ev(`${G}.book.close(),1`);
 }
 await g.end();
