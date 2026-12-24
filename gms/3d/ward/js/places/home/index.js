@@ -14,7 +14,7 @@ export default {
   id: 'home', bounds: BOUNDS, rooms: ROOMS, roomAt, walls: WALLS, openings: OPENINGS, portals: PORTALS,
   floorAreas: [...Object.entries(ROOMS).map(([id, r]) => ({ id, rect: r.box, surface: r.surface, open: !!r.open })), { id: 'patio', rect: PATIO, surface: 'stone', open: true }],
   placements: PLACEMENTS, wallMounted: WALL_MOUNTED, states: { tidy: [], aftermath: AFTERMATH },
-  spawns: { start: { x: -1.0, z: -5.4, yaw: 1.05 }, bed: { x: -4.7, z: -9.0, yaw: -0.6 }, kitchen: { x: 1.15, z: -2.6, yaw: 2.6 }, patio: { x: 1.15, z: 0.4, yaw: Math.PI }, yard: { x: -0.4, z: 7.0, yaw: 0.4 }, frontDoor: { x: -0.3, z: -10.9, yaw: Math.PI }, gate: { x: -5.2, z: 10.8, yaw: -0.25 }, patch: { x: -2.1, z: 7.4, yaw: Math.PI } },
+  spawns: { start: { x: -1.0, z: -5.4, yaw: 1.05 }, bed: { x: -4.7, z: -9.0, yaw: -0.6 }, kitchen: { x: 1.15, z: -2.6, yaw: 2.6 }, patio: { x: 1.15, z: 0.4, yaw: Math.PI }, yard: { x: -0.4, z: 7.0, yaw: 0.4 }, frontDoor: { x: -0.3, z: -10.9, yaw: Math.PI }, gate: { x: -5.8, z: 10.7, yaw: -0.25 }, patch: { x: -2.1, z: 7.4, yaw: Math.PI } },
   title: 'Home', skin: async () => (await import('../../skins/magic/home/index.js')).skin, first: 'aftermath', relight: false, passes: { low: 90, medium: 180, high: 280, ultra: 480 },
   mobs: [
     { kind: 'rat', twin: 'pot4', level: 1 }, { kind: 'rat', twin: 'pot9', level: 2 }, { kind: 'rat', twin: 'pot11', level: 3 }, { kind: 'thorn', twin: 'bush15', level: 1 }, { kind: 'thorn', twin: 'bush12', level: 2 }, { kind: 'thorn', twin: 'bush18', level: 3 },
@@ -38,8 +38,10 @@ export default {
       lightWalls: px => s.light.map(r => ({ ...r, px: r.px.map(v => v * px / 1024) })),
       portalBox(id) { const o = OPENINGS.find(q => q.id === id), w = WALLS.find(q => q.id === o.wall), z = w.axis === 'z'; return new THREE.Box3(new THREE.Vector3(z ? o.at - o.w / 2 : w.line[0], o.y0, z ? w.line[0] : o.at - o.w / 2), new THREE.Vector3(z ? o.at + o.w / 2 : w.line[1], o.y1, z ? w.line[1] : o.at + o.w / 2)); },
       // indoors the grass is only a colour behind glass; the ground and the sky stay, because they fill every window
-      update({ here, seen, third, camera }) { s.grass.visible = seen.has('yard') && (third || here === 'yard' || camera.position.distanceTo(DOOR) < 4.5); s.yardFloor.visible = seen.has('yard'); sky.visible = seen.has('yard') && (!third || camera.position.y < 2.6); },
+      update({ here, seen, third, camera }) { s.grass.visible = seen.has('yard') && (third || here === 'yard' || camera.position.distanceTo(DOOR) < 4.5); s.yardFloor.visible = seen.has('yard'); sky.visible = seen.has('yard') && (!third || camera.position.y < 2.6);
+        // from the yard the back rooms are only seen over the top of the wall before them: too low a picture, and they need not be drawn
+        if (third && here === 'yard' && camera.position.z > -1) hosts.night.visible &&= view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(OVER); },
     };
   },
 };
-const DOOR = new THREE.Vector3(1.15, 1.2, -1.0); void HOUSE;
+const DOOR = new THREE.Vector3(1.15, 1.2, -1.0); const view = new THREE.Frustum(), pm = new THREE.Matrix4(), OVER = new THREE.Box3(new THREE.Vector3(-7.6, 2.8, -11.8), new THREE.Vector3(1.3, 3, -6.2)); void HOUSE;

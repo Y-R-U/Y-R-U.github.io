@@ -9,11 +9,15 @@
 #life { font-family: Georgia, serif; }
 .magic #note { top: calc(var(--t) + 40px); font-size: 17px; max-width: 92vw; white-space: normal; text-align: center; width: max-content; }
 @media (orientation: portrait) { .magic #note { top: calc(var(--t) + 78px); } }
+#hud #note.wait { opacity: 0; }
 
 @media (orientation: portrait) { .magic #hud #bUse { left: 43.5%; bottom: calc(var(--b) + 128px); } }
 #line { position: absolute; left: 50%; bottom: 25vh; transform: translateX(-50%); width: max-content; max-width: min(520px, 62vw); text-align: center; color: #fff3df; font-size: 17px; line-height: 1.35; font-weight: 550; text-shadow: 0 1px 3px #140a20, 0 0 12px #140a20; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #line.on { opacity: 1; } #line b { display: block; font-size: 13px; color: #ffbe66; margin-bottom: 2px; } #foe.keeper u i { background: #ffb54a; }
 @media (orientation: portrait) { #line { bottom: 41vh; max-width: 84vw; } }
+/* over there creatures speak at the top, between the book and the edge: below it are the hero, the enemy and its name */
+.magic #line:not(.black) { left: calc(var(--l) + min(190px, 38vw) + 10px); right: calc(var(--r) + 156px); top: calc(var(--t) - 3px); bottom: auto; transform: none; width: fit-content; max-width: none; margin: 0 auto; padding: 4px 12px 5px; border-radius: 12px; background: rgba(20, 16, 46, .55); font-size: 15px; line-height: 1.25; text-wrap: balance; } .magic #line:not(.black) b { display: inline; margin-right: 7px; }
+@media (orientation: portrait) { .magic #line:not(.black) { left: calc(var(--l) + 50px); right: calc(var(--r) - 6px); top: calc(var(--t) + 48px); } }
 #ways { position: absolute; right: var(--r); bottom: calc(var(--b) + 86px); display: grid; gap: 8px; width: 210px; pointer-events: auto; }
 #hud #ways button { min-height: 52px; padding: 8px 18px; border-radius: 16px; text-align: left; font-size: 16px; font-weight: 600; color: #10292c; background: rgba(250, 254, 253, .95); box-shadow: 0 2px 12px rgba(10, 30, 34, .28); touch-action: none; }
 .magic #ways { right: auto; left: 50%; margin-left: -105px; } @media (orientation: portrait) { .magic #ways { bottom: calc(var(--b) + 260px); } }

@@ -1,5 +1,6 @@
 // The book: skills, spells and pockets. One button opens it, only in the magical world; time stands still while it is open.
 import { SKILLS, TABLE, MAX } from '../game/skills.js';
+import { TUNE } from '../game/tuning.js';
 import { SPELLS, SPELL } from '../spells/defs.js';
 import { ITEMS } from '../game/bag.js';
 import { SKILL_ICON, BOOK, icon } from './icons.js';
@@ -16,7 +17,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const b = document.createElement('button'), root = document.createElement('section'); b.type = 'button'; b.id = 'bBook'; b.innerHTML = `${icon(BOOK)}<i></i>`; b.setAttribute('aria-label', 'Your book: skills, spells, pockets'); b.hidden = true;
   root.id = 'book'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Your book'); hud.append(b, root);
   let tab = 'skills', skill = null, slot = 0, held = null, news = new Set();
-  const { skills, bag } = game, learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
+  const { skills, bag } = game, missing = id => id === 'ice_shard' && skills.level('embercraft') < TUNE.unlock.ice ? `Embercraft ${TUNE.unlock.ice}` : 'Comes by itself', learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
 
   const grid = () => `<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news.has(s.id) ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}"><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>`;
   function page(id) {
@@ -27,7 +28,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   }
   const intro = `<article class="page idle"><p class="does">Nine things you are getting better at, whether you like it or not. Tap one.</p></article>`;
   const spells = () => { const now = SPELL[game.fight.slots[slot]]; return `<div class="slots" role="group" aria-label="Spells at your thumb">${game.fight.slots.map((id, i) => !game.slotKnown(i) ? '' : `<button type="button" class="sl ${SPELL[id].skill}${i === slot ? ' on' : ''}" data-slot="${i}" aria-label="Button ${i + 1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i + 1}</b></button>`).join('')}</div><p class="does"><b>${now.name}</b> <small>${now.blurb}</small></p><p class="total">Pick a button above, then what it should do</p>
-    <div class="spells">${SPELLS.map(d => { const ok = skills.can(d) && game.spellKnown(d.id); return `<button type="button" class="sp1 ${d.skill}${ok ? '' : ' far'}${game.fight.slots.includes(d.id) ? ' used' : ''}" data-spell="${d.id}" ${ok ? '' : 'aria-disabled="true"'}>${spellIcon(d.id)}<span>${ok ? d.name : `${SKILLS.find(s => s.id === d.skill).name} ${d.level}`}</span></button>`; }).join('')}</div>`; };
+    <div class="spells">${SPELLS.map(d => { const ok = skills.can(d) && game.spellKnown(d.id); return `<button type="button" class="sp1 ${d.skill}${ok ? '' : ' far'}${game.fight.slots.includes(d.id) ? ' used' : ''}" data-spell="${d.id}" ${ok ? '' : 'aria-disabled="true"'}>${spellIcon(d.id)}<span>${ok ? d.name : skills.can(d) ? missing(d.id) : `${SKILLS.find(s => s.id === d.skill).name} ${d.level}`}</span></button>`; }).join('')}</div>`; };
   const cell = (k, label, art) => { const s = bag.slots[k]; return `<button type="button" class="cell${held === k ? ' on' : ''}${s ? '' : ' empty'}" data-cell="${k}" aria-label="${label}: ${s ? `${ITEMS[s.id].name}, ${s.n}` : 'empty'}">${icon(s ? ART[s.id] : art)}${s ? `<b>${s.n}</b>` : ''}<em>${label}</em></button>`; };
   const pockets = () => { const s = held && bag.slots[held], it = s && ITEMS[s.id], n = bag.nextPack; return `<div class="hands"><div class="cell tool">${icon(ART.lump)}<em>The tool</em></div>${cell('hand', PLACE.hand, ART.hand)}${cell('pocketL', PLACE.pocketL, ART.pocket)}${cell('pocketR', PLACE.pocketR, ART.pocket)}</div>
     ${bag.pack ? `<div class="pack">${Array.from({ length: bag.pack }, (_, i) => cell('pack' + i, 'Pack', ART.pack)).join('')}</div>` : ''}${n ? `<p class="total">${bag.pack ? 'More room' : 'A backpack'} at Shaping ${n[0]}. ${bag.pack ? '' : 'Until then: two hands, two pockets, no complaints'}</p>` : ''}

@@ -27,9 +27,9 @@ html #hud #bView[aria-pressed=true] { color: var(--ink); } #bView[aria-pressed=t
 #hud #bRun { position: absolute; left: calc(var(--l) + 34px); bottom: calc(var(--b) + 136px); }
 #bRun b { position: absolute; bottom: 1px; width: 14px; height: 4px; border-radius: 2px; background: rgba(90, 120, 120, .6); transition: .18s; }
 #bRun[aria-pressed=true] b { background: #ffd35c; width: 20px; }
-#stick { position: absolute; left: var(--l); bottom: var(--b); width: 120px; height: 120px; border-radius: 50%; opacity: .45; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(23, 56, 58, .16), inset 0 0 0 1px rgba(23, 56, 58, .1); transition: opacity .25s, background .25s; }
+#stick { position: absolute; left: var(--l); bottom: var(--b); width: 120px; height: 120px; border-radius: 50%; opacity: .45; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1.5px rgba(23, 56, 58, .5), inset 0 0 0 1px rgba(23, 56, 58, .22); transition: opacity .25s, background .25s; }
 #stick.on { opacity: 1; background: rgba(255, 255, 255, .16); }
-#knob { position: absolute; left: 35.5px; top: 35.5px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(23, 56, 58, .14); }
+#knob { position: absolute; left: 35.5px; top: 35.5px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1.5px rgba(23, 56, 58, .4); }
 #stick.on #knob { background: rgba(250, 254, 253, .72); }
 #stick:not(.on) #knob { transition: transform .15s; }
 .mouse #stick { display: none; } .mouse #hud #bRun { bottom: calc(var(--b) + 16px); left: var(--l); }

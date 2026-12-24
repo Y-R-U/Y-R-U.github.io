@@ -41,7 +41,7 @@ await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints
 await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
 await size(384, 692);
 ok('page boots', await load(query));
-await ev('localStorage.clear()'); await load(query);
+await load(query + (query ? '&' : '') + 'fresh=1'); await load(query);
 
 for (const [name, w, h] of [['portrait', 384, 692], ['landscape', 824, 330]]) {
   if (!want(name)) continue;

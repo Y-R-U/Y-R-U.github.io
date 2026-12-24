@@ -130,6 +130,7 @@ export function createInput(surface, { isThird, onStick, onAction }) {
     takeZoom() { const z = zoom; zoom = 0; return z; },
     viewChanged() { if (!isThird()) endPair(); showStick(); },
     releaseAll,
+    get pinching() { return !!pair?.pinch; },
     debug: () => ({ roles: [...ptrs.values()].map(p => p.role), pinch: !!pair?.pinch, pending: !!pair && !pair.pinch, keys: [...keys] }),
   };
 }
