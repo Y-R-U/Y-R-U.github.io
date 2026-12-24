@@ -6,6 +6,7 @@ export const ITEMS = {
   goo: { name: 'Bottled Grudge', from: 'rat', blurb: 'The rat wants it back. The rat may not have it back.', use: 'Dab it on: venom slides off for a while' },
   leaf: { name: 'Offended Leaf', from: 'thorn', blurb: 'Rustles whenever you say "salad".', use: 'Crush it: every spell is ready again' },
   coal: { name: 'Royal Briquette', from: 'king', blurb: 'By appointment to His Majesty, who would like a word.', use: 'Rub it on the tool: the next blows hit harder' },
+  hat: { name: 'Hard Hat', from: 'foreman', blurb: 'One careful owner. Smells of Mondays.', use: 'Put it on: the next six blows count half' },
   // to keep: it does nothing, cannot be left behind and is given once
   acorn: { name: "Grumblewood's Acorn", from: 'keeper', blurb: 'It fell off somebody in the spring. Do not plant it indoors.', use: null, keep: true },
 };

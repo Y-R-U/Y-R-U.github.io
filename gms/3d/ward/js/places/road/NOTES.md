@@ -11,3 +11,7 @@ plan.js = land, trench, pit, solids, `THIN` (no three). layout.js = what stands 
 - [x] step 3: the way in. Front door at home (`works`, last in `doors`), barred by `bars` in js/game/after.js until the save knows the park (`places.park`). A parent speaks of it on coming home from the park: event `street`, conditions `works:new` / `works:seen` in js/story/walks. Start picture, loading words. Test: tools/game/test_street.mjs door|loop|trips|old
 - Memory: the second visit holds 2 textures more than the first (the park does the same), then nothing is added
 - [ ] not done: phone test, sounds of its own ('road' is not in PLACES of js/audio/sounds.js), 'road' in tools/start_files.mjs and FILES in index.html (only a faster start when the page is opened in the street)
+
+## The candle and the lamp
+- `lair` in index.js is all a place has to say for somebody who is away for a while after a fight: js/game/lair.js keeps the time (save: `lairs[id]`), veils the thing that stands there while he is away, shows the words at the candle. The keeper needs `stay(here, level)`, `levelOf(won)` and `candle { on, left, here }`. `__ward.game.lair.timer.set(seconds)` for tests.
+- siglamp1: lamp or candle holder. blink.js: 3.2 s between flashes when there is long to wait, 0.55 s when not. greypuddle1 is invisible until it is hit.

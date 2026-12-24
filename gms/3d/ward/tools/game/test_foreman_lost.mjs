@@ -1,0 +1,8 @@
+// node tools/game/test_foreman_lost.mjs [port] [out]: beaten by the Foreman with wet concrete underfoot. Dark, the hospital bed, feet as quick as ever, no label left over; he is there again when one comes back
+import { player, sleep } from './lib.mjs';
+const [port, out] = process.argv.slice(2), g = await player({ port, out, query: 'fresh=1&place=road&at=yard&story=off&npc=mobs', size: [384, 692] }), { ev, ok, until } = g, G = '__ward.game', K = `${G}.fight.keeper`, B = `${K}.boss.b`;
+await until('window.__ready===true', 90000); await until(`!!${K}`, 20000); await ev(`${G}.episode.auto=false;${G}.episode.call('magic',{}).then(()=>1)`); await ev(`${G}.fight.mobs.clear();__ward.player.teleport(10.6,12.2);${K}.wake();1`); await until(`${B}.state==='face'`, 9000);
+await ev(`Object.assign(${B}.spats[0],{on:true,wet:true,held:false,x:__ward.player.pos.x,z:__ward.player.pos.z,r:1.45,t:.5,yaw:0});1`); await sleep(200); ok('slow feet', await ev('__ward.player.pace') < 0.7, await ev('__ward.player.pace'));
+const at = Date.now(); await ev(`${G}.fight.fall?.();${G}.fight.health=1;1`); ok('struck down', await until(`(()=>{const b=${B};if(b.state==='face'&&!${G}.fight.down)__ward.pose({x:b.x+Math.sin(b.yaw)*2,z:b.z+Math.cos(b.yaw)*2});return ${G}.faint.on})()`, 40000));
+ok('wakes in the hospital', await until(`${G}.stage?.place.id==='ward'&&__ward.twin.world==='real'`, 20000)); ok('on his feet', await until(`!${G}.faint.on`, 20000), Date.now() - at); ok('as quick as ever', await ev('__ward.player.pace') === 1, await ev('__ward.player.pace')); ok('no label left over', await ev("document.querySelector('#lair').hidden")); await g.shot('foreman_lost');
+await g.end();

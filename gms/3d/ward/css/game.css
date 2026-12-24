@@ -46,3 +46,6 @@ html.third:not(.magic) #line:not(.black) { bottom: auto; top: calc(var(--t) + 56
 #faint i, #faint u { position: absolute; } #faint i { left: 50%; top: 50%; width: 300vmax; height: 300vmax; margin: -150vmax; background: radial-gradient(closest-side, #05080a00 16%, #05080a 34%); transform: scale(3.4); transition: transform var(--s, 1s) cubic-bezier(.45, 0, .6, 1); }
 #faint u { inset: 0; background: #05080a; opacity: 0; transition: opacity var(--s, 1s) cubic-bezier(.6, 0, .7, 1); } #faint.shut i { transform: scale(.9); } #faint.shut u { opacity: 1; }
 html.fainting #hud > *:not(#line) { opacity: 0 !important; pointer-events: none !important; transition: opacity .3s; } html.fainting #hud { z-index: 13; } html.fainting:not(.slow) #loading.off .lid { transition: none; } html.fainting #hud button { pointer-events: none !important; }
+
+/* what the candle says, close up */
+#lair { position: absolute; left: 0; top: 0; padding: 3px 10px 4px; border-radius: 10px; background: rgba(16, 14, 22, .62); color: #ffdca0; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; } #lair.here { color: #a9c8ff; }

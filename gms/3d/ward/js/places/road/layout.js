@@ -16,7 +16,7 @@ put('wheeliebin', -10.0, -1.9, PI); put('wheeliebin', -17.4, -13.6, 0.1, 2); put
 for (const x of [11.4, 14.2, 17.0]) put('barrier', x, -1.12, 0.03); put('drum', 11.2, -3.0, 0); put('drum', 11.35, -3.75, 1); put('warnlight', 20.6, -8.3, 0.2); put('warnlight', 9.4, -3.0, 1); put('cone', 24.6, -8.0, 0); put('cone', 24.7, -3.9, 0);
 put('jersey', 30.2, -9.3, E); put('jersey', 30.2, -7.6, E); put('jersey', 30.2, -5.9, E); put('roadsign', 28.7, -4.6, E, 1); put('cablereel', 27.6, -2.3, 0.4); put('wheeliebin', 20.4, -13.7, 0); put('bush', 28.9, -14.1, 0, 3); put('cone', 28.8, -10.4, 1);
 // ---- the yard of the works ----
-put('portaloo', 5.0, 10.0, E); put('mixer', 10.4, 15.6, 0.5); put('brickstack', 16.9, 5.4, 0.03); put('brickstack', 16.95, 6.8, -0.04, 2); put('brickstack', 16.7, 10.4, 0.2, 3); put('cementbags', 12.2, 17.2, 0.1); put('generator', 7.5, 2.7, 0.1); put('trestle', 5.6, 12.4, E); put('drum', 7.3, 7.4, 0); put('barrow', 9.0, 14.2, 1.9); put('warnlight', 13.9, 2.0, 0); put('cone', 8.6, 1.9, 0); put('roadsign', 14.9, 1.9, PI, 5); put('cablereel', 16.8, 13.2, 0.9);
+put('portaloo', 5.0, 10.0, E); put('mixer', 10.4, 15.6, 0.5); put('brickstack', 16.9, 5.4, 0.03); put('brickstack', 16.95, 6.8, -0.04, 2); put('brickstack', 16.7, 10.4, 0.2, 3); put('cementbags', 12.2, 17.2, 0.1); put('generator', 7.5, 2.7, 0.1); put('trestle', 5.6, 12.4, E); put('drum', 7.3, 7.4, 0); put('barrow', 9.0, 14.2, 1.9); put('warnlight', 13.9, 2.0, 0); put('cone', 8.6, 1.9, 0); put('roadsign', 14.9, 1.9, PI, 5); put('cablereel', 16.8, 13.2, 0.9); put('siglamp', 12.0, 15.0, PI + 0.12); put('greypuddle', 12.6, 12.2, 0.4);
 
 // ---- trees ---- r = trunk radius, s = size
 export const TREES = [];

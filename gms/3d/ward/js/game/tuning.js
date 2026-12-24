@@ -17,7 +17,7 @@ export const TUNE = {
   faint: { sink: 1.5, lie: [2.4, 0.9], rise: [1.5, 1.1], again: 600, patience: 4.5, words: 2.2 },
   // too strong for the hero (js/game/dire.js): so many levels above what suits him (cast.js, fit) for one alone, for each of two, three, four that keep together within `near` metres. Measured with bots.js: there he mostly loses.
   // boss: below this hero level he does as well. see: from how far the hero remarks on it, metres; every: seconds before the same camp is worth another remark
-  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4 }, see: 13, every: 900 },
+  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4, foreman: 13 }, see: 13, every: 900 },
   hero: { health: 100, perLevel: 1.2, regenAfter: 6, regen: 4, wake: 0.6, venomRate: 1.6, taken: 0.85, pushed: 0.55, radius: 0.24 },
   pace: 1.2,                          // how much quicker feet are in the other world
   strike: {
@@ -69,8 +69,10 @@ export const TUNE = {
   wake: { reach: 2.0, hold: 1.2 },
   // Old Grumblewood is for later: below this level of the best fighting skill (Striking, Embercraft or Frostcraft) nobody can wake him; he only talks, see game.on('keeper')
   keeper: { challenge: 30, near: 4.2, room: 6.2, blow: 13, learn: 6 },     // how close one has to be to wake him, metres; room: how far back one is pushed when he gets up, or there would be nothing but chest; what a blow of the tool counts for
+  // somebody who is away for a while after he was beaten (js/game/lair.js): minutes of play until he is back; `soon`: the last of them, when the candle says so; close: from how near one can read it
+  lair: { minutes: 20, soon: 3, close: 2.7 },
   tidy: { reach: 1.5, hold: [0, 0.28, 0.42, 0.55], heavy: [45, 90], next: 0.14, door: 0.8, long: 2.9, behind: ['oaksofa2', 'oakchair2', 'houseplant1', 'pianostool1', 'feeder1'] },      // seconds of work by how broken it is, less for small things (up to heavy[0] points), more for big ones; until the next; until a door may take the button; behind: things nobody can walk up to, done from further off
-  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
+  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, hat: { blows: 6, k: 0.5 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
   lore: { perLevel: 0.004, numbers: 5 }, will: 0.8,                               // extra damage per level of Beastlore, from when health shows as a number; experience a second for being there
   tiers: [1, 12, 30, 55, 80],         // Shaping level at which the tool gets better
   door: 1.25,

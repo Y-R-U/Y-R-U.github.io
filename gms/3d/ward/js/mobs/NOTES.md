@@ -8,3 +8,8 @@ Rule from the owner: standard RPG, a few crazy bits, never cartoonish or bright.
 - The Grill King's jokes are in what he does (moves_king.js), not in what he wears.
 - Bear: nest between broken antler and moss (model.js), for his line "Careful, somebody lives there".
 - Contact sheets: `tools/mobs/view.html?kind=rat&do=wait,bite&n=6&cam=q,front&light=bush`.
+
+## The Foreman (foreman/)
+- data.js: every number and line; brain.js: Node can play it alone (`node js/mobs/foreman/brain.js`); model.js + material.js: his body and one mesh with the pieces of his yard (puddles, walls, lumps, cones, wax, flame), one bone each, placed in view.js; index.js: marks on the ground, dust, blows.
+- The opening: his run goes blindly through wet concrete. The lane on the ground turns gold when it does; he is stuck for 5 s and blows count 1.45 times. Before he breaks out a ring shows how far the pieces fly.
+- `boss.as` tells js/game/rival.js what differs from the emperor (button, camera, extra experience).

@@ -18,6 +18,8 @@ export const KINDS_ROAD = {
   cementbags:  { hp: 40,  mode: 'fixed',  rects: () => box(1.1, 0.9) },
   drum:        { hp: 40,  mode: 'topple', h: 0.88, shove: 0.12, turn: 0.4, rects: () => box(0.58, 0.58) },
   generator:   { hp: 60,  mode: 'topple', h: 0.6, shove: 0.12, turn: 0.2, falls: [1, 3], rects: () => box(0.85, 0.55) },
+  siglamp:     { hp: 26,  mode: 'topple', h: 1.1, solid: 0.4, ...small, rects: () => box(0.72, 0.4) },      // over there a candle in an iron holder: ../../skins/magic/road/things.js
+  greypuddle:  { hp: 8,   mode: 'fixed',  rects: none },                                                       // nothing at all until somebody leaves it: js/game/lair.js
   trestle:     { hp: 40,  mode: 'topple', h: 0.8, shove: 0.12, turn: 0.2, light: true, falls: [1, 3], rects: () => box(1.7, 0.7) },
 };
 const BORROWED = ['barrow', 'gardentools', 'bush'];

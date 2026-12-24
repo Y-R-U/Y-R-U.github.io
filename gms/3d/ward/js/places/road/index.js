@@ -26,6 +26,9 @@ export default {
   doors: [{ id: 'home', to: 'home', at: 'frontDoor', text: 'Go home', way: 'Home', x: IN[0] - 0.4, z: EXIT.z, w: EXIT.w, open: true }],
   light: {}, sun: SUN, sky: null, mobs: MOBS,
   skin: async () => (await import('../../skins/magic/road/index.js')).skin,
+  // the Foreman: a real fight (js/game/rival.js), only when he is woken, and only while he is there (js/game/lair.js)
+  rival: true, lair: { id: 'foreman', thing: 'mixer1', lamp: 'siglamp1', leaves: 'greypuddle1', blink: async () => (await import('./blink.js')).createBlink() },
+  async keeper(o) { const [{ createForeman }, { skin, SHADE, FOREMAN }] = await Promise.all([import('../../mobs/foreman/index.js'), import('../../skins/magic/road/index.js')]), at = id => list.find(p => p.type + p.bay === id), h = at('mixer1'), c = at('siglamp1'); return createForeman({ ...o, groundAt, home: { x: h.x, z: h.z - 0.35, yaw: Math.PI + 0.12 }, candle: { x: c.x, z: c.z, top: FOREMAN.top }, cones: FOREMAN.cones, light: skin.mobLight, shade: SHADE }); },
   folk: async o => (await import('./folk.js')).createFolk(o),
   build({ renderer, quality = 'high' } = {}) {
     if (renderer) renderer.domElement.style.background = '#000';

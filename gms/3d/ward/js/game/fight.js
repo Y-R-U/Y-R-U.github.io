@@ -26,7 +26,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   const fx = createFx({ quality }), spells = createSpells(fx, { style: 'toon' }), tool = createTool({ fx, form: 'lump', tier: 0 }), hold = createHold(tool);
   const hand = new THREE.Vector3(), feet = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), w = new THREE.Vector3();
   const P = { x: 0, z: 0, r: HERO.radius, y: 1.55, safe: false, face: { x: 0, z: -1 } }, cools = {}, hits = new Map();
-  let play = null, playT = 0, spin = 0, keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
+  let play = null, playT = 0, spin = 0, keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, hat = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
   const ring = new THREE.Mesh(ringShape(), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.name = 'fx:ring'; ring.renderOrder = 4; ring.userData.noOcclude = ring.userData.dynamic = true; ring.visible = false;
   tool.tell = (what, d) => tell('tool', { what, ...d }); tool.object.visible = false; const marks = createMarks();
   const foes = () => keeper?.awake ? [...mobs.list, keeper.mob] : mobs.list;
@@ -43,7 +43,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     } return out.sort((a, b) => a.s - b.s);
   }
   const learn = (skill, n) => { if (!(n > 0)) return; skills.gain(skill, n); gained[skill] = (gained[skill] || 0) + n; };
-  function landed(r, skill, k = 1) { if (!r) return; calm = 0; const w1 = worth(heroLevel(skills.level), r.mob.level); learn(skill, r.dealt * learnRate(skills.level(skill)) * k * w1); learn('shaping', r.dealt * 0.5 * w1); r.skill = skill; if (r.defeated) { learn('beastlore', r.mob.max * 0.9 * w1); won(r.mob, r.dir); } tell('hit', r); }
+  function landed(r, skill, k = 1) { if (!r) return; calm = 0; const w1 = worth(heroLevel(skills.level), r.mob.level); learn(skill, r.dealt * learnRate(skills.level(skill)) * k * w1); learn('shaping', r.dealt * 0.5 * w1); r.skill = skill; if (r.defeated) { learn('beastlore', r.mob.max * 0.9 * w1); if (r.mob.lump) { learn(skill, r.mob.lump * 0.5); learn('warding', r.mob.lump * 0.5); } won(r.mob, r.dir); } tell('hit', r); }
   function won(m, d = null) { stop = Math.max(stop, STOP.defeat); slow = STOP.slow; fx.jolt(0.5, d ? d.x * 0.2 : 0, 0.3); v.set(m.x, land.at(m.x, m.z) + tall(m) * 0.6, m.z); fx.light('gold', v.x, v.y, v.z, 2.4, 1.1, 0.4); record.kinds[m.kind] = (record.kinds[m.kind] || 0) + 1; record.places[stage.place.id] = (record.places[stage.place.id] || 0) + 1; tell('beaten', m); const l = Object.entries(gained).filter(g => g[1] >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 5); gained = {}; if (l.length) tell('xp', { list: l, at: { x: m.x, y: land.at(m.x, m.z) + Math.min(1.4, tall(m) * 0.7), z: m.z } }); }
 
   // a blow on the keeper of the ring: bark flies, he is not hurt
@@ -104,7 +104,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
       const s = stage, scene0 = s.scene; if (s.skin?.mobLight) mobs.setLight(s.skin.mobLight);
       if (s.place.keeper) {
         const o = { scene: scene0, world: s.world, things: id => !!twin?.sim.get(id), hooks: { onAttackPlayer(i) { if (k?.rival && !i.blow) { hurt({ ...i, mob: k.mob }); return; } if (!on || down || !i.blow && hopT < HOP.safe) return; player.push(i.dir.x * i.push, i.dir.z * i.push); if (!i.blow) { calm = 0; fx.jolt(0.45, i.dir.x * 0.3, -0.2); } }, onDamageEntity: (id, a, d) => twin.hit(id, a, d, 'mob'), onEvent: e => k?.on(e) } }; let k = null;
-        const g = await s.place.keeper(o); if (stage !== s) { g.dispose(); return; } g.object.visible = g.motes.mesh.visible = false; s.lighting.addBody?.(g.object, s.place.rival ? { r: 2.9, h: 5 } : undefined); await turn(true); await forge.build(scene0, [...forge.meshes(g.object), { o: g.motes.mesh, m: g.motes.mesh.material }], turn); if (stage !== s) { g.dispose(); return; } const o2 = { player, ring: v => (s.skin?.court || s.skin?.wake)?.(v), tell: (t, e) => { if (t === 'dodge' && k?.rival) { learn('warding', 3); tell('dodged', k.mob); } tell('keeper', { ...e, type: t }); } }; k = keeper = s.place.rival ? createRival({ boss: g, ...o2 }) : createKeeper({ guardian: g, ...o2 });
+        const g = await s.place.keeper(o); if (stage !== s) { g.dispose(); return; } g.object.visible = g.motes.mesh.visible = false; s.lighting.addBody?.(g.object, g.span || (s.place.rival ? { r: 2.9, h: 5 } : undefined)); await turn(true); await forge.build(scene0, [...forge.meshes(g.object), { o: g.motes.mesh, m: g.motes.mesh.material }], turn); if (stage !== s) { g.dispose(); return; } const o2 = { player, ring: v => (s.skin?.court || s.skin?.wake)?.(v), tell: (t, e) => { if (t === 'dodge' && k?.rival) { learn('warding', 3); tell('dodged', k.mob); } tell('keeper', { ...e, type: t }); } }; k = keeper = s.place.rival ? createRival({ boss: g, ...o2 }) : createKeeper({ guardian: g, ...o2 });
       }
       const n = {}; for (const m of stage.cast) n[m.kind] = KINDS[m.kind].boss ? 1 : 3; const scene = stage.scene; await mobs.warmSteps(forge, scene, turn, n, target); await turn(true); mobs.brain.nav.ready();
       await forge.build(scene, fx.warmList([tool.object, ring, marks.group]), turn);
@@ -134,7 +134,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     stop() { on = false; tool.settle(); down = 0; spells.clear(); shield = null; if (hedge) hedge.rect.x = hedge.rect.z = 999; target = play = null; spin = 0; chosen = false; swing = null; queued = 0; slow = stop = 0; gained = {}; sleepers = []; keeper?.reset(); rig.frame(null); marks.clear(); tool.object.visible = ring.visible = false; if (twin) for (const e of twin.sim.list()) twin.veil(e.id, false); },
     attack() { if (!on || down) return false; if (swing) queued = 0.35; else begin(); return true; },
     // what the finds in the pockets do. False if it would be a waste
-    use(id) { if (!on || down) return false; if (id === 'fluff') { if (health >= most()) return false; health = Math.min(most(), health + TUNE.bag.fluff); } else if (id === 'goo') { venom = 0; proof = TUNE.bag.goo; } else if (id === 'leaf') { if (!Object.values(cools).some(c => c > 0)) return false; for (const k in cools) cools[k] = 0; } else if (id === 'coal') sharp = TUNE.bag.coal.blows; else return false; return true; },
+    use(id) { if (!on || down) return false; if (id === 'fluff') { if (health >= most()) return false; health = Math.min(most(), health + TUNE.bag.fluff); } else if (id === 'goo') { venom = 0; proof = TUNE.bag.goo; } else if (id === 'leaf') { if (!Object.values(cools).some(c => c > 0)) return false; for (const k in cools) cools[k] = 0; } else if (id === 'hat') hat = TUNE.bag.hat.blows; else if (id === 'coal') sharp = TUNE.bag.coal.blows; else return false; return true; },
     get counts() { return skills.level('beastlore') >= TUNE.lore.numbers; },
     coolOf: id => TUNE.spells.cool[id] || SPELL[id].cooldown,
     // why a spell cannot be cast now: '' = it can
@@ -185,7 +185,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   };
   function fall() { if (down) return; keeper?.giveUp(); health = 0; down = 0.001; swing = null; target = null; tell('down'); }
   function hurt(i) {
-    if (!on || down) return; if (hopT < HOP.safe) { tell('dodged', i.mob); return; } const d = i.dir; let n = i.amount * HERO.taken; calm = 0;
+    if (!on || down) return; if (hopT < HOP.safe) { tell('dodged', i.mob); return; } const d = i.dir; let n = i.amount * HERO.taken; calm = 0; if (hat > 0 && n > 0) { hat--; n *= TUNE.bag.hat.k; }
     if (shield?.left > 0) { const k = Math.min(n, shield.left); shield.left -= k; n -= k; spells.strike(shield.cast, -d.x, 0.2, -d.z); learn('warding', k * 1.4); if (shield.left <= 0 && shield.cast) spells.release(shield.cast); tell('shielded', i); if (n <= 0) { fx.jolt(0.12); return; } }
     if (i.push) player.push(d.x * i.push * HERO.pushed, d.z * i.push * HERO.pushed); if (i.venom && proof <= 0) venom = Math.min(8, venom + i.venom); health -= n; if (i.shot !== 'puddle') stop = Math.max(stop, STOP.hurt); fx.jolt(Math.min(0.6, 0.2 + n / 40), d.x * 0.3, -0.2); tell('hurt', { amount: n, dir: d }); if (health <= 0) fall();
   }

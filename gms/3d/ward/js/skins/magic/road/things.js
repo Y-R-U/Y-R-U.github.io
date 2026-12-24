@@ -8,4 +8,8 @@ const warnlight = form('warnlight', { variants: (v, e) => lit(e) ? 1 : 0, draw(k
   for (let i = 0; i < 5; i++) { k.part('gl' + i, { hidden: true, loose: 2 + i % 2, flat: true, size: 0.004 }); k.add(plate([[0, 0], [0.06, 0.01], [0.03, 0.07]], 0.004, 0.001), '#2a3234', { grain: 0.1, wet: true, p: [0, 0.004, 0], r: X90 }); } },
   light: { from: e => [0, lit(e) ? 0.95 : -70, 0], at: [0, 0.95, 0], color: [1.0, 0.48, 0.17], power: [2.3, 1.8, 0.9, 0], halo: 0.24, glare: 0.18 },
   poses: s => s === 1 ? { lamp: { r: [0.05, 0.3, 0.2] } } : s === 2 ? { lamp: { r: [0.1, 0.2, 0.7] } } : {} });
-export const THINGS = { warnlight };
+// a thick candle stands in it: the wax and its flame are js/mobs/foreman (view.js), because they change all the time
+const siglamp = form('siglamp', { draw(k) {
+  k.part('post', { pivot: [0, 0, 0] }); for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + 0.3; k.add(shade(tube([[sin(a) * 0.30, 0.012, cos(a) * 0.20], [sin(a) * 0.17, 0.10, cos(a) * 0.13], [sin(a) * 0.10, 0.27, cos(a) * 0.10], [sin(a) * 0.155, 0.36, cos(a) * 0.155], [sin(a) * 0.150, 0.50, cos(a) * 0.150]], 0.017, { radial: 6 }), (x, y) => 0.7 + 0.4 * noise(y * 14, x * 9)), IRON, IR); k.add(tube([[sin(a) * 0.150, 0.49, cos(a) * 0.150], [sin(a) * 0.185, 0.55, cos(a) * 0.185]], 0.010, { radial: 4 }), IRON, IR); }
+  k.add(lathe([[0, 0.255], [0.10, 0.262], [0.175, 0.300], [0.180, 0.345], [0.165, 0.345], [0.155, 0.315], [0, 0.300]], 14), IRON, IR); for (const y of [0.13, 0.42]) k.add(tube(Array.from({ length: 13 }, (_, i) => [cos(i * PI / 6) * (y < 0.2 ? 0.135 : 0.158), y, sin(i * PI / 6) * (y < 0.2 ? 0.105 : 0.158)]), 0.009, { radial: 4, cap: false }), IRON, IR); k.add(tube([[0.17, 0.31, 0.03], [0.22, 0.20, 0.05], [0.21, 0.05, 0.06]], 0.008, { radial: 4 }), IRON, IR); }, poses: () => ({}) });
+export const THINGS = { warnlight, siglamp };
