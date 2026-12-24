@@ -35,7 +35,7 @@ async function start() {
   renderer.info.autoReset = false; if (query.get('dev') !== '1') renderer.debug.checkShaderErrors = query.has('check');      // asking for errors makes every program wait for the one before
 
   // ?story=off, ?place=..., ?dev=1 and every ?npc= go straight into the game without the opening
-  // ?npc=off empties the place of people, creatures and episodes; ?npc=mobs of people only; ?npc=stub fills it with copies of the player model; ?npc=contest brings the old line-up
+  // ?npc=off empties the place of people, creatures and episodes; ?npc=mobs of people only; ?npc=contest brings the old line-up
   const crowd = query.get('npc'), settings = createSettings(renderer.getContext()), quality = settings.level(), save = createSave({ fresh: query.has('fresh') });
   const player = createPlayer(), size = { w: 0, h: 0 };
   let wild = null, stage = null, scene = null, rig = null, camera = null, mirror = null, npcs = null, hud = null, input = null, ready = false, travelling = true, story = null, snap = true, wantRatio = 1, last = 0, raf = 0, bodily = false, viewSoon = null, settled = Promise.resolve();
@@ -101,7 +101,7 @@ async function start() {
     if (s.lighting.caster) await forge.build(here, forge.meshes(body.object).map(({ o }) => ({ o, m: s.lighting.caster })), turn, { whole: false, draw: false, target: true });
     if (s.cutaway.variants) { await forge.build(here, s.cutaway.variants(), turn, { whole: false }); await turn(true); if (s.lighting.backdrop) forge.touch(here, [], s.lighting.backdrop); } bodily = s; if (viewSoon) { const v = viewSoon; viewSoon = null; setView(v); }
     if (s.place.people && crowd !== 'off' && crowd !== 'mobs') {
-      const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, stub: crowd === 'stub', contest: crowd === 'contest', turn, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }) }); game.people(npcs);
+      const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, contest: crowd === 'contest', turn, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }) }); game.people(npcs);
       await npcs.load();
     }
     // the animals of the place live in reality only

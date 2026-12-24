@@ -9,7 +9,7 @@ const STARE = 10, TAP_MS = 350, TAP_PX = 12, R = 0.34, TALL = 1.85, HALF = 0.17;
 
 // The people of a place. Tap one and they look at the player for ten seconds. A scene moves them through go, place, pose, gaze, mouth and lids; see js/story.
 //   api.of('nurse') -> n     n.gaze: () => Vector3 | null    n.mouth, n.lids: () => 0..1 | null    n.path: metres still to walk, empty when there
-export function createNpcs({ scene, camera, surface, world, player, lighting, quality, labels, stub, contest = false, turn = null, prepare = null }) {
+export function createNpcs({ scene, camera, surface, world, player, lighting, quality, labels, contest = false, turn = null, prepare = null }) {
   const list = [], v = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3();
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   let near = null;
@@ -17,15 +17,15 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
   const triangles = root => { let t = 0; root.traverseVisible(o => { if (o.isMesh) { const g = o.geometry; t += Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3; } }); return Math.round(t); };
 
   async function add(def) {
-    const { person, label } = await makePerson(def.by, { ...def.who, quality, turn }, stub, def.dress); def = { ...def };
+    const { person, label } = await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
     if (off.signal.aborted) { person.dispose?.(); return; }
     const o = person.object, shadow = createBlobShadow();
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc';
     shadow.position.set(def.x, land.at(def.x, def.z) + 0.012, def.z);
     lighting.adopt?.(o); await prepare?.(o); if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = label; tag.hidden = true; labels.append(tag);
-    const n = { id: def.id, def, person, o, shadow, tag, come: work.covered ? 1 : 0, label: contest || stub ? label : def.label, stare: 0, solid: false, rect: null, path: [], pace: 1.05, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false };
-    if (def.pose && !stub) { person.setPose(def.pose, def.opts, true); n.still = true; shadow.visible = false; }
+    const n = { id: def.id, def, person, o, shadow, tag, come: work.covered ? 1 : 0, label: contest ? label : def.label, stare: 0, solid: false, rect: null, path: [], pace: 1.05, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false };
+    if (def.pose) { person.setPose(def.pose, def.opts, true); n.still = true; shadow.visible = false; }
     list.push(n); return n;
   }
   // They become obstacles only once the player is clear of the spot, so nobody gets stuck inside a new arrival.
@@ -54,8 +54,8 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
 
   const api = {
     list, pick,
-    stare(n) { if (near && near !== n) near.stare = 0; near = n; n.stare = STARE; n.tag.textContent = contest || stub ? `${n.label} · ${triangles(n.o).toLocaleString('en')} triangles` : n.label; },
-    async load() { for (const d of contest || stub ? NPCS : CAST) { if (off.signal.aborted) return; try { await add(d); } catch (e) { if (e === CANCELLED) throw e; console.error('ward: person not loaded', d.by, e); } await (turn || pauseTurn)(); } },
+    stare(n) { if (near && near !== n) near.stare = 0; near = n; n.stare = STARE; n.tag.textContent = contest ? `${n.label} · ${triangles(n.o).toLocaleString('en')} triangles` : n.label; },
+    async load() { for (const d of contest ? NPCS : CAST) { if (off.signal.aborted) return; try { await add(d); } catch (e) { if (e === CANCELLED) throw e; console.error('ward: person not loaded', d.by, e); } await (turn || pauseTurn)(); } },
     quiet: false, onTap: null, of: id => list.find(n => n.id === id),
     // walk along points [[x, z], ...] at `pace` metres a second, then face `yaw`
     go(n, path, { pace = 1.05, yaw = null } = {}) { n.path = path.map(p => [...p]); n.pace = pace; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; if (yaw !== null) n.def.yaw = yaw; },

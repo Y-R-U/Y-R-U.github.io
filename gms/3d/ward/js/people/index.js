@@ -3,8 +3,6 @@ const MAKERS = {
   code:  { label: 'Made in code',    load: () => import('./code/index.js') },
   blend: { label: 'Made in Blender', load: () => import('./blend/index.js') },
 };
-// stand-in with the current player model, for testing without either maker
-const STUB = { createPerson: async () => (await import('../engine/character.js')).createCharacter() };
 const S = Math.PI / 2;
 export const NPCS = [
   { by: 'code',  x: -0.55, z: -2.95, yaw: 0,  who: { sex: 'man',   outfit: 'patient', seed: 11 } },
@@ -22,14 +20,14 @@ export const CAST = [
   { id: 'visitor', label: 'Joan',     by: 'blend', x: -2.94, z: -1.255, yaw: S + 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.2 }, who: { sex: 'woman', outfit: 'visitor', seed: 12, skin: 'light', hair: 'ponytail01', hairColor: 'white', age: 'old', top: '#b86a5a' } },
   { id: 'priya',   label: 'Priya',    by: 'blend', x: 2.94,  z: -1.255, yaw: -S - 0.3, pose: 'sit', opts: { seat: 0.47, depth: 0.43, recline: 0.24 }, who: { sex: 'woman', outfit: 'patient', seed: 4, skin: 'medium', hair: 'braid01' } },
 ];
-export async function makePerson(by, opts, stub, dress) {
-  if (!stub && by === 'blend') await (await import('./move/mend.js')).mend(opts);
-  const m = stub ? STUB : await MAKERS[by].load(), person = await m.createPerson(opts);
-  if (!stub && by === 'blend') { const { fit } = await import('../story/outfit.js'); await fit(person, opts, dress); }
+export async function makePerson(by, opts, _ = null, dress) {
+  if (by === 'blend') await (await import('./move/mend.js')).mend(opts);
+  const m = await MAKERS[by].load(), person = await m.createPerson(opts);
+  if (by === 'blend') { const { fit } = await import('../story/outfit.js'); await fit(person, opts, dress); }
   return { person, label: MAKERS[by].label };
 }
 
-// The player: a man or a woman of about twenty, picked before waking. ?me=woman, ?by=code and ?by=old are for comparing.
+// The player: a man or a woman of about twenty, picked before waking. ?me=woman and ?by=code are for comparing.
 export const LOOKS = { man: { sex: 'man', outfit: 'patient', seed: 9, skin: 'fair' }, woman: { sex: 'woman', outfit: 'patient', seed: 9, skin: 'fair' } };
 const q = new URLSearchParams(location.search); let hero = q.get('me') === 'woman' ? 'woman' : 'man';
 // what the hero has on: 'patient' (the ward's pyjamas) or 'casual' (jeans, trainers, a red hoodie or knit). Takes effect with the next body, see `redress` in js/main.js
@@ -37,6 +35,5 @@ let wear = ['patient', 'casual', 'coat'].includes(q.get('wear')) ? q.get('wear')
 export const heroIs = sex => { if (LOOKS[sex] && !q.has('me')) hero = sex; return hero; };
 export async function createHero(turn = null) {
   const by = q.get('by') === 'code' ? 'code' : 'blend';
-  if (q.get('by') === 'old') return STUB.createPerson();
   return (await makePerson(by, by === 'code' ? { sex: hero, outfit: 'patient', seed: 5, age: 0.08, hair: 'brown', quality: 'high' } : { ...LOOKS[hero], outfit: wear, quality: 'high', turn })).person;
 }

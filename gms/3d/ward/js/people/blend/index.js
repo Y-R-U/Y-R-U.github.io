@@ -90,5 +90,5 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   for (const k of ['sit', 'lie']) Object.assign(rig.opts[k], scaleOpts(rig.opts[k]));
   api.update(0, 0); return api;
 }
-// Same shape as js/engine/character.js, for js/engine/player.js.
+// The shape js/engine/player.js expects.
 export const createCharacter = o => createPerson({ sex: 'man', outfit: 'patient', ...o });
