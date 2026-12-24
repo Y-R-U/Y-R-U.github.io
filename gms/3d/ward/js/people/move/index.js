@@ -15,6 +15,7 @@ import { createRest } from './rest.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, exp, atan2, hypot, sqrt } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); };                      // least jerk
 const E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
+const MADE = [0.90, 0.95, 1.05, 1.19], FAN = [0.35, 0, -0.3, -0.6];      // how far the fingers of the mesh are bent, index to little; how they spread
 const ARM = ['clavicle', 'upperarm', 'lowerarm', 'hand'], LAG = [-0.05, 0, 0.045, 0.10], FLAG = [0.17, 0.155, 0.14, 0.125, 0.11];           // shoulder, elbow, wrist, fingers: one after the other
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
 
@@ -27,7 +28,9 @@ export function attach(person, { ground = null, seats, beds } = {}) {
   // ---- arm shapes are worked out once, seen from the chest ----
   const basis = (d, f) => new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, f, new V().crossVectors(d, f))), axes = sides.map(([s, g]) => { const d = B['middle_01_' + s].position.clone().normalize(), a = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position), f = new V().crossVectors(d, a).normalize(); if (f.x * g > 0) f.negate(); f.addScaledVector(d, -f.dot(d)).normalize(); return basis(d, f).invert(); });
   const fan = sides.map(([s]) => { const a = FINGERS.map(f => { const p = B[`${f}_02_${s}`].position; return atan2(p.z, -p.y); }); return a.map(x => x - a[1]); });      // the body was made with its fingers spread
-  function fingers(q, shape, g) { const h = HANDS[shape], fa = fan[g > 0 ? 0 : 1]; h.f.forEach((c, i) => c.forEach((a, k) => eq(q[4 + i * 3 + k], k ? 0 : fa[i] * (h.close ?? 0.7), 0, -g * a))); eq(q[16], 0.10, -g * h.t[0], -g * h.t[0] * 0.5); eq(q[17], 0, 0, -g * h.t[1]); eq(q[18], 0, 0, -g * h.t[2]); }
+  function fingers(q, shape, g) { const h = HANDS[shape], fa = fan[g > 0 ? 0 : 1]; h.f.forEach((c, i) => c.forEach((a, k) => eq(q[4 + i * 3 + k], k ? 0 : fa[i] * (h.close ?? 0.7), 0, -g * a))); eq(q[16], 0.10, -g * h.t[0], -g * h.t[0] * 0.5); if (h.at) { const i = g > 0 ? 0 : 1, s = sides[i][0], m = axes[i].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), f = new V(0, 1, 0).applyQuaternion(m), e = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position); e.addScaledVector(d, -e.dot(d)).addScaledVector(f, -e.dot(f)).normalize(); q[16].setFromUnitVectors(B['thumb_02_' + s].position.clone().normalize(), d.clone().multiplyScalar(h.at[0]).addScaledVector(e, h.at[1]).addScaledVector(f, h.at[2]).normalize());
+      // the mesh was made with fingers half bent and not alike on both sides: first say where a finger points, then bend it across the palm
+      const ax = new V().crossVectors(d, f).normalize(), t = new V(); h.f.forEach((c, k) => { const v = B[`${FINGERS[k]}_02_${s}`].position.clone().normalize(), a = MADE[k] + c[0], o = q[4 + k * 3]; t.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(f, Math.sin(a)).addScaledVector(e, FAN[k] * (1 - h.close)).normalize(); o.setFromUnitVectors(v, t); const y = ax.clone().applyQuaternion(o.clone().invert()); q[5 + k * 3].setFromAxisAngle(y, c[1]); q[6 + k * 3].setFromAxisAngle(y, c[2]); }); } eq(q[17], 0, 0, -g * h.t[1]); eq(q[18], 0, 0, -g * h.t[2]); if (h.over) { const m = axes[g > 0 ? 0 : 1].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), s = sides[g > 0 ? 0 : 1][0], ax = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position).cross(d).normalize(); for (const k of [0, 1]) q[17 + k].setFromAxisAngle(ax, h.over[k]); } }
   function solve(p, side) {
     const [s, g] = sides[side], q = Array.from({ length: 19 }, () => new Q()), m = v => new V(v[0] * g, v[1], v[2]), c = eq(q[0], 0, -g * p.clav[1], g * p.clav[0]);
     const r1 = B['lowerarm_' + s].position, r2 = B['hand_' + s].position, l1 = r1.length(), l2 = r2.length(), d = m(p.at).multiplyScalar(scale), L = clamp(d.length(), abs(l1 - l2) + 0.03, (l1 + l2) * 0.985); d.normalize();
@@ -39,7 +42,7 @@ export function attach(person, { ground = null, seats, beds } = {}) {
     const ax = r2.clone().normalize(), rel = lo.clone().invert().multiply(h), an = 2 * atan2(ax.x * rel.x + ax.y * rel.y + ax.z * rel.z, rel.w); lo.multiply(new Q().setFromAxisAngle(ax, atan2(Math.sin(an), Math.cos(an)) * 0.6));
     q[1].copy(c).invert().multiply(u); q[2].copy(u).invert().multiply(lo); q[3].copy(lo).invert().multiply(h); fingers(q, p.hand, g); return q;
   }
-  const lib = {}, loose = sides.map(([, g]) => { const q = Array.from({ length: 19 }, () => new Q()); fingers(q, 'relaxed', g); return q; });
+  const lib = {};
   for (const k in RESTS) lib[k] = sides.map(([s], i) => RESTS[k] ? solve(RESTS[k][s], i) : null);
   for (const k in GESTURES) { const G = GESTURES[k]; lib[k] = sides.map((_, i) => ['prep', 'stroke', 'hold'].map(p => solve(G[p], i))); }
 
@@ -50,6 +53,9 @@ export function attach(person, { ground = null, seats, beds } = {}) {
   const layer = () => ({ q: null, from: 1e9, take: 1, till: 1e9, leave: 1, more: 0 }), arms = [0, 1].map(() => Array.from({ length: 9 }, layer)), body = Array.from({ length: 4 }, () => ({ v: null, g: 1, from: 1e9, take: 1, till: 1e9, leave: 1 }));
   const seed = (person.info?.seed || 1) * 7919, spring = () => ({ x: 0, v: 0 }), push = (s, dt, w, z = 0.9) => { s.v += (-w * w * s.x - 2 * z * w * s.v) * dt; s.x += s.v * dt; };
   const nod = spring(), chest = spring(), beat = [spring(), spring()], tilt = [0, 1, 2].map(() => ({ a: 0, b: 0, t: 9, d: 1, x: 0 })), glance = { x: 0, y: 0, till: 0 }, muse = { x: 0, y: 0.1, t: 2 }, look = { hx: 0, hy: 0, vx: 0, vy: 0, ex: 0, ey: 0, mx: 0, my: 0, next: 0.6 };
+  // hanging hands: open or in a loose fist, each side for itself, how often depends on the person
+  const hang = [0, 1].map(() => ({ a: 0, b: 0, t: 9, d: 1, next: 0, arm: 0 })), Rh = rng(seed + 11), fisty = 0.12 + Rh() * 0.5, stiff = Rh() * 0.16; let went = false; for (const h of hang) { h.a = h.b = Rh() < fisty ? 0.8 + Rh() * 0.2 : stiff; h.next = 5 + Rh() * 14; }
+  function hands(h, late = 0) { h.a = h.b; h.b = Rh() < fisty ? 0.75 + Rh() * 0.25 : stiff + Rh() * 0.10; h.t = -late; h.d = 0.9 + Rh() * 0.7; h.next = 9 + Rh() * 16; }
   let R = rng(seed), clock = 0, on = 1, still = 1, line = null, iBeat = 0, iPhrase = 0, iEnd = 0, blink = 0, target = null, rest = 'sides', idle = 2.5, slot = 0, last = '', pose = 'stand', lidAngle = 0.5, wait = 0, mouth = null, step = 0, lift = 0, liftTill = 0, uneven = 0, wide = 0, wideTo = 0, wideNext = 1;
   import('../blend/pack.js').then(m => m.pack('body')).then(P => { lidAngle = P.lidAngle; if (person.mouth) mouth = createMouth(person, P.jawAngle); }).catch(e => console.error('ward: mouth', e)); know('opening');
   const w1 = (o, t) => t <= o.from ? 0 : ease((t - o.from) / o.take) * (t <= o.till ? 1 : 1 - ease((t - o.till) / o.leave));
@@ -103,10 +109,13 @@ export function attach(person, { ground = null, seats, beds } = {}) {
     if (on < 1) quiet.pose(dt, sit, lie);
 
     // arms
+    { const go = steps.amp > 0.3; if (go !== went) { went = go; for (const h of hang) if (Rh() < 0.5) hands(h, Rh() * 0.5); } for (const h of hang) { h.t += dt; if ((h.next -= dt) < 0) hands(h); } }
     const alive = on * still, acts = (on + sit) * still; for (let i = 0; i < 2; i++) {
-      const l = names[i], a = arms[i]; let busy = 0;
+      const l = names[i], a = arms[i], h = hang[i], open = shapes.loose[i], shut = shapes.fist[i]; let busy = 0;
+      // the hand comes a little after the arm
+      if (on > 0) { const now = 2 * (l[1].quaternion.x + l[2].quaternion.x); h.arm += (now - h.arm) * (1 - exp(-dt * 8)); l[3].quaternion.premultiply(eq(qa, clamp((h.arm - now) * 0.6, -0.22, 0.22) * on, 0, 0)); l[1].quaternion.premultiply(eq(qa, 0, 0, (i ? -1 : 1) * 0.085 * steps.amp * on)); }
       for (let j = 0; j < 19; j++) {
-        const lag = j < 4 ? LAG[j] : FLAG[(j - 4) / 3 | 0] + ((j - 4) % 3) * 0.012, q = l[j].quaternion; if (j > 3 && on > 0) q.slerp(loose[i][j], on);
+        const lag = j < 4 ? LAG[j] : FLAG[(j - 4) / 3 | 0] + ((j - 4) % 3) * 0.012, q = l[j].quaternion; if (j > 3 && on > 0) { const u = h.a + (h.b - h.a) * ease((h.t - (4 - ((j - 4) / 3 | 0)) * 0.05) / h.d); qa.copy(open[j]).slerp(shut[j], u); if (on < 1) q.slerp(qa, on); else q.copy(qa); }
         for (let n = 0; n < a.length; n++) { const o = a[n]; if (!o.q) continue; const w = w1(o, t - lag) * (n > 1 ? acts : alive); if (w > 0.0005) { q.slerp(o.q[j], w); if (n > 1 && j === 2) busy = max(busy, w); } }
       }
       const g = i ? -1 : 1, b = beat[i].x * busy * k; if (b) { l[2].quaternion.premultiply(eq(qa, b * 0.55, 0, 0)); l[3].quaternion.multiply(eq(qa, b * 0.35, 0, 0)); } l[0].quaternion.premultiply(eq(qa, 0, 0, g * 0.016 * br * on * still));
@@ -138,5 +147,5 @@ export function attach(person, { ground = null, seats, beds } = {}) {
   };
   // the story sets the mouth after update(): it hands over the loudness, the shapes come from here
   const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice); }; const dice = rng(seed + 5);
-  return person.move = { say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, get busy() { return steps.busy; }, snap: steps.snap, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
+  return person.move = { hang, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, get busy() { return steps.busy; }, snap: steps.snap, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
 }

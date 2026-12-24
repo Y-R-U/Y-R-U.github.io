@@ -1,6 +1,6 @@
 // Do feet on the floor stand still? Turns and walks dev_people_move.html through at 60 and 30 pictures a second and measures the soles themselves, not what the code says about them.
 //   node tools/people_move/check_steps.mjs PORT [more, e.g. '&set=2&who=doctor']
-import { openPage } from '../lib_cdp.mjs';
+import { spawnSync } from 'node:child_process'; import { openPage } from '../lib_cdp.mjs';
 const [port = '9271', more = ''] = process.argv.slice(2), p = await openPage(port, { w: 300, h: 300, dpr: 1 }); let fails = 0; await p.cache(false);
 for (const act of ['turn', 'walk']) {
   await p.go(`dev_people_move.html?still=1&bare=1&act=${act}${more}`); await p.until('window.__ready', 60000);
@@ -12,4 +12,7 @@ for (const act of ['turn', 'walk']) {
    was.flat().forEach(w=>{if(w&&w[3]>2)drift.push([w[2],end,9,w[4]])});drift.sort((a,b)=>b[0]-a[0]);const cm=x=>+(x*100).toFixed(2);return {frames:n,worst:cm(drift[0][0]),at:drift[0][1].toFixed(2),since:drift[0][3].toFixed(2),foot:drift[0][2],p95:cm(drift[Math.floor(drift.length*.05)][0]),float:cm(float),floatAt:floatAt.toFixed(2),deep:cm(deep),deepAt:deepAt.toFixed(2),headJerk:+shake.toFixed(1),jerkAt:shakeAt.toFixed(2),steps:P.move?.steps.steps}}`);
   for (const [mode, fps] of [['before', 60], ['after', 60], ['after', 30]]) { const r = await p.ev(`probe('${mode}',${fps},${act === 'turn' ? 20 : 18})`), ok = mode === 'before' || r.worst < 1 && r.float < 1 && r.deep > -1.2; if (!ok) fails++; console.log(mode === 'before' ? '    ' : ok ? 'ok  ' : 'FAIL', act, mode, fps + '/s, cm:', JSON.stringify(r)); }
 }
-if (p.log.length) console.log(p.log.join('\n').slice(0, 1000)); console.log(fails ? 'FAILED' : 'ALL PASSED'); await p.close(); process.exit(fails ? 1 : 0);
+if (p.log.length) console.log(p.log.join('\n').slice(0, 1000)); await p.close();
+// hips and crossed legs, every turn from -180 to 180
+{ const q = new URLSearchParams(more), r = spawnSync(process.execPath, [new URL('./check_hips.mjs', import.meta.url).pathname, port, q.get('who') || 'nurse', q.get('set') || '1'], { encoding: 'utf8' }); console.log((r.stdout + r.stderr).split('\n').filter(l => l && l !== 'ALL PASSED' && l !== 'FAILED').join('\n')); if (r.status) fails++; }
+console.log(fails ? 'FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

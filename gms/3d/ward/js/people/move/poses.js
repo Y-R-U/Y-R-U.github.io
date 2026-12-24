@@ -1,14 +1,17 @@
 // Arm and hand shapes. A hand is [out, up, forward] in metres from its own shoulder on a body 1.61 m tall; dir = where the fingers go, face = where the palm looks,
 // clav = shoulder [up, forward], pole = where the elbow goes, hand = name of a finger shape. "out" is away from the body, so one entry serves both arms.
-export const HANDS = {        // per finger: knuckle, middle, tip (radians), index to little; thumb: across the palm, middle, tip; close: 1 = fingers side by side
-  relaxed: { f: [[0.14, 0.34, 0.20], [0.22, 0.42, 0.24], [0.28, 0.48, 0.26], [0.32, 0.50, 0.28]], t: [0.18, 0.12, 0.16] },
-  open:    { f: [[0.02, 0.08, 0.05], [0.07, 0.12, 0.06], [0.12, 0.15, 0.08], [0.15, 0.18, 0.10]], t: [-0.10, 0.02, 0.05], close: 0.5 },
-  flat:    { f: [[-0.02, 0.08, 0.04], [0.00, 0.08, 0.04], [0.02, 0.10, 0.05], [0.02, 0.12, 0.06]], t: [0.10, 0.05, 0.05] },
+export const HANDS = {        // per finger: knuckle, middle, tip (radians), index to little; thumb: across the palm, middle, tip; at: where the thumb goes instead (along the fingers, to the index side, into the palm); close: 1 = fingers side by side
+  relaxed: { f: [[-0.24, 0.12, 0.07], [-0.20, 0.17, 0.10], [-0.15, 0.22, 0.12], [-0.09, 0.26, 0.14]], t: [0, 0.06, 0.10], at: [0.88, 0.42, 0.22], close: 0.9 },
+  // standing and walking: long loose fingers, each a little more bent than the one before, or a fist that is not quite closed
+  loose:   { f: [[-0.46, 0.08, 0.06], [-0.43, 0.13, 0.09], [-0.38, 0.17, 0.11], [-0.32, 0.20, 0.13]], t: [0, 0.06, 0.10], at: [0.93, 0.32, 0.16], close: 1 },
+  fist:    { f: [[1.00, 1.45, 0.85], [1.06, 1.50, 0.85], [1.10, 1.50, 0.85], [1.12, 1.50, 0.85]], t: [0, 0.10, 0.10], at: [0.82, 0.08, 0.40], over: [0.75, 0.70], close: 1 },
+  open:    { f: [[-0.30, 0.06, 0.04], [-0.27, 0.09, 0.05], [-0.22, 0.13, 0.07], [-0.16, 0.17, 0.09]], t: [0, 0.04, 0.05], at: [0.82, 0.55, 0.12], close: 0.8 },
+  flat:    { f: [[-0.36, 0.06, 0.04], [-0.35, 0.07, 0.04], [-0.33, 0.09, 0.05], [-0.30, 0.11, 0.06]], t: [0, 0.05, 0.05], at: [0.93, 0.34, 0.12], close: 1 },
   point:   { f: [[0.02, 0.16, 0.10], [0.34, 0.52, 0.30], [0.50, 0.66, 0.36], [0.58, 0.72, 0.38]], t: [0.16, 0.12, 0.15] },
-  // the hand of the mesh is a little bent as it was made: a flat hand needs less than nothing
-  lying:   { f: [[-0.52, -0.08, 0.00], [-0.52, -0.06, 0.00], [-0.50, -0.04, 0.02], [-0.44, 0.00, 0.03]], t: [0.10, 0.02, 0.08], close: 1 },
-  cupped:  { f: [[-0.36, 0.03, 0.05], [-0.33, 0.05, 0.06], [-0.28, 0.10, 0.08], [-0.22, 0.14, 0.10]], t: [0.14, 0.08, 0.12], close: 1 },
-  clasp:   { f: [[0.44, 0.46, 0.24], [0.38, 0.46, 0.24], [0.42, 0.50, 0.26], [0.44, 0.52, 0.28]], t: [0.22, 0.15, 0.10] },
+  // knuckles count from the hand as it was made, half bent: a flat hand needs less than nothing
+  lying:   { f: [[-0.52, -0.08, 0.00], [-0.52, -0.06, 0.00], [-0.50, -0.04, 0.02], [-0.46, -0.02, 0.03]], t: [0, 0.02, 0.08], at: [0.93, 0.35, 0.08], close: 1 },
+  cupped:  { f: [[-0.38, 0.03, 0.05], [-0.36, 0.05, 0.06], [-0.33, 0.08, 0.08], [-0.29, 0.11, 0.10]], t: [0, 0.06, 0.10], at: [0.92, 0.34, 0.18], close: 1 },
+  clasp:   { f: [[0.02, 0.42, 0.22], [0.05, 0.44, 0.24], [0.08, 0.46, 0.25], [0.12, 0.48, 0.26]], t: [0, 0.10, 0.10], at: [0.86, 0.30, 0.42], close: 1 },
 };
 const DOWN = [0.30, -1, -0.45];
 // rests. l and r may differ: two hands never do the same thing
@@ -29,7 +32,7 @@ export const SEATED = {
 // hands of somebody who lies on the back, feet forward. on: bed (beside the hip) or belly; at = [out, up, toward the feet]
 const WIDE = [0.55, -1, 0], FLAT = [1, -0.42, 0];      // the elbow goes down to the mattress
 export const LYING = {
-  belly: { l: { on: 'bed', at: [0, 0, 0], dir: [0.10, -0.10, 1], face: [-0.25, -1, 0], hand: 'lying', pole: FLAT }, r: { on: 'belly', at: [0.085, 0, -0.20], dir: [-0.93, -0.06, 0.32], face: [0, -1, 0.05], hand: 'lying', pole: WIDE } },
+  belly: { l: { on: 'bed', at: [0, 0, 0], dir: [0.10, -0.10, 1], face: [-0.25, -1, 0], hand: 'lying', pole: FLAT }, r: { on: 'belly', at: [0.085, 0, -0.20], dir: [-0.93, -0.10, 0.32], face: [0, -1, 0.05], hand: 'cupped', pole: WIDE } },
   both:  { l: { on: 'belly', at: [0.095, 0, -0.17], dir: [-0.92, -0.06, 0.34], face: [0, -1, 0.05], hand: 'lying', pole: WIDE }, r: { on: 'belly', at: [0.080, 0.020, -0.215], dir: [-0.95, -0.08, 0.26], face: [0, -1, 0.05], hand: 'cupped', pole: WIDE } },
   sides: { l: { on: 'bed', at: [0.010, 0, 0.01], dir: [0.10, -0.10, 1], face: [-0.40, -0.9, 0], hand: 'cupped', pole: FLAT }, r: { on: 'bed', at: [0, 0, -0.03], dir: [0.14, -0.10, 1], face: [-0.25, -1, 0], hand: 'lying', pole: FLAT } },
   low:   { l: { on: 'belly', at: [0.100, -0.004, -0.13], dir: [-0.86, -0.08, 0.48], face: [0, -1, 0.05], hand: 'cupped', pole: WIDE }, r: { on: 'bed', at: [0.004, 0, 0], dir: [0.08, -0.10, 1], face: [-0.30, -1, 0], hand: 'cupped', pole: FLAT } },
