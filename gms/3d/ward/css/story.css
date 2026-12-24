@@ -22,7 +22,7 @@
 #title { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 1.3s; } #title.on { opacity: 1; } #title h1 { margin: 0; font-size: clamp(56px, 16vmin, 120px); font-weight: 300; letter-spacing: .18em; text-indent: .18em; color: #fff; text-shadow: 0 2px 30px rgba(8, 34, 38, .75), 0 0 3px rgba(8, 34, 38, .5); }
 
 /* the lesson: controls appear as they are taught, the one being talked about glows */
-[data-known=look] #fight, [data-known=look] #stick, [data-known=look] #bRun { visibility: hidden; } [data-known] #hud .fb, [data-known] #life, [data-known=walk] #foe { visibility: hidden; } [data-known] #hud #bView, [data-known] #hud #bRun { visibility: hidden; }
+[data-known=look] #fight, [data-known=look] #stick, [data-known=look] #bRun { visibility: hidden; } [data-known] #hud .fb, [data-known] #life, [data-known=walk] #foe { visibility: hidden; } [data-known=look] #hud #bView, [data-known] #hud #bRun { visibility: hidden; }
 [data-known=hit] #hud #bHit, [data-known=spell] #hud #bHit, [data-known=spell] #hud #bSp0, [data-known=hit] #life, [data-known=spell] #life { visibility: visible; }
 [data-teach=stick] #stick { opacity: 1; animation: teach .8s infinite alternate; } [data-teach=hit] #bHit, [data-teach=spell] #bSp0, [data-teach=heal] #bSp3 { animation: teach .55s infinite alternate; }
 @keyframes teach { from { box-shadow: 0 0 0 2px #fff6, 0 0 6px #ffe28a55; } to { box-shadow: 0 0 0 5px #ffe28a, 0 0 34px 8px #ffd35caa; } }
