@@ -12,7 +12,7 @@ window.Bots = (() => {
     feet: { react: 0.42, dodge: 0.7, tap: 0.45, pause: 0.2, heal: 0, spells: 0.2, hop: 0.2, aim: 3, shield: 0 },     // the same person, who does
     high: { react: 0.24, dodge: 0.90, tap: 0.26, pause: 0.02, heal: 0.60, spells: 0.9, hop: 0.6, aim: 9, shield: 0.8 },
   };
-  let off = false; const quiet = () => { if (off) return; off = true; Object.assign(G.tune.episode, { longest: 1e9, linger: 1e9, empty: 1e9, after: 1e9 }); G.tune.thin.back = 1e9; window.requestAnimationFrame = () => 0; G.episode.auto = false; G.pops.hurt = G.pops.xp = G.pops.word = () => {}; };
+  let off = false; const quiet = () => { if (off) return; off = true; Object.assign(G.tune.episode, { longest: 1e9, linger: 1e9, empty: 1e9, after: 1e9 }); G.tune.thin.back = 1e9; window.requestAnimationFrame = () => 0; G.episode.auto = false; if (G.faint) G.faint.own = () => true; G.pops.hurt = G.pops.xp = G.pops.word = () => {}; };
   function fight({ skill = 'mid', who = [['mouse', 1]], level = 1, seed = 1, at = null, max = 150, natural = false }) {
     quiet(); G.episode.onSwitch({ phase: 'end' }); const S = SKILL[skill], R = rng(seed * 7919 + 13), f = G.fight, P = W.player, move = { x: 0, y: 0, active: false, run: false }; W.input.movement = () => move; W.input.takeLook = () => ({ x: 0, y: 0 });
     W.twin.repairAll('debug'); W.twin.settle(); for (const s of ['striking', 'warding', 'embercraft', 'frostcraft', 'mending', 'shaping', 'beastlore', 'will', 'gathering']) G.skills.set(s, level); f.stop(); f.start(); for (const k in f.cools) f.cools[k] = 0;

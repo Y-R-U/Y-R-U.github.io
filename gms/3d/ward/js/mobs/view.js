@@ -32,7 +32,7 @@ export async function createView({ scene, kinds = Object.keys(KINDS) }) {
       m.update = (dt, brain) => {
         const r = m.root; r.x = brain.x; r.z = brain.z; r.yaw = brain.yaw; m.t += dt; m.brain = brain; group.position.set(r.x, land.at(r.x, r.z), r.z); group.rotation.y = r.yaw;
         actor.update(dt, r, brain, m); group.rotation.y = r.yaw; m.flash = Math.max(0, m.flash - dt * 5.5); m.blinkAt -= dt; if (m.blinkAt < 0) m.blinkAt = 1.6 + ((m.t * 7.13) % 1) * 3.4;
-        const c = actor.c, bl = m.blinkAt < 0.13 ? Math.sin(m.blinkAt / 0.13 * Math.PI) : 0; u.mbLid.value = Math.min(1, Math.max(c.lid, bl)); u.mbAnger.value = c.anger; u.mbSwell.value = c.swell; u.mbHit.value = m.flash; u.mbFade.value = m.fade; u.mbEyePow.value = (0.95 + 0.75 * m.glow) * m.dim * (1 + 0.9 * (brain.phase === 'wind' ? brain.u : 0)); mesh.visible = m.fade < 0.995;
+        const c = actor.c, bl = m.blinkAt < 0.13 ? Math.sin(m.blinkAt / 0.13 * Math.PI) : 0; u.mbOut.value = brain.dire ? 1 : 0; u.mbLid.value = Math.min(1, Math.max(c.lid, bl)); u.mbAnger.value = c.anger; u.mbSwell.value = c.swell; u.mbHit.value = m.flash; u.mbFade.value = m.fade; u.mbEyePow.value = (0.95 + 0.75 * m.glow) * m.dim * (1 + 0.9 * (brain.phase === 'wind' ? brain.u : 0)); mesh.visible = m.fade < 0.995;
       };
       // where a named spot of the body is in the world
       m.mark = (n, o) => { const k = body.marks[n]; actor.b.point(k.bone, k.p, o); return o.applyMatrix4(group.matrixWorld); };

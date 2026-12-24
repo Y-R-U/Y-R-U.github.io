@@ -7,12 +7,17 @@ export const TUNE = {
     longest: 240,                     // the other world lets go by itself after this, once nothing is after you
     after: 5, afterWarn: 2.8,         // peace needed after the last creature is gone before going back, then the short feeling on the way out
     linger: 26, empty: 14,            // the same with creatures left that nobody is fighting; and where there are none at all
-    fallen: 1.5,                      // on the ground before waking up
+    fallen: 1.5,                      // on the ground before waking up, in the few scenes that go on where the hero fell; everywhere else js/game/faint.js
     seconds: 2.1, turn: 1.5,          // the switch itself; turning to face what happened
   },
   // a say in it, by level of Will (js/game/will.js). far: the little moon shows from so many seconds before a change, here and over there; hold: offered from `from` seconds before it comes, lasts `most`,
   // buys `least` and `give` for each second held, then comes back with less notice (`warn`) and stronger, and is spent for `cool`; press: seconds on the button; call.cool: rest after coming back; leave.calm: seconds without a blow
   ladder: { read: { level: 5, far: [100, 45] }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 14, press: 0.9, cool: 45 }, leave: { level: 18, press: 0.9, calm: 2.5 } },
+  // a lost fight (js/game/faint.js), seconds: sink until it is dark, lie in bed and rise from it the first time and every other time within `again`; dark at least `words` when somebody is heard, longer than `patience` shows the picture of the hospital
+  faint: { sink: 1.5, lie: [2.4, 0.9], rise: [1.5, 1.1], again: 600, patience: 4.5, words: 2.2 },
+  // too strong for the hero (js/game/dire.js): so many levels above what suits him (cast.js, fit) for one alone, for each of two, three, four that keep together within `near` metres. Measured with bots.js: there he mostly loses.
+  // boss: below this hero level he does as well. see: from how far the hero remarks on it, metres; every: seconds before the same camp is worth another remark
+  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4 }, see: 13, every: 900 },
   hero: { health: 100, perLevel: 1.2, regenAfter: 6, regen: 4, wake: 0.6, venomRate: 1.6, taken: 0.85, pushed: 0.55, radius: 0.24 },
   pace: 1.2,                          // how much quicker feet are in the other world
   strike: {

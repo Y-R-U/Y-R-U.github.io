@@ -97,11 +97,11 @@ export function createTwin({ room, place = 'ward', store = null }) {
     on(f) { listeners.push(f); return () => listeners.splice(listeners.indexOf(f), 1); },
 
     // Changes the world around the player. Resolves when it is over; a second call during a switch waits for the first.
-    async switchWorld(to, { reason = 'story', seconds = 2.1 } = {}) {
+    async switchWorld(to, { reason = 'story', seconds = 2.1, blind = false } = {}) {      // blind: behind a dark screen, as quick as may be
       while (sw) await sw.done;
       if (to !== 'real' && to !== 'magic') throw new Error('no such world: ' + to);
       if (to === world || !await twin.whenOpen || to === world) return false; while (sw) await sw.done; if (to === world) return false;
-      let end; sw = { to, from: world, reason, t: 0, seconds: Math.min(2.5, Math.max(1.5, seconds)), half: false, ready: false, done: new Promise(r => { end = r; }) }; sw.end = end;
+      let end; sw = { to, from: world, reason, t: 0, seconds: blind ? 0.25 : Math.min(2.5, Math.max(1.5, seconds)), half: false, ready: false, done: new Promise(r => { end = r; }) }; sw.end = end;
       if (unease) unease.fade = 0.9;
       tell({ type: 'switch', to, reason, phase: 'start' });
       await sw.done; return true;

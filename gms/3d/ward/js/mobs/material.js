@@ -78,6 +78,7 @@ void main() {
     if (!mbMoon(vP.z)) o += pow(1.0 - ndv, 2.6) * ao * (vFx.w > 0.004 ? 0.45 : 1.0) * (mbUse > 0.5 ? vec3(0.115, 0.135, 0.165) : mbSky * 0.42 + mbKeyC * 0.12);                 // indoors too an edge of light, so that dark stands out from dark
     if (vFx.x > 0.02) { vec3 R = reflect(-V, N); float l = length(to); o += vFx.x * (pow(max(0.0, dot(R, to / max(l, 0.05))), 22.0) * up * 1.3 + (0.04 + 0.5 * rim) * mix(vec3(0.10, 0.13, 0.18), up, 0.4) * (0.4 + 0.6 * smoothstep(-0.2, 0.7, R.y)) + smoothstep(0.86, 0.95, dot(R, normalize(vec3(-0.25, 0.8, 0.35)))) * up * 0.5); }
     float g = vCol.a; if (g > 0.01) { vec3 gl = vCol.rgb; float p = 0.80 + 0.20 * sin(twTime * 3.0 + vB.z * 14.0 + vB.x * 9.0); o = mix(o, gl * gl * 2.6 * p * (0.6 + 0.6 * (1.0 - rim)), g * mbHeat); }
+    if (mbOut > 0.0) { float e = 1.0 - clamp(dot(normalize(vN), V), 0.0, 1.0), w = fwidth(e); o = mix(o, o * vec3(0.30, 0.24, 0.26), mbOut); o += mbOut * smoothstep(0.62 - w, 0.92 + w, e) * (0.4 + 0.6 * ao) * vec3(0.27, 0.018, 0.022); }      // far too strong for the hero: near black, in a heavy dark red edge
     c = o;
   }
   c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.62, 0.95, 1.35) + rimless(ndv) * vec3(0.10, 0.22, 0.34), mbChill);

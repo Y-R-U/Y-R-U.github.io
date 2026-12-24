@@ -44,7 +44,7 @@ async function start() {
   // the view the player chose stays until he chooses again. A scene that needs his eyes borrows them, and gives the chosen view back once it has let go for a moment
   let chosen = save.data.view || save.data.at?.view || 'first', lent = false, insist = false, letGo = 0; save.part(d => { d.view = chosen; });
   function choose(v) { chosen = v; insist = lent; setView(v); }
-  function lend(dt) { if (story?.eyes) { letGo = 0.5; if (!lent) { lent = true; insist = false; } } else if (lent && (letGo -= dt) <= 0) lent = false; const v = lent && !insist ? 'first' : chosen; if (v !== rig.view || viewSoon && viewSoon !== v) setView(v); }
+  function lend(dt) { if (story?.eyes || game.faint.eyes) { letGo = 0.5; if (!lent) { lent = true; insist = false; } } else if (lent && (letGo -= dt) <= 0) lent = false; const v = lent && !insist ? 'first' : chosen; if (v !== rig.view || viewSoon && viewSoon !== v) setView(v); }
   const supports = new Set(['shadows', 'reflections', 'ao']);
   const resolution = createResolution(settings, r => { wantRatio = r; });
 
@@ -56,7 +56,7 @@ async function start() {
   rig = createCamera({ w: 9, d: 9, h: 4, wall: 0.2 }, EYE_HEIGHT); camera = rig.camera; const forge = createForge(renderer, camera);
   hud = createHud({ settings, act, supports, builtLevel: quality, stats });
   input = createInput(surface, { isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
-  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), after: query.has('after') ? query.get('after') !== '0' : null });
+  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), after: query.has('after') ? query.get('after') !== '0' : null });
   // a tap on a creature chooses it and, unless a fight is on, walks up to it; in a fight that takes a tap on the one already chosen
   const walk = createWalk({ surface, hud: hudRoot, rig, player, input, stage: () => travelling ? null : stage, people: () => folkNow(), thin: () => game.thin.open ? game.thin.at : null,
     foe: { before: () => game.fight.target, still: m => game.fight.target === m, of: (e, was) => !game.tapUsed(e) ? null : game.fight.target && (game.fight.target === was || !game.fight.engaged) ? game.fight.target : 'chosen' },
@@ -93,7 +93,7 @@ async function start() {
     // whoever was met over there stands here for a moment, and runs for home
     let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } });
     await game.enter(s, body); await story?.enter(s);
-    const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes;
+    const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes && !game.faint.eyes;
     if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
     s.wake(); await say(0.92, words.ready); size.w = 0; resize(true); applyFx(); if (third) setView('third'); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
     mark('shaders'); await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); await say(0.98, words.ready); step(0); draw1(); mark('seen');

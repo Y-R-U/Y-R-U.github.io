@@ -13,7 +13,7 @@ import { S } from './sounds.js';
 const core = createCore(), bank = createBank(), music = createMusic({ core, bank }), scene = createScene({ core, bank, music, groups: n => S[n]?.[1] });
 export const audio = {
   get ctx() { return core.ctx; }, get voices() { return core.ctx && core.bus.voices; }, get running() { return core.running; }, volume: core.volume, core, bank, music,
-  whenOn: core.whenOn, duck: core.duck, set: core.set, reset: core.reset, play: scene.play, get stats() { return scene.stats; },
+  whenOn: core.whenOn, duck: core.duck, dull: core.dull, set: core.set, reset: core.reset, play: scene.play, get stats() { return scene.stats; },
   enter: scene.enter, leave: scene.leave, update: scene.update,
 };
 core.whenOn(() => {});

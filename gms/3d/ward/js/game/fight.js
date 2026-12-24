@@ -109,7 +109,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
       const n = {}; for (const m of stage.cast) n[m.kind] = KINDS[m.kind].boss ? 1 : 3; const scene = stage.scene; await mobs.warmSteps(forge, scene, turn, n, target); await turn(true); mobs.brain.nav.ready();
       await forge.build(scene, fx.warmList([tool.object, ring, marks.group]), turn);
     },
-    leave() { api.stop(); keeper?.dispose(); keeper = null; mobs?.dispose(); mobs = null; fx.clear(); for (const o of [fx.group, tool.object, ring, marks.group]) o.removeFromParent(); stage = twin = null; },
+    leave() { api.stop(); lying = 0; keeper?.dispose(); keeper = null; mobs?.dispose(); mobs = null; fx.clear(); for (const o of [fx.group, tool.object, ring, marks.group]) o.removeFromParent(); stage = twin = null; },
     keep: () => [fx.group, tool.object, ring, marks.group],
 
     // the creatures of this place, each where its thing stands; those whose thing lies in pieces stay away

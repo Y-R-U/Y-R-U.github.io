@@ -48,8 +48,8 @@ export function createAfter({ save, game, harm, player, story, force = null, ran
   function weigh() { const left = Math.max(0, sum(o => o.owed) - before.owed), broke = Math.max(0, sum(o => o.total) - before.total), all = Object.values(harm.toJSON()); return { place: stage.place.id, left, tidied: Math.max(0, broke - left), seen: before.seen, tried: tried(A.trips, clock()), carried: carried(), total: all.reduce((s, o) => s + o.total, 0), done: all.reduce((s, o) => s + o.done, 0) }; }
   const pause = s => new Promise(r => setTimeout(r, s * 1000));
   // eyes shut, a few seconds of other people, eyes open somewhere else
-  async function bring(to, load) {
-    going = true; const from = stage.place.id, tell = phase => game.tell('after', { what: to, place: from, phase, load }); player.hold = true; tell('start'); game.ui.dark(1, 1.3); await pause(1.5);
+  async function bring(to, load, dark = false) {
+    going = true; const from = stage.place.id, tell = phase => game.tell('after', { what: to, place: from, phase, load }); player.hold = true; tell('start'); game.ui.dark(1, dark ? 0 : 1.3); await pause(dark ? 0.1 : 1.5);
     if (to === 'station') A.held = { calm: 0, talks: 0, helps: 0, broke: 0, load: round(load), since: clock(), fresh: true };
     if (to === 'unit') { A.stay = newStay(load); A.trips = []; } else A.trips = [...(A.trips || []), { to, at: clock() }].slice(-6);
     const l = HEARD[to], [who, text] = l[(A.count?.[to] || 0) % l.length]; (A.count ||= {})[to] = (A.count[to] || 0) + 1; A.moved = clock(); game.sound('after:' + to); game.ui.line(who, text, 3.6); game.tell('say', { who: 'after', group: to, index: (A.count[to] - 1) % l.length, text }); await pause(3.8);
@@ -78,7 +78,13 @@ export function createAfter({ save, game, harm, player, story, force = null, ran
     // something of the day was done: breakfast, art, garden, talk
     did(what, how) { const s = A.stay; if (how === 'paint') A.painted = (A.painted || 0) + 1; if (!s || s.free) return; if (what === 'talk') { if (t - talkAt < T.out.talk.gap) return; talkAt = t; s.said = (s.said || 0) + 1; if (s.said < 2) return; s.said = 0; } s.done[what] = true; },
     // a door that somebody else opens; the street works are only spoken of once the park is known
-    bars: d => d.to === 'road' && !D.places.park || stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
+    bars: d => d.to === 'road' && !d.back && !D.places.park || stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
+    // the hero was struck down: what he has broken is weighed now, and either somebody fetches him for it (then this says who) or he wakes in the ward and nothing further follows. to: where he would wake
+    verdict(to) {
+      if (!before || !stage) return null; const c = weigh(), r = judge(c); wait = before = null; if (c.left + c.tidied > 0) { A.load = r.carry; A.at = clock(); } A.last = { ...r, ...c };
+      if (to !== 'ward' || !enabled() || !['ward', 'station', 'unit'].includes(r.what) || A.moved !== undefined && clock() - A.moved < T.apart) return null; A.load = round(A.load * T.paid); return r;
+    },
+    async bring(to, load, dark) { try { await bring(to, load, dark); } catch (e) { console.error('after', e); going = false; player.hold = false; game.ui.dark(0, 0.5); } },
     get enabled() { return enabled(); }, set enabled(v) { forced = v; }, fetch: null, get busy() { return going; }, get waiting() { return !!wait; }, state: A, judge, weigh: () => before && weigh(),
     get held() { return A.held && !A.held.free ? A.held : null; }, get free() { return !!A.held?.free; }, get count() { return A.count?.station || 0; },
     // talking counts once in a while, not once per tap

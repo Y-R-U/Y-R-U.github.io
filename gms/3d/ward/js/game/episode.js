@@ -2,7 +2,8 @@
 //   episode.call('magic', { warn: 12 })   with the feeling beforehand     episode.call('real', { reason: 'story' })     episode.auto = false
 import { TUNE } from './tuning.js';
 const E = TUNE.episode, H = TUNE.ladder.hold, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () => ({}) }) {
+// out(): somebody else sees to a hero who has been struck down, see faint.js
+export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () => ({}), out = () => false }) {
   let twin = null, stage = null, t = 0, next = null, sense = null, over = null, touched = [], turn = null, count = 0, beaten = 0, still = 0, felt = 0, kept = null, heavy = false;
   const api = {
     auto: true, get count() { return count; }, get sensing() { return !!sense?.active; }, get next() { return Math.max(0, (next ?? E.first) - t); }, get over() { return over; },
@@ -38,7 +39,7 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
       if (kept) { kept.t += dt; return; } if (sense?.active) felt -= dt;
       if (twin.world === 'real') { still = Math.max(0, still - dt); if (busy) still = Math.max(still, sense?.active ? 0 : 6); if (!api.auto || busy || !twin.open || still > 0 && !sense?.active) return; t += dt; if (t > (next ?? E.first) && !sense?.active) { felt = heavy ? H.warn : E.warn; sense = twin.foreshadow(felt, heavy ? H.strength : E.strength, { then: 'magic', curve: E.curve }); tell('sense'); try { navigator.vibrate?.(18); } catch { /* not here */ } } return; }
       t += dt; if (over) { over.t -= dt; if (over.t <= 0 && !over.sent) { over.sent = true; twin.switchWorld('real', { reason: over.why, seconds: E.seconds }); } return; }
-      const fight = fightNow(); if (fight.down) { over = { why: 'fallen', t: E.fallen }; return; }
+      const fight = fightNow(); if (fight.down) { if (out()) return; over = { why: 'fallen', t: E.fallen }; return; }
       if (!api.auto) return;
       if (fight.engaged) return; const left = fight.mobs?.list.some(m => m.up), more = left || fight.sleepers.length || fight.keeper;
       if (beaten && fight.calm > (left ? E.linger : E.after)) go('won'); else if (t > E.longest || !left && !beaten && t > (more ? E.empty * 4 : E.empty)) go('faded');

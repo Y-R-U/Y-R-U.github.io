@@ -142,7 +142,7 @@ export async function createWalks(K) {
     if (s === 'bridge') { if (p.z < 1.5) { done.bridge = 1; return null; } return (far(p, -0.1, 8.2) < 2.3 || Math.abs(p.x - 16.1) < 2.4 && p.z < 8.4) && bear() ? s : null; }      // the bridge, or the stepping stones
     if (s === 'ring') return far(p, RING.x, RING.z) < 9.4 && stage.twin.open ? s : null;
     if (s === 'old') return null; if (s === 'stranger') return cast ? s : null;
-    const f = family(); if (s === 'call' && !evening(here)) return null; if (s === 'call' || s === 'air') return f && here > 9 && since > 6 && K.home().quietNow !== false && K.home().comes('mum') ? s : null; if (s === 'thursday') return K.who('nurse') && K.who('doctor') && here > 0.8 ? s : null;
+    const f = family(); if (s === 'call' && !evening(here)) return null; if (s === 'call' || s === 'air') return f && here > 9 && since > 6 && K.home().quietNow !== false && K.home().comes('mum') ? s : null; if (s === 'thursday') return !game.faint.here && K.who('nurse') && K.who('doctor') && here > 0.8 ? s : null;
     if (s === 'merv') return M() && (far(p, M().def.x, M().def.z) < 5.6 || here > 40 && far(p, M().def.x, M().def.z) < 14) ? s : null; if (s === 'lawn') return since > 5 && stage.twin.open && !stage.twin.never && Math.hypot((p.x - LAWN.x) / 14, (p.z - LAWN.z) / 9.4) < 0.92 ? s : null;
     if (s === 'bin') { rec.how2 ||= 'passed'; return M() ? s : null; } if (s === 'morning') return f && here > 32 && since > 30 && player.speed < 0.6 && K.home().comes('mum') ? s : null; return null;
   }
@@ -166,7 +166,7 @@ export async function createWalks(K) {
   async function make(s) { return making ||= (async () => { const [{ createFamily }, { STRANGER }] = await Promise.all([import('../../people/family.js'), import('../../people/stranger.js')]), f = await createFamily({ ...K.stageFor(s), cast: [STRANGER] }); if (stage !== s) { f.dispose(); return; } cast = f; f.busy = game.tapUsed; f.onTap = n => { if (done.stranger && calm()) speak(n, true); }; const n = marj(); feel(n, 'wild'); if (rec.named) n.label = n.tag.textContent = 'Marjorie'; if (!done.stranger) f.show(n, false); else haunt(n); })(); }
   function haunt(n) { const p = hero(), l = HAUNTS.filter(h => far(p, h[0], h[1]) > 9), h = l[(rec.visits = (rec.visits || 0) + 1) % l.length], s = cast.free(h[0], h[1]); cast.place(n, s.x, s.z, Math.atan2(h[2] - s.x, h[3] - s.z)); n.haunt = h; n.act = 'look'; }
 
-  game.on('keeper', met); game.on('down', () => { if (trial && !trial.bear && !trial.how) trial.how = 'lost'; });
+  game.faint.own = () => !!trial && (!trial.bear || trial.woke); game.on('keeper', met); game.on('down', () => { if (trial && !trial.bear && !trial.how) trial.how = 'lost'; });
   const api = {
     SCENES, ORDER, rec, DO, CHECK, TARGET, PLACES, ENTER, holds, life, lines: Object.keys(L.scenes.marjorie), get next() { return next(); }, get trial() { return trial; }, get nag() { return nag; }, set nag(n) { nag = n; }, get hand() { return hand; }, get props() { return props; }, beast: id => beasts[id] || null, get crew() { return at() === 'park' ? merv() : cast; }, bodies: () => cast?.bodies() || [],
     // a scene in which the hero walks about leaves room for other work
