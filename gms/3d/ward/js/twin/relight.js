@@ -1,6 +1,7 @@
 // The daylight is baked with everything in its first place. After something moved, this brings the two parts you would notice up to date:
 //   the hard key shadow  is simply drawn again
 //   the light maps       get the old contact shadow filled in from around it; the floor also a new one where the thing lies now
+// textureLod: some phones cannot link a loop that picks its own detail level.
 // The light volume that shades the objects themselves stays as baked.
 import * as THREE from 'three';
 import { fitOrtho, renderDepth, BOX } from '../room/bake.js';
@@ -26,7 +27,7 @@ export function createRelight({ renderer, scene, cutaway }) {
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D t; uniform vec4 a[${MAX}], ar[${MAX}], b[${MAX}], br[${MAX}]; uniform vec2 n; varying vec2 vUv;
         const vec2 S = vec2(${(2 * W).toFixed(3)}, ${(2 * D).toFixed(3)});
-        vec4 at(vec2 p) { return texture2D(t, clamp(p / S + 0.5, 0.01, 0.99)); }
+        vec4 at(vec2 p) { return textureLod(t, clamp(p / S + 0.5, 0.01, 0.99), 0.0); }
         vec2 inv(vec2 q, vec4 r) { return vec2(q.x * r.y + q.y * r.x, -q.x * r.x + q.y * r.y); }
         float sd(vec2 p, vec4 r, vec4 k) { vec2 d = p - r.xy, q = abs(vec2(d.x * k.y - d.y * k.x, d.x * k.x + d.y * k.y)) - r.zw; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
         void main() { vec2 p = (vUv - 0.5) * S; vec4 c = at(p);
@@ -58,10 +59,10 @@ export function createRelight({ renderer, scene, cutaway }) {
     wallFrom = U.wWallLM.value;
     wallMat = new THREE.ShaderMaterial({ uniforms: { t: { value: wallFrom }, r: { value: vec() }, m: { value: vec() }, n: { value: 0 } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: `uniform sampler2D t; uniform vec4 r[${MAX}], m[${MAX}]; uniform float n; varying vec2 vUv;
-        void main() { vec4 c = texture2D(t, vUv);
+        void main() { vec4 c = textureLod(t, vUv, 0.0);
           for (int i = 0; i < ${MAX}; i++) { if (float(i) >= n) break; vec2 k = m[i].xy, lo = m[i].zw + 0.004, hi = m[i].zw + vec2(0.496, 0.246); if (any(lessThan(vUv, lo)) || any(greaterThan(vUv, hi))) continue;
             vec2 q = abs(vUv - r[i].xy) / k - r[i].zw; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); if (d > 0.35) continue; vec4 f = vec4(0.0); float w = 1e-4;
-            for (int j = 0; j < 12; j++) { float g = float(j) * 0.5236; vec2 o = r[i].xy + vec2(cos(g), sin(g)) * (r[i].zw + 0.4) * k; if (any(lessThan(o, lo)) || any(greaterThan(o, hi))) continue; vec4 s = texture2D(t, o); vec2 e = (o - vUv) / k; float v = s.a * s.a / (0.06 + dot(e, e)); f += s * v; w += v; }
+            for (int j = 0; j < 12; j++) { float g = float(j) * 0.5236; vec2 o = r[i].xy + vec2(cos(g), sin(g)) * (r[i].zw + 0.4) * k; if (any(lessThan(o, lo)) || any(greaterThan(o, hi))) continue; vec4 s = textureLod(t, o, 0.0); vec2 e = (o - vUv) / k; float v = s.a * s.a / (0.06 + dot(e, e)); f += s * v; w += v; }
             c = max(c, mix(c, f / w, smoothstep(0.35, 0.05, d))); }
           gl_FragColor = c; }` });
   }
