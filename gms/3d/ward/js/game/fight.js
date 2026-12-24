@@ -90,7 +90,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
 
   const api = {
     fx, spells, tool, hold, get mobs() { return mobs; }, get keeper() { return keeper; }, get target() { return alive(target) ? target : null; }, get play() { return alive(play) ? play : null; }, get health() { return health; }, get most() { return most(); }, get venom() { return venom; }, get shield() { return shield?.left || 0; }, get active() { return on; }, get down() { return down; }, get lying() { return lying; }, get calm() { return calm; },
-    get engaged() { return !!mobs && !!keeper?.awake || !!mobs && mobs.list.some(m => m.up && m.aware && m.state !== 'return'); }, get spellsOn() { return spells.active; }, cools,
+    get engaged() { return on && !!mobs && (!!keeper?.awake || mobs.list.some(m => m.up && m.aware && m.state !== 'return')); }, get spellsOn() { return spells.active; }, cools,
     set health(h) { health = clamp(h, 1, most()); }, fill() { health = most(); venom = 0; },
     slots: [...TUNE.spells.slots], setSlot(i, id) { if (!SPELL[id] || !skills.can(SPELL[id])) return false; const at = api.slots.indexOf(id); if (at >= 0) api.slots[at] = api.slots[i]; api.slots[i] = id; return true; },
     choose(m) { target = m; chosen = !!m; tell('target', m); },
