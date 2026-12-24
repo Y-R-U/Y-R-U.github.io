@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CAST, NPCS, makePerson } from '../people/index.js';
 import { attach } from '../people/move/index.js';
 import { createBlobShadow } from './blob.js';
+import { createSparing } from './sparing.js';
 
 import { work, turn as pauseTurn, CANCELLED } from './turn.js';
 
@@ -11,7 +12,7 @@ const STARE = 10, TAP_MS = 350, TAP_PX = 12, R = 0.34, TALL = 1.85, HALF = 0.17;
 // The people of a place. Tap one and they look at the player for ten seconds. A scene moves them through go, place, pose, gaze, mouth and lids; see js/story.
 //   api.of('nurse') -> n     n.gaze: () => Vector3 | null    n.mouth, n.lids: () => 0..1 | null    n.path: metres still to walk, empty when there
 export function createNpcs({ scene, camera, surface, world, player, lighting, quality, labels, contest = false, turn = null, prepare = null }) {
-  const list = [], v = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3();
+  const list = [], v = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), sparing = createSparing(camera);
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   let near = null;
   // counted from the live meshes, so it is what the phone really draws
@@ -67,7 +68,7 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
     busy: null,       // set by the game: true if a tap has already meant something else
     dispose() { off.abort(); for (const n of list) n.tag.remove(); },
     update(dt) {
-      for (const n of list) {
+      sparing.begin(); for (const n of list) {
         if (!n.here) continue; if (n.come < 1) { n.come = Math.min(1, n.come + dt * 2.2); n.person.setOpacity(n.come); }      // somebody who was not here yet when the picture opened
         const m = n.person.move; let left = dt * n.pace * (m?.pull ?? 1); n.speed = 0;      // the body follows on its own feet: at a corner and while somebody gets up the way waits
         while (n.path.length && left > 0) { const [px, pz] = n.path[0], dx = px - n.def.x, dz = pz - n.def.z, d = Math.hypot(dx, dz), k = Math.min(1, left / (d || 1)); n.heading = d > 0.01 ? Math.atan2(dx, dz) : n.heading; n.def.x += dx * k; n.def.z += dz * k; n.speed = n.pace; left -= d; if (k === 1) n.path.shift(); }
@@ -76,8 +77,10 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
         n.stare = Math.max(0, n.stare - dt);
         const want = m?.rising ? n.o.rotation.y : walking ? n.heading ?? n.def.yaw : n.still ? n.def.yaw : n.stare > 0 ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : n.def.yaw, d = wrap(want - n.o.rotation.y);
         n.o.rotation.y += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 5)), dt * 3.2);
+        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m?.busy && !n.gaze && !n.mouth); if (step) {
         const gaze = n.gaze?.(); n.person.look?.(gaze || (n.stare > 0 ? v.set(camera.position.x, Math.min(camera.position.y, 1.75), camera.position.z) : null));
-        n.person.update(dt, n.speed); if (m) { n.shadow.position.x = m.x; n.shadow.position.z = m.z; if (!land.flat) n.shadow.position.y = land.at(m.x, m.z) + 0.03; } const lids = n.lids?.(), mouth = n.mouth?.(); if (n.person.mouth && !contest) n.person.mouth(mouth || 0); if (lids) n.person.lids?.(lids); if (n.def.toes) n.person.toes?.();
+        n.person.update(step, n.speed); const lids = n.lids?.(), mouth = n.mouth?.(); if (n.person.mouth && !contest) n.person.mouth(mouth || 0); if (lids) n.person.lids?.(lids); if (n.def.toes) n.person.toes?.(); }
+        if (m) { n.shadow.position.x = m.x; n.shadow.position.z = m.z; if (!land.flat) n.shadow.position.y = land.at(m.x, m.z) + 0.03; }
         n.tag.hidden = !(n.stare > 0) || api.quiet;
         if (!n.tag.hidden) {
           v.set(n.def.x, n.still ? 1.35 : 1.92, n.def.z).project(camera);

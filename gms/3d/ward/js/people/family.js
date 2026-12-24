@@ -4,6 +4,7 @@ import { limitArms } from './limits.js';
 import { makePerson } from './index.js';
 import { attach } from './move/index.js';
 import { createBlobShadow } from '../engine/blob.js';
+import { createSparing } from '../engine/sparing.js';
 import { land } from '../engine/land.js';
 import { createNav, boundsOf } from '../mobs/nav.js';
 const S = Math.PI / 2, R = 0.21, HALF = 0.17, STARE = 6, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -39,7 +40,7 @@ function cloth(person, map, made) {
 
 // cast: who; wear(person) in a cast entry makes what that person carries, { update(n, dt), dispose() }
 export async function createFamily({ cast = FAMILY, scene, camera, surface, world, player, adopt, quality, labels, turn, prepare }) {
-  const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(); let nav = null, near = null;
+  const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); let nav = null, near = null;
   for (const d of cast) {
     const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(-d.young, d.who.age === 'old' ? undefined : 0.042); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (prepare) { o.visible = false; await prepare(o); o.visible = true; } scene.add(o, shadow);
@@ -66,7 +67,7 @@ export async function createFamily({ cast = FAMILY, scene, camera, surface, worl
     bodies: () => list.filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })),
     dispose() { off.abort(); for (const n of list) { n.tag.remove(); n.o.removeFromParent(); n.shadow.removeFromParent(); if (n.rect) world.remove(n.rect); n.own.dispose(); n.shadow.material.map?.dispose(); n.shadow.material.dispose(); n.shadow.geometry.dispose(); n.person.dispose(); } list.length = 0; },
     update(dt) {
-      for (const n of list) {
+      sparing.begin(); for (const n of list) {
         if (!n.here) continue; if (n.come < 1) { n.come = Math.min(1, n.come + dt * 1.8); n.person.setOpacity(n.come); }
         const m = n.person.move; let left = dt * n.pace * m.pull; n.speed = 0;
         // nobody walks through the hero: they wait, or go round after a moment
@@ -74,14 +75,16 @@ export async function createFamily({ cast = FAMILY, scene, camera, surface, worl
         while (n.path.length && left > 0) { const [px, pz] = n.path[0], dx = px - n.def.x, dz = pz - n.def.z, d = Math.hypot(dx, dz), k = Math.min(1, left / (d || 1)); if (d > 0.01) n.heading = Math.atan2(dx, dz); n.def.x += dx * k; n.def.z += dz * k; n.speed = n.pace; left -= d; if (k === 1) n.path.shift(); }
         const walking = n.speed > 0 || n.path.length > 0 && !n.wait; n.o.position.set(n.def.x, land.at(n.def.x, n.def.z), n.def.z); n.shadow.position.set(n.def.x, n.o.position.y + 0.014, n.def.z); if (!n.solid && !walking) settle(n); n.stare = Math.max(0, n.stare - dt);
         const want = m.rising ? n.o.rotation.y : walking ? n.heading ?? n.o.rotation.y : n.still ? n.def.yaw : n.stare > 0 && !n.bend ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : typeof n.def.yaw === 'function' ? n.def.yaw() : n.def.yaw, d = wrap(want - n.o.rotation.y); n.o.rotation.y += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 5)), dt * 3);
-        const gaze = n.gaze?.(); n.person.look(gaze || (n.stare > 0 ? v.copy(camera.position).setY(Math.min(camera.position.y, n.o.position.y + 1.75)) : null)); n.person.update(dt, n.speed); n.shadow.position.set(m.x, land.at(m.x, m.z) + 0.014, m.z); const lids = n.lids?.(); n.person.mouth(n.mouth?.() || 0); if (lids) n.person.lids?.(lids);
+        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m.busy && !n.gaze && !n.mouth); if (step) {
+        const gaze = n.gaze?.(); n.person.look(gaze || (n.stare > 0 ? v.copy(camera.position).setY(Math.min(camera.position.y, n.o.position.y + 1.75)) : null)); n.person.update(step, n.speed); const lids = n.lids?.(); n.person.mouth(n.mouth?.() || 0); if (lids) n.person.lids?.(lids);
         // stooping over something, and an arm that holds a mug
-        const B = n.person.rig.B; n.bent += (n.bend - n.bent) * (1 - Math.exp(-dt * 4)); n.held += ((n.carry ? 1 : 0) - n.held) * (1 - Math.exp(-dt * 5));
+        const B = n.person.rig.B; n.bent += (n.bend - n.bent) * (1 - Math.exp(-step * 4)); n.held += ((n.carry ? 1 : 0) - n.held) * (1 - Math.exp(-step * 5));
         if (n.bent > 0.01) { const w = Math.sin(performance.now() * 0.006); B.spine_01.quaternion.multiply(q.setFromAxisAngle(X, n.bent * 0.45)); B.spine_03.quaternion.multiply(q.setFromAxisAngle(X, n.bent * 0.4)); for (const [s, g] of [['l', 1], ['r', -1]]) { B['upperarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.95 + w * 0.14 * g), n.bent); B['lowerarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.35 + w * 0.12), n.bent); } }
         // on the ground: forearms on the knees, hands hanging
-        n.low += ((n.floor && !m.busy ? 1 : 0) - n.low) * (1 - Math.exp(-dt * 3)); if (n.low > 0.01) for (const [s, g] of [['l', 1], ['r', -1]]) { B['upperarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.92).premultiply(q.setFromAxisAngle(Z, g * -0.02)), n.low); B['lowerarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.42).multiply(q.setFromAxisAngle(Y, -g * 0.5)), n.low); B['hand_' + s].quaternion.slerp(a.setFromAxisAngle(X, 0.35), n.low); }
+        n.low += ((n.floor && !m.busy ? 1 : 0) - n.low) * (1 - Math.exp(-step * 3)); if (n.low > 0.01) for (const [s, g] of [['l', 1], ['r', -1]]) { B['upperarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.92).premultiply(q.setFromAxisAngle(Z, g * -0.02)), n.low); B['lowerarm_' + s].quaternion.slerp(a.setFromAxisAngle(X, -0.42).multiply(q.setFromAxisAngle(Y, -g * 0.5)), n.low); B['hand_' + s].quaternion.slerp(a.setFromAxisAngle(X, 0.35), n.low); }
         const mug = n.own.mug; if (mug) { mug.visible = n.held > 0.3; if (n.held > 0.01) { B.upperarm_r.quaternion.slerp(a.setFromAxisAngle(X, -0.38).multiply(q.setFromAxisAngle(Z, -0.06)), n.held); B.lowerarm_r.quaternion.slerp(a.setFromAxisAngle(X, -1.12).multiply(q.setFromAxisAngle(Y, 0.35)), n.held); for (const f of ['index', 'middle', 'ring', 'pinky']) B[f + '_01_r'].quaternion.slerp(a.setFromAxisAngle(Z, 0.95), n.held); B.hand_r.updateWorldMatrix(true, false); B.middle_01_r.updateWorldMatrix(true, false); v.setFromMatrixPosition(B.middle_01_r.matrixWorld); n.o.worldToLocal(v); mug.position.set(v.x + 0.045, v.y - 0.04, v.z + 0.02); } }
-        n.own.update?.(n, dt); limitArms(B); n.tag.hidden = !(n.stare > 0) || api.quiet; if (!n.tag.hidden) { v.set(n.def.x, n.o.position.y + (n.still ? 1.35 : 1.92), n.def.z).project(camera); n.tag.hidden = v.z > 1 || Math.abs(v.x) > 1.1; n.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * surface.clientWidth).toFixed(1)}px,${Math.max(30, (1 - v.y) / 2 * surface.clientHeight).toFixed(1)}px)`; }
+        n.own.update?.(n, step); limitArms(B); }
+        n.shadow.position.set(m.x, land.at(m.x, m.z) + 0.014, m.z); n.tag.hidden = !(n.stare > 0) || api.quiet; if (!n.tag.hidden) { v.set(n.def.x, n.o.position.y + (n.still ? 1.35 : 1.92), n.def.z).project(camera); n.tag.hidden = v.z > 1 || Math.abs(v.x) > 1.1; n.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * surface.clientWidth).toFixed(1)}px,${Math.max(30, (1 - v.y) / 2 * surface.clientHeight).toFixed(1)}px)`; }
       }
     },
   };

@@ -54,15 +54,17 @@ const swap = o => { if (o.material === MATS.flora) o.material = own.flora; else 
 const grow = (fn, m) => { const body = new THREE.Group(), k = new Form({ body }); if (m) k.m.copy(m); fn(k); k.finish(); return body.children.slice().map(swap); };
 
 // From another room, or from above, nobody sees anything smaller than three centimetres, and from further off five: other lists of triangles leave those out.
+// From outside, rooms the hero is not in and that are 4 m off count as further off, and so does the yard from high up (HIGH metres), where its lawn is thinned too.
 // Parts that wait folded up to nothing until something breaks stay in both.
 const thinned = [];
 function thin(m, rooms) {
-  const g = m.geometry, P = g.attributes.position.array, full = g.index; if (!full || full.count < 1500) return; const ix = full.array, far = [], away = [];
-  for (let i = 0; i < ix.length; i += 3) { let e = 0; for (let j = 0; j < 3; j++) { const a = ix[i + j] * 3, b = ix[i + (j + 1) % 3] * 3; e = Math.max(e, (P[a] - P[b]) ** 2 + (P[a + 1] - P[b + 1]) ** 2 + (P[a + 2] - P[b + 2]) ** 2); } for (const [l, k] of [[far, 9e-4], [away, 25e-4]]) if (e < 1e-6 || e > k) l.push(ix[i], ix[i + 1], ix[i + 2]); }
-  const list = l => l.length < ix.length * 0.93 ? new THREE.BufferAttribute(new ix.constructor(l), 1) : full; thinned.push({ g, full, far: list(far), away: list(away), rooms });
+  const g = m.geometry, P = g.attributes.position.array, full = g.index; if (!full || full.count < 1500) return; const ix = full.array, far = [], away = [], dim = [], inner = !rooms.includes('yard') && m.parent.parent?.parent?.name === 'props';      // dim: what stands in a room, seen through its windows from 7 m off
+  for (let i = 0; i < ix.length; i += 3) { let e = 0; for (let j = 0; j < 3; j++) { const a = ix[i + j] * 3, b = ix[i + (j + 1) % 3] * 3; e = Math.max(e, (P[a] - P[b]) ** 2 + (P[a + 1] - P[b + 1]) ** 2 + (P[a + 2] - P[b + 2]) ** 2); } for (const [l, k] of [[far, 9e-4], [away, 25e-4], [dim, inner ? 72e-4 : 9]]) if (e < 1e-6 || e > k) l.push(ix[i], ix[i + 1], ix[i + 2]); }
+  const list = l => l.length < ix.length * 0.93 ? new THREE.BufferAttribute(new ix.constructor(l), 1) : full; thinned.push({ g, full, far: list(far), away: list(away), dim: inner ? list(dim) : null, rooms, box: (g.computeBoundingBox(), g.boundingBox.clone()) }); g.userData.lists = [full, thinned.at(-1).far, thinned.at(-1).away, ...(inner ? [thinned.at(-1).dim] : [])];
 }
 const FRONT = new Set(['yard', 'living', 'kitchen']);
-const nearOnly = () => { for (const t of thinned) { const want = !sight || !sight.third && t.rooms.includes(sight.here) ? t.full : sight.third || FRONT.has(sight.here) === FRONT.has(t.rooms[0]) && (sight.here === 'yard') === (t.rooms[0] === 'yard') ? t.far : t.away; if (t.g.index !== want) t.g.setIndex(want); } };
+const HIGH = 9, distant = t => { const c = sight.camera?.position; return !!c && (c.y > HIGH || !t.rooms.includes(sight.here) && t.box.distanceToPoint(c) > 4); };
+const nearOnly = () => { for (const t of thinned) { const want = t.dim && sight?.here === 'yard' && sight.camera && t.box.distanceToPoint(sight.camera.position) > 7 ? t.dim : !sight || !sight.third && t.rooms.includes(sight.here) ? t.full : sight.third ? distant(t) ? t.away : t.far : FRONT.has(sight.here) === FRONT.has(t.rooms[0]) && (sight.here === 'yard') === (t.rooms[0] === 'yard') ? t.far : t.away; if (t.g.index !== want) t.g.setIndex(want); } };
 
 let dressed = false, sight = null;                                                        // what the place says can be seen: { here, seen, third }
 let level = null, blades = null;

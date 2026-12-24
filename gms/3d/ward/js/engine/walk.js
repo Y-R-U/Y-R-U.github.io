@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { land } from './land.js';
 import { KINDS } from '../twin/kinds.js';
 import { createNav, boundsOf, rectDistance } from '../mobs/nav.js';
-const TAP_MS = 350, TAP_PX = 12, FAR = 26, WALL = 2.4, CELL = 0.24, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// LOOSE: people, who are found in people(), and a door of bars, which one sees through. Neither is a wall
+const TAP_MS = 350, TAP_PX = 12, FAR = 26, WALL = 2.4, CELL = 0.24, LOOSE = new Set(['npc', 'celldoor']), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // stage() place, world and twin   people() [{ x, z, r }]   foe(e) what a tap on a creature means: null, 'chosen' or the creature to walk up to   thin() a spot to stand on exactly
 export function createWalk({ surface, hud, rig, player, input, stage, people, foe, thin, blocked }) {
@@ -17,7 +18,7 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
   // What lies under the finger: { x, z } and, if it is a thing or a person, the middle of it to look at and how near to go
   function touched(px, py) {
     const s = stage(), box = surface.getBoundingClientRect(), crowd = people(), p = player.pos, room = s.place.roomAt?.(p.x, p.z), indoors = !s.place.rooms[room]?.open; ndc.set((px - box.left) / box.width * 2 - 1, 1 - (py - box.top) / box.height * 2); ray.setFromCamera(ndc, rig.camera);
-    const { origin: o, direction: d } = ray.ray, flat = Math.hypot(d.x, d.z), solid = s.world.rects.filter(r => r.x < 900 && r.hw > 0).map(r => { const e = s.twin.sim.get(r.tag); return { r, e, h: e ? KINDS[e.kind]?.h || 0.9 : WALL }; }).filter(q => q.e || indoors);
+    const { origin: o, direction: d } = ray.ray, flat = Math.hypot(d.x, d.z), solid = s.world.rects.filter(r => r.x < 900 && r.hw > 0 && !LOOSE.has(r.tag)).map(r => { const e = s.twin.sim.get(r.tag); return { r, e, h: e ? KINDS[e.kind]?.h || 0.9 : WALL }; }).filter(q => q.e || indoors);
     const b = s.place.rooms[room]?.box || [-99, -99, 99, 99]; let inside = false, x = o.x, z = o.z; if (d.y > 0.16) return null;
     for (let t = 0; t < 90; t += 0.06) {
       const nx = o.x + d.x * t, nz = o.z + d.z * t, y = o.y + d.y * t - land.at(nx, nz); if (y > WALL && d.y >= 0) return null; if (flat * t > FAR && rig.blend < 0.5) return { x, z };

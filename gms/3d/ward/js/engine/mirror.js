@@ -25,9 +25,9 @@ export function createMirror({ renderer, scene, player, rig, quality }, { x, y, 
     player.character.setOpacity(0); body.rotation.y = turn;
   }
   return {
-    enabled: true, target: rt, dispose() { rt.dispose(); geo.dispose(); quad.material.dispose(); quad.removeFromParent(); },
+    enabled: true, target: rt, dispose() { rig.camera.userData.glass = false; rt.dispose(); geo.dispose(); quad.material.dispose(); quad.removeFromParent(); },
     update(camera) {
-      quad.visible = false;
+      quad.visible = camera.userData.glass = false;
       if (!this.enabled || rig.blend > 0) return;
       camera.updateMatrixWorld(); eye.setFromMatrixPosition(camera.matrixWorld);
       const dist = eye.distanceTo(quad.position);
@@ -35,7 +35,7 @@ export function createMirror({ renderer, scene, player, rig, quality }, { x, y, 
       frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (!frustum.intersectsObject(quad)) return;
       capture(eye);
-      quad.material.opacity = Math.min(1, (FAR - dist) / FADE); quad.visible = true;
+      quad.material.opacity = Math.min(1, (FAR - dist) / FADE); quad.visible = camera.userData.glass = true;      // whoever stands behind the player is seen too
     },
   };
 }

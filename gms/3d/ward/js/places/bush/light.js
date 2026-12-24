@@ -1,8 +1,8 @@
 // Light for the bush walk: same interface as js/places/light/lighting.js, but nothing is baked except one sun shadow map of the whole walk.
 import * as THREE from 'three';
-import { U, patch, depthMaterial } from './shading.js';
+import { U, white, patch, depthMaterial } from './shading.js';
 import { BOUNDS } from './plan.js';
-const SIZE = { low: 1024, medium: 1536, high: 2048, ultra: 4096 }, EMPTY = [['bLand', U.bLand.value], ['bSunMap', U.bSunMap.value], ['bPlMap', U.bPlMap.value]];
+const SIZE = { low: 1024, medium: 1536, high: 2048, ultra: 4096 };
 const m4 = new THREE.Matrix4(), BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), v = new THREE.Vector3(), box = new THREE.Box3();
 const depthTarget = n => { const t = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedShortType); return t; };
 function fit(cam, dir, lo, hi) { cam.position.copy(lo).add(hi).multiplyScalar(0.5).addScaledVector(dir, 60); cam.up.set(0, 1, 0); cam.lookAt(v.copy(lo).add(hi).multiplyScalar(0.5)); cam.updateMatrixWorld(); box.makeEmpty(); for (let i = 0; i < 8; i++) box.expandByPoint(v.set(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z).applyMatrix4(cam.matrixWorldInverse)); cam.left = box.min.x; cam.right = box.max.x; cam.bottom = box.min.y; cam.top = box.max.y; cam.near = -box.max.z; cam.far = -box.min.z; cam.updateProjectionMatrix(); }
@@ -40,7 +40,7 @@ export function setupBushLight({ renderer, scene, built, quality = 'high' }) {
       if (!player.visible) U.bPl.value.set(0, -99, 0, 1); fit(plCam, dir, lo, hi); plCam.layers.set(28); const old = scene.overrideMaterial; scene.overrideMaterial = people; draw(plRt, plCam, scene); scene.overrideMaterial = old;
       U.bPlM.value.multiplyMatrices(BIAS, m4.multiplyMatrices(plCam.projectionMatrix, plCam.matrixWorldInverse)); U.bPlM.value.elements[14] -= 0.03 / (plCam.far - plCam.near); U.bPlMap.value = plRt.depthTexture;
     },
-    dispose() { U.bLand.value?.dispose?.(); for (const [k, x] of EMPTY) U[k].value = x; rt?.dispose(); plRt?.dispose(); },
+    dispose() { U.bLand.value?.dispose?.(); for (const k of ['bLand', 'bSunMap', 'bPlMap']) U[k].value = white; rt?.dispose(); plRt?.dispose(); },
   };
   return api;
 }

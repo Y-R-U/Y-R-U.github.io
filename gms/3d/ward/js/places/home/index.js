@@ -39,9 +39,11 @@ export default {
       portalBox(id) { const o = OPENINGS.find(q => q.id === id), w = WALLS.find(q => q.id === o.wall), z = w.axis === 'z'; return new THREE.Box3(new THREE.Vector3(z ? o.at - o.w / 2 : w.line[0], o.y0, z ? w.line[0] : o.at - o.w / 2), new THREE.Vector3(z ? o.at + o.w / 2 : w.line[1], o.y1, z ? w.line[1] : o.at + o.w / 2)); },
       // indoors the grass is only a colour behind glass; the ground and the sky stay, because they fill every window
       update({ here, seen, third, camera }) { s.grass.visible = seen.has('yard') && (third || here === 'yard' || camera.position.distanceTo(DOOR) < 4.5); s.yardFloor.visible = seen.has('yard'); sky.visible = seen.has('yard') && (!third || camera.position.y < 2.6);
+        // low part, side trees, back. One piece, and its ball reaches far into the house: the box tells better when it is all behind the camera
+        if (hosts.yard.visible) hosts.yard.visible = (view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), YARD.some(b => view.intersectsBox(b)));
         // from the yard the back rooms are only seen over the top of the wall before them: too low a picture, and they need not be drawn
         if (third && here === 'yard' && camera.position.z > -1) hosts.night.visible &&= view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(OVER); },
     };
   },
 };
-const DOOR = new THREE.Vector3(1.15, 1.2, -1.0); const view = new THREE.Frustum(), pm = new THREE.Matrix4(), OVER = new THREE.Box3(new THREE.Vector3(-7.6, 2.8, -11.8), new THREE.Vector3(1.3, 3, -6.2)); void HOUSE;
+const YARD = [[-8.5, -0.4, -1.2, 8.5, 3.4, 12.4], [-13.6, -0.4, 0.1, 13.6, 6.7, 8], [-13.6, -0.4, 8, 13.6, 8.4, 17.8]].map(b => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]))), DOOR = new THREE.Vector3(1.15, 1.2, -1.0); const view = new THREE.Frustum(), pm = new THREE.Matrix4(), OVER = new THREE.Box3(new THREE.Vector3(-7.6, 2.8, -11.8), new THREE.Vector3(1.3, 3, -6.2)); void HOUSE;

@@ -2,7 +2,7 @@
 // Heights and openness of the land travel in one small texture (bLand: height, sky openness, bare ground, damp), so nothing needs a baked light map.
 import * as THREE from 'three';
 import { GRID, SUN } from './plan.js';
-const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
+export const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
 export const U = {
   bLand: { value: white }, bArea: { value: new THREE.Vector4(GRID.x0, GRID.z0, 1 / (GRID.nx * GRID.c), 1 / (GRID.nz * GRID.c)) },
   bSunMap: { value: white }, bSunM: { value: new THREE.Matrix4() }, bSunPx: { value: 1 / 2048 }, bSunDir: { value: new THREE.Vector3(...SUN.dir).normalize() }, bSunCol: { value: new THREE.Color(...SUN.color) },

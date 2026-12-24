@@ -26,13 +26,13 @@ export function createCamera(room, eye) {
   const fight = { on: false, k: 0, x: 0, z: 0, h: 1, dip: 0, rise: 0 };      // rise: how far they lift to somebody much taller
   // Both in the clear part of the picture (the part no button lies on) with the camera moved as little as possible. The answer is a shift along the camera's own axes, eased, so nothing swings.
   // pts: right, up, back of the corners of both bodies, seen from the hero's feet. free: a pinch lets go of it for a while
-  const pts = new Float32Array(24), clear = { l: -0.8, r: 0.8, b: -0.3, t: 0.7 }, shift = { x: 0, y: 0, d: 0, vx: 0, vy: 0, vd: 0 }; let free = 9, height = 1;
+  let broad = false, count = 24; const pts = new Float32Array(36), clear = { l: -0.8, r: 0.8, b: -0.3, t: 0.7 }, shift = { x: 0, y: 0, d: 0, vx: 0, vy: 0, vd: 0 }; let free = 9, thumb = 9, height = 1;
   function corner(i, x, y, z, r, sy, cy, sp, cp) { const X = x * cy - z * sy, flat = x * sy + z * cy, up = y * cp - flat * sp, back = flat * cp + y * sp; for (const s of [-r, r]) { pts[i++] = X + s; pts[i++] = up; pts[i++] = back; } return i; }
   // the nearest place to `at` along one axis from which every corner is inside a..b, or the best for the hero (the first four) if there is none
-  function middle(axis, a, b, d, at) { let lo = -1e9, hi = 1e9, l4 = 0, h4 = 0; for (let i = 0; i < 24; i += 3) { const q = d - pts[i + 2]; lo = Math.max(lo, pts[i + axis] - b * q); hi = Math.min(hi, pts[i + axis] - a * q); if (i === 9) { l4 = lo; h4 = hi; } } return lo <= hi ? clamp(at, lo, hi) : l4 <= h4 ? clamp((lo + hi) / 2, l4, h4) : (l4 + h4) / 2; }
-  function need(axis, a, b) { let d = 0; for (let i = 0; i < 24; i += 3) for (let j = 0; j < 24; j += 3) d = Math.max(d, (pts[i + axis] - pts[j + axis] + b * pts[i + 2] - a * pts[j + 2]) / (b - a)); return d; }
+  function middle(axis, a, b, d, at) { let lo = -1e9, hi = 1e9, l4 = 0, h4 = 0; for (let i = 0; i < count; i += 3) { const q = d - pts[i + 2]; lo = Math.max(lo, pts[i + axis] - b * q); hi = Math.min(hi, pts[i + axis] - a * q); if (i === 9) { l4 = lo; h4 = hi; } } return lo <= hi ? clamp(at, lo, hi) : l4 <= h4 ? clamp((lo + hi) / 2, l4, h4) : (l4 + h4) / 2; }
+  function need(axis, a, b) { let d = 0; for (let i = 0; i < count; i += 3) for (let j = 0; j < count; j += 3) d = Math.max(d, (pts[i + axis] - pts[j + axis] + b * pts[i + 2] - a * pts[j + 2]) / (b - a)); return d; }
   // critically damped: starts and ends softly, whatever the goal does
-  function follows(k, to, dt, w) { const v = 'v' + k, a = w * w * (to - shift[k]) - 2 * w * shift[v]; shift[v] += a * dt; shift[k] += shift[v] * dt; }
+  function follows(k, to, dt, w) { const v = 'v' + k, a = w * w * (to - shift[k]) - 2 * w * shift[v]; shift[v] += a * dt; if (broad) shift[v] = clamp(shift[v], -9, 9); shift[k] += shift[v] * dt; }
   const rig = {
     get groundAt() { return land.flat ? null : land.at; }, camera, yaw: 0, pitch: 0, tilt: 0, focus, dist: 0,
     roof: 0,      // words at the top of the picture: how far down it is taken, in pixels
@@ -42,13 +42,13 @@ export function createCamera(room, eye) {
     // log scale: a pinch that doubles the finger gap halves the distance
     zoomBy(d) { free = 0; zoomTo = clamp(zoomTo + d / Math.log(far / NEAR_DIST), 0, 1); },
     // t: { x, z, h } to keep in view, null to let go
-    frame(t) { fight.on = !!t; if (t) { fight.r = t.r || 0.3; fight.help = t.help !== false; const far = fight.k < 0.02; fight.x = far ? t.x : fight.x; fight.z = far ? t.z : fight.z; fight.tx = t.x; fight.tz = t.z; fight.h = t.h; } },
+    frame(t) { fight.on = !!t; if (t) { fight.r = t.r || 0.3; fight.help = t.help !== false; const far = fight.k < 0.02; fight.x = far ? t.x : fight.x; fight.z = far ? t.z : fight.z; fight.tx = t.x; fight.tz = t.z; fight.h = t.h; fight.also = t.also || null; } },
     get dip() { return fight.dip; },
     setZoom(z) { zoomTo = clamp(z, 0, 1); },
     snap() { zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; shift.x = shift.y = shift.d = shift.vx = shift.vy = shift.vd = 0; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
     look(dx, dy, sens) {
       const k = 0.0046 * sens * (view === 'third' ? 1 : camera.fov / 72);
-      rig.yaw -= dx * k;
+      rig.yaw -= dx * k; thumb = 0;
       if (view === 'first') rig.pitch = clamp(rig.pitch - dy * k, -1.35, 1.3);
       else { const b = basePitch(zoomTo); rig.tilt = clamp(rig.tilt + dy * k, 0.1 - b, 1.45 - b); }
     },
@@ -57,7 +57,7 @@ export function createCamera(room, eye) {
       fovFirst = clamp(2 * Math.atan(Math.tan(degToRad(40)) / a) * 57.2958, 56, 82);
       fovThird = lerp(54, 38, smoothstep(a, 0.5, 1.6));
       if (!big) far = fit(0, basePitch(1)).dist;
-      const tall = h > w, px = (left, right) => [left / w * 2 - 1, 1 - right / w * 2]; [clear.l, clear.r] = tall ? px(30, 30) : px(150, 230); clear.t = 1 - (tall ? 104 : 62) / h * 2; clear.b = (tall ? 226 : 34) / h * 2 - 1;
+      const tall = h > w; broad = !tall; const px = (left, right) => [left / w * 2 - 1, 1 - right / w * 2]; [clear.l, clear.r] = tall ? px(30, 30) : px(150, 230); clear.t = 1 - (tall ? 104 : 62) / h * 2; clear.b = (tall ? 226 : 34) / h * 2 - 1;
     },
     update(dt, p, bob) {
       zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 12)); if (Math.abs(zoom - zoomTo) < 1e-4) zoom = zoomTo;
@@ -90,16 +90,23 @@ export function createCamera(room, eye) {
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     },
   };
+  // a low, broad picture leaves no time to run after somebody who passes by: a quarter of a second ahead of him, seen from the hero. Another one all of a sudden starts from rest
+  const lead = { x: 0, z: 0, vx: 0, vz: 0 };
+  function ahead(dt, x, z) { const k = 1 - Math.exp(-dt * 10), jump = Math.hypot(x - lead.x, z - lead.z) > 0.8 || !(dt > 0); lead.vx = jump ? 0 : lead.vx + ((x - lead.x) / dt - lead.vx) * k; lead.vz = jump ? 0 : lead.vz + ((z - lead.z) / dt - lead.vz) * k; lead.x = x; lead.z = z; const v = Math.hypot(lead.vx, lead.vz), q = 0.25 * Math.min(1, 6 / (v || 1)); return [x + lead.vx * q, z + lead.vz * q]; }
   function help(dt, p, e, sy, cy, sp, cp) {
-    free += dt; const c = camera.position, on = fight.on && fight.help && e > 0.98; let x = 0, y = 0, d = 0;
+    free += dt; thumb += dt; const c = camera.position, on = fight.on && fight.help && e > 0.98; let x = 0, y = 0, d = 0;
     if (on) {
-      const t = Math.tan(degToRad(fovThird / 2)), s = t * camera.aspect, dx = fight.x - p.x, dz = fight.z - p.z, lift = land.flat ? 0 : clamp(land.at(fight.x, fight.z) - land.at(p.x, p.z), -2, 2), r = Math.min(fight.r, 1.2);
-      let i = corner(0, 0, 0, 0, 0.3, sy, cy, sp, cp); i = corner(i, 0, 1.8, 0, 0.3, sy, cy, sp, cp); i = corner(i, dx, lift, dz, r, sy, cy, sp, cp); corner(i, dx, lift + fight.h * 1.12, dz, r, sy, cy, sp, cp);
-      const a = c.x - p.x, b = c.z - p.z, flat = a * sy + b * cy, x0 = a * cy - b * sy, y0 = c.y * cp - flat * sp, d0 = flat * cp + c.y * sp, most = Math.max(d0, 8.2 + fight.h * 0.8), l = clear.l * s, r1 = clear.r * s, b1 = clear.b * t, t1 = Math.min(clear.t, 1 - rig.roof / height * 2) * t;
-      const d1 = Math.min(most, Math.max(d0, need(0, l, r1), need(1, b1, t1))), k = smoothstep(free, 1.2, 2.6) * (1 - smoothstep(Math.hypot(dx, dz), 7.5, 9)); d = (d1 - d0) * k; x = (middle(0, l, r1, d1, x0) - x0) * k; y = (middle(1, b1, t1, d1, y0) - y0) * k;
+      const t = Math.tan(degToRad(fovThird / 2)), s = t * camera.aspect, [dx, dz] = broad ? ahead(dt, fight.tx - p.x, fight.tz - p.z) : [fight.x - p.x, fight.z - p.z], lift = land.flat ? 0 : clamp(land.at(fight.x, fight.z) - land.at(p.x, p.z), -2, 2), r = Math.min(fight.r, 1.2);
+      let i = corner(0, 0, 0, 0, 0.3, sy, cy, sp, cp); i = corner(i, 0, 1.8, 0, 0.3, sy, cy, sp, cp); i = corner(i, dx, lift, dz, r, sy, cy, sp, cp); i = corner(i, dx, lift + fight.h * 1.12, dz, r, sy, cy, sp, cp); count = i;
+      const a = c.x - p.x, b = c.z - p.z, flat = a * sy + b * cy, x0 = a * cy - b * sy, y0 = c.y * cp - flat * sp, d0 = flat * cp + c.y * sp, most = Math.max(d0, (broad ? 12.6 : 8.2) + fight.h * 0.8), l = clear.l * s, r1 = clear.r * s, b1 = clear.b * t, t1 = Math.min(clear.t, 1 - rig.roof / height * 2) * t;
+      const near = () => Math.max(d0, need(0, l, r1), need(1, b1, t1)); let d1 = near();
+      // a second one after the hero comes along where there is room for him
+      const o = broad && fight.also; if (o) { const x2 = o.x - p.x, z2 = o.z - p.z, y2 = land.flat ? 0 : clamp(land.at(o.x, o.z) - land.at(p.x, p.z), -2, 2); i = corner(i, x2, y2, z2, 0.3, sy, cy, sp, cp); corner(i, x2, y2 + 1, z2, 0.3, sy, cy, sp, cp); count = 36; const d2 = near(); if (d2 <= most * 0.85) d1 = d2; else count = 24; } d1 = Math.min(most, d1);
+      const k = smoothstep(free, 1.2, 2.6) * (1 - smoothstep(Math.hypot(dx, dz), broad ? 8.6 : 7.5, broad ? 10 : 9)); d = (d1 - d0) * k; x = (middle(0, l, r1, d1, x0) - x0) * k; y = (middle(1, b1, t1, d1, y0) - y0) * k;
     }
     if (!on && Math.abs(shift.x) + Math.abs(shift.y) + Math.abs(shift.d) < 1e-3) { shift.x = shift.y = shift.d = 0; return; }
-    follows('x', x, dt, on ? 6 : 2.5); follows('y', y, dt, on ? 6 : 2.5); follows('d', d, dt, d > shift.d ? 6 : 2.2);
+    // no hurry while a finger turns the view
+    const quick = broad && thumb > 0.35, w = !on ? 2.5 : quick ? 8 : 6; follows('x', x, dt, w); follows('y', y, dt, w); follows('d', d, dt, d > shift.d ? quick ? 8 : 6 : 2.2);
     const X = shift.x * e, Y = shift.y * e, D = shift.d * e; c.x += cy * X + sy * (cp * D - sp * Y); c.y += cp * Y + sp * D; c.z += -sy * X + cy * (cp * D - sp * Y); rig.dist += D;
   }
   return rig;
