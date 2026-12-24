@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ward: room lane</title>
+<style>html,body{margin:0;height:100%;background:#1b2a2e;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script>
+<script type="module">
+// ?view=first|third &x &z &yaw &pitch (deg) &zoom &q=low|medium|high|ultra &props=real|boxes|none &shadows &reflections=0 &ao=0 &spin=1 &fov
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildRoom, setupLighting } from './js/room/index.js';
+import { PLACEMENTS, WALL_MOUNTED, EYE_HEIGHT, SPAWN, ROOM } from './js/layout.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, rad = Math.PI / 180;
+const quality = q.get('q') || 'high', view = q.get('view') || 'first';
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; renderer.info.autoReset = false;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.05, 80);
+const room = buildRoom({ renderer, quality }); scene.add(room.group);
+
+const wallOf = p => { const d = [['w', p.x + ROOM.w / 2], ['e', ROOM.w / 2 - p.x], ['n', p.z + ROOM.d / 2], ['s', ROOM.d / 2 - p.z]]; return d.sort((a, b) => a[1] - b[1])[0][0]; };
+const grey = new THREE.MeshStandardMaterial({ color: '#c9ccca', roughness: 0.55 });
+const B = { bed: [[0, 0.55, 0, 1, 0.22, 2.1], [0, 0.85, -1.03, 0.98, 0.5, 0.05], [0, 0.72, -0.7, 0.6, 0.12, 0.4], ...[-1, 1].flatMap(a => [-1, 1].map(b => [a * 0.42, 0.23, b * 0.9, 0.06, 0.45, 0.06]))], headwall: [[0, 1.5, 0.05, 1.8, 0.24, 0.1]], cabinet: [[0, 0.45, 0, 0.48, 0.86, 0.46]],
+  ivstand: [[0, 1, 0, 0.03, 2, 0.03], [0, 0.06, 0, 0.5, 0.04, 0.05], [0, 0.06, 0, 0.05, 0.04, 0.5]], monitor: [[0, 1.6, 0.2, 0.36, 0.28, 0.1]], overbed: [[0, 0.95, 0, 0.8, 0.03, 0.4], [-0.36, 0.5, 0, 0.05, 0.9, 0.08], [0, 0.05, 0, 0.75, 0.05, 0.4]],
+  armchair: [[0, 0.3, 0, 0.62, 0.3, 0.6], [0, 0.75, -0.27, 0.62, 0.75, 0.12], [-0.33, 0.45, 0, 0.08, 0.35, 0.6], [0.33, 0.45, 0, 0.08, 0.35, 0.6]], curtain: [[1.7, 1.25, 0.35, 0.12, 2.0, 0.5], [1.7, 2.35, 1.3, 0.03, 0.03, 2.6]],
+  sink: [[0, 0.85, 0.24, 0.55, 0.18, 0.46]], bins: [[-0.2, 0.35, 0, 0.36, 0.7, 0.36], [0.2, 0.35, 0, 0.36, 0.7, 0.36]], tv: [[0, 3.2, 0.06, 1.2, 0.68, 0.06]], radiator: [[0, 0.45, 0.07, 3, 0.55, 0.1]], whiteboard: [[0, 1.6, 0.015, 1.2, 0.9, 0.03]] };
+function boxes(type) {
+  const g = (B[type] || [[0, 0.5, 0, 0.45, 1, 0.45]]).map(([x, y, z, w, h, d]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)); return new THREE.Mesh(mergeGeometries(g), grey);
+}
+let real = null, mode = q.get('props') || 'real';
+if (mode === 'real') try { real = await import('./js/props/index.js'); } catch (e) { console.warn('no real props:', e.message); }
+const buckets = new Map();   // merge by group + material like the engine does
+if (mode !== 'none') for (const p of PLACEMENTS) {
+  let o; try { o = real ? real.buildProp(p.type, { variant: p.variant, quality }).object : boxes(p.type); } catch (e) { console.warn(p.type, e.message); o = boxes(p.type); }
+  const h = new THREE.Group(); h.add(o); h.position.set(p.x, 0, p.z); h.rotation.y = p.rot; h.updateMatrixWorld(true);
+  const parent = WALL_MOUNTED.has(p.type) ? room.walls[wallOf(p)] : scene, loose = [];
+  h.traverse(m => { if (!m.isMesh) return; if (m.isInstancedMesh || m.isSkinnedMesh || Array.isArray(m.material)) { loose.push(m); return; }
+    const g = m.geometry.clone().applyMatrix4(m.matrixWorld), key = parent.uuid + m.material.uuid + Object.keys(g.attributes).sort() + !!g.index;
+    if (!buckets.has(key)) buckets.set(key, { parent, material: m.material, list: [] }); buckets.get(key).list.push(g); });
+  for (const m of loose) { const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrix.copy(w); m.matrixAutoUpdate = false; parent.add(m); }
+}
+for (const b of buckets.values()) b.parent.add(new THREE.Mesh(mergeGeometries(b.list), b.material));
+
+const L = setupLighting({ renderer, scene, room, quality });
+let dummy; if (q.get('player') === '1') { dummy = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: '#3d6f9c', roughness: 0.7 }); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.2, 6, 16), m); b.position.y = 0.82; dummy.add(b); dummy.position.set(num('px', 0.4), 0, num('pz', 0.6)); scene.add(dummy); L.setPlayer(dummy); }
+await L.finalize();
+const flags = {}; for (const k of ['reflections', 'ao']) if (q.has(k)) flags[k] = q.get(k) === '1'; if (q.has('shadows')) flags.shadows = q.get('shadows'); L.applySettings(flags);
+
+const pose = { x: num('x', SPAWN.x), z: num('z', SPAWN.z), y: num('y', EYE_HEIGHT), yaw: num('yaw', 0), pitch: num('pitch', view === 'third' ? 48 : 0), zoom: num('zoom', 13) };
+function place() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h;
+  if (view === 'first') { camera.fov = num('fov', w > h ? 62 : 78); camera.rotation.set(pose.pitch * rad, pose.yaw * rad, 0, 'YXZ'); camera.position.set(pose.x, pose.y, pose.z); }
+  else { const y = num('yaw', 45) * rad, p = pose.pitch * rad; camera.fov = 32; const t = new THREE.Vector3(num('x', 0), 0.6, num('z', 0)); camera.position.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(pose.zoom).add(t); camera.lookAt(t);
+    const c = camera.position; room.ceiling.visible = false; room.walls.n.visible = c.z > -1; room.walls.s.visible = c.z < 1; room.walls.w.visible = c.x > -1; room.walls.e.visible = c.x < 1; }
+  camera.updateProjectionMatrix();
+}
+L.setView(view); addEventListener('resize', place); place();
+function frame() { renderer.info.reset(); L.update(0.016); renderer.render(scene, camera); }
+frame(); frame();
+window.__L = L; window.__frame = frame; window.__R = renderer; window.__S = scene;
+window.__stats = () => ({ ...L.info, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures });
+window.__ready = true;
+addEventListener('pointermove', e => { if (e.buttons && view === 'first') { pose.yaw += e.movementX * 0.3; pose.pitch += e.movementY * 0.3; place(); } });
+requestAnimationFrame(function go() { frame(); requestAnimationFrame(go); });
+</script>

@@ -1,0 +1,184 @@
+{
+ "evening": {
+  "3": {
+   "file": "evening_3.mp3",
+   "seconds": 4.15,
+   "key": "cec253dc8174",
+   "text": "Lights are down. I'm just along the hall, with the crossword and no pen."
+  }
+ },
+ "wake": {
+  "0": {
+   "file": "wake_0.mp3",
+   "seconds": 3.45,
+   "key": "17fa678c8283",
+   "text": "Morning. You're in the good room. They're all the good room."
+  },
+  "1": {
+   "file": "wake_1.mp3",
+   "seconds": 3.45,
+   "key": "fe5098ae1650",
+   "text": "There you are. Breakfast's a rumour, but a strong one."
+  },
+  "2": {
+   "file": "wake_2.mp3",
+   "seconds": 4.47,
+   "key": "4e2562e5ed69",
+   "text": "Morning. I've signed for you. You came with a very nice blanket."
+  }
+ },
+ "morning": {
+  "0": {
+   "file": "morning_0.mp3",
+   "seconds": 2.34,
+   "key": "c0decbcae906",
+   "text": "Morning. The toast has been informed."
+  },
+  "1": {
+   "file": "morning_1.mp3",
+   "seconds": 2.96,
+   "key": "c0730b33a798",
+   "text": "Up already? Don't tell the others it can be done."
+  },
+  "2": {
+   "file": "morning_2.mp3",
+   "seconds": 3.73,
+   "key": "177b3118f539",
+   "text": "Morning. Walter says you're four minutes early. I'd take that."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 4.33,
+   "key": "da6bce78a551",
+   "text": "That kettle has been boiling since nineteen ninety-eight. I respect it."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 2.97,
+   "key": "8ede19ed9d20",
+   "text": "I've written 'calm' on the board. We'll see if anyone reads it."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 2.54,
+   "key": "2adf2bce401c",
+   "text": "If you find a jigsaw piece, I was never here."
+  },
+  "3": {
+   "file": "passing_3.mp3",
+   "seconds": 2.03,
+   "key": "cfe0200441e7",
+   "text": "Forms, forms, biscuit, forms."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 4.87,
+   "key": "feb9ccef4226",
+   "text": "Twenty-six years. I still can't work the laptop. It can't work me either."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 4.0,
+   "key": "41457dbc0a18",
+   "text": "I don't do advice. I do tea. You'd be amazed at the overlap."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 3.72,
+   "key": "bf473b88ba27",
+   "text": "You can sit there and say nothing. It's my favourite conversation."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 3.99,
+   "key": "a217faa57b3d",
+   "text": "My wife thinks I'm calm. My wife has never seen me fold a fitted sheet."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 3.81,
+   "key": "489ce57db262",
+   "text": "Take a satsuma. It's the nearest thing I have to a prescription."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 3.99,
+   "key": "b0f08600fcdc",
+   "text": "Right. That was a chair. Is everybody still a person? Good."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 1.62,
+   "key": "5cec4bae437a",
+   "text": "Noted. In pencil."
+  },
+  "2": {
+   "file": "broke_2.mp3",
+   "seconds": 2.2,
+   "key": "66a5ee6ea30c",
+   "text": "I'll get the dustpan. You get some air."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 2.18,
+   "key": "7f5e5cf083d5",
+   "text": "Well, look at that. I may retire."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 3.74,
+   "key": "f4e7ec3a2250",
+   "text": "Thank you. Nobody's ever put it back the right way up before."
+  }
+ },
+ "door": {
+  "0": {
+   "file": "door_0.mp3",
+   "seconds": 3.84,
+   "key": "d3af9da99112",
+   "text": "That door and I have an understanding. Come and have some toast."
+  },
+  "1": {
+   "file": "door_1.mp3",
+   "seconds": 2.81,
+   "key": "6c906b5041ef",
+   "text": "Draughty bit, this. Kettle's the other way."
+  }
+ },
+ "open": {
+  "0": {
+   "file": "open_0.mp3",
+   "seconds": 5.58,
+   "key": "0a7ff745c254",
+   "text": "Coat? No coat. Fine. It's stopped raining, anyway. I'll get the door for you."
+  },
+  "1": {
+   "file": "open_1.mp3",
+   "seconds": 2.76,
+   "key": "91f29f123994",
+   "text": "I've got the door. It only sticks for people in a hurry."
+  }
+ },
+ "bye": {
+  "0": {
+   "file": "bye_0.mp3",
+   "seconds": 3.42,
+   "key": "b8177dedc1c1",
+   "text": "Off you go, then. Mind the step, it's new."
+  },
+  "1": {
+   "file": "bye_1.mp3",
+   "seconds": 2.37,
+   "key": "31d1b6f0626c",
+   "text": "Come by and tell us how the toast is out there."
+  }
+ }
+}

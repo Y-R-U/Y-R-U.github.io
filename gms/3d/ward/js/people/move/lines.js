@@ -1,0 +1,20 @@
+// What the hands do on a line: [gesture, the word its stroke falls on, hand]. rest: where the hands wait. A line that is not here gets very little by itself; [] = keep the hands still.
+export const PLAN = {
+  w_light:    { rest: 'sides', do: [] },
+  w_hello:    { rest: 'folded', do: [] },
+  w_there:    { rest: 'folded', do: [['calm', 'rush', 'r']] },
+  w_name:     { rest: 'folded', do: [['chest', 'nurse', 'r'], ['palm', 'feeling', 'l']] },
+  w_r_honest: { rest: 'folded', do: [['palm', 'wears', 'r']] },
+  w_r_joke:   { rest: 'folded', do: [['shrug', 'hopes']] },
+  w_r_scared: { rest: 'folded', do: [['calm', 'right', 'l'], ['chest', 'ring', 'r']] },
+  w_r_silent: { rest: 'folded', do: [['palm', 'talk', 'r'], ['chest', 'enough', 'r']] },
+  w_fetch:    { rest: 'folded', do: [['point', 'fetch', 'l'], ['calm', 'put', 'r']] },
+  b_hey:      { rest: 'sides', do: [['chest', 'only', 'r']] },
+  b_hands:    { rest: 'sides', do: [['offer', 'hands']] },
+  b_r_honest: { rest: 'folded', do: [['chest', 'Thank', 'r']] },
+  b_r_joke:   { rest: 'sides', do: [['palm', 'Come', 'l']] },
+  b_r_scared: { rest: 'folded', do: [['calm', 'breathe', 'r']] },
+  b_r_silent: { rest: 'folded', do: [['palm', 'anything', 'r']] },
+  b_chair:    { rest: 'folded', do: [['shrug', 'chair'], ['palm', 'one', 'r']] },
+  b_toast:    { rest: 'sides', do: [['point', 'brush', 'l']] },
+};

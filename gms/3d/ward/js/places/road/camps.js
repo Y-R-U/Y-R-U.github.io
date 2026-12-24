@@ -1,0 +1,3 @@
+// Four fires that belong to somebody, over there. Also proposed for TUNE.camps.road (js/game/tuning.js). No three.js.
+export const CAMPS = [{ id: 'lane', x: -13.4, z: -11.6, round: 9.5, n: [2, 2], level: [2, 4] }, { id: 'pit', x: 15.4, z: -4.9, round: 9.5, n: [2, 3], level: [3, 5] }, { id: 'yard', x: 11.4, z: 10.4, round: 9, n: [2, 3], level: [3, 5] }, { id: 'end', x: 26.6, z: -7.6, round: 9, n: [2, 2], level: [4, 6] }];
+export const MOBS = [{ kind: 'rat', twin: 'wheeliebin1', level: 3 }, { kind: 'mouse', twin: 'cablereel1', level: 4 }, { kind: 'thorn', twin: 'bush1', level: 3 }, { kind: 'rat', twin: 'drum1', level: 5 }, { kind: 'mouse', twin: 'brickstack1', level: 5 }, { kind: 'mouse', twin: 'pipestack1', level: 4 }, { kind: 'rat', twin: 'portaloo1', level: 6 }];

@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ward: people (blend)</title>
+<style>html,body{margin:0;height:100%;background:#1b2a2e;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script>
+<script type="module">
+// ?sex outfit pose skin hair haircolor age seed quality yaw(deg, camera round the person) dist height(look-at) pitch fov lineup=1 bg=room|studio light=ward t=(freeze seconds) speed top px pz face(deg) wall=0
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createPerson, stats } from './js/people/blend/index.js';
+import { ROOM, PLACEMENTS, WALL_MOUNTED, BAYS } from './js/layout.js';
+const q = new URLSearchParams(location.search), S = (k, d) => q.get(k) ?? d, N = (k, d) => q.has(k) ? +q.get(k) : d, rad = Math.PI / 180;
+const quality = S('quality', 'high'), pose = S('pose', 'stand'), room = S('bg', 'room') === 'room';
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; renderer.info.autoReset = false; document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(N('fov', 32), 1, 0.05, 80); let L = null, R = null;
+if (room) {
+  const { buildRoom, setupLighting } = await import('./js/room/index.js'), { buildProp } = await import('./js/props/index.js'); R = buildRoom({ renderer, quality }); scene.add(R.group);
+  const wallOf = p => [['w', p.x + ROOM.w / 2], ['e', ROOM.w / 2 - p.x], ['n', p.z + ROOM.d / 2], ['s', ROOM.d / 2 - p.z]].sort((a, b) => a[1] - b[1])[0][0], buckets = new Map();
+  for (const p of PLACEMENTS) {
+    const h = new THREE.Group(); h.add(buildProp(p.type, { variant: p.variant, quality }).object); h.position.set(p.x, 0, p.z); h.rotation.y = p.rot; h.updateMatrixWorld(true); const parent = WALL_MOUNTED.has(p.type) ? R.walls[wallOf(p)] : scene, loose = [];
+    h.traverse(m => { if (!m.isMesh) return; if (m.isInstancedMesh || Array.isArray(m.material)) { loose.push(m); return; } const g = m.geometry.clone().applyMatrix4(m.matrixWorld), key = parent.uuid + m.material.uuid + Object.keys(g.attributes).sort() + !!g.index; if (!buckets.has(key)) buckets.set(key, { parent, material: m.material, list: [] }); buckets.get(key).list.push(g); });
+    for (const m of loose) { const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrix.copy(w); m.matrixAutoUpdate = false; parent.add(m); }
+  }
+  for (const b of buckets.values()) b.parent.add(new THREE.Mesh(mergeGeometries(b.list), b.material));
+  L = setupLighting({ renderer, scene, room: R, quality });
+} else { scene.background = new THREE.Color('#aab4b7'); scene.add(new THREE.HemisphereLight('#ffffff', '#8d949a', 1.6)); const d = new THREE.DirectionalLight('#fff4e4', 2.2); d.position.set(1.5, 3, 2.5); scene.add(d); const f = new THREE.Mesh(new THREE.CircleGeometry(3, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8f999b' })); scene.add(f); }
+const LINE = [ { sex: 'woman', outfit: 'nurse', skin: 'brown', hair: 'ponytail01', seed: 5 }, { sex: 'man', outfit: 'patient', skin: 'light', hair: 'short02', hairColor: 'grey', age: 'old', seed: 11 }, { sex: 'man', outfit: 'visitor', skin: 'deep', hair: 'short04', seed: 4, top: 'jumper' }, { sex: 'woman', outfit: 'visitor', skin: 'fair', hair: 'bob02', hairColor: 'auburn', seed: 8, top: 'jumper' }, { sex: 'man', outfit: 'nurse', skin: 'tan', hair: 'short01', seed: 3 }, { sex: 'woman', outfit: 'patient', skin: 'light', hair: 'braid01', hairColor: 'grey', age: 'old', seed: 2 } ];
+const one = { sex: S('sex', 'man'), outfit: S('outfit', 'patient'), skin: S('skin', 'light'), hair: S('hair'), hairColor: S('haircolor'), age: S('age'), seed: N('seed', 1), top: S('top') ?? undefined, legs: S('legs') ?? undefined, shoes: S('shoes') ?? undefined, build: q.has('build') ? N('build') : undefined }, lineup = q.get('lineup') === '1';
+const t0 = performance.now(), people = await Promise.all((lineup ? LINE : [one]).map(o => createPerson({ ...o, quality }))), loadMs = Math.round(performance.now() - t0), P = people[0];
+let ox = N('px', 0.35), oz = N('pz', 0.6), face = N('face', 0) * rad, bedBay = null;
+if (room && pose === 'sit') { const c = PLACEMENTS.find(p => p.type === 'armchair' && p.bay === 4); face = c.rot; ox = c.x + Math.sin(c.rot) * 0.44; oz = c.z + Math.cos(c.rot) * 0.44; }
+if (room && pose === 'lie') { const b = PLACEMENTS.find(p => p.type === 'bed' && p.bay === N('bay', 1)); face = b.rot; ox = b.x; oz = b.z; }
+people.forEach((p, i) => { const k = lineup ? (i % 3 - 1) * 0.74 + (i > 2 ? 0.37 : 0) - 0.18 : 0; p.object.position.set(ox + k, 0, oz - (lineup && i > 2 ? 0.95 : 0)); p.object.rotation.y = face; p.setPose(pose, pose === 'lie' ? { back: { 1: 0.14, 2: 0.5, 3: 0.33, 4: 0.74 }[N('bay', 1)], surface: N('bay', 1) === 1 ? 0.69 : 0.672 } : undefined, true); scene.add(p.object); if (L) { p.object.userData.dynamic = true; L.adopt(p.object, { player: true }); } });
+if (L) { L.setPlayer(P.object); await L.finalize(); }
+const third = q.get('view') === 'third';
+function place() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; const y = N('yaw', 0) * rad + face, p = N('pitch', third ? 48 : 2) * rad, d = N('dist', third ? 9 : 3.4), t = new THREE.Vector3(ox + N('ox', 0), N('height', third ? 0.8 : 0.9), oz + N('oz', 0)).add(new THREE.Vector3(0, 0, N('along', 0)).applyAxisAngle(new THREE.Vector3(0, 1, 0), face));
+  camera.position.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(d).add(t); camera.lookAt(t); camera.updateProjectionMatrix();
+  if (R) { const c = camera.position; R.ceiling.visible = !third; if (third) { R.walls.n.visible = c.z > -1; R.walls.s.visible = c.z < 1; R.walls.w.visible = c.x > -1; R.walls.e.visible = c.x < 1; } }
+}
+L?.setView(third ? 'third' : 'first'); addEventListener('resize', place); place();
+const speed = N('speed', pose === 'walk' ? 1.25 : 0), eyeT = new THREE.Vector3(); if (q.get('look') === '1') for (const p of people) p.look(camera.position);
+function step(dt) { for (const p of people) p.update(dt, speed); }
+function frame() { renderer.info.reset(); L?.update(0.016); renderer.render(scene, camera); }
+for (let i = 0; i < N('t', 2) * 60; i++) step(1 / 60);
+frame(); frame();
+Object.assign(window, { __p: P, __people: people, __step: step, __frame: frame, __L: L, __R: renderer, __S: scene, __cam: camera, __place: place, __THREE: THREE, __loadMs: loadMs, __stats: () => ({ ...P.info, morphs: undefined, loadMs, bytes: stats.bytes, files: stats.files, calls: renderer.info.render.calls, trisFrame: renderer.info.render.triangles }) });
+window.__ready = true;
+let last = performance.now(); if (!q.has('t')) requestAnimationFrame(function go(n) { step(Math.min(0.05, (n - last) / 1000)); last = n; frame(); requestAnimationFrame(go); });
+</script>

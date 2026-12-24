@@ -1,0 +1,11 @@
+// The warning lamps, the few warm lights of this street: an iron stake with a cage of glass and a flame. Same feet, same height, same steps of damage.
+import { form, tube, lathe, noise, shade, plate, flame, sin, cos, PI, X90, IRON } from './kit.js';
+const IR = { grain: 0.5, wet: true }, LIT = new Set([1, 2, 5, 6, 8]), lit = e => LIT.has(+e.id.replace(/\D/g, ''));
+const warnlight = form('warnlight', { variants: (v, e) => lit(e) ? 1 : 0, draw(k, on) {
+  k.part('post', { pivot: [0, 0, 0] }); k.add(shade(lathe([[0.17, 0], [0.16, 0.05], [0.06, 0.09], [0, 0.09]], 9), (x, y, z) => 0.7 + 0.4 * noise(x * 20, z * 20)), IRON, IR); k.add(shade(tube([[0, 0.05, 0], [0.012, 0.45, 0.005], [0, 0.83, 0]], 0.019, { radial: 6 }), (x, y) => 0.7 + 0.4 * noise(y * 14, 2)), IRON, IR);
+  k.part('lamp', { loose: 3, size: 0.09, pivot: [0, 0.84, 0] }); k.add(lathe([[0, 0.825], [0.082, 0.83], [0.082, 0.85], [0, 0.852]], 6), IRON, IR); for (let i = 0; i < 6; i++) { const a = i * PI / 3; k.add(tube([[sin(a) * 0.076, 0.84, cos(a) * 0.076], [sin(a) * 0.088, 1.04, cos(a) * 0.088]], 0.0065, { radial: 4 }), IRON, IR); if (!on && i % 3 === 1) continue; k.add(plate([[-0.036, 0.852], [0.036, 0.852], [0.042, 1.03], [-0.042, 1.03]], 0.002, 0.0005), on ? '#c9762f' : '#1c2224', { grain: 0.2, wet: true, glow: on ? 0.72 : 0, p: [sin(a + PI / 6) * 0.068, 0, cos(a + PI / 6) * 0.068], r: [0, a + PI / 6, 0] }); }
+  k.add(lathe([[0.105, 1.035], [0.09, 1.06], [0.035, 1.11], [0.02, 1.13], [0, 1.135]], 6), IRON, IR); k.add(tube(Array.from({ length: 9 }, (_, i) => [cos(i * PI / 4) * 0.032, 1.16 + sin(i * PI / 4) * 0.032, 0]), 0.005, { radial: 4, cap: false }), IRON, IR); if (on) flame(k, 0, 0.86, 0, 0.12, 0.3);
+  for (let i = 0; i < 5; i++) { k.part('gl' + i, { hidden: true, loose: 2 + i % 2, flat: true, size: 0.004 }); k.add(plate([[0, 0], [0.06, 0.01], [0.03, 0.07]], 0.004, 0.001), '#2a3234', { grain: 0.1, wet: true, p: [0, 0.004, 0], r: X90 }); } },
+  light: { from: e => [0, lit(e) ? 0.95 : -70, 0], at: [0, 0.95, 0], color: [1.0, 0.48, 0.17], power: [2.3, 1.8, 0.9, 0], halo: 0.24, glare: 0.18 },
+  poses: s => s === 1 ? { lamp: { r: [0.05, 0.3, 0.2] } } : s === 2 ? { lamp: { r: [0.1, 0.2, 0.7] } } : {} });
+export const THINGS = { warnlight };

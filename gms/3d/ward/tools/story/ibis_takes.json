@@ -1,0 +1,452 @@
+{
+ "court_0": {
+  "scene": "court",
+  "voice": "ibis",
+  "key": "23007446389c",
+  "seconds": 2.43,
+  "lufs": -17.8,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "court_1": {
+  "scene": "court",
+  "voice": "ibis",
+  "key": "17bd3220264f",
+  "seconds": 2.56,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "court_2": {
+  "scene": "court",
+  "voice": "ibis",
+  "key": "4735b0eaebf0",
+  "seconds": 2.39,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "court_3": {
+  "scene": "court",
+  "voice": "ibis",
+  "key": "c2c85f1b509f",
+  "seconds": 2.44,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "rise_0": {
+  "scene": "rise",
+  "voice": "ibis",
+  "key": "b52a1e5ad70c",
+  "seconds": 4.95,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "rise_1": {
+  "scene": "rise",
+  "voice": "ibis",
+  "key": "aa36e5cd6598",
+  "seconds": 3.24,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "rise_2": {
+  "scene": "rise",
+  "voice": "ibis",
+  "key": "ac2c9f99b01f",
+  "seconds": 2.57,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "begin_0": {
+  "scene": "begin",
+  "voice": "ibis",
+  "key": "ef026017bce3",
+  "seconds": 2.65,
+  "lufs": -17.6,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "begin_1": {
+  "scene": "begin",
+  "voice": "ibis",
+  "key": "d96572d74a53",
+  "seconds": 2.07,
+  "lufs": -17.5,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 0.8
+ },
+ "stab_0": {
+  "scene": "stab",
+  "voice": "ibis",
+  "key": "d754f8b6e21c",
+  "seconds": 1.53,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 0.4
+ },
+ "stab_1": {
+  "scene": "stab",
+  "voice": "ibis",
+  "key": "006127020da1",
+  "seconds": 0.58,
+  "lufs": -18.1,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "stab_2": {
+  "scene": "stab",
+  "voice": "ibis",
+  "key": "8462cce558db",
+  "seconds": 0.99,
+  "lufs": -17.4,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sweep_0": {
+  "scene": "sweep",
+  "voice": "ibis",
+  "key": "70a81404fc29",
+  "seconds": 1.47,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sweep_1": {
+  "scene": "sweep",
+  "voice": "ibis",
+  "key": "2e2aa20e89cf",
+  "seconds": 1.73,
+  "lufs": -17.7,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "gust_0": {
+  "scene": "gust",
+  "voice": "ibis",
+  "key": "06df6d77287a",
+  "seconds": 1.13,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "gust_1": {
+  "scene": "gust",
+  "voice": "ibis",
+  "key": "05a0ee72eb11",
+  "seconds": 2.13,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bin_0": {
+  "scene": "bin",
+  "voice": "ibis",
+  "key": "457076335925",
+  "seconds": 0.83,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bin_1": {
+  "scene": "bin",
+  "voice": "ibis",
+  "key": "4d683fe50763",
+  "seconds": 1.29,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bin_2": {
+  "scene": "bin",
+  "voice": "ibis",
+  "key": "95cf8446aad1",
+  "seconds": 2.39,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "leap_0": {
+  "scene": "leap",
+  "voice": "ibis",
+  "key": "ee5af4320d87",
+  "seconds": 1.3,
+  "lufs": -17.6,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "leap_1": {
+  "scene": "leap",
+  "voice": "ibis",
+  "key": "de967b199b2b",
+  "seconds": 2.87,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "call_0": {
+  "scene": "call",
+  "voice": "ibis",
+  "key": "e00b135e9451",
+  "seconds": 2.22,
+  "lufs": -17.4,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "call_1": {
+  "scene": "call",
+  "voice": "ibis",
+  "key": "079d9d544aec",
+  "seconds": 1.79,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "chips_0": {
+  "scene": "chips",
+  "voice": "ibis",
+  "key": "c5671ca2d285",
+  "seconds": 2.5,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.8
+ },
+ "chips_1": {
+  "scene": "chips",
+  "voice": "ibis",
+  "key": "1f5d66132758",
+  "seconds": 1.63,
+  "lufs": -17.4,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "spilled_0": {
+  "scene": "spilled",
+  "voice": "ibis",
+  "key": "bcfe7cb283d1",
+  "seconds": 3.54,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "stuck_0": {
+  "scene": "stuck",
+  "voice": "ibis",
+  "key": "d22db3999944",
+  "seconds": 1.68,
+  "lufs": -17.5,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "stuck_1": {
+  "scene": "stuck",
+  "voice": "ibis",
+  "key": "3f2f4b51547c",
+  "seconds": 1.42,
+  "lufs": -17.5,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "chip_0": {
+  "scene": "chip",
+  "voice": "ibis",
+  "key": "da0091af766c",
+  "seconds": 1.59,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "chip_1": {
+  "scene": "chip",
+  "voice": "ibis",
+  "key": "ff755dab61bf",
+  "seconds": 3.22,
+  "lufs": -17.4,
+  "peak": -3.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "crown_0": {
+  "scene": "crown",
+  "voice": "ibis",
+  "key": "683536235e64",
+  "seconds": 2.69,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.93
+ },
+ "crown_1": {
+  "scene": "crown",
+  "voice": "ibis",
+  "key": "67b3eb9a2d82",
+  "seconds": 1.82,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "cape_0": {
+  "scene": "cape",
+  "voice": "ibis",
+  "key": "eb2af7eebc24",
+  "seconds": 3.68,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "cape_1": {
+  "scene": "cape",
+  "voice": "ibis",
+  "key": "f81172c9fdf9",
+  "seconds": 2.6,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.86
+ },
+ "sceptre_0": {
+  "scene": "sceptre",
+  "voice": "ibis",
+  "key": "a0419134ef68",
+  "seconds": 4.42,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "touched_0": {
+  "scene": "touched",
+  "voice": "ibis",
+  "key": "5d496dd18504",
+  "seconds": 2.18,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "touched_1": {
+  "scene": "touched",
+  "voice": "ibis",
+  "key": "17442bc29921",
+  "seconds": 1.87,
+  "lufs": -17.5,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "gloat_0": {
+  "scene": "gloat",
+  "voice": "ibis",
+  "key": "9a5a55834884",
+  "seconds": 3.15,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "gloat_1": {
+  "scene": "gloat",
+  "voice": "ibis",
+  "key": "e8693b8bbec7",
+  "seconds": 1.48,
+  "lufs": -17.4,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bare_0": {
+  "scene": "bare",
+  "voice": "ibis",
+  "key": "669f231037f7",
+  "seconds": 3.09,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "flee_0": {
+  "scene": "flee",
+  "voice": "ibis",
+  "key": "a7047922e6df",
+  "seconds": 3.2,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "flee_1": {
+  "scene": "flee",
+  "voice": "ibis",
+  "key": "44d4fe07092c",
+  "seconds": 2.52,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "courtier_0": {
+  "scene": "courtier",
+  "voice": "ibis",
+  "key": "2cb5badc7ec5",
+  "seconds": 1.47,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "courtier_1": {
+  "scene": "courtier",
+  "voice": "ibis",
+  "key": "3aa61efa706e",
+  "seconds": 0.82,
+  "lufs": -17.3,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 0.0
+ },
+ "courtier_2": {
+  "scene": "courtier",
+  "voice": "ibis",
+  "key": "1f28a72bc44b",
+  "seconds": 1.85,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ }
+}

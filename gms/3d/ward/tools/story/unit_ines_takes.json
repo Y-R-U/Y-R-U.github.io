@@ -1,0 +1,192 @@
+{
+ "evening_4": {
+  "scene": "evening",
+  "voice": "ines",
+  "key": "888268727bb9",
+  "seconds": 3.83,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "ines",
+  "key": "f53655d6cebe",
+  "seconds": 3.12,
+  "lufs": -17.5,
+  "peak": -5.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "ines",
+  "key": "bbd12827d137",
+  "seconds": 3.6,
+  "lufs": -17.5,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "ines",
+  "key": "c289f2d44bb5",
+  "seconds": 2.6,
+  "lufs": -17.4,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "ines",
+  "key": "197afbf61ca3",
+  "seconds": 4.9,
+  "lufs": -17.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.81
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "ines",
+  "key": "4198b62983df",
+  "seconds": 3.97,
+  "lufs": -17.5,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 0.86
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "ines",
+  "key": "550ead74adc6",
+  "seconds": 4.11,
+  "lufs": -17.4,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "ines",
+  "key": "9e04d59bb338",
+  "seconds": 4.37,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "ines",
+  "key": "e2243d08dd04",
+  "seconds": 4.3,
+  "lufs": -17.6,
+  "peak": -4.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "aside_0": {
+  "scene": "aside",
+  "voice": "ines",
+  "key": "50c59e933be1",
+  "seconds": 3.95,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "aside_1": {
+  "scene": "aside",
+  "voice": "ines",
+  "key": "7f9aca88fe25",
+  "seconds": 4.55,
+  "lufs": -17.6,
+  "peak": -4.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "aside_2": {
+  "scene": "aside",
+  "voice": "ines",
+  "key": "30b58072a25c",
+  "seconds": 5.76,
+  "lufs": -17.4,
+  "peak": -4.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "ines",
+  "key": "b180e328aa47",
+  "seconds": 2.6,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "ines",
+  "key": "fe6b2dca173c",
+  "seconds": 3.46,
+  "lufs": -17.5,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "ines",
+  "key": "d196bb3a67b8",
+  "seconds": 3.33,
+  "lufs": -17.5,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "ines",
+  "key": "5fd635e994bf",
+  "seconds": 2.71,
+  "lufs": -17.4,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "game_0": {
+  "scene": "game",
+  "voice": "ines",
+  "key": "d6458b0e7927",
+  "seconds": 4.27,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "game_1": {
+  "scene": "game",
+  "voice": "ines",
+  "key": "a49622cf7a72",
+  "seconds": 3.13,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "game_2": {
+  "scene": "game",
+  "voice": "ines",
+  "key": "6c5393a5ce4b",
+  "seconds": 4.39,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ }
+}

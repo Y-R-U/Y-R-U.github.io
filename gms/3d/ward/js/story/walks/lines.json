@@ -1,0 +1,1035 @@
+{
+  "speakers": {
+    "bear": {
+      "name": "Old Grumblewood",
+      "colour": "#ffbe66"
+    },
+    "stranger": {
+      "name": "Marjorie",
+      "colour": "#ffe27a"
+    },
+    "gardener": {
+      "name": "Merv",
+      "colour": "#bfe3a4"
+    }
+  },
+  "scenes": {
+    "track": {
+      "t_smell": {
+        "who": "hero",
+        "text": "It smells the same. Like cough drops."
+      },
+      "t_branch": {
+        "who": "hero",
+        "text": "Mind the branch. Dad said it every time. Just after the branch."
+      },
+      "t_left": {
+        "who": "hero",
+        "text": "Left, Dad. No. The other left."
+      },
+      "t_oh": {
+        "who": "hero",
+        "text": "Oh."
+      },
+      "t_h_honest": {
+        "who": "hero",
+        "text": "Good morning."
+      }
+    },
+    "ring": {
+      "r_quiet": {
+        "who": "hero",
+        "text": "There it goes. Even the magpies."
+      },
+      "r_hill": {
+        "who": "hero",
+        "text": "That hill is snoring."
+      }
+    },
+    "old": {
+      "q_wait": {
+        "who": "bear",
+        "text": "Hmf. Wait."
+      },
+      "q_know": {
+        "who": "bear",
+        "text": "I know you. You were smaller. You were on top of somebody."
+      },
+      "q_branch": {
+        "who": "bear",
+        "text": "He said, mind the branch. He said it late."
+      },
+      "q_morning": {
+        "who": "bear",
+        "text": "And you said good morning. To a hill."
+      },
+      "q_h_honest": {
+        "who": "hero",
+        "text": "Good morning."
+      },
+      "q_r_honest": {
+        "who": "bear",
+        "text": "Hrrm. Good morning."
+      },
+      "q_h_joke": {
+        "who": "hero",
+        "text": "You looked like you needed it."
+      },
+      "q_r_joke": {
+        "who": "bear",
+        "text": "I did. It was a Tuesday."
+      },
+      "q_h_scared": {
+        "who": "hero",
+        "text": "You remember that?"
+      },
+      "q_r_scared": {
+        "who": "bear",
+        "text": "I remember four things. That is one."
+      },
+      "q_r_silent": {
+        "who": "bear",
+        "text": "Hm. You had more to say, then. Most of it about a sandwich."
+      },
+      "q_since": {
+        "who": "bear",
+        "text": "Nobody has said it since. Do not make a face. It is only pollen."
+      },
+      "q_soup": {
+        "who": "bear",
+        "text": "Off you go."
+      },
+      "q_l_that": {
+        "who": "bear",
+        "text": "Mmf. That one. That one said good morning to me, once."
+      },
+      "q_l_long": {
+        "who": "bear",
+        "text": "It has got longer."
+      },
+      "q_l_h": {
+        "who": "hero",
+        "text": "Good morning."
+      },
+      "q_p_mm": {
+        "who": "bear",
+        "text": "Mm. Good morning. Small one."
+      },
+      "q_p_branch": {
+        "who": "bear",
+        "text": "Mind the branch."
+      },
+      "q_p_h": {
+        "who": "hero",
+        "text": "That's what Dad used to say."
+      }
+    },
+    "stranger": {
+      "m_oi": {
+        "who": "stranger",
+        "text": "Are you hurt? Stay there. Don't get up too fast. Are you hurt?"
+      },
+      "m_w_bear": {
+        "who": "stranger",
+        "text": "That was a black bear. I saw all of it. You hit it with a stick, and you didn't stop, and it ran away."
+      },
+      "m_w_ran": {
+        "who": "stranger",
+        "text": "I've been coming up here for fourteen years. I have never seen that animal run from anything."
+      },
+      "m_w_bare": {
+        "who": "stranger",
+        "text": "Do you understand what I'm telling you? You just beat up a bear."
+      },
+      "m_l_bear": {
+        "who": "stranger",
+        "text": "That was a black bear. It knocked you flat. It stood right over you, and I couldn't move. I'm so sorry. I couldn't move."
+      },
+      "m_l_ran": {
+        "who": "stranger",
+        "text": "And then it put its head down, and it smelled your hair, and it ran. It ran away from you. You were lying down."
+      },
+      "m_l_eggs": {
+        "who": "stranger",
+        "text": "I've been coming up here for fourteen years. I have never seen that animal run from anything."
+      },
+      "m_p_bear": {
+        "who": "stranger",
+        "text": "That was a black bear. You were as close to it as I am to you now. You were talking to it."
+      },
+      "m_p_watch": {
+        "who": "stranger",
+        "text": "And it was listening. I had the glasses on it. Then it looked up, as if somebody had called it, and it ran."
+      },
+      "m_p_browse": {
+        "who": "stranger",
+        "text": "I've been coming up here for fourteen years. I have never seen that animal run from anything."
+      },
+      "m_name": {
+        "who": "stranger",
+        "text": "I'm Marjorie. Marjorie Flood. I count birds up here. I'd only come up for the wrens."
+      },
+      "m_h_honest": {
+        "who": "hero",
+        "text": "I don't really know what just happened."
+      },
+      "m_r_honest": {
+        "who": "stranger",
+        "text": "No. Well. I was watching, and I'm not sure I do either."
+      },
+      "m_h_joke": {
+        "who": "hero",
+        "text": "I think it started it."
+      },
+      "m_r_joke": {
+        "who": "stranger",
+        "text": "I think it probably did. Oh dear. I'm laughing. I think I'm still frightened."
+      },
+      "m_h_scared": {
+        "who": "hero",
+        "text": "Is it all right? The bear?"
+      },
+      "m_r_scared": {
+        "who": "stranger",
+        "text": "It went up that hill like a horse. It's all right. It's you I'm asking about."
+      },
+      "m_r_silent": {
+        "who": "stranger",
+        "text": "You don't have to talk. Just get your breath. I'm getting mine."
+      },
+      "m_soup": {
+        "who": "stranger",
+        "text": "You're shaking. So am I. I've got a flask here, it's only tea. Let me pour you some."
+      },
+      "m_drawers": {
+        "who": "stranger",
+        "text": "I've watched that bear for a long time. Some mornings I'd swear there are two of him. The one I can see, and one that's a great deal bigger, just behind."
+      },
+      "m_letter": {
+        "who": "stranger",
+        "text": "I've never told anybody that. I don't know why I'm telling you."
+      },
+      "m_kind": {
+        "who": "stranger",
+        "text": "Both hands. It's hot. There."
+      },
+      "m_bye": {
+        "who": "stranger",
+        "text": "I have to go and tell somebody. I won't say who, I don't know who. Will you be all right, going down?"
+      },
+      "m_w_far": {
+        "who": "stranger",
+        "text": "You beat up a bear!"
+      },
+      "m_l_far": {
+        "who": "stranger",
+        "text": "It smelled your hair!"
+      },
+      "m_p_far": {
+        "who": "stranger",
+        "text": "It was listening to you!"
+      },
+      "m_h_thanks": {
+        "who": "hero",
+        "text": "Thank you."
+      },
+      "m_two": {
+        "who": "stranger",
+        "text": "There's two of everything, up here. That's how it feels. I know how that sounds."
+      },
+      "m_h_see": {
+        "who": "hero",
+        "text": "I don't think it sounds that strange."
+      },
+      "m_cup": {
+        "who": "stranger",
+        "text": "No. You wouldn't, would you."
+      }
+    },
+    "call": {
+      "c_bed": {
+        "who": "mum",
+        "text": "That's enough for one day, love. Off to bed. It'll all still be here in the morning."
+      },
+      "c_thu": {
+        "who": "mum",
+        "text": "It's Thursday, love. Doctor Bello's at ten. Your dad's been out to start the car. Twice."
+      },
+      "c_come": {
+        "who": "mum",
+        "text": "Shall we come in with you? Or shall we wait in the car? You say."
+      },
+      "c_h_honest": {
+        "who": "hero",
+        "text": "Come as far as the doors."
+      },
+      "c_r_honest": {
+        "who": "mum",
+        "text": "As far as the doors, then. And we'll be there when you come out."
+      },
+      "c_h_joke": {
+        "who": "hero",
+        "text": "You'll only listen to the radio."
+      },
+      "c_r_joke": {
+        "who": "mum",
+        "text": "It's been broken since March, love. We just sit there and hold hands, if you must know."
+      },
+      "c_h_scared": {
+        "who": "hero",
+        "text": "What if he wants to keep me in?"
+      },
+      "c_r_scared": {
+        "who": "mum",
+        "text": "He said a talk, love. Just a talk. And I'll be outside the whole time."
+      },
+      "c_r_silent": {
+        "who": "mum",
+        "text": "We'll be in the car park, then. You can decide when we get there."
+      },
+      "c_door": {
+        "who": "mum",
+        "text": "It's the front door, whenever you're ready. I've put biscuits in the glovebox. In case it's a long talk."
+      }
+    },
+    "thursday": {
+      "th_nina": {
+        "who": "nurse",
+        "text": "There you are. He's by the window. Go on over. I'll bring you both some toast."
+      },
+      "th_car": {
+        "who": "doctor",
+        "text": "Thank you for coming. I saw the car. Your father waved at me, and then he ducked."
+      },
+      "th_ask": {
+        "who": "doctor",
+        "text": "So. How has it been? You can tell me all of it, or some of it, or we can talk about the weather."
+      },
+      "th_h_all": {
+        "who": "hero",
+        "text": "There was a bear. And it knew me. From before."
+      },
+      "th_r_all": {
+        "who": "doctor",
+        "text": "Thank you. I wasn't there, so I won't tell you what it was. How did it feel, to be known?"
+      },
+      "th_h_all2": {
+        "who": "hero",
+        "text": "Nice. It felt nice."
+      },
+      "th_h_some": {
+        "who": "hero",
+        "text": "I went for a walk. Something happened. I'm not sure what."
+      },
+      "th_r_some": {
+        "who": "doctor",
+        "text": "Not sure is a good answer. I trust it more than sure. If it gets clearer, you know where the window is."
+      },
+      "th_h_fine": {
+        "who": "hero",
+        "text": "The weather's been lovely."
+      },
+      "th_r_fine": {
+        "who": "doctor",
+        "text": "It has. I noticed that, too. I also noticed the bark in your hair. I'm not asking. It suits you."
+      },
+      "th_r_silent": {
+        "who": "doctor",
+        "text": "Then we'll look out of the window for a bit. That pigeon's been there since Monday."
+      },
+      "th_after": {
+        "who": "doctor",
+        "text": "And afterwards? Was anybody with you?"
+      },
+      "th_with": {
+        "who": "doctor",
+        "text": "And has there been somebody with you, when you needed it?"
+      },
+      "th2_h_honest": {
+        "who": "hero",
+        "text": "A woman sat with me. She gave me tea."
+      },
+      "th2_r_honest": {
+        "who": "doctor",
+        "text": "Good. I'm glad somebody did. I'd have wanted that for you."
+      },
+      "th2_h_joke": {
+        "who": "hero",
+        "text": "She'd seen the whole thing. She was shaking more than me."
+      },
+      "th2_r_joke": {
+        "who": "doctor",
+        "text": "Then you looked after each other. That's worth more than most of what I do."
+      },
+      "th2_h_scared": {
+        "who": "hero",
+        "text": "I keep waiting for it to happen again."
+      },
+      "th2_r_scared": {
+        "who": "doctor",
+        "text": "Yes. That's tiring work, waiting. You're allowed to put it down now and then. We'll hold it for you."
+      },
+      "th2_r_silent": {
+        "who": "doctor",
+        "text": "That's all right. I've got until eleven."
+      },
+      "th_keep": {
+        "who": "doctor",
+        "text": "I'd like to keep our Thursdays. Bring whatever you've got. Some weeks that will be nothing. I enjoy those as well."
+      },
+      "th_toast": {
+        "who": "nurse",
+        "text": "Here you are. It's only burnt on the one side."
+      },
+      "th_h_warm": {
+        "who": "hero",
+        "text": "It's warm."
+      },
+      "th_warm": {
+        "who": "nurse",
+        "text": "Well. That's the nicest thing anybody's said about it."
+      },
+      "th_laps": {
+        "who": "nurse",
+        "text": "Go on, love. Your mum's doing laps of the car park."
+      },
+      "th_g_all": {
+        "who": "hero",
+        "text": "The garden went strange. And then it was only a garden again."
+      },
+      "th_g_r_all": {
+        "who": "doctor",
+        "text": "Thank you. I wasn't there, so I won't tell you what it was. How was it, when it was only a garden again?"
+      },
+      "th_g_all2": {
+        "who": "hero",
+        "text": "Quiet. And then Dad sat down."
+      },
+      "th_g_r_fine": {
+        "who": "doctor",
+        "text": "It has. We can stay on the weather for as long as you like. I've got a very good window for it."
+      },
+      "th2_g_honest": {
+        "who": "hero",
+        "text": "Dad. He sat down next to me on the grass."
+      },
+      "th2_g_joke": {
+        "who": "hero",
+        "text": "Mum and Dad. There's a flat patch on the lawn now. It's the shape of all three of us."
+      },
+      "th_g_some": {
+        "who": "hero",
+        "text": "I was out in the garden. Something happened. I'm not sure what."
+      }
+    },
+    "air": {
+      "e_air": {
+        "who": "mum",
+        "text": "You look like somebody who needs some air. I do, too, but I've got a lasagne on. There's the park, love."
+      },
+      "e_roses": {
+        "who": "mum",
+        "text": "Just don't touch anybody's roses. There's a man. He counts them."
+      },
+      "e_h_honest": {
+        "who": "hero",
+        "text": "I'll be careful."
+      },
+      "e_r_honest": {
+        "who": "mum",
+        "text": "I know you will."
+      },
+      "e_h_joke": {
+        "who": "hero",
+        "text": "Do I look like somebody who'd touch a rose?"
+      },
+      "e_r_joke": {
+        "who": "dad",
+        "text": "You've still got bark in your hair, mate."
+      },
+      "e_h_scared": {
+        "who": "hero",
+        "text": "What if there are people?"
+      },
+      "e_r_scared": {
+        "who": "mum",
+        "text": "There's always people, love. They're mostly looking at the ducks. You can come straight back."
+      },
+      "e_r_silent": {
+        "who": "mum",
+        "text": "You can smell one. I'm sure smelling's allowed."
+      },
+      "e_duck": {
+        "who": "dad",
+        "text": "Say hello to the ducks. Not the white one. We've got history."
+      },
+      "e_g_r_joke": {
+        "who": "dad",
+        "text": "You've got your grandad's face when you ask that, mate."
+      }
+    },
+    "merv": {
+      "mv_stop": {
+        "who": "gardener",
+        "text": "That's far enough. Any closer, and I'll have to introduce you."
+      },
+      "mv_name": {
+        "who": "gardener",
+        "text": "Merv. I do the park. The council does the signs."
+      },
+      "mv_count": {
+        "who": "gardener",
+        "text": "Twenty-four roses. I'll know."
+      },
+      "mv_h_honest": {
+        "who": "hero",
+        "text": "Mum said not to touch them."
+      },
+      "mv_r_honest": {
+        "who": "gardener",
+        "text": "Your mother sounds like a sensible woman."
+      },
+      "mv_h_joke": {
+        "who": "hero",
+        "text": "I was only going to shake hands."
+      },
+      "mv_r_joke": {
+        "who": "gardener",
+        "text": "That's what the thorns are for."
+      },
+      "mv_h_scared": {
+        "who": "hero",
+        "text": "I'm not doing anything."
+      },
+      "mv_r_scared": {
+        "who": "gardener",
+        "text": "No. That's what it's for, a park. Not doing anything in."
+      },
+      "mv_r_silent": {
+        "who": "gardener",
+        "text": "Hm. Quiet. I can work with quiet."
+      },
+      "mv_lunch": {
+        "who": "gardener",
+        "text": "Right. Late lunch. Stand there a minute, would you? He's less keen when there's two of us."
+      },
+      "mv_oi": {
+        "who": "gardener",
+        "text": "Oi! That's the good half!"
+      },
+      "mv_nibs": {
+        "who": "gardener",
+        "text": "Every day. I've tried ham. I've tried hiding. He finds me."
+      },
+      "mv_lawn": {
+        "who": "gardener",
+        "text": "He thinks that lawn's his. Nobody's had the heart to tell him."
+      }
+    },
+    "lawn": {
+      "lw_near": {
+        "who": "hero",
+        "text": "All right, Your Nibs. What are you looking at?"
+      },
+      "lw_own": {
+        "who": "hero",
+        "text": "Oh. It really is his lawn."
+      }
+    },
+    "bin": {
+      "bn_hm": {
+        "who": "gardener",
+        "text": "Right."
+      },
+      "bn_w_lock": {
+        "who": "gardener",
+        "text": "I've seen a lot of things done to a bin. I've never seen one in a headlock."
+      },
+      "bn_w_won": {
+        "who": "gardener",
+        "text": "I think you won. I'd have to ask the bin."
+      },
+      "bn_l_won": {
+        "who": "gardener",
+        "text": "The bin won. There's no shame in it. That's a council bin."
+      },
+      "bn_p_stare": {
+        "who": "gardener",
+        "text": "You've been staring at that ibis for a good two minutes."
+      },
+      "bn_p_back": {
+        "who": "gardener",
+        "text": "And he stared back. I didn't know where to put my money."
+      },
+      "bn_half": {
+        "who": "gardener",
+        "text": "And now he's gone off with the other half of my sandwich. That's the set."
+      },
+      "bn_h_honest": {
+        "who": "hero",
+        "text": "Sorry about your bin."
+      },
+      "bn_r_honest": {
+        "who": "gardener",
+        "text": "It's had worse. Never mind the bin. Are you all right?"
+      },
+      "bn_h_joke": {
+        "who": "hero",
+        "text": "The bin started it."
+      },
+      "bn_r_joke": {
+        "who": "gardener",
+        "text": "I dare say it did. You all right, though?"
+      },
+      "bn_h_king": {
+        "who": "hero",
+        "text": "He was just standing there. Like a king."
+      },
+      "bn_r_king": {
+        "who": "gardener",
+        "text": "Don't let him hear you. He'll want a bench."
+      },
+      "bn_h_blink": {
+        "who": "hero",
+        "text": "He blinked first."
+      },
+      "bn_r_blink": {
+        "who": "gardener",
+        "text": "That wasn't a blink. That was a plan."
+      },
+      "bn_h_scared": {
+        "who": "hero",
+        "text": "Did anybody else see?"
+      },
+      "bn_r_scared": {
+        "who": "gardener",
+        "text": "Only me. And I was having my lunch."
+      },
+      "bn_r_silent": {
+        "who": "gardener",
+        "text": "No. I wouldn't know what to say, either."
+      },
+      "bn_along": {
+        "who": "gardener",
+        "text": "Stand it up, or don't. I'll be along. I'm always along."
+      },
+      "bn_fond": {
+        "who": "gardener",
+        "text": "You mind how you go. I'm here most days, if you want somebody to stand next to."
+      }
+    },
+    "morning": {
+      "z_bed": {
+        "who": "mum",
+        "text": "Bed, love. You're asleep in your lasagne."
+      },
+      "z_up": {
+        "who": "mum",
+        "text": "Breakfast! I don't know what it is! But it's not lasagne!"
+      }
+    },
+    "marjorie": {
+      "sf_log": {
+        "who": "stranger",
+        "on": "any",
+        "text": "Morning. Don't mind me. I'm only counting wrens."
+      },
+      "sf_magpie": {
+        "who": "stranger",
+        "on": "any",
+        "text": "You see that magpie? He's been behind you since the gate. I think he likes you."
+      },
+      "sf_hill": {
+        "who": "stranger",
+        "on": "any",
+        "text": "I was a surveyor for thirty years. I like to know where things are. This hill doesn't help."
+      },
+      "sf_soup": {
+        "who": "stranger",
+        "on": "any",
+        "text": "There's tea, if you want it. You only have to say."
+      },
+      "sf_dog": {
+        "who": "stranger",
+        "on": "any",
+        "text": "My sister rang. I told her about you. She was quiet for a bit, and then she asked if I was eating."
+      },
+      "sf_left": {
+        "who": "stranger",
+        "on": "any",
+        "text": "Some mornings I count the trees on that ridge, and I get one more than yesterday. Then I count again, and it's right. I write both down."
+      },
+      "sf_they": {
+        "who": "stranger",
+        "on": "any",
+        "text": "I've written it all in the notebook, what I saw. I've read it back four times. It still says bear."
+      },
+      "sf_kitchen": {
+        "who": "stranger",
+        "on": "any",
+        "text": "I came up here the week I retired. I said I'd give it a fortnight."
+      },
+      "sf_kind": {
+        "who": "stranger",
+        "on": "any",
+        "text": "You all right? You don't have to be. I just like to ask."
+      },
+      "sf_quick": {
+        "who": "stranger",
+        "on": "any",
+        "text": "I haven't been sleeping, since that bear. Have you?"
+      },
+      "sf_towns": {
+        "who": "stranger",
+        "on": "lookout",
+        "text": "You can see four towns from up here, on a clear day. I like that they can't see me."
+      },
+      "sf_creek": {
+        "who": "stranger",
+        "on": "creek",
+        "text": "He crosses just there, where it's flat. If you're quiet, you can see where he's put his feet."
+      },
+      "sf_there": {
+        "who": "stranger",
+        "on": "bear",
+        "text": "There he is. Keep still. Just look at him."
+      },
+      "sf_wave": {
+        "who": "stranger",
+        "on": "bear",
+        "text": "He looks for you, you know. Fourteen years, and he's never once looked for me."
+      },
+      "sf_w_tell": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:won",
+        "text": "I told the ranger. He asked me how big the stick was. That was his only question."
+      },
+      "sf_w_one": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:won",
+        "text": "I still can't get over it. You didn't even shout."
+      },
+      "sf_l_piece": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:lost",
+        "text": "How's your back? That was a hard fall."
+      },
+      "sf_l_melon": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:lost",
+        "text": "I keep thinking how careful it was, at the end. It could have done anything."
+      },
+      "sf_p_today": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:passed",
+        "text": "What did you say to it, that day? No. You keep that."
+      },
+      "sf_p_tried": {
+        "who": "stranger",
+        "on": "any",
+        "if": "how:passed",
+        "text": "I tried it. I stood quite near him, and said good morning. He looked at me as if I'd got the wrong house."
+      },
+      "sf_e_shrub": {
+        "who": "stranger",
+        "on": "episode",
+        "text": "It's all right. It's Marjorie. You're on the hill. You can put the stick down."
+      },
+      "sf_e_draw": {
+        "who": "stranger",
+        "on": "episode",
+        "text": "I wrote down the time, for you. In case you ever want it."
+      },
+      "sf_e_hold": {
+        "who": "stranger",
+        "on": "episode",
+        "text": "That was a long one. Sit down a minute. I'm not going anywhere."
+      }
+    },
+    "mumdaily": {
+      "wm_trees": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:track",
+        "text": "You smell of trees. It's lovely. Don't wash that jumper."
+      },
+      "wm_bark": {
+        "who": "mum",
+        "on": "in",
+        "if": "did:old",
+        "text": "Hold still. You've got bark in your hair. There. No, that's a different bit."
+      },
+      "wm_soup": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:stranger",
+        "text": "A lady gave you tea? Out of her own flask? I'd like to thank her. I wouldn't know what to say, but I'd like to."
+      },
+      "wm_eating": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:track",
+        "text": "Your dad says there's a bear up there. I said, well, I hope it's eating."
+      },
+      "wm_jumper": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:track",
+        "text": "If you're off up there again, take something warm. It gets cold on that hill before you notice."
+      },
+      "wm_rang": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:thursday",
+        "text": "Doctor Bello rang. He didn't tell me a thing. He just asked how I was. I talked for forty minutes."
+      },
+      "wm_fine": {
+        "who": "mum",
+        "on": "any",
+        "if": "told:fine",
+        "text": "Doctor Bello says you had a nice chat about the weather. He sounded pleased. I can never tell with him."
+      },
+      "wm_ducks": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:merv",
+        "text": "Did you sit by the pond? I used to sit there with you in the pram. You never slept. You just looked."
+      },
+      "wm_dig": {
+        "who": "mum",
+        "on": "any",
+        "if": "merv:honest",
+        "text": "That man from the park rang. He wanted to know if I dig. I said, who's asking?"
+      },
+      "wm_bin": {
+        "who": "mum",
+        "on": "any",
+        "if": "did:headlock",
+        "text": "Mrs Pruitt saw somebody wrestling a bin. I said, how awful. I said, was it a big bin?"
+      }
+    },
+    "daddaily": {
+      "wd_branch": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:track",
+        "text": "I used to say, mind the branch. I'd usually say it just after."
+      },
+      "wd_ears": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:track",
+        "text": "You used to steer me by the ears, up there. I've never had the hearing back on the left."
+      },
+      "wd_well": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:track",
+        "text": "Did you see it? The bear? Did it look well?"
+      },
+      "wd_potter": {
+        "who": "dad",
+        "on": "yard",
+        "if": "did:track",
+        "text": "I'd like to come up there with you, one day. I wouldn't say anything. I'd just carry the sandwiches."
+      },
+      "wd_socks": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:stranger",
+        "text": "I met that Marjorie at the shop. She shook my hand for quite a long time. She said, you've got a brave one there. I said, I know."
+      },
+      "wd_radio": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:thursday",
+        "text": "I fixed the car radio. It was only turned off. We'd been looking at it since March."
+      },
+      "wd_nod": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:merv",
+        "text": "That gardener nodded at me once. Nineteen ninety-eight. I've still got it."
+      },
+      "wd_white": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:merv",
+        "text": "How was the white duck? Did he mention me?"
+      },
+      "wd_bin": {
+        "who": "dad",
+        "on": "any",
+        "if": "did:headlock",
+        "text": "The man from the park rang. He wasn't cross. He only wanted to know if you'd got home."
+      }
+    },
+    "mock": {
+      "b1_0": {
+        "who": "bear",
+        "text": "No.",
+        "draft": true
+      },
+      "b1_1": {
+        "who": "bear",
+        "text": "I have moss that hits harder than you.",
+        "draft": true
+      },
+      "b1_2": {
+        "who": "bear",
+        "text": "There is a draught. No. It is you.",
+        "draft": true
+      },
+      "b1_3": {
+        "who": "bear",
+        "text": "Put the sword down before it tires you.",
+        "draft": true
+      },
+      "b1_4": {
+        "who": "bear",
+        "text": "Is that all of you? I thought the rest was still coming.",
+        "draft": true
+      },
+      "b1_5": {
+        "who": "bear",
+        "text": "I would have to find you first. The grass is in the way.",
+        "draft": true
+      },
+      "b2_0": {
+        "who": "bear",
+        "text": "You again. Still small.",
+        "draft": true
+      },
+      "b2_1": {
+        "who": "bear",
+        "text": "Go and bother a mouse. Lose to it. Learn something.",
+        "draft": true
+      },
+      "b2_2": {
+        "who": "bear",
+        "text": "You have grown. So has the moss. The moss is ahead.",
+        "draft": true
+      },
+      "b2_3": {
+        "who": "bear",
+        "text": "I heard you fight something. It went on for a long time.",
+        "draft": true
+      },
+      "b2_4": {
+        "who": "bear",
+        "text": "A beetle bit me once. I still think about the beetle.",
+        "draft": true
+      },
+      "b2_5": {
+        "who": "bear",
+        "text": "That sword is cleaner than it should be.",
+        "draft": true
+      },
+      "b3_0": {
+        "who": "bear",
+        "text": "Hm. I nearly opened the other eye.",
+        "draft": true
+      },
+      "b3_1": {
+        "who": "bear",
+        "text": "You make a sound now, when you walk. Good.",
+        "draft": true
+      },
+      "b3_2": {
+        "who": "bear",
+        "text": "The path bends under you a little. It did not, before.",
+        "draft": true
+      },
+      "b3_3": {
+        "who": "bear",
+        "text": "The small ones in the wood have stopped laughing at you. I have not.",
+        "draft": true
+      },
+      "b3_4": {
+        "who": "bear",
+        "text": "I could stand up for this. I could also not.",
+        "draft": true
+      },
+      "b3_5": {
+        "who": "bear",
+        "text": "You have one good blow in you. I would need to feel two.",
+        "draft": true
+      },
+      "b4_0": {
+        "who": "bear",
+        "text": "Soon. Do not rush. I have not rushed since the ice.",
+        "draft": true
+      },
+      "b4_1": {
+        "who": "bear",
+        "text": "I felt you at the gate. That is new.",
+        "draft": true
+      },
+      "b4_2": {
+        "who": "bear",
+        "text": "A few more scars. None of them mine.",
+        "draft": true
+      },
+      "b4_3": {
+        "who": "bear",
+        "text": "The birch asked me about you. I told it to wait.",
+        "draft": true
+      },
+      "b4_4": {
+        "who": "bear",
+        "text": "I slept badly. I think that was you.",
+        "draft": true
+      },
+      "b4_5": {
+        "who": "bear",
+        "text": "I have moved my good leg out of the way. Take that as you like.",
+        "draft": true
+      },
+      "b5_0": {
+        "who": "bear",
+        "text": "There you are. Stand up straight. This will hurt one of us.",
+        "draft": true
+      },
+      "b5_1": {
+        "who": "bear",
+        "text": "Good. The ground is cold, and I am tired of lying on it.",
+        "draft": true
+      },
+      "b5_2": {
+        "who": "bear",
+        "text": "You took your time. So did the mountains.",
+        "draft": true
+      },
+      "b5_3": {
+        "who": "bear",
+        "text": "I have been waiting for a reason to get up. You will have to do.",
+        "draft": true
+      },
+      "b5_4": {
+        "who": "bear",
+        "text": "Come closer, then. I will not be getting up twice.",
+        "draft": true
+      },
+      "p_0": {
+        "who": "bear",
+        "text": "You were here a moment ago.",
+        "draft": true
+      },
+      "p_1": {
+        "who": "bear",
+        "text": "Still small.",
+        "draft": true
+      },
+      "p_2": {
+        "who": "bear",
+        "text": "Shh.",
+        "draft": true
+      }
+    }
+  }
+}

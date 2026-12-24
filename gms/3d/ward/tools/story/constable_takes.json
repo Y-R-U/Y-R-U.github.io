@@ -1,0 +1,212 @@
+{
+ "wake_0": {
+  "scene": "wake",
+  "voice": "constable",
+  "key": "8fc1b90ae27c",
+  "seconds": 3.8,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wake_1": {
+  "scene": "wake",
+  "voice": "constable",
+  "key": "b55579aa81cb",
+  "seconds": 3.74,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "food_0": {
+  "scene": "food",
+  "voice": "constable",
+  "key": "cc8a44e6350a",
+  "seconds": 4.46,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "food_1": {
+  "scene": "food",
+  "voice": "constable",
+  "key": "acdf15874422",
+  "seconds": 3.78,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "food_2": {
+  "scene": "food",
+  "voice": "constable",
+  "key": "26954dc229e5",
+  "seconds": 2.74,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "food_3": {
+  "scene": "food",
+  "voice": "constable",
+  "key": "7be152b4def5",
+  "seconds": 3.81,
+  "lufs": -17.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.96
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "constable",
+  "key": "88207ba5ec97",
+  "seconds": 3.81,
+  "lufs": -17.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "constable",
+  "key": "94a5e62a7cb5",
+  "seconds": 4.56,
+  "lufs": -18.1,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "constable",
+  "key": "1d423b36d5bd",
+  "seconds": 3.44,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 0.89
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "constable",
+  "key": "02bd38e6efa6",
+  "seconds": 3.08,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "constable",
+  "key": "bc99c81a2a48",
+  "seconds": 4.34,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "constable",
+  "key": "f8afcbe03686",
+  "seconds": 2.77,
+  "lufs": -17.3,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "constable",
+  "key": "df2b1c2198e9",
+  "seconds": 2.59,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "constable",
+  "key": "6c68effa1167",
+  "seconds": 2.52,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "constable",
+  "key": "30a6f90fb346",
+  "seconds": 2.59,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "constable",
+  "key": "e9f12b86b20b",
+  "seconds": 2.19,
+  "lufs": -17.7,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_2": {
+  "scene": "broke",
+  "voice": "constable",
+  "key": "999c1a76a428",
+  "seconds": 2.0,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "constable",
+  "key": "c98d81dca48a",
+  "seconds": 2.86,
+  "lufs": -17.8,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "constable",
+  "key": "d9009d8ac33f",
+  "seconds": 1.61,
+  "lufs": -17.7,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bye_0": {
+  "scene": "bye",
+  "voice": "constable",
+  "key": "879a277977e8",
+  "seconds": 3.29,
+  "lufs": -18.1,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bye_1": {
+  "scene": "bye",
+  "voice": "constable",
+  "key": "219015849a67",
+  "seconds": 3.79,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ }
+}

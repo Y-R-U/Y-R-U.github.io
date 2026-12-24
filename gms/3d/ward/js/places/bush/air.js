@@ -1,0 +1,42 @@
+// What hangs and moves in the air: beams of sun where the shadow map really has a gap, dust, falling leaves, a few birds crossing.
+import * as THREE from 'three';
+import { U } from './shading.js';
+import { SUN, PATHS, along, landAt, rng, CLEARING, creekZ } from './plan.js';
+import { atlas, cellUV, CELL } from './art.js';
+const { sin, cos, PI, hypot } = Math;
+const HEAD = 'uniform highp sampler2D bSunMap; uniform mat4 bSunM; uniform vec3 bSunDir; uniform float bTime; float lit(vec3 P) { vec3 c = (bSunM * vec4(P, 1.0)).xyz; return step(c.z, texture2D(bSunMap, c.xy).x); }\n';
+const inst = (base, attrs, n, mat, order) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(base.index); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); for (const [k, a, s] of attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a), s)); g.instanceCount = n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; return m; };
+const mat = (vs, fs, more = {}, o = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...U, ...more }, vertexShader: HEAD + vs, fragmentShader: HEAD + fs, ...o });
+
+export function buildAir({ quality = 'high' } = {}) {
+  const g = new THREE.Group(); g.name = 'air'; const R = rng(404), few = { low: 0, medium: 0.6, high: 1, ultra: 1.6 }[quality] ?? 1;
+  // beams: thin cards turning about the sun's direction; their stripes come from the shadow map
+  const at = []; for (const p of PATHS.slice(0, 4)) for (let m = 5; m < p.len; m += 6.5) { const a = along(p.id, m), s = R() < 0.5 ? -1 : 1, d = 1.6 + 2.4 * R(); at.push([a.x + cos(a.yaw) * d * s, a.z - sin(a.yaw) * d * s]); } for (let i = 0; i < 4; i++) at.push([CLEARING.x + (R() - 0.5) * 11, CLEARING.z + (R() - 0.5) * 11]);
+  const beams = at.slice(0, Math.round(at.length * Math.min(1, few))), D = new THREE.Vector3(...SUN.dir).normalize(), quad = new THREE.PlaneGeometry(1, 1);
+  const shafts = inst(quad, [['iA', beams.flatMap(([x, z]) => [x, landAt(x, z) - 0.2, z, 1.7 + 1.6 * R()]), 4], ['iB', beams.flatMap(() => [8 + 3.5 * R(), R()]), 2]], beams.length, mat(`attribute vec4 iA; attribute vec2 iB; varying vec3 vP; varying vec2 vU; varying float vK;
+    void main() { vec3 a = iA.xyz + bSunDir * (position.y + 0.5) * iB.x, v = cameraPosition - a, r = normalize(cross(bSunDir, v)); vP = a + r * position.x * iA.w; vU = uv; float d = length(cross(cameraPosition - iA.xyz, bSunDir)); vK = smoothstep(1.2, 4.5, d) * (1.0 - smoothstep(24.0, 36.0, d)) * (0.75 + 0.25 * sin(bTime * 0.4 + iB.y * 6.0)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+  `varying vec3 vP; varying vec2 vU; varying float vK; void main() { if (vK < 0.01) discard; vec3 v = normalize(vP - cameraPosition); float s = max(dot(v, bSunDir), 0.0), x = vU.x * 2.0 - 1.0; vec3 q = normalize(cross(bSunDir, vec3(0.0, 1.0, 0.0))); float w = (lit(vP) + lit(vP + q * 0.08) + lit(vP - q * 0.08) + lit(vP + q * 0.17) + lit(vP - q * 0.17)) / 5.0;
+    float a = w * (1.0 - x * x) * smoothstep(0.0, 0.10, vU.y) * smoothstep(1.0, 0.45, vU.y) * vK * (0.035 + 0.20 * s * s * s); gl_FragColor = vec4(vec3(1.0, 0.80, 0.50) * a, 1.0); }`), 6);
+  g.add(shafts);
+  // dust and tiny insects: a box of points that travels with the camera; only what is in the sun shows
+  const n = Math.round(230 * Math.max(0.3, few)), P = new THREE.BufferGeometry(); P.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, () => R()), 3)); const dust = new THREE.Points(P, mat(`varying float vA; void main() { vec3 B = vec3(11.0, 5.0, 11.0), p = position * B + vec3(sin(bTime * 0.31 + position.y * 40.0), bTime * 0.03 + sin(bTime * 0.5 + position.x * 30.0) * 0.25, cos(bTime * 0.27 + position.x * 50.0)) * 0.55; p = mod(p - cameraPosition, B) - B * 0.5 + cameraPosition;
+    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; vA = lit(p) * smoothstep(0.5, 1.4, -v.z) * (1.0 - smoothstep(3.5, 5.4, length(v.xyz))) * (0.5 + 0.5 * sin(bTime * 1.3 + position.z * 70.0)); gl_PointSize = vA < 0.02 ? 0.0 : clamp((0.7 + position.x) * 12.0 / -v.z, 1.5, 9.0); }`,
+  'varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.85, 0.58) * vA * 0.55 * smoothstep(1.0, 0.1, r), 1.0); }'), ); dust.frustumCulled = false; dust.renderOrder = 7; g.add(dust);
+  // leaves coming down, slowly turning
+  const m = Math.round(26 * Math.max(0.4, few)), [u0, v0, u1, v1] = cellUV(CELL.leaf); const fall = inst(quad, [['iA', Array.from({ length: m * 4 }, () => R()), 4]], m, mat(`attribute vec4 iA; varying vec2 vU; varying float vL; void main() { vec3 B = vec3(18.0, 9.0, 18.0); float t = bTime * (0.45 + 0.3 * iA.w); vec3 c = iA.xyz * B + vec3(sin(t * 1.3 + iA.w * 40.0) * 0.6, -t * 1.05, cos(t * 1.1 + iA.x * 40.0) * 0.6); c = mod(c - cameraPosition, B) - B * 0.5 + cameraPosition;
+    float a = t * 3.0 + iA.y * 30.0, b = sin(t * 2.0 + iA.z * 20.0) * 1.1; vec3 p = vec3(position.x * 0.026, 0.0, position.y * 0.13), q = vec3(p.x * cos(a) + p.z * sin(a), 0.0, p.z * cos(a) - p.x * sin(a)); q.y = q.x * sin(b); q.x *= cos(b); vL = 0.35 + 0.9 * lit(c); vec2 w = vec2((uv.x + floor(iA.w * 4.0)) / 4.0, uv.y); vU = mix(vec2(${u0.toFixed(4)}, ${v0.toFixed(4)}), vec2(${u1.toFixed(4)}, ${v1.toFixed(4)}), w); gl_Position = projectionMatrix * viewMatrix * vec4(c + q, 1.0); }`,
+  `uniform sampler2D map; varying vec2 vU; varying float vL; void main() { vec4 c = texture2D(map, vU); if (c.a < 0.4) discard; gl_FragColor = vec4(c.rgb * vL * 1.5, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`, { map: { value: atlas() } }, { transparent: false, depthWrite: true, blending: THREE.NormalBlending }), 0); g.add(fall);
+  // birds: body and two wings, beating in the vertex shader; each flies its own long line through the trees and comes round again
+  const V = [[0, 0, 0.17], [0.035, 0, 0.02], [-0.035, 0, 0.02], [0, 0.03, 0.03], [0, 0, -0.24], [0.05, 0, -0.26], [-0.05, 0, -0.26], [0.03, 0.01, 0.07], [0.03, 0.01, -0.05], [0.18, 0.01, 0.04], [0.18, 0.01, -0.06], [0.36, 0.01, -0.05], [-0.03, 0.01, 0.07], [-0.03, 0.01, -0.05], [-0.18, 0.01, 0.04], [-0.18, 0.01, -0.06], [-0.36, 0.01, -0.05]], T = [0, 1, 3, 0, 3, 2, 1, 4, 3, 3, 4, 2, 0, 2, 1, 1, 2, 4, 4, 5, 6, 7, 9, 8, 8, 9, 10, 9, 11, 10, 12, 13, 14, 13, 15, 14, 14, 15, 16], B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.Float32BufferAttribute(V.flat(), 3)); B.setIndex(T);
+  const flights = [[-34, 16, -12, 26, 0], [-30, -20, 6, 24, 0], [30, 8, -34, -14, 1], [6, -30, 10, 28, 1], [-34, 2, 36, 5, 2], [34, -26, -20, 26, 0], [40, -14, 24, -44, 2], [36, -6, 60, -30, 2]]; const birds = inst(B, [['iA', flights.flatMap(f => f.slice(0, 4)), 4], ['iB', flights.flatMap((f, i) => [f[4], R(), 4.5 + (i % 3) * 1.3 + (f[4] === 2 ? 1.5 : 0), i < 6 ? 0.8 : 5]), 4]], flights.length, mat(`attribute vec4 iA, iB; varying vec3 vC; varying float vL; void main() { vec2 d = iA.zw - iA.xy; float L = length(d), T = L / 6.5 + 9.0 + 9.0 * iB.y, k = mod(bTime + iB.y * 40.0, T) * 6.5 / L; vec2 h = d / L; vec3 c = vec3(iA.x + d.x * k, iB.z + sin(k * 9.0 + iB.y * 9.0) * 0.5, iA.y + d.y * k) + vec3(-h.y, 0.0, h.x) * sin(k * 7.0) * 0.8;
+      float s = iB.x > 1.5 ? 1.5 : iB.x > 0.5 ? 1.15 : 0.85, w = abs(position.x), glide = smoothstep(0.1, 0.5, sin(bTime * 0.9 + iB.y * 20.0)), f = sin(bTime * (iB.x > 1.5 ? 17.0 : 27.0) + iB.y * 9.0) * (1.0 - 0.85 * glide); vec3 p = position * s; p.y += (w > 0.04 ? (w - 0.03) * (f * 0.95 + 0.12) : 0.0) * s; if (k > 1.0) p *= 0.0;
+      p = vec3(p.x * -h.y + p.z * h.x, p.y, p.x * h.x + p.z * h.y); vec3 body = iB.x > 1.5 ? vec3(0.93, 0.92, 0.86) : iB.x > 0.5 ? vec3(0.05, 0.05, 0.06) : vec3(0.72, 0.06, 0.05), wing = iB.x > 1.5 ? vec3(0.95, 0.93, 0.82) : iB.x > 0.5 ? (w > 0.1 && w < 0.25 ? vec3(0.85) : vec3(0.05)) : vec3(0.05, 0.17, 0.52); vC = w > 0.04 ? wing : body; vL = 0.45 + 1.1 * lit(c); gl_Position = projectionMatrix * viewMatrix * vec4(c + p, 1.0); }`,
+    `varying vec3 vC; varying float vL; void main() { gl_FragColor = vec4(vC * vL, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`, {}, { transparent: false, depthWrite: true, blending: THREE.NormalBlending }), 0); g.add(birds);
+  void PI; void hypot; void creekZ; return { group: g, shafts, dust, fall, birds };
+}

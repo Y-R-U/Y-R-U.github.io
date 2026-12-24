@@ -1,0 +1,222 @@
+{
+ "wake_0": {
+  "scene": "wake",
+  "voice": "sergeant",
+  "key": "86a9aab5c8be",
+  "seconds": 3.47,
+  "lufs": -17.7,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wake_1": {
+  "scene": "wake",
+  "voice": "sergeant",
+  "key": "98936749cfc9",
+  "seconds": 3.18,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.84
+ },
+ "wake_2": {
+  "scene": "wake",
+  "voice": "sergeant",
+  "key": "f046b349a90b",
+  "seconds": 2.19,
+  "lufs": -18.2,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "sergeant",
+  "key": "8658869d2539",
+  "seconds": 4.45,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "sergeant",
+  "key": "563ced8274ab",
+  "seconds": 2.46,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "sergeant",
+  "key": "60bbec16667d",
+  "seconds": 3.27,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 0.89
+ },
+ "passing_3": {
+  "scene": "passing",
+  "voice": "sergeant",
+  "key": "6083c3ca1806",
+  "seconds": 3.87,
+  "lufs": -17.9,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.89
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "8979bb832242",
+  "seconds": 3.88,
+  "lufs": -19.1,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "a208ada48c23",
+  "seconds": 3.69,
+  "lufs": -18.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "7ceb2284ed45",
+  "seconds": 3.36,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "f8b3602d4a85",
+  "seconds": 4.61,
+  "lufs": -17.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "94cbb9c8b609",
+  "seconds": 1.87,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.92
+ },
+ "talk_5": {
+  "scene": "talk",
+  "voice": "sergeant",
+  "key": "f7c70d5095ee",
+  "seconds": 4.72,
+  "lufs": -18.2,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "sergeant",
+  "key": "5792d32e7121",
+  "seconds": 2.13,
+  "lufs": -17.9,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "sergeant",
+  "key": "362535664a42",
+  "seconds": 1.42,
+  "lufs": -18.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.83
+ },
+ "broke_2": {
+  "scene": "broke",
+  "voice": "sergeant",
+  "key": "3f86055631d4",
+  "seconds": 1.53,
+  "lufs": -17.3,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "sergeant",
+  "key": "63e2f9c1b57f",
+  "seconds": 3.26,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "sergeant",
+  "key": "8a6dad6cc4e2",
+  "seconds": 2.33,
+  "lufs": -19.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "open_0": {
+  "scene": "open",
+  "voice": "sergeant",
+  "key": "a4beca22fd89",
+  "seconds": 2.51,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "open_1": {
+  "scene": "open",
+  "voice": "sergeant",
+  "key": "e23b70060361",
+  "seconds": 4.05,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.89
+ },
+ "bye_0": {
+  "scene": "bye",
+  "voice": "sergeant",
+  "key": "1ffb69cd32ab",
+  "seconds": 2.77,
+  "lufs": -17.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.88
+ },
+ "bye_1": {
+  "scene": "bye",
+  "voice": "sergeant",
+  "key": "1f4a796d5846",
+  "seconds": 3.08,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.89
+ }
+}

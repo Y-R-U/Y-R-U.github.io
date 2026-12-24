@@ -1,0 +1,182 @@
+{
+ "evening_0": {
+  "scene": "evening",
+  "voice": "walter",
+  "key": "bdb56d0a9d02",
+  "seconds": 2.71,
+  "lufs": -17.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "walter",
+  "key": "d98ed413ab22",
+  "seconds": 2.06,
+  "lufs": -17.9,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "walter",
+  "key": "39b86c898a75",
+  "seconds": 2.23,
+  "lufs": -18.9,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "walter",
+  "key": "6e6a2a8405b5",
+  "seconds": 2.45,
+  "lufs": -18.2,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.91
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "walter",
+  "key": "58e36d3c280a",
+  "seconds": 3.69,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 0.84
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "walter",
+  "key": "46b78950edf1",
+  "seconds": 4.27,
+  "lufs": -17.7,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "walter",
+  "key": "95e15af30e81",
+  "seconds": 3.18,
+  "lufs": -18.3,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "walter",
+  "key": "3042e6ad1f74",
+  "seconds": 2.58,
+  "lufs": -17.7,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "walter",
+  "key": "e6ecaf7f1041",
+  "seconds": 3.65,
+  "lufs": -17.9,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "walter",
+  "key": "507b58a95129",
+  "seconds": 3.5,
+  "lufs": -18.4,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "walter",
+  "key": "74694099c1ab",
+  "seconds": 2.89,
+  "lufs": -18.3,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "walter",
+  "key": "78998c88bbb3",
+  "seconds": 2.64,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "walter",
+  "key": "0a4b37d54751",
+  "seconds": 4.0,
+  "lufs": -18.7,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "water_0": {
+  "scene": "water",
+  "voice": "walter",
+  "key": "580b84498076",
+  "seconds": 3.87,
+  "lufs": -19.1,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "water_1": {
+  "scene": "water",
+  "voice": "walter",
+  "key": "c138aa3c95c7",
+  "seconds": 3.01,
+  "lufs": -18.8,
+  "peak": -1.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "water_2": {
+  "scene": "water",
+  "voice": "walter",
+  "key": "aa109c42fa27",
+  "seconds": 2.13,
+  "lufs": -17.6,
+  "peak": -1.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "hens_0": {
+  "scene": "hens",
+  "voice": "walter",
+  "key": "d3d0a82e30f9",
+  "seconds": 4.18,
+  "lufs": -18.2,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "hens_1": {
+  "scene": "hens",
+  "voice": "walter",
+  "key": "c1a58e90af02",
+  "seconds": 4.8,
+  "lufs": -18.6,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ }
+}

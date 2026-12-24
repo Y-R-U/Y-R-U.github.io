@@ -1,0 +1,5 @@
+// node view.mjs in.raw w h cols out.png [every]   contact sheet: heat map colours over grey smoke
+import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const [src, w, h, cols, out, every = 1] = process.argv.slice(2), d = fs.readFileSync(src), W = +w, H = +h, C = +cols, n = Math.floor(d.length / 4 / W / H / every), R = Math.ceil(n / C), o = Buffer.alloc(W * C * H * R * 3, 150);
+for (let f = 0; f < n; f++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (f * every * W * H + y * W + x) * 4, t = ((Math.floor(f / C) * H + y) * W * C + (f % C) * W + x) * 3, e = (d[s] / 255) ** 1.6, a = d[s + 1] / 255, l = 40 + 0.5 * d[s + 2] + 0.25 * d[s + 3]; [e * 3.2, e * e * 3.4, e ** 4 * 3.2].forEach((c, i) => { o[t + i] = 255 * Math.min(1, 1 - (1 - Math.min(1, c)) * (1 - (o[t + i] * (1 - a) + l * a) / 255)); }); }
+fs.writeFileSync(out + '.ppm', Buffer.concat([Buffer.from(`P6 ${W * C} ${H * R} 255\n`), o])); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out + '.ppm', out]); fs.unlinkSync(out + '.ppm');

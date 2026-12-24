@@ -1,0 +1,286 @@
+{
+ "cold": {
+  "0": {
+   "file": "cold_0.mp3",
+   "seconds": 1.58,
+   "key": "ff873679bcb9",
+   "text": "Lawn is for looking at. Mostly."
+  },
+  "1": {
+   "file": "cold_1.mp3",
+   "seconds": 4.24,
+   "key": "434c01e94c39",
+   "text": "If you want a chat, talk to the pelican. He is bronze. He listens."
+  },
+  "2": {
+   "file": "cold_2.mp3",
+   "seconds": 3.17,
+   "key": "9635b2a8d945",
+   "text": "Forty-one years I have kept this park."
+  },
+  "3": {
+   "file": "cold_3.mp3",
+   "seconds": 2.96,
+   "key": "40f2083453c0",
+   "text": "Mind the edges. I cut those with scissors."
+  },
+  "4": {
+   "file": "cold_4.mp3",
+   "seconds": 1.7,
+   "key": "5250d76c1b0a",
+   "text": "You again. Wonderful."
+  },
+  "5": {
+   "file": "cold_5.mp3",
+   "seconds": 1.92,
+   "key": "b40ab4692736",
+   "text": "I had a quiet afternoon planned."
+  }
+ },
+ "mild": {
+  "0": {
+   "file": "mild_0.mp3",
+   "seconds": 3.17,
+   "key": "8ed37fc3b3a3",
+   "text": "Afternoon. You look like you could carry a barrow."
+  },
+  "1": {
+   "file": "mild_1.mp3",
+   "seconds": 3.74,
+   "key": "38e523596d11",
+   "text": "You have come back. The roses noticed. I did not."
+  },
+  "2": {
+   "file": "mild_2.mp3",
+   "seconds": 2.67,
+   "key": "9991e22298f3",
+   "text": "I suppose you will be wanting the good bench."
+  },
+  "3": {
+   "file": "mild_3.mp3",
+   "seconds": 2.15,
+   "key": "1ceff14fc382",
+   "text": "You are here more than the council is."
+  },
+  "4": {
+   "file": "mild_4.mp3",
+   "seconds": 3.26,
+   "key": "cfa63a8ed889",
+   "text": "Sit, if you like. That one only wobbles a bit."
+  },
+  "5": {
+   "file": "mild_5.mp3",
+   "seconds": 3.02,
+   "key": "4fae061fed5c",
+   "text": "I grunt at everyone. It is not personal."
+  }
+ },
+ "warm": {
+  "0": {
+   "file": "warm_0.mp3",
+   "seconds": 3.3,
+   "key": "4570a025bca9",
+   "text": "There you are. I was about to pretend I was not waiting."
+  },
+  "1": {
+   "file": "warm_1.mp3",
+   "seconds": 4.46,
+   "key": "76944f9ed7df",
+   "text": "Smell that red one. Go on. That is my wife, that rose."
+  },
+  "2": {
+   "file": "warm_2.mp3",
+   "seconds": 3.61,
+   "key": "bd9485eac131",
+   "text": "You would make a passable gardener. Do not let it go to your head."
+  },
+  "3": {
+   "file": "warm_3.mp3",
+   "seconds": 3.88,
+   "key": "9be3790a1f6c",
+   "text": "I named that hedge after you. The scruffy one."
+  },
+  "4": {
+   "file": "warm_4.mp3",
+   "seconds": 3.48,
+   "key": "2106cbf73c6a",
+   "text": "Got a thermos in the shed. Two cups, as it happens."
+  },
+  "5": {
+   "file": "warm_5.mp3",
+   "seconds": 3.78,
+   "key": "3eae8e7979e7",
+   "text": "Young people today. You, I mean. Not bad."
+  }
+ },
+ "broken": {
+  "0": {
+   "file": "broken_0.mp3",
+   "seconds": 1.97,
+   "key": "a47aa5d65e86",
+   "text": "Oh, for the love of compost."
+  },
+  "1": {
+   "file": "broken_1.mp3",
+   "seconds": 1.74,
+   "key": "2ef4d01fe490",
+   "text": "That was upright this morning."
+  },
+  "2": {
+   "file": "broken_2.mp3",
+   "seconds": 2.9,
+   "key": "2eecc1069487",
+   "text": "I see. We are doing this, are we."
+  },
+  "3": {
+   "file": "broken_3.mp3",
+   "seconds": 2.57,
+   "key": "adade470e165",
+   "text": "My poor beauty. Who did that to you?"
+  },
+  "4": {
+   "file": "broken_4.mp3",
+   "seconds": 2.51,
+   "key": "75e04d0cd58a",
+   "text": "Wind, was it? Funny sort of wind."
+  }
+ },
+ "mending": {
+  "0": {
+   "file": "mending_0.mp3",
+   "seconds": 1.2,
+   "key": "f7835566de42",
+   "text": "Hold still, you."
+  },
+  "1": {
+   "file": "mending_1.mp3",
+   "seconds": 3.77,
+   "key": "3935028d7d1d",
+   "text": "A bit of string and some bad language. Fixes most things."
+  },
+  "2": {
+   "file": "mending_2.mp3",
+   "seconds": 2.22,
+   "key": "3a321686ff96",
+   "text": "There. Good as old."
+  },
+  "3": {
+   "file": "mending_3.mp3",
+   "seconds": 2.96,
+   "key": "8ad2beb36b5c",
+   "text": "She will come back. They nearly always do."
+  },
+  "4": {
+   "file": "mending_4.mp3",
+   "seconds": 2.72,
+   "key": "8b3be1c3cf90",
+   "text": "I have mended this one more than my own roof."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 2.19,
+   "key": "0d59660a1ab3",
+   "text": "Well. Would you look at that."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 2.62,
+   "key": "7d8f323a7991",
+   "text": "You put it back the right way up and everything."
+  },
+  "2": {
+   "file": "helped_2.mp3",
+   "seconds": 1.25,
+   "key": "61b21d480f1d",
+   "text": "Hm. Ta."
+  },
+  "3": {
+   "file": "helped_3.mp3",
+   "seconds": 2.88,
+   "key": "097adbb0cdff",
+   "text": "That is my job you are doing. Carry on."
+  },
+  "4": {
+   "file": "helped_4.mp3",
+   "seconds": 3.51,
+   "key": "5c998eeb56ff",
+   "text": "My back thanks you. The rest of me is thinking about it."
+  }
+ },
+ "water": {
+  "0": {
+   "file": "water_0.mp3",
+   "seconds": 1.15,
+   "key": "75973abf950b",
+   "text": "Drink up, ladies."
+  },
+  "1": {
+   "file": "water_1.mp3",
+   "seconds": 2.13,
+   "key": "272b5925a879",
+   "text": "Water the roots, never the hat."
+  },
+  "2": {
+   "file": "water_2.mp3",
+   "seconds": 3.62,
+   "key": "58cd8f79154c",
+   "text": "You can hear them say thank you. No? Just me, then."
+  }
+ },
+ "clip": {
+  "0": {
+   "file": "clip_0.mp3",
+   "seconds": 1.22,
+   "key": "84a2ddef51c3",
+   "text": "A little off the top."
+  },
+  "1": {
+   "file": "clip_1.mp3",
+   "seconds": 2.61,
+   "key": "e46d155309e6",
+   "text": "The rabbit wants a trim. Do not tell him."
+  },
+  "2": {
+   "file": "clip_2.mp3",
+   "seconds": 3.0,
+   "key": "f8f204b44ed2",
+   "text": "Cut to a bud that faces out. Same as people."
+  }
+ },
+ "sweep": {
+  "0": {
+   "file": "sweep_0.mp3",
+   "seconds": 3.15,
+   "key": "96a6de4e2dfb",
+   "text": "Purple. Every blessed spring, purple."
+  },
+  "1": {
+   "file": "sweep_1.mp3",
+   "seconds": 3.62,
+   "key": "8169b8cd89e3",
+   "text": "I sweep, the tree laughs. That is the arrangement."
+  },
+  "2": {
+   "file": "sweep_2.mp3",
+   "seconds": 3.06,
+   "key": "f0e587f6ba59",
+   "text": "Give it an hour. It will look like I was never here."
+  }
+ },
+ "birds": {
+  "0": {
+   "file": "birds_0.mp3",
+   "seconds": 3.14,
+   "key": "bcb1c27b1e0d",
+   "text": "That ibis had half my sandwich. The good half."
+  },
+  "1": {
+   "file": "birds_1.mp3",
+   "seconds": 2.77,
+   "key": "199513f93a8b",
+   "text": "Ducks. All opinion, no rent."
+  }
+ }
+}

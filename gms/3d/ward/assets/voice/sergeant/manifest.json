@@ -1,0 +1,148 @@
+{
+ "wake": {
+  "0": {
+   "file": "wake_0.mp3",
+   "seconds": 3.47,
+   "key": "86a9aab5c8be",
+   "text": "Morning. Well, no. But you know what I mean."
+  },
+  "1": {
+   "file": "wake_1.mp3",
+   "seconds": 3.18,
+   "key": "98936749cfc9",
+   "text": "There you are. Blanket all right? It's the good one."
+  },
+  "2": {
+   "file": "wake_2.mp3",
+   "seconds": 2.19,
+   "key": "f046b349a90b",
+   "text": "You again. I kept your pillow."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 4.45,
+   "key": "8658869d2539",
+   "text": "Seven letters, unexpected guest. No? Me neither."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 2.46,
+   "key": "563ced8274ab",
+   "text": "Rain on that roof. Best sound in the building."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 3.27,
+   "key": "60bbec16667d",
+   "text": "Thirty-one years of nights. The biscuits have got worse."
+  },
+  "3": {
+   "file": "passing_3.mp3",
+   "seconds": 3.87,
+   "key": "6083c3ca1806",
+   "text": "You're no trouble. The drinks machine, now. That's trouble."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 3.88,
+   "key": "8979bb832242",
+   "text": "Four down. Quiet, at last. Five letters."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 3.69,
+   "key": "a208ada48c23",
+   "text": "I have a sister who talks to her tomatoes. Best tomatoes in the street."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 3.36,
+   "key": "7ceb2284ed45",
+   "text": "You remind me of somebody. She turned out lovely."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 4.61,
+   "key": "f8b3602d4a85",
+   "text": "Nobody sleeps the first night. Second night, snores like a tractor."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 1.87,
+   "key": "94cbb9c8b609",
+   "text": "Take your time. I'm paid until six."
+  },
+  "5": {
+   "file": "talk_5.mp3",
+   "seconds": 4.72,
+   "key": "f7c70d5095ee",
+   "text": "Peace! Five letters. Thank you. I'd have been at that till dawn."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 2.13,
+   "key": "5792d32e7121",
+   "text": "Right. Well, that made a noise."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 1.42,
+   "key": "362535664a42",
+   "text": "I felt that in my fillings."
+  },
+  "2": {
+   "file": "broke_2.mp3",
+   "seconds": 1.53,
+   "key": "3f86055631d4",
+   "text": "Easy, love. Easy."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 3.26,
+   "key": "63e2f9c1b57f",
+   "text": "Oh, you're a neat one. I could use you on Thursdays."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 2.33,
+   "key": "8a6dad6cc4e2",
+   "text": "Look at that. Hospital corners."
+  }
+ },
+ "open": {
+  "0": {
+   "file": "open_0.mp3",
+   "seconds": 2.51,
+   "key": "a4beca22fd89",
+   "text": "Come on, then. Kettle's boiled."
+  },
+  "1": {
+   "file": "open_1.mp3",
+   "seconds": 4.05,
+   "key": "e23b70060361",
+   "text": "Door's open. Mind the step, everybody forgets the step."
+  }
+ },
+ "bye": {
+  "0": {
+   "file": "bye_0.mp3",
+   "seconds": 2.77,
+   "key": "1ffb69cd32ab",
+   "text": "Coat on. It's still coming down out there."
+  },
+  "1": {
+   "file": "bye_1.mp3",
+   "seconds": 3.08,
+   "key": "1f4a796d5846",
+   "text": "Off you go, love. Say hello to your mum."
+  }
+ }
+}

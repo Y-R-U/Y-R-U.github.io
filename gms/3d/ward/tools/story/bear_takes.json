@@ -1,0 +1,182 @@
+{
+ "wake_0": {
+  "scene": "wake",
+  "voice": "bear",
+  "key": "96a664429265",
+  "seconds": 3.55,
+  "lufs": -18.9,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "swipe_0": {
+  "scene": "swipe",
+  "voice": "bear",
+  "key": "26af38d16342",
+  "seconds": 1.25,
+  "lufs": -18.7,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "stamp_0": {
+  "scene": "stamp",
+  "voice": "bear",
+  "key": "e73859f32ea8",
+  "seconds": 1.41,
+  "lufs": -17.8,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "stamp_1": {
+  "scene": "stamp",
+  "voice": "bear",
+  "key": "f7a3ed5001f1",
+  "seconds": 1.74,
+  "lufs": -18.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "charge_0": {
+  "scene": "charge",
+  "voice": "bear",
+  "key": "537c563009b5",
+  "seconds": 2.86,
+  "lufs": -18.1,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.88
+ },
+ "bonk_0": {
+  "scene": "bonk",
+  "voice": "bear",
+  "key": "27436b571d1c",
+  "seconds": 1.33,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "chip_0": {
+  "scene": "chip",
+  "voice": "bear",
+  "key": "a9a54aba16f5",
+  "seconds": 2.18,
+  "lufs": -18.2,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "guard_0": {
+  "scene": "guard",
+  "voice": "bear",
+  "key": "23b1999ef6e6",
+  "seconds": 2.42,
+  "lufs": -18.0,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "dodge_0": {
+  "scene": "dodge",
+  "voice": "bear",
+  "key": "6e27b7c237f8",
+  "seconds": 2.72,
+  "lufs": -18.6,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "touched_0": {
+  "scene": "touched",
+  "voice": "bear",
+  "key": "0f6b9d8040af",
+  "seconds": 2.13,
+  "lufs": -18.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "putout_0": {
+  "scene": "putout",
+  "voice": "bear",
+  "key": "4ce70079ad75",
+  "seconds": 2.54,
+  "lufs": -19.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.82
+ },
+ "sulk_0": {
+  "scene": "sulk",
+  "voice": "bear",
+  "key": "f581a36d46b1",
+  "seconds": 1.27,
+  "lufs": -18.8,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "respect_1": {
+  "scene": "respect",
+  "voice": "bear",
+  "key": "58998829d171",
+  "seconds": 2.81,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "gift_0": {
+  "scene": "gift",
+  "voice": "bear",
+  "key": "8205093e8820",
+  "seconds": 3.1,
+  "lufs": -19.2,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "pass_0": {
+  "scene": "pass",
+  "voice": "bear",
+  "key": "fbc97a8ae1ac",
+  "seconds": 3.71,
+  "lufs": -18.6,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "left_0": {
+  "scene": "left",
+  "voice": "bear",
+  "key": "e9a03338a7a6",
+  "seconds": 2.5,
+  "lufs": -17.5,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "begin_0": {
+  "scene": "begin",
+  "voice": "bear",
+  "key": "f5c05f87266e",
+  "seconds": 2.87,
+  "lufs": -18.2,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "respect_0": {
+  "scene": "respect",
+  "voice": "bear",
+  "key": "f9095587c05c",
+  "seconds": 2.59,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.55
+ }
+}

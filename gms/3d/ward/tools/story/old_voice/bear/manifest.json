@@ -1,0 +1,312 @@
+{
+ "wake": {
+  "0": {
+   "file": "wake_0.mp3",
+   "seconds": 3.7,
+   "key": "70560bb63157",
+   "text": "Hmf. Visitors. And it is only Tuesday."
+  },
+  "1": {
+   "file": "wake_1.mp3",
+   "seconds": 3.41,
+   "key": "7a2ee3ab3998",
+   "text": "Five more centuries. Was that too much to ask?"
+  },
+  "2": {
+   "file": "wake_2.mp3",
+   "seconds": 1.94,
+   "key": "b43aa9ba0bc9",
+   "text": "If you are the moss inspector, I am out."
+  }
+ },
+ "begin": {
+  "0": {
+   "file": "begin_0.mp3",
+   "seconds": 4.08,
+   "key": "814288268587",
+   "text": "Fine. Show me. I shall be over here, being a mountain."
+  },
+  "1": {
+   "file": "begin_1.mp3",
+   "seconds": 4.39,
+   "key": "972c28e102d8",
+   "text": "Rules: no biting, no crying, mind the saplings."
+  },
+  "2": {
+   "file": "begin_2.mp3",
+   "seconds": 2.8,
+   "key": "216044778974",
+   "text": "Impress me. The last one brought a trumpet."
+  }
+ },
+ "swipe": {
+  "0": {
+   "file": "swipe_0.mp3",
+   "seconds": 0.51,
+   "key": "cfe48e05b786",
+   "text": "Shoo."
+  },
+  "1": {
+   "file": "swipe_1.mp3",
+   "seconds": 0.89,
+   "key": "8c3d79b5cd4c",
+   "text": "Mind the paw."
+  },
+  "2": {
+   "file": "swipe_2.mp3",
+   "seconds": 2.4,
+   "key": "c53fe361d809",
+   "text": "That was a wave. A friendly one."
+  }
+ },
+ "stamp": {
+  "0": {
+   "file": "stamp_0.mp3",
+   "seconds": 1.1,
+   "key": "8a3599959bb5",
+   "text": "Down goes the foot."
+  },
+  "1": {
+   "file": "stamp_1.mp3",
+   "seconds": 1.47,
+   "key": "cb2792c80fd0",
+   "text": "I felt that in my roots."
+  },
+  "2": {
+   "file": "stamp_2.mp3",
+   "seconds": 1.37,
+   "key": "faf82c12b114",
+   "text": "Sorry. Cramp."
+  }
+ },
+ "roar": {
+  "0": {
+   "file": "roar_0.mp3",
+   "seconds": 1.51,
+   "key": "ea171ed20024",
+   "text": "Hrraaaaah! ... Pardon."
+  },
+  "1": {
+   "file": "roar_1.mp3",
+   "seconds": 2.57,
+   "key": "aea080125be1",
+   "text": "Raaaaaugh! That one was mostly pollen."
+  }
+ },
+ "charge": {
+  "0": {
+   "file": "charge_0.mp3",
+   "seconds": 2.94,
+   "key": "3463edb81c6c",
+   "text": "Coming through! Slowly, then not!"
+  },
+  "1": {
+   "file": "charge_1.mp3",
+   "seconds": 2.85,
+   "key": "1d040ece68c4",
+   "text": "I do not have brakes. I have trees."
+  }
+ },
+ "bonk": {
+  "0": {
+   "file": "bonk_0.mp3",
+   "seconds": 3.81,
+   "key": "202001b5733c",
+   "text": "Who put that there? ...I did. In the spring of nine hundred."
+  },
+  "1": {
+   "file": "bonk_1.mp3",
+   "seconds": 1.03,
+   "key": "18d9acef4f1b",
+   "text": "Good evening, birch."
+  },
+  "2": {
+   "file": "bonk_2.mp3",
+   "seconds": 1.13,
+   "key": "2af1d29f6d94",
+   "text": "That tree started it."
+  }
+ },
+ "chip": {
+  "0": {
+   "file": "chip_0.mp3",
+   "seconds": 0.95,
+   "key": "ba969dbd5e0c",
+   "text": "That tickles."
+  },
+  "1": {
+   "file": "chip_1.mp3",
+   "seconds": 2.47,
+   "key": "43c0fd282446",
+   "text": "Mind the bark, it is an original."
+  },
+  "2": {
+   "file": "chip_2.mp3",
+   "seconds": 2.23,
+   "key": "4291d5488f9a",
+   "text": "Careful, somebody lives there."
+  },
+  "3": {
+   "file": "chip_3.mp3",
+   "seconds": 1.84,
+   "key": "11b4f1ffaa5a",
+   "text": "Left a bit. Ahh."
+  }
+ },
+ "guard": {
+  "0": {
+   "file": "guard_0.mp3",
+   "seconds": 2.06,
+   "key": "0360cbfbbbbc",
+   "text": "Oof. Who taught you that?"
+  },
+  "1": {
+   "file": "guard_1.mp3",
+   "seconds": 2.47,
+   "key": "021d9caa8392",
+   "text": "Now I have to sit. Look what you did."
+  },
+  "2": {
+   "file": "guard_2.mp3",
+   "seconds": 1.17,
+   "key": "fd1a6e70ed3b",
+   "text": "I meant to do that."
+  }
+ },
+ "dodge": {
+  "0": {
+   "file": "dodge_0.mp3",
+   "seconds": 0.51,
+   "key": "9d6ea6335d0b",
+   "text": "Fidget."
+  },
+  "1": {
+   "file": "dodge_1.mp3",
+   "seconds": 1.52,
+   "key": "45cc4e304205",
+   "text": "Stand still, I am old."
+  },
+  "2": {
+   "file": "dodge_2.mp3",
+   "seconds": 1.36,
+   "key": "2c1dd6e57216",
+   "text": "Quick little acorn."
+  }
+ },
+ "touched": {
+  "0": {
+   "file": "touched_0.mp3",
+   "seconds": 2.66,
+   "key": "0cfda557d951",
+   "text": "Ha. Got your hat. Metaphorically."
+  },
+  "1": {
+   "file": "touched_1.mp3",
+   "seconds": 1.04,
+   "key": "476ccc381fe7",
+   "text": "You bounce nicely."
+  },
+  "2": {
+   "file": "touched_2.mp3",
+   "seconds": 1.64,
+   "key": "5d12b46b6455",
+   "text": "And that was the soft paw."
+  }
+ },
+ "putout": {
+  "0": {
+   "file": "putout_0.mp3",
+   "seconds": 2.73,
+   "key": "ebd9ae6710e3",
+   "text": "Out you go. Come back when you are heavier."
+  },
+  "1": {
+   "file": "putout_1.mp3",
+   "seconds": 3.15,
+   "key": "c3ef8b2a350e",
+   "text": "There. Outside. It suits you."
+  },
+  "2": {
+   "file": "putout_2.mp3",
+   "seconds": 2.49,
+   "key": "99a4dcd65359",
+   "text": "Nothing broken? Good. Next!"
+  }
+ },
+ "sulk": {
+  "0": {
+   "file": "sulk_0.mp3",
+   "seconds": 3.1,
+   "key": "a780a740cd41",
+   "text": "Now where was I. Ah yes. Nothing."
+  },
+  "1": {
+   "file": "sulk_1.mp3",
+   "seconds": 1.1,
+   "key": "1179e699f37e",
+   "text": "Quiet at last."
+  }
+ },
+ "respect": {
+  "0": {
+   "file": "respect_0.mp3",
+   "seconds": 2.81,
+   "key": "ff1d3974e82e",
+   "text": "Hrmf. All right. You will do."
+  },
+  "1": {
+   "file": "respect_1.mp3",
+   "seconds": 2.44,
+   "key": "ad5abe015bcd",
+   "text": "Enough. My knees say you win."
+  },
+  "2": {
+   "file": "respect_2.mp3",
+   "seconds": 2.56,
+   "key": "7cd1b3834703",
+   "text": "Well. That was almost exercise."
+  }
+ },
+ "gift": {
+  "0": {
+   "file": "gift_0.mp3",
+   "seconds": 2.88,
+   "key": "2cf35ec0437a",
+   "text": "Take this. It fell off me in the spring."
+  },
+  "1": {
+   "file": "gift_1.mp3",
+   "seconds": 3.89,
+   "key": "21782a979390",
+   "text": "Here. An acorn. Do not plant it indoors."
+  }
+ },
+ "pass": {
+  "0": {
+   "file": "pass_0.mp3",
+   "seconds": 2.02,
+   "key": "bb3641dd548d",
+   "text": "Go on through. Wipe your feet."
+  },
+  "1": {
+   "file": "pass_1.mp3",
+   "seconds": 2.83,
+   "key": "cbceaeb58967",
+   "text": "The path is yours. The mushrooms are mine."
+  }
+ },
+ "left": {
+  "0": {
+   "file": "left_0.mp3",
+   "seconds": 2.37,
+   "key": "a677c7818382",
+   "text": "Running away counts as exercise, too."
+  },
+  "1": {
+   "file": "left_1.mp3",
+   "seconds": 2.0,
+   "key": "5aca3ca5ad74",
+   "text": "They always remember something in the oven."
+  }
+ }
+}

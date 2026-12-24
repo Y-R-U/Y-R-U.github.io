@@ -1,0 +1,104 @@
+{
+ "evening": {
+  "1": {
+   "file": "evening_1.mp3",
+   "seconds": 4.5,
+   "key": "62d405d4eb65",
+   "text": "Night, everyone. Night, Desmond. Night, fridge."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 3.21,
+   "key": "a8b7bf1c70ed",
+   "text": "Hold on. No. That note's gone home."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 1.78,
+   "key": "e4eb6691cfc1",
+   "text": "I had six strings this morning."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 1.76,
+   "key": "32b17764bd2a",
+   "text": "This one's in G. Mostly."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 4.16,
+   "key": "8606a24cddd3",
+   "text": "I order a new string, another one goes. I think they talk."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 4.75,
+   "key": "4b557544d4fb",
+   "text": "I haven't slept properly since a drummer moved in upstairs. But today was all right."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 3.56,
+   "key": "cb82aa7914a1",
+   "text": "My band's called The Waiting Room. We're very good at it."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 4.85,
+   "key": "3d9e67198b27",
+   "text": "You can sing if you like. Nobody here's going to clap on the wrong beat. Well, Walter."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 4.26,
+   "key": "441f99ca5cc8",
+   "text": "It's quiet in the soft room. I wrote half a chorus under that blanket."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 2.72,
+   "key": "9959ac30a547",
+   "text": "Whoa. That was nearly in time."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 3.1,
+   "key": "238e3526299c",
+   "text": "Not the piano. Anything but the piano."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 3.61,
+   "key": "a53b3606f2ff",
+   "text": "Cheers. That was bugging everybody and nobody said."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 3.27,
+   "key": "824b64f35134",
+   "text": "Nice. Tidy person, tidy chorus."
+  }
+ },
+ "play": {
+  "0": {
+   "file": "play_0.mp3",
+   "seconds": 3.42,
+   "key": "4ba78e4288cc",
+   "text": "That's the one with the hole in it. You got used to it, didn't you?"
+  },
+  "1": {
+   "file": "play_1.mp3",
+   "seconds": 2.89,
+   "key": "1e4f823d3394",
+   "text": "I left the gap in. It's the best bit now."
+  }
+ }
+}

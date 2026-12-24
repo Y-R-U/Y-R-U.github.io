@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ward: creatures</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#14120f;color:#f4ecdd;font:500 14px/1.3 system-ui,sans-serif}
+body{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;min-width:0;min-height:0;touch-action:none;overflow:hidden}iframe,#c{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;touch-action:none}
+#hud{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));margin:0;padding:6px 9px;border-radius:8px;background:#0d0b09c0;font:12px/1.45 ui-monospace,monospace;pointer-events:none;white-space:pre}
+#boot{position:absolute;inset:0;display:grid;place-items:center;background:#14120f;font-size:18px;pointer-events:none}
+.tag{position:absolute;left:0;top:0;padding:2px 7px;border-radius:6px;background:#0d0b09b8;font:12px/1.35 ui-monospace,monospace;white-space:nowrap;pointer-events:none;will-change:transform}.tag i{display:block;height:4px;margin:2px 0 1px;border-radius:2px;background:#e3543c;transform-origin:left}
+#panel{max-height:46dvh;overflow-y:auto;padding:8px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#241f19;display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:7px}.row>*{flex:1 1 auto}
+button,select{min-height:44px;padding:8px 11px;border:0;border-radius:9px;background:#43382b;color:inherit;font:inherit;font-weight:600;touch-action:manipulation}button:active{background:#6b5840}button[aria-pressed=true]{background:#f4ecdd;color:#241f19}
+label{display:flex;align-items:center;gap:8px;min-height:44px;flex:2 1 170px!important}input[type=range]{flex:1;min-width:80px;accent-color:#e8a13a}output{min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){body{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(230px,30%)}#panel{max-height:none;align-content:start}}
+</style>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script></head><body>
+<main id="stage"><div id="boot">Waking them up</div><pre id="hud"></pre></main>
+<section id="panel">
+  <div class="row" id="spawn"></div>
+  <div class="row"><label>Level <input id="lvl" type="range" min="1" max="20" value="3"><output id="lvlv">3</output></label><select id="where" aria-label="Room"><option value="ward">Magical ward</option><option value="dark">Dark room</option><option value="bright">Bright room</option></select><select id="who" aria-label="Player"><option value="bot">Bot player</option><option value="still">Stands still</option><option value="you">You walk</option><option value="none">Nobody</option></select></div>
+  <div class="row"><button id="slow" aria-pressed="false">Slow motion</button><button id="labels" aria-pressed="true">Labels</button><button id="hitall">Hit all</button><button id="fix">Repair</button><button id="clear">Clear</button><button id="cam">Camera</button></div>
+</section>
+<script type="module" src="./js/mobs/dev.js"></script></body></html>

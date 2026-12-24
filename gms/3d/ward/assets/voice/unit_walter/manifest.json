@@ -1,0 +1,124 @@
+{
+ "evening": {
+  "0": {
+   "file": "evening_0.mp3",
+   "seconds": 2.71,
+   "key": "bdb56d0a9d02",
+   "text": "Supper's in. Sit anywhere. Not there."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 2.06,
+   "key": "d98ed413ab22",
+   "text": "Lettuce is running two minutes late."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 2.23,
+   "key": "39b86c898a75",
+   "text": "Mind the carrots. They've a connection to make."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 2.45,
+   "key": "6e6a2a8405b5",
+   "text": "Fourteen, all stops to the compost."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 3.69,
+   "key": "58e36d3c280a",
+   "text": "Thirty-eight years on the fourteen. Never once left anybody running."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 4.27,
+   "key": "46b78950edf1",
+   "text": "Beans at quarter past eight. If you give a bean a time, it turns up."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 3.18,
+   "key": "95e15af30e81",
+   "text": "My wife kept the garden. I'm only covering her shift."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 2.58,
+   "key": "3042e6ad1f74",
+   "text": "You can tell a good day by the state of your knees."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 3.65,
+   "key": "e6ecaf7f1041",
+   "text": "People say plants don't mind. Tell that to a cabbage you've kept waiting."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 3.5,
+   "key": "507b58a95129",
+   "text": "That's a delay, that is. That goes in the book."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 2.89,
+   "key": "74694099c1ab",
+   "text": "Steady! There's strawberries standing."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 2.64,
+   "key": "78998c88bbb3",
+   "text": "Good work. That's us back on schedule."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 4.0,
+   "key": "0a4b37d54751",
+   "text": "Right place, right time. I'd have given you a badge."
+  }
+ },
+ "water": {
+  "0": {
+   "file": "water_0.mp3",
+   "seconds": 3.87,
+   "key": "580b84498076",
+   "text": "Not on the leaves. Lovely. That's how she did it."
+  },
+  "1": {
+   "file": "water_1.mp3",
+   "seconds": 3.01,
+   "key": "c138aa3c95c7",
+   "text": "Bang on time. Did you see them perk up?"
+  },
+  "2": {
+   "file": "water_2.mp3",
+   "seconds": 2.13,
+   "key": "aa109c42fa27",
+   "text": "Two more days and those are supper."
+  }
+ },
+ "hens": {
+  "0": {
+   "file": "hens_0.mp3",
+   "seconds": 4.18,
+   "key": "d3d0a82e30f9",
+   "text": "That's Brenda, Mrs Patel, Express and Other Brenda."
+  },
+  "1": {
+   "file": "hens_1.mp3",
+   "seconds": 4.8,
+   "key": "c1a58e90af02",
+   "text": "Express won't come. Express never comes. That's why she's called it."
+  }
+ }
+}

@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ward props</title>
+<style>html,body{margin:0;height:100%;background:#cfd4d4;overflow:hidden}canvas{display:block}#t{position:fixed;left:8px;top:6px;font:12px sans-serif;color:#223;white-space:pre}.l{position:fixed;font:11px sans-serif;color:#223}</style>
+<div id="t"></div>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script>
+<script type="module">
+// ?type=bed&v=2&yaw=30&pitch=15&dist=2.5&at=x,y,z[&fov=40] | ?sheet=1[&v=1] | ?layout=1[&cam=x,y,z&at=x,y,z][&col=1] ; &q=low|medium|high|ultra
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildProp, PROP_TYPES } from './js/props/index.js';
+import { PLACEMENTS, ROOM, WALL_MOUNTED, PLAYER_RADIUS } from './js/layout.js';
+const P = new URLSearchParams(location.search), num = (k, d) => P.has(k) ? +P.get(k) : d, vec = (k, d) => P.has(k) ? P.get(k).split(',').map(Number) : d, quality = P.get('q') || 'high';
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num("exp", 0.55); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#c9cfcf');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const key = new THREE.DirectionalLight('#fff4e6', 3.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 5; scene.add(key, key.target);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b9c6c4', roughness: 0.7 })); floor.receiveShadow = true; scene.add(floor);
+const wallM = new THREE.MeshStandardMaterial({ color: '#EDEFEA', roughness: 0.9 });
+const camera = new THREE.PerspectiveCamera(num('fov', 40), innerWidth / innerHeight, 0.03, 60);
+const light = (c, r) => { key.position.set(c.x + r * 0.7, c.y + r * 1.5, c.z + r * 1.1); key.target.position.copy(c); const s = key.shadow.camera; s.left = s.bottom = -r; s.right = s.top = r; s.near = 0.1; s.far = r * 5; s.updateProjectionMatrix(); };
+const all = [];
+const place = (type, x, z, rot, variant) => { const p = buildProp(type, { variant, quality }); p.object.position.set(x, 0, z); p.object.rotation.y = rot; scene.add(p.object); p.object.updateMatrixWorld(true); all.push({ type, variant, ...p }); return p; };
+const showCol = p => p.colliders.forEach(c => { const m = new THREE.Mesh(new THREE.BoxGeometry(c.w, 1.2, c.d), new THREE.MeshBasicMaterial({ color: '#ff3355', wireframe: true })); m.position.set(c.x, 0.6, c.z); m.rotation.y = c.rot || 0; p.object.add(m); });
+let target = new THREE.Vector3();
+if (P.get('layout')) {
+  for (const q of PLACEMENTS) { const p = place(q.type, q.x, q.z, q.rot || 0, q.variant); if (P.get('col')) showCol(p); }
+  if (!P.get('nowall')) for (const [w, h, x, z, r] of [[ROOM.w, 4.2, 0, -ROOM.d / 2, 0], [ROOM.d, 4.2, -ROOM.w / 2, 0, Math.PI / 2], [ROOM.d, 4.2, ROOM.w / 2, 0, -Math.PI / 2], [ROOM.w, 4.2, 0, ROOM.d / 2, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallM); m.position.set(x, h / 2, z); m.rotation.y = r; m.receiveShadow = true; scene.add(m); }
+  camera.position.set(...vec('cam', [0.6, 1.62, 3.3])); target.set(...vec('at', [0, 1.1, -2])); camera.fov = num('fov', 60); light(new THREE.Vector3(), 7);
+} else if (P.get('sheet')) {
+  const n = PROP_TYPES.length, cols = 6; camera.fov = num('fov', 30);
+  PROP_TYPES.forEach((t, i) => { const x = (i % cols - 2.5) * 2.7, z = Math.floor(i / cols) * 3.4 - 4; place(t, x, z, 0.5, num('v', 2)); });
+  camera.position.set(0, 9, 17); target.set(0, 0.6, 0.6); light(new THREE.Vector3(), 11);
+} else {
+  const type = P.get('type') || 'bed', p = place(type, 0, 0, 0, num('v', 1)); if (P.get('col')) showCol(p);
+  const box = new THREE.Box3().setFromObject(p.object), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  if (WALL_MOUNTED.has(type)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 4.2), wallM); m.position.y = 2.1; m.receiveShadow = true; scene.add(m); }
+  target.set(...vec('at', c.toArray())); const d = num('dist', s * 1.35), y = num('yaw', 30) * Math.PI / 180, a = num('pitch', 15) * Math.PI / 180;
+  camera.position.set(target.x + d * Math.sin(y) * Math.cos(a), target.y + d * Math.sin(a), target.z + d * Math.cos(y) * Math.cos(a)); light(c, Math.max(1.2, s * 0.8));
+}
+camera.lookAt(target); camera.updateProjectionMatrix(); const ctl = new OrbitControls(camera, renderer.domElement); ctl.target.copy(target); ctl.update();
+const tris = o => { let t = 0; o.traverse(m => { if (m.isMesh && m.geometry.index) t += m.geometry.index.count / 3; }); return t; };
+window.__stats = () => { const by = {}, mats = new Set(); let total = 0, meshes = 0; for (const a of all) { const t = tris(a.object); (by[a.type] ||= []).push(t); total += t; a.object.traverse(m => { if (m.isMesh && m.material.name) { mats.add(m.material.name); meshes++; } }); } return { total, meshes, materials: [...mats], by, frame: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles } }; };
+// Surface-sampled voxel overlap between props, plus walkability on the collider grid.
+window.__check = (V = 0.02) => {
+  const cells = new Map(), hits = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3(), bounds = [];
+  all.forEach((p, i) => { p.object.traverse(m => { if (!m.isMesh || !m.material.name) return; const g = m.geometry, pos = g.attributes.position, ix = g.index.array;
+    for (let t = 0; t < ix.length; t += 3) { a.fromBufferAttribute(pos, ix[t]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, ix[t + 1]).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(pos, ix[t + 2]).applyMatrix4(m.matrixWorld);
+      const n = Math.min(120, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / V)) || 1;
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { q.copy(a).multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n); if (Math.abs(q.x) > ROOM.w / 2 + 0.001 || Math.abs(q.z) > ROOM.d / 2 + 0.001 || q.y < -0.002) hits[p.type + ' OUTSIDE'] = (hits[p.type + ' OUTSIDE'] || 0) + 1; const k = Math.floor(q.x / V) + ',' + Math.floor(q.y / V) + ',' + Math.floor(q.z / V), o = cells.get(k); if (o === undefined) cells.set(k, i); else if (o !== i && o >= 0) { const nm = `${all[o].type}${all[o].variant || ''} x ${p.type}${p.variant || ''}`; (hits[nm] ||= { n: 0, at: q.toArray().map(x => +x.toFixed(2)) }).n++; } } } }); });
+  // flood fill of player centre positions
+  const R = PLAYER_RADIUS, S = 0.05, W = Math.round(ROOM.w / S), D = Math.round(ROOM.d / S), rects = all.flatMap(p => p.colliders.map(c => { const r = p.object.rotation.y, x = p.object.position.x + c.x * Math.cos(r) + c.z * Math.sin(r), z = p.object.position.z - c.x * Math.sin(r) + c.z * Math.cos(r); return { type: p.type, v: p.variant, x, z, w: c.w, d: c.d, r: r + (c.rot || 0) }; }));
+  const free = (x, z) => Math.abs(x) < ROOM.w / 2 - R && Math.abs(z) < ROOM.d / 2 - R && rects.every(c => { const dx = x - c.x, dz = z - c.z, lx = dx * Math.cos(c.r) - dz * Math.sin(c.r), lz = dx * Math.sin(c.r) + dz * Math.cos(c.r); return Math.hypot(Math.max(0, Math.abs(lx) - c.w / 2), Math.max(0, Math.abs(lz) - c.d / 2)) > R; });
+  const seen = new Set(), st = [[Math.round((0.6 + ROOM.w / 2) / S), Math.round((3.3 + ROOM.d / 2) / S)]]; while (st.length) { const [i, j] = st.pop(), k = i + j * 1000; if (seen.has(k) || i < 0 || j < 0 || i > W || j > D || !free(i * S - ROOM.w / 2, j * S - ROOM.d / 2)) continue; seen.add(k); st.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+  const aisle = []; for (let z = -4; z <= 4; z += 0.5) { let n = 0; for (let i = 0; i <= W; i++) if (seen.has(i + Math.round((z + ROOM.d / 2) / S) * 1000)) n++; aisle.push(+(n * S).toFixed(2)); }
+  return { hits, reachable_m2: +(seen.size * S * S).toFixed(1), aisle };
+};
+let f = 0; const loop = () => { requestAnimationFrame(loop); renderer.render(scene, camera); if (++f === 3) window.__ready = true; }; loop();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>

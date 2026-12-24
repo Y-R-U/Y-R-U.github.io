@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Ward: Marjorie</title><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../../../../lib/three/0.160.0/three.module.js","three/addons/":"../../../../lib/three/0.160.0/addons/"}}</script>
+<script type="module">
+// ?act=look|write|cup|wide|point  yaw (deg)  dist  height  mood  talk=1  hair  color
+import * as THREE from 'three'; import { STRANGER } from '../../js/people/stranger.js'; import { makePerson } from '../../js/people/index.js';
+const q = new URLSearchParams(location.search), N = (k, d) => q.has(k) ? +q.get(k) : d, r = new THREE.WebGLRenderer({ antialias: true }); r.toneMapping = THREE.ACESFilmicToneMapping; r.setPixelRatio(2); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 50); s.background = new THREE.Color('#9fb0a4'); s.add(new THREE.HemisphereLight('#fff', '#8d949a', 1.6)); const l = new THREE.DirectionalLight('#fff4e4', 2.2); l.position.set(1.5, 3, 2.5); s.add(l);
+const who = { ...STRANGER.who }; if (q.has('hair')) who.hair = q.get('hair'); if (q.has('color')) who.hairColor = q.get('color'); if (q.has('seed')) who.seed = N('seed', 1);
+const { person } = await makePerson('blend', { ...who, quality: 'high' }); const f = await person.faced(); await f.age(-STRANGER.young); f.feel(q.get('mood') || 'wild'); const own = STRANGER.wear(person), n = { act: q.get('act'), speed: 0, mouth: () => q.has('talk') ? 0.7 : 0, target: { x: 3, y: 1.6, z: 3 } }; s.add(person.object); if (q.has('talk')) person.setPose('talk');
+const y = N('yaw', 0) * Math.PI / 180, d = N('dist', 3.6), h = N('height', 0.95); c.position.set(Math.sin(y) * d, h + 0.05, Math.cos(y) * d); c.lookAt(0, h, 0); person.look(c.position); for (let i = 0; i < 150; i++) { person.update(1 / 60, 0); person.mouth(n.mouth()); own.update(n, 1 / 60); } r.render(s, c); r.render(s, c); window.__ready = true;
+</script>

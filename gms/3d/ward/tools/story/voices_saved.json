@@ -1,0 +1,434 @@
+{
+ "nurse": {
+  "id": "b356ff65a89a4db2a12ef692f5c1b6ba",
+  "seed": 8,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "d3bb43e9fe0946e2b7505e85739828be",
+   "ref_text": "Hello, you. Are you with me? There we are. No rush, take all the time you need.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 8
+  }
+ },
+ "doctor": {
+  "id": "921b4be0626f4e4d8578dc72da2a3f33",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "f183e789aff34268a01f1d7bbabb81ad",
+   "ref_text": "Good morning. I'd like to tell you what we know about last night. Stop me whenever you like.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "visitor": {
+  "id": "9495639edd4c467ba31d63ecc4523f43",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "94f95014ba42467dbcd38b2fc9a159c0",
+   "ref_text": "Morning, love. Don't mind me, I'm only here for the biscuits. It's just a chair, darling.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "guide": {
+  "id": "d3f11e2ad24e41da900741f650c3eaa4",
+  "seed": 9,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "dd2063c21a88432eb7c55debb8dced7d",
+   "ref_text": "You're late! Four hundred years without a day off, and you're late! Come here, where I can see you.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 9
+  }
+ },
+ "hero_man": {
+  "id": "3f4b0a94859b4e4faec04119816c73c5",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "d0499cde93124923b879034f8d39c34e",
+   "ref_text": "I remember the eyes. I thought I was helping. Is Mum okay? What happened?",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "hero_woman": {
+  "id": "75fe314030dd4101abd9d9845fef9cfe",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "9ffe5df667d846c3b06a5a0588bd3e54",
+   "ref_text": "I remember the eyes. I thought I was helping. Is Mum okay? What happened?",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "mum": {
+  "id": "7d7c35b365c6405ba3d5dc4f4a032cab",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "069c0bed251c4703bbdd06086100be20",
+   "ref_text": "Are you hungry? I've made tea. I've made quite a lot of tea, actually. Come here, love, you're home.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "dad": {
+  "id": "8620280072b5421d83d41ff6005d2dd6",
+  "seed": 8,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "e27bc18aa1cf4e48941e06f1bbf6220b",
+   "ref_text": "Hello, mate. I've made a start on things, with tape. It's amazing what you can do with tape.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 8
+  }
+ },
+ "gnome": {
+  "id": "396be183656c4772935ab830d459cacc",
+  "seed": 8,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "b3c8a571e9f54dc9a11957bc77965573",
+   "ref_text": "Oi! Big feet! Out here! I'm the one in the hat! That's not pruning, that's a grudge!",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 8
+  }
+ },
+ "bear": {
+  "id": "2a5e76df7aae4a7c805331fd33b460d6",
+  "seed": 9,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "4123f75ab8e844dd9c30ae69daba0e9e",
+   "ref_text": "You woke me. Now stand there, and mean it. The path is yours. The mushrooms are mine.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 9
+  }
+ },
+ "gardener": {
+  "id": "68d96a14c88d444a85bf98dc68aeaeb4",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "1b31c14e16ae46e7bebacc30f3ac6221",
+   "ref_text": "Forty-one years I have kept this park. Mind the edges. I cut those with scissors.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "ibis": {
+  "id": "8d58968e16b44836aeaeef955e017bf3",
+  "seed": 8,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "f78485daf00e401f86fcef657b0b6037",
+   "ref_text": "Kneel! Or crouch. Or whatever knees do. Not the chips! Anything but the chips! Pick them UP!",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 8
+  }
+ },
+ "stranger": {
+  "id": "0c07e830f2d94ad99705632efa9406fa",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "8eb14af8711849b38704dd0a5ab48143",
+   "ref_text": "That was a black bear. I saw all of it. I've been coming up here for fourteen years. You're shaking. So am I. I've got a flask here, it's only tea.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "sergeant": {
+  "id": "e0df32c3334242388628a8b2f55c645c",
+  "seed": 9,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "5ce3317248154df898d583ab3ceb39cf",
+   "ref_text": "Mind the step. Everybody forgets the step. You're no trouble, love. The drinks machine, now. That's trouble.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 9
+  }
+ },
+ "constable": {
+  "id": "ee4ff570cc754cf3a0667e7cc813404e",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "e3238118369f45c2954ed7d30706e214",
+   "ref_text": "Hi. I'm not staring. I was checking. Sorry. There's egg, there's cheese, and there's one I'm not sure about.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "paramedic": {
+  "id": "d88f15bc5cdb4ff097e334a9939cc649",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "bfc5cc3d36644a8bb7e36d564cd6d4cc",
+   "ref_text": "Easy now. We've got you. Shoes on the trolley. Mind the step.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "bolster": {
+  "id": "676f74b1feba4d23bdbfcfdc44c269e5",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "7b5905350c7449f28ad30fabd81065c5",
+   "ref_text": "Evening. On the ring, a partner turns up. Off the ring, nobody does. Simple, and nobody has to fill in a form.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "desmond": {
+  "id": "5474c0b2439c405287b9fae6c8da6ad1",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "722b6ee2edd848ffb33bb6916a86a0a9",
+   "ref_text": "Morning. There's toast. The kettle's just boiled, and nobody's in a hurry.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "stranger_first": {
+  "id": "fb739c6d4bbf4f6fbf2e39a3024b88f6",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "9b48784d75b44526886bfa794d8d86c0",
+   "ref_text": "Don't move! That was a black bear! And it ran away! It's tea. No, it's soup. I've got theories.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "bear_first": {
+  "id": "357fcc37ab194c7fa358cd8dcb6bb2c0",
+  "seed": 10,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "d4c56767a4ed45e79f0e012c96cdc2e2",
+   "ref_text": "Hmf. Visitors. And it is only Tuesday. Five more centuries. Was that too much to ask?",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 10
+  }
+ },
+ "wren": {
+  "id": "8a59fe1a4a524b3a9e65491d14c52613",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "0525f832f54d483ebe01548af06bf132",
+   "ref_text": "You can use any of the brushes. That one's a bit bald. I like that one best.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ },
+ "walter": {
+  "id": "1020d13053b64c7d85e2b0f313effa43",
+  "seed": 10,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "d0c97de633be4cc9a6f642622c4f8164",
+   "ref_text": "Beans. You talk to them, they don't answer. It suits everybody.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 10
+  }
+ },
+ "kit": {
+  "id": "41be8e5925bf4873bbfd689a6b01deab",
+  "seed": 10,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "34f7a7e2270540878e3b9b6364a9f2a1",
+   "ref_text": "I've got three chords. They're good ones, though. I'm being careful with them.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 10
+  }
+ },
+ "ines": {
+  "id": "44faf2f389cb4ef3a9030f72b2b13df1",
+  "seed": 7,
+  "settings": {
+   "mode": "clone",
+   "speaker": "Ryan",
+   "language": "English",
+   "instruct": "",
+   "reference_id": "2311b67e9bd84a09821b8a7e1d1b9810",
+   "ref_text": "Sit. You have the face of someone who lets old women win. In Porto I played nine men at once.",
+   "temperature": 0.9,
+   "top_p": 1.0,
+   "top_k": 50,
+   "repetition_penalty": 1.05,
+   "speed": 1,
+   "seed": 7
+  }
+ }
+}

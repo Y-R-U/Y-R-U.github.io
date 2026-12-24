@@ -1,0 +1,982 @@
+{
+ "speakers": {
+  "sergeant": {
+   "name": "Sergeant",
+   "colour": "#a9c6f5"
+  },
+  "constable": {
+   "name": "Constable",
+   "colour": "#c4e0ff"
+  },
+  "desmond": {
+   "name": "Desmond",
+   "color": "#f0c9a0"
+  },
+  "ines": {
+   "name": "Ines",
+   "color": "#dcb8d8"
+  }
+ },
+ "scenes": {
+  "clothes": {
+   "cl_stop": {
+    "who": "mum",
+    "text": "Stop there. You're not going anywhere in those. Arms out."
+   },
+   "cl_bag": {
+    "who": "mum",
+    "text": "Clothes! I did pack them, you know. For the hospital. A whole bag. Then I got there, and I was holding biscuits."
+   },
+   "cl_iron": {
+    "who": "mum",
+    "text": "They're all ironed. I ironed the socks, love. I couldn't stop."
+   },
+   "cl_h_honest": {
+    "who": "hero",
+    "text": "They smell like home."
+   },
+   "cl_r_honest": {
+    "who": "mum",
+    "text": "That's only the washing powder. I'm never changing that powder."
+   },
+   "cl_h_joke": {
+    "who": "hero",
+    "text": "I was getting used to the pyjamas."
+   },
+   "cl_r_joke": {
+    "who": "mum",
+    "text": "So was I, love. That's when I got the iron out."
+   },
+   "cl_h_scared": {
+    "who": "hero",
+    "text": "What if they don't fit any more?"
+   },
+   "cl_r_scared": {
+    "who": "mum",
+    "text": "Then we let them out a bit. That's all you ever do, love. You let things out a bit."
+   },
+   "cl_r_silent": {
+    "who": "mum",
+    "text": "You just hold them for a minute. They've waited this long."
+   },
+   "cl_turn": {
+    "who": "mum",
+    "text": "Go on. I'll turn round. I'm turning round!"
+   },
+   "cl_there": {
+    "who": "mum",
+    "text": "There you are. There you are."
+   },
+   "cl_pocket": {
+    "who": "mum",
+    "text": "There's a biscuit in the pocket. I can't help it."
+   },
+   "cl_dad": {
+    "who": "dad",
+    "text": "Look at that. A person with pockets."
+   }
+  },
+  "first": {
+   "fa_rang": {
+    "who": "constable",
+    "text": "I rang your house. It rang once. Half of once."
+   },
+   "fa_thanks": {
+    "who": "constable",
+    "text": "It was your dad. He said thank you eleven times. I counted. Sorry. I count things."
+   },
+   "fa_clue": {
+    "who": "sergeant",
+    "text": "Six letters, Tim. Comes at any hour."
+   },
+   "fa_doctor": {
+    "who": "constable",
+    "text": "Doctor?"
+   },
+   "fa_p": {
+    "who": "sergeant",
+    "text": "It starts with a P."
+   },
+   "fa_h_honest": {
+    "who": "hero",
+    "text": "I don't want him to see me in here."
+   },
+   "fa_r_honest": {
+    "who": "sergeant",
+    "text": "Then he won't. It's only a door, love. I've got the key."
+   },
+   "fa_h_joke": {
+    "who": "hero",
+    "text": "Was he cross?"
+   },
+   "fa_r_joke": {
+    "who": "constable",
+    "text": "He asked if you'd had any supper. I said, egg. He said, good."
+   },
+   "fa_h_scared": {
+    "who": "hero",
+    "text": "Did I hurt anybody?"
+   },
+   "fa_r_scared": {
+    "who": "sergeant",
+    "text": "No. Nobody. You've got my word, and I don't lend it out."
+   },
+   "fa_r_silent": {
+    "who": "sergeant",
+    "text": "You don't have to talk, love. He does enough for the three of us."
+   },
+   "fa_out": {
+    "who": "sergeant",
+    "text": "Come on. Out here, before he's parked. Nobody should be met from behind that thing."
+   },
+   "fa_step": {
+    "who": "sergeant",
+    "text": "Mind the step. Everybody forgets the step."
+   },
+   "fa_nag": {
+    "who": "constable",
+    "text": "It's this way. It's the only way, really."
+   },
+   "fa_hello": {
+    "who": "dad",
+    "text": "Hello, mate."
+   },
+   "fa_shoes": {
+    "who": "dad",
+    "text": "I was going to put shoes on. And then I was here."
+   },
+   "fa2_h_honest": {
+    "who": "hero",
+    "text": "I'm sorry, Dad."
+   },
+   "fa2_r_honest": {
+    "who": "dad",
+    "text": "I know. I'll be sorry with you. We'll get it done in half the time."
+   },
+   "fa2_h_joke": {
+    "who": "hero",
+    "text": "Are those Mum's slippers?"
+   },
+   "fa2_r_joke": {
+    "who": "dad",
+    "text": "They were by the door. They're very comfortable, actually. Don't tell her."
+   },
+   "fa2_h_scared": {
+    "who": "hero",
+    "text": "Is Mum all right?"
+   },
+   "fa2_r_scared": {
+    "who": "dad",
+    "text": "She's on the stairs with the phone in her lap. I told her, it's already rung. She said, you never know."
+   },
+   "fa2_r_silent": {
+    "who": "dad",
+    "text": "That's all right. I practised something in the car, and it's gone."
+   },
+   "fa_tape": {
+    "who": "dad",
+    "text": "I brought the tape. Look. I must have picked it up. I don't know what I thought I was going to stick."
+   },
+   "fa_sign": {
+    "who": "dad",
+    "text": "Do I sign something?"
+   },
+   "fa_sign2": {
+    "who": "sergeant",
+    "text": "There. And there. Not there, that's my crossword."
+   },
+   "fa_six": {
+    "who": "sergeant",
+    "text": "Oh. Six letters."
+   },
+   "fa_get": {
+    "who": "constable",
+    "text": "Did you get it?"
+   },
+   "fa_got": {
+    "who": "sergeant",
+    "text": "I got it, Tim."
+   },
+   "fa_rolls": {
+    "who": "constable",
+    "text": "These are for the car. It's four sausage rolls. It's six. Sorry."
+   },
+   "fa_ty": {
+    "who": "dad",
+    "text": "Thank you. Thanks very much. Thank you."
+   },
+   "fa_14": {
+    "who": "constable",
+    "text": "Fourteen."
+   },
+   "fa_bye": {
+    "who": "sergeant",
+    "text": "Mind how you go, the pair of you. It's wet out."
+   },
+   "da_belt": {
+    "who": "dad",
+    "text": "Belt."
+   },
+   "da_on": {
+    "who": "hero",
+    "text": "It's on."
+   },
+   "da_rolls": {
+    "who": "dad",
+    "text": "Have a sausage roll. I've had one. I've had two."
+   },
+   "da_little": {
+    "who": "dad",
+    "text": "When you were little, you wouldn't sleep. So I'd put you in the car, in your pyjamas, and drive you round the block. Three in the morning. Same as now."
+   },
+   "da_where": {
+    "who": "hero",
+    "text": "Where did we go?"
+   },
+   "da_lights": {
+    "who": "dad",
+    "text": "Nowhere. You looked at the lights."
+   },
+   "da_red": {
+    "who": "dad",
+    "text": "There's nobody coming. There's never anybody coming. I always wait, though."
+   },
+   "da_thanks": {
+    "who": "hero",
+    "text": "Dad? Thanks for coming."
+   },
+   "da_up": {
+    "who": "dad",
+    "text": "I was up."
+   },
+   "da_stairs": {
+    "who": "dad",
+    "text": "Your mum'll be on the stairs. We'll just let her be on the stairs."
+   },
+   "ma_curtain": {
+    "who": "mum",
+    "text": "I'm not waking you. I'm only opening the curtain."
+   },
+   "ma_tea": {
+    "who": "mum",
+    "text": "It's gone eleven. There's tea. There's been tea since six."
+   },
+   "ma_slipper": {
+    "who": "dad",
+    "text": "Morning, mate. She wants her slippers back. One of them's mostly tape now."
+   }
+  },
+  "telly": {
+   "te_open": {
+    "who": "sergeant",
+    "text": "Your dad's outside. He's been outside for ten minutes. He's trying to park straight."
+   },
+   "te_dad": {
+    "who": "dad",
+    "text": "Evening. Morning. It's the telly, mate. It's gone again."
+   },
+   "te_h_honest": {
+    "who": "hero",
+    "text": "I'm sorry about the telly."
+   },
+   "te_r_honest": {
+    "who": "dad",
+    "text": "It's all right. It was only ever the news."
+   },
+   "te_h_joke": {
+    "who": "hero",
+    "text": "Did the tape hold?"
+   },
+   "te_r_joke": {
+    "who": "dad",
+    "text": "The tape's fine. The tape's the only bit that's still a telly."
+   },
+   "te_h_scared": {
+    "who": "hero",
+    "text": "What if it isn't the telly, next time?"
+   },
+   "te_r_scared": {
+    "who": "dad",
+    "text": "Then it isn't. I came out for you, mate. I never once came out for a telly."
+   },
+   "te_r_silent": {
+    "who": "dad",
+    "text": "You don't have to say anything. The telly never did. Not since Tuesday."
+   },
+   "te_d1": {
+    "who": "dad",
+    "text": "We've been listening to the radio, your mum and me. It's like the telly, but you do the pictures yourself."
+   },
+   "te_d2": {
+    "who": "dad",
+    "text": "She does lovely pictures."
+   }
+  },
+  "tidy": {
+   "ti_open": {
+    "who": "sergeant",
+    "text": "Look at this blanket. Look at those corners! Come out here, love. I want your mother to see this."
+   },
+   "ti_mum": {
+    "who": "mum",
+    "text": "Hello, love. I put a coat on. I didn't get any further than the coat."
+   },
+   "ti_teach": {
+    "who": "sergeant",
+    "text": "Is that your teaching, the corners?"
+   },
+   "ti_years": {
+    "who": "mum",
+    "text": "Twelve years, I've been asking for corners!"
+   },
+   "ti_h_honest": {
+    "who": "hero",
+    "text": "I wanted to leave it nice."
+   },
+   "ti_r_honest": {
+    "who": "mum",
+    "text": "You did. You did, love. It's the nicest one I've ever seen in here. It's the only one."
+   },
+   "ti_h_joke": {
+    "who": "hero",
+    "text": "Don't get used to it."
+   },
+   "ti_r_joke": {
+    "who": "mum",
+    "text": "I'm having it framed. Can I have it framed?"
+   },
+   "ti_h_scared": {
+    "who": "hero",
+    "text": "I was scared the whole time."
+   },
+   "ti_r_scared": {
+    "who": "mum",
+    "text": "I know, love. So was I. And you still did the corners."
+   },
+   "ti_r_silent": {
+    "who": "mum",
+    "text": "You don't have to say anything. I've seen the corners."
+   },
+   "ti_d1": {
+    "who": "mum",
+    "text": "I was so frightened, on the way. And then I saw a blanket. And I thought, well. There you are."
+   },
+   "ti_d2": {
+    "who": "mum",
+    "text": "I'm crying at a blanket. Don't look at me. Look at the lights."
+   }
+  },
+  "again": {
+   "ag_open": {
+    "who": "sergeant",
+    "text": "Come on, sweetheart. He's here."
+   },
+   "ag_tea": {
+    "who": "constable",
+    "text": "I've made him a tea. Two sugars. I know that, now."
+   },
+   "ag_dad": {
+    "who": "dad",
+    "text": "Hello, mate."
+   },
+   "ag_coat": {
+    "who": "dad",
+    "text": "I keep the coat by the bed, these days. It saves time."
+   },
+   "ag_h_honest": {
+    "who": "hero",
+    "text": "You look tired, Dad."
+   },
+   "ag_r_honest": {
+    "who": "dad",
+    "text": "I am, a bit. It's all right. It's the good sort. I know where you are."
+   },
+   "ag_h_joke": {
+    "who": "hero",
+    "text": "We should get a season ticket."
+   },
+   "ag_r_joke": {
+    "who": "dad",
+    "text": "Ha. No. Come on. Let's go home."
+   },
+   "ag_h_scared": {
+    "who": "hero",
+    "text": "Are you going to stop coming?"
+   },
+   "ag_r_scared": {
+    "who": "dad",
+    "text": "No. No. That's the one thing I've got worked out."
+   },
+   "ag_r_silent": {
+    "who": "dad",
+    "text": "No. Me neither."
+   },
+   "ag_d1": {
+    "who": "dad",
+    "text": "I haven't got anything clever tonight."
+   },
+   "ag_d2": {
+    "who": "hero",
+    "text": "You can put the radio on."
+   },
+   "ag_d3": {
+    "who": "dad",
+    "text": "It's all right. I like it like this. I can hear you're there."
+   }
+  },
+  "kitchen": {
+   "ki_open": {
+    "who": "constable",
+    "text": "Your mum's here! She's brought us a lasagne. It's three in the morning. It's still warm!"
+   },
+   "ki_best": {
+    "who": "sergeant",
+    "text": "It's the best thing that's happened on this shift."
+   },
+   "ki_mum": {
+    "who": "mum",
+    "text": "It's the fridge, love. It's all out on the back step. I thought, it's cold out. So really, that's still a fridge."
+   },
+   "ki_h_honest": {
+    "who": "hero",
+    "text": "I didn't know it was the fridge."
+   },
+   "ki_r_honest": {
+    "who": "mum",
+    "text": "I know you didn't. It had its back to you."
+   },
+   "ki_h_joke": {
+    "who": "hero",
+    "text": "So it's ice cream for breakfast."
+   },
+   "ki_r_joke": {
+    "who": "mum",
+    "text": "It's ice cream for everybody. I've rung your nan."
+   },
+   "ki_h_scared": {
+    "who": "hero",
+    "text": "I'm scared I'll do it again."
+   },
+   "ki_r_scared": {
+    "who": "mum",
+    "text": "You might, love. Then I'll get up again. I'm good at getting up."
+   },
+   "ki_r_silent": {
+    "who": "mum",
+    "text": "You don't have to say anything. I'm only telling you so you don't step in the yoghurt."
+   },
+   "ki_d1": {
+    "who": "mum",
+    "text": "Your dad wanted to come. I said, no, Graham. Somebody has to sit with the yoghurt."
+   },
+   "ki_d2": {
+    "who": "mum",
+    "text": "I'd have come in my bare feet, you know."
+   },
+   "ki_d3": {
+    "who": "hero",
+    "text": "I know, Mum."
+   }
+  },
+  "ward": {
+   "wa_open": {
+    "who": "sergeant",
+    "text": "Your mum's here, love. And the hospital rang. Somebody called Nina. She wouldn't get off the phone until I told her you'd eaten."
+   },
+   "wa_mum": {
+    "who": "mum",
+    "text": "I went to the wrong one! I went to the hospital. I was standing there, with grapes."
+   },
+   "wa_h_honest": {
+    "who": "hero",
+    "text": "I made a mess there, didn't I?"
+   },
+   "wa_r_honest": {
+    "who": "mum",
+    "text": "Nina says they've got a man for that. She says he's been bored since March."
+   },
+   "wa_h_joke": {
+    "who": "hero",
+    "text": "Where are the grapes?"
+   },
+   "wa_r_joke": {
+    "who": "mum",
+    "text": "I ate them. I was nervous."
+   },
+   "wa_h_scared": {
+    "who": "hero",
+    "text": "Do they still want me back?"
+   },
+   "wa_r_scared": {
+    "who": "mum",
+    "text": "She's kept your bed. She told me twice."
+   },
+   "wa_r_silent": {
+    "who": "mum",
+    "text": "Come here. Let me look at you. There."
+   },
+   "wa_d1": {
+    "who": "mum",
+    "text": "She rang me as well, that Nina. At two in the morning. She finishes at seven."
+   },
+   "wa_d2": {
+    "who": "mum",
+    "text": "They don't have to ring, you know. They just do."
+   }
+  },
+  "both": {
+   "bo_open": {
+    "who": "sergeant",
+    "text": "There's two of them tonight. They're having a discussion about the car."
+   },
+   "bo_mum": {
+    "who": "mum",
+    "text": "We couldn't decide who should come. So we both came."
+   },
+   "bo_dad": {
+    "who": "dad",
+    "text": "Then we couldn't decide who should drive."
+   },
+   "bo_h_honest": {
+    "who": "hero",
+    "text": "You didn't both have to come."
+   },
+   "bo_r_honest": {
+    "who": "mum",
+    "text": "We did, though. There's only the one car."
+   },
+   "bo_h_joke": {
+    "who": "hero",
+    "text": "So who's driving?"
+   },
+   "bo_r_joke": {
+    "who": "dad",
+    "text": "I am. And so is she."
+   },
+   "bo_h_scared": {
+    "who": "hero",
+    "text": "Are you arguing because of me?"
+   },
+   "bo_r_scared": {
+    "who": "mum",
+    "text": "No, love. We've been arguing about that car since before you were born."
+   },
+   "bo_r_silent": {
+    "who": "dad",
+    "text": "We don't know what to say, either. That's why there's two of us."
+   },
+   "bo_d1": {
+    "who": "mum",
+    "text": "You're very close to that van, Graham."
+   },
+   "bo_d2": {
+    "who": "dad",
+    "text": "That's a house, Helen. It isn't going anywhere."
+   },
+   "bo_d3": {
+    "who": "mum",
+    "text": "I'm only saying."
+   }
+  },
+  "quiet": {
+   "qu_open": {
+    "who": "sergeant",
+    "text": "He's here, love. I've sat him down with my crossword. He's got two wrong, and I haven't the heart."
+   },
+   "qu_dad": {
+    "who": "dad",
+    "text": "No rush, mate. I'm on nine across."
+   },
+   "qu_h_honest": {
+    "who": "hero",
+    "text": "I don't know what to say."
+   },
+   "qu_r_honest": {
+    "who": "dad",
+    "text": "No. Seven letters. I was hoping you'd know."
+   },
+   "qu_h_joke": {
+    "who": "hero",
+    "text": "Try kettle."
+   },
+   "qu_r_joke": {
+    "who": "dad",
+    "text": "I've tried kettle. I always try kettle."
+   },
+   "qu_h_scared": {
+    "who": "hero",
+    "text": "Are you getting tired of this?"
+   },
+   "qu_r_scared": {
+    "who": "dad",
+    "text": "I'm tired now, mate. That's three in the morning. That isn't you."
+   },
+   "qu_r_silent": {
+    "who": "dad",
+    "text": "That's all right. It's a quiet sort of word, I think."
+   },
+   "qu_d1": {
+    "who": "hero",
+    "text": "Dad? You missed the turning."
+   },
+   "qu_d2": {
+    "who": "dad",
+    "text": "I know. I thought we'd go round once more."
+   }
+  },
+  "mornings": {
+   "mn_jeans": {
+    "who": "mum",
+    "text": "Your jeans are on the radiator, love. Give them a minute. They're standing up by themselves."
+   },
+   "mn_porridge": {
+    "who": "dad",
+    "text": "I've made porridge. It's come out as more of a tile. Come and have a look."
+   },
+   "mn_down": {
+    "who": "mum",
+    "text": "Sleep as long as you like. We're only downstairs. We're always only downstairs."
+   }
+  },
+  "back1": {
+   "b1_hello": {
+    "who": "nurse",
+    "text": "Hello, you. No, stay there. I've only just got you warm."
+   },
+   "b1_bed": {
+    "who": "nurse",
+    "text": "It's your old bed. I said, not that one, it squeaks. And they said, that's how we'll know who's in it."
+   },
+   "b1_all": {
+    "who": "nurse",
+    "text": "You're in the hospital, love. It's morning. Everybody's all right."
+   },
+   "b1_h_honest": {
+    "who": "hero",
+    "text": "I don't remember coming in."
+   },
+   "b1_r_honest": {
+    "who": "nurse",
+    "text": "You don't have to. I wrote it down for you. Ten past four. One sock."
+   },
+   "b1_h_joke": {
+    "who": "hero",
+    "text": "Did I miss the toast?"
+   },
+   "b1_r_joke": {
+    "who": "nurse",
+    "text": "You did not. I kept you the black one."
+   },
+   "b1_h_scared": {
+    "who": "hero",
+    "text": "Did I do something bad?"
+   },
+   "b1_r_scared": {
+    "who": "nurse",
+    "text": "You had a bad night. That's all it says on my bit of paper. And I've got very neat writing."
+   },
+   "b1_r_silent": {
+    "who": "nurse",
+    "text": "I'll sit here a minute, then. I'm not busy. I am, but I'm not."
+   },
+   "b1_late": {
+    "who": "nurse",
+    "text": "I finished at seven, as it happens. I'm just finishing slowly."
+   },
+   "b1_doc": {
+    "who": "doctor",
+    "text": "Good morning. I was looking forward to Thursday. But I never mind being early."
+   },
+   "b1_day": {
+    "who": "doctor",
+    "text": "Today, I'd like you to eat something, and sleep, and be a little bored. I mean that last one. It's very good for people."
+   },
+   "b1_clothes": {
+    "who": "nurse",
+    "text": "Your clothes are in the locker, for when you go. Your mum's been. She's ironed them again."
+   },
+   "b1_joan": {
+    "who": "visitor",
+    "text": "There you are, darling. I kept you a biscuit. Frank's had a go at it, but it's mostly there."
+   }
+  },
+  "back2": {
+   "b2_hello": {
+    "who": "nurse",
+    "text": "Hello, love."
+   },
+   "b2_ran": {
+    "who": "nurse",
+    "text": "I saw your name on the board, and I ran. I don't run. Ask anybody."
+   },
+   "b2_cup": {
+    "who": "nurse",
+    "text": "Your cup was still out. I hadn't got round to putting it away."
+   },
+   "b2_doc": {
+    "who": "doctor",
+    "text": "I'm not going to ask how you are. I'm going to ask what you'd like for breakfast, and work backwards."
+   },
+   "b2_h_honest": {
+    "who": "hero",
+    "text": "I thought I was getting better."
+   },
+   "b2_r_honest": {
+    "who": "doctor",
+    "text": "You were. You are. It isn't a ladder. It's more like the tide."
+   },
+   "b2_h_joke": {
+    "who": "hero",
+    "text": "Do I get a loyalty card?"
+   },
+   "b2_r_joke": {
+    "who": "nurse",
+    "text": "Tenth stay's free. Nobody's ever wanted it."
+   },
+   "b2_h_scared": {
+    "who": "hero",
+    "text": "Are you going to keep me here?"
+   },
+   "b2_r_scared": {
+    "who": "doctor",
+    "text": "Nobody here gets kept. We'll talk about it, and you'll be in the room for all of it. I'd be lost without you."
+   },
+   "b2_r_silent": {
+    "who": "doctor",
+    "text": "That's all right. I've got teenagers. This is a very good silence."
+   },
+   "b2_carry": {
+    "who": "doctor",
+    "text": "You've been carrying this a long way on your own. I'd like to take one of the handles."
+   },
+   "b2_swap": {
+    "who": "nurse",
+    "text": "I'm on till eight tonight. I swapped with somebody. I just fancied it."
+   },
+   "b2_joan": {
+    "who": "visitor",
+    "text": "Come and sit with us, darling. You don't have to chat. I've brought knitting for two, and I can't even knit."
+   }
+  },
+  "back3": {
+   "b3_mug": {
+    "who": "nurse",
+    "text": "Morning, love. I've put your name on that mug. It's not because you're staying. I just got tired of looking for it."
+   },
+   "b3_four": {
+    "who": "doctor",
+    "text": "Good morning. I've been awake since four, thinking about gardens."
+   },
+   "b3_unit": {
+    "who": "doctor",
+    "text": "There's a unit, on the other side of the car park. It's quieter than here. People stay a bit longer. And it has a garden. A proper one, with a shed."
+   },
+   "b3_no": {
+    "who": "doctor",
+    "text": "I'm not sending you. I'm only telling you it's there. You can say no to it. You can say no twice."
+   },
+   "b3_h_honest": {
+    "who": "hero",
+    "text": "I think I'd like a garden."
+   },
+   "b3_r_honest": {
+    "who": "doctor",
+    "text": "Then we'll walk past it, one day. You don't have to go in. I often don't."
+   },
+   "b3_h_joke": {
+    "who": "hero",
+    "text": "How's their toast?"
+   },
+   "b3_r_joke": {
+    "who": "nurse",
+    "text": "Don't you dare."
+   },
+   "b3_h_scared": {
+    "who": "hero",
+    "text": "Is that where people go when you've given up on them?"
+   },
+   "b3_r_scared": {
+    "who": "doctor",
+    "text": "No. It's where people go when we haven't. I haven't got a place for the other thing. I've never needed one."
+   },
+   "b3_r_silent": {
+    "who": "doctor",
+    "text": "You needn't answer. It's a garden. It's good at waiting."
+   },
+   "b3_tea": {
+    "who": "nurse",
+    "text": "Drink your tea. It's got your name on it."
+   },
+   "b3_joan": {
+    "who": "visitor",
+    "text": "There's a garden over there, you know. I pinched a cutting once. It's in my bathroom. It's enormous."
+   }
+  },
+  "back4": {
+   "b4_hello": {
+    "who": "nurse",
+    "text": "Hello, you. Same bed. Same squeak. I'd have missed it."
+   },
+   "b4_doc": {
+    "who": "doctor",
+    "text": "I'm glad you're here. And the garden's still there. I walked past it this morning, to check."
+   },
+   "b4_joan": {
+    "who": "visitor",
+    "text": "Look who it is! Frank, look who it is. He's pleased. That's his pleased face."
+   }
+  },
+  "visits": {
+   "vm_hello": {
+    "who": "mum",
+    "text": "Hello, love. Desmond held the door with his foot. He had a teapot in each hand."
+   },
+   "vm_grapes": {
+    "who": "mum",
+    "text": "I've brought grapes. They said, there's no need, there's a garden. I said, it isn't that sort of grape."
+   },
+   "vm_h_honest": {
+    "who": "hero",
+    "text": "It's quiet here."
+   },
+   "vm_r_honest": {
+    "who": "mum",
+    "text": "It is, isn't it? I sat in the car for ten minutes, just listening to it."
+   },
+   "vm_h_joke": {
+    "who": "hero",
+    "text": "There are hens, Mum."
+   },
+   "vm_r_joke": {
+    "who": "mum",
+    "text": "I know! One of them walked me in. She's got your nan's walk."
+   },
+   "vm_h_scared": {
+    "who": "hero",
+    "text": "Is my room still there?"
+   },
+   "vm_r_scared": {
+    "who": "mum",
+    "text": "It's just where you left it. I hoover round the guitar."
+   },
+   "vm_r_silent": {
+    "who": "mum",
+    "text": "That's all right. I'll just stand here and be your mum for a bit."
+   },
+   "vm_paint": {
+    "who": "mum",
+    "text": "Did you paint that one, on the easel? I like it. I'm not going to ask what it is. Is it me?"
+   },
+   "vm_bye": {
+    "who": "mum",
+    "text": "I'll leave you the grapes. And the bag. And I'll ring when I'm home, so you know."
+   },
+   "vd_hello": {
+    "who": "dad",
+    "text": "Hello, mate. I've brought your pillow. The flat one. I've been keeping it flat."
+   },
+   "vd_tap": {
+    "who": "dad",
+    "text": "I fixed their tap on the way in. It turns out it wasn't broken."
+   },
+   "vd_h_honest": {
+    "who": "hero",
+    "text": "I'm sleeping better."
+   },
+   "vd_r_honest": {
+    "who": "dad",
+    "text": "Good. So am I. Your mum isn't, but she says that's me."
+   },
+   "vd_h_joke": {
+    "who": "hero",
+    "text": "Did you bring the tape?"
+   },
+   "vd_r_joke": {
+    "who": "dad",
+    "text": "Desmond's got it at the desk. He gave me a receipt."
+   },
+   "vd_h_scared": {
+    "who": "hero",
+    "text": "What if I get used to it here?"
+   },
+   "vd_r_scared": {
+    "who": "dad",
+    "text": "Then you'll have got used to somewhere with hens. That's not the worst thing that can happen to a person."
+   },
+   "vd_r_silent": {
+    "who": "dad",
+    "text": "No. It's a good place not to say anything, this."
+   },
+   "vd_bye": {
+    "who": "dad",
+    "text": "Right. Your mum's in the car. She said, take your time. She's only beeped the once."
+   }
+  },
+  "collect": {
+   "co_des": {
+    "who": "desmond",
+    "text": "Your lift's here. He's early. He's been early since half past six."
+   },
+   "co_dad": {
+    "who": "dad",
+    "text": "Morning, mate. I've parked. It's straight and everything."
+   },
+   "co_h_honest": {
+    "who": "hero",
+    "text": "I liked it here."
+   },
+   "co_r_honest": {
+    "who": "dad",
+    "text": "I can see why. I had a go on that bench. It's a well-made bench."
+   },
+   "co_h_joke": {
+    "who": "hero",
+    "text": "I should say goodbye to the hens."
+   },
+   "co_r_joke": {
+    "who": "desmond",
+    "text": "I'll tell them. They'll take it well. They're hens."
+   },
+   "co_h_scared": {
+    "who": "hero",
+    "text": "What if it doesn't work, at home?"
+   },
+   "co_r_scared": {
+    "who": "desmond",
+    "text": "Then you know where we are. That bell works from both sides."
+   },
+   "co_r_silent": {
+    "who": "dad",
+    "text": "We'll go when you're ready. I've got nowhere to be. I checked."
+   },
+   "co_tape": {
+    "who": "desmond",
+    "text": "And one roll of tape, sir. Sign here. No, you don't really have to sign."
+   },
+   "co_ty": {
+    "who": "dad",
+    "text": "I'll sign. I'd like to."
+   },
+   "cd_1": {
+    "who": "dad",
+    "text": "There's lasagne at home. There's a second one behind it, in case."
+   },
+   "cd_2": {
+    "who": "hero",
+    "text": "Can we go the long way?"
+   },
+   "cd_3": {
+    "who": "dad",
+    "text": "This is the long way, mate. I started it without asking."
+   },
+   "uh_mum": {
+    "who": "mum",
+    "text": "It's only me. There's nothing to do today. I looked."
+   },
+   "uh_dad": {
+    "who": "dad",
+    "text": "I've put your cup back on its hook. It's been in the cupboard. It didn't look right in the cupboard."
+   }
+  }
+ }
+}

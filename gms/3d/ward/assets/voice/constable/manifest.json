@@ -1,0 +1,142 @@
+{
+ "wake": {
+  "0": {
+   "file": "wake_0.mp3",
+   "seconds": 3.8,
+   "key": "8fc1b90ae27c",
+   "text": "Oh! You're up. Hello. Sorry. Hello."
+  },
+  "1": {
+   "file": "wake_1.mp3",
+   "seconds": 3.74,
+   "key": "b55579aa81cb",
+   "text": "Hi. I'm not staring. I was checking. Sorry."
+  }
+ },
+ "food": {
+  "0": {
+   "file": "food_0.mp3",
+   "seconds": 4.46,
+   "key": "cc8a44e6350a",
+   "text": "I made too many sandwiches. I always make too many sandwiches."
+  },
+  "1": {
+   "file": "food_1.mp3",
+   "seconds": 3.78,
+   "key": "acdf15874422",
+   "text": "There's egg, there's cheese, and there's one I'm not sure about."
+  },
+  "2": {
+   "file": "food_2.mp3",
+   "seconds": 2.74,
+   "key": "26954dc229e5",
+   "text": "Do you like flapjack? Please like flapjack."
+  },
+  "3": {
+   "file": "food_3.mp3",
+   "seconds": 3.81,
+   "key": "7be152b4def5",
+   "text": "My nan did the sausage rolls. She thinks there are forty of us."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 3.81,
+   "key": "88207ba5ec97",
+   "text": "It's only the pipes. That noise. I looked it up."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 4.56,
+   "key": "94a5e62a7cb5",
+   "text": "I like nights. I don't, actually. I like the toast."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 3.44,
+   "key": "1d423b36d5bd",
+   "text": "Don't mind me. Counting cones. We're one cone up."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 3.08,
+   "key": "02bd38e6efa6",
+   "text": "Is it always this quiet? I shouldn't have said that."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 4.34,
+   "key": "bc99c81a2a48",
+   "text": "Third week. I haven't lost a single key. Well, one."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 2.77,
+   "key": "f8afcbe03686",
+   "text": "I wanted to be a vet. Then I met a goose."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 2.59,
+   "key": "df2b1c2198e9",
+   "text": "If the phone goes, I'm allowed to answer it now."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 2.52,
+   "key": "6c68effa1167",
+   "text": "You can have my crossword clue, she never uses them."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 2.59,
+   "key": "30a6f90fb346",
+   "text": "Oh. Oh dear. Sarge?"
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 2.19,
+   "key": "e9f12b86b20b",
+   "text": "That was, um. That was loud."
+  },
+  "2": {
+   "file": "broke_2.mp3",
+   "seconds": 2.0,
+   "key": "999c1a76a428",
+   "text": "I'll just stand slightly further over here."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 2.86,
+   "key": "c98d81dca48a",
+   "text": "Oh, brilliant. That was on my list."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 1.61,
+   "key": "d9009d8ac33f",
+   "text": "You did that nicer than I do it."
+  }
+ },
+ "bye": {
+  "0": {
+   "file": "bye_0.mp3",
+   "seconds": 3.29,
+   "key": "879a277977e8",
+   "text": "Bye! Take a sausage roll. Take four."
+  },
+  "1": {
+   "file": "bye_1.mp3",
+   "seconds": 3.79,
+   "key": "219015849a67",
+   "text": "Nice to meet you. Is that a thing we say? Nice to meet you."
+  }
+ }
+}

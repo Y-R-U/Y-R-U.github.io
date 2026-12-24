@@ -1,0 +1,3 @@
+#!/bin/bash
+# the six line-up people, close
+cd "$(dirname "$0")"; ./sheet.sh ${1:-f} 300x400 "bg=${2:-room}&lineup=0&dist=0.62&height=1.61&sex=man&skin=fair&hair=grey&age=.95&build=.55&seed=4${3}" "bg=${2:-room}&dist=0.6&height=1.5&sex=woman&outfit=nurse&skin=dark&hair=black&style=tied&age=.2&build=.15&seed=8${3}" "bg=${2:-room}&dist=0.62&height=1.61&outfit=visitor&skin=brown&hair=black&style=crop&age=.3&build=.1&seed=12&beard=1.2${3}" "bg=${2:-room}&dist=.6&height=1.51&sex=woman&outfit=visitor&hair=auburn&style=bob&age=.3&build=.25&seed=5${3}" "bg=${2:-room}&dist=.62&height=1.61&outfit=nurse&skin=olive&style=swept&age=.25&build=0&seed=21${3}" "bg=${2:-room}&dist=.6&height=1.51&sex=woman&skin=porcelain&hair=white&style=pixie&age=1&build=.5&seed=33${3}"

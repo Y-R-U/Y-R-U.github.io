@@ -1,0 +1,152 @@
+{
+ "evening_1": {
+  "scene": "evening",
+  "voice": "kit",
+  "key": "62d405d4eb65",
+  "seconds": 4.5,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "kit",
+  "key": "a8b7bf1c70ed",
+  "seconds": 3.21,
+  "lufs": -17.9,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "kit",
+  "key": "e4eb6691cfc1",
+  "seconds": 1.78,
+  "lufs": -17.3,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "kit",
+  "key": "32b17764bd2a",
+  "seconds": 1.76,
+  "lufs": -17.4,
+  "peak": -5.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "kit",
+  "key": "8606a24cddd3",
+  "seconds": 4.16,
+  "lufs": -17.4,
+  "peak": -3.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "kit",
+  "key": "4b557544d4fb",
+  "seconds": 4.75,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.9
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "kit",
+  "key": "cb82aa7914a1",
+  "seconds": 3.56,
+  "lufs": -17.5,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "kit",
+  "key": "3d9e67198b27",
+  "seconds": 4.85,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "kit",
+  "key": "441f99ca5cc8",
+  "seconds": 4.26,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "kit",
+  "key": "9959ac30a547",
+  "seconds": 2.72,
+  "lufs": -17.2,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 0.83
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "kit",
+  "key": "238e3526299c",
+  "seconds": 3.1,
+  "lufs": -17.8,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "kit",
+  "key": "a53b3606f2ff",
+  "seconds": 3.61,
+  "lufs": -17.7,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "kit",
+  "key": "824b64f35134",
+  "seconds": 3.27,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "play_0": {
+  "scene": "play",
+  "voice": "kit",
+  "key": "4ba78e4288cc",
+  "seconds": 3.42,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "play_1": {
+  "scene": "play",
+  "voice": "kit",
+  "key": "1e4f823d3394",
+  "seconds": 2.89,
+  "lufs": -17.6,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ }
+}

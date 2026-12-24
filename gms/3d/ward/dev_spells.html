@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ward: spells and tool</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#15131f;color:#f3effc;font:500 14px/1.25 system-ui,sans-serif}
+body{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(250px,43%)}
+#stage{position:relative;min-width:0;min-height:0;touch-action:none}#c{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));margin:0;padding:6px 9px;border-radius:9px;background:#0f0d18b8;font:12px/1.4 ui-monospace,monospace;pointer-events:none}
+#boot{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:18px}
+#blurb{position:absolute;left:10px;right:10px;bottom:8px;margin:0;padding:7px 11px;border-radius:9px;background:#0f0d18b8;pointer-events:none}#blurb:empty{display:none}#blurb b{display:block;color:#ffd86a}
+#panel{display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#1f1b30}
+.page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.row{display:flex;gap:8px;margin-bottom:8px}.row button{flex:1}
+#forms{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+button{min-height:54px;padding:7px 10px;border:0;border-left:5px solid #8b7fc0;border-radius:10px;background:#332c50;color:inherit;font:inherit;font-weight:650;text-align:left;touch-action:manipulation}
+button small{display:block;margin-top:2px;font-weight:450;color:#c3bada;font-size:12px}button:active{background:#51467e}button[aria-pressed=true]{background:#f3effc;color:#1f1b30}
+#looks{margin:0}#looks button{min-height:58px;font-size:19px;text-align:center;border-left:0}#both{flex:none;width:38%;margin:0}#both button{min-height:58px;text-align:center;border-left:0}.top{display:flex;gap:8px}.top #looks{flex:1}
+#tabs button{min-height:46px;text-align:center;border-left:0}
+.embercraft{border-color:#ff6a2b}.frostcraft{border-color:#4cc3ff}.striking{border-color:#ff4f9e}.warding{border-color:#9a6bff}.mending{border-color:#35d98f}.gathering{border-color:#7fc241}.will{border-color:#5f4df5}.go{border-color:#ffd86a}
+label{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;min-height:44px}input{width:100%;height:36px;accent-color:#ffd86a}output{text-align:right;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){body{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(280px,38%)}.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
+</style>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script>
+<main id="stage"><canvas id="c"></canvas><pre id="hud"></pre><p id="blurb"></p><div id="boot"></div></main>
+<section id="panel">
+  <div class="top"><div class="row" id="looks"></div><div class="row" id="both"></div></div>
+  <div class="row" id="tabs" style="margin:0"></div>
+  <label>Power<input id="pow" type="range" min="0" max="100"><output id="powv"></output></label>
+  <label>Speed<input id="slow" type="range" min="5" max="100"><output id="slowv"></output></label>
+  <div class="page" id="p_spells"><div class="grid" id="spells"></div></div>
+  <div class="page" id="p_tool" hidden><label>Tier<input id="tier" type="range" min="0" max="4" step="1"><output id="tierv"></output></label><div class="grid" id="forms"></div></div>
+  <div class="page" id="p_scene" hidden><div class="row" id="bgs"></div><div class="row" id="views"></div><div class="row" id="stress"></div></div>
+</section>
+<script type="module" src="./js/spells/dev.js"></script></html>

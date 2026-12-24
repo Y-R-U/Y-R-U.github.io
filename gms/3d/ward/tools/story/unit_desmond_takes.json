@@ -1,0 +1,272 @@
+{
+ "evening_3": {
+  "scene": "evening",
+  "voice": "desmond",
+  "key": "cec253dc8174",
+  "seconds": 4.15,
+  "lufs": -17.6,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wake_0": {
+  "scene": "wake",
+  "voice": "desmond",
+  "key": "17fa678c8283",
+  "seconds": 3.45,
+  "lufs": -17.5,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wake_1": {
+  "scene": "wake",
+  "voice": "desmond",
+  "key": "fe5098ae1650",
+  "seconds": 3.45,
+  "lufs": -17.9,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.9
+ },
+ "wake_2": {
+  "scene": "wake",
+  "voice": "desmond",
+  "key": "4e2562e5ed69",
+  "seconds": 4.47,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "morning_0": {
+  "scene": "morning",
+  "voice": "desmond",
+  "key": "c0decbcae906",
+  "seconds": 2.34,
+  "lufs": -17.6,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "morning_1": {
+  "scene": "morning",
+  "voice": "desmond",
+  "key": "c0730b33a798",
+  "seconds": 2.96,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "morning_2": {
+  "scene": "morning",
+  "voice": "desmond",
+  "key": "177b3118f539",
+  "seconds": 3.73,
+  "lufs": -18.1,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "desmond",
+  "key": "da6bce78a551",
+  "seconds": 4.33,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.86
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "desmond",
+  "key": "8ede19ed9d20",
+  "seconds": 2.97,
+  "lufs": -17.5,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.92
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "desmond",
+  "key": "2adf2bce401c",
+  "seconds": 2.54,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_3": {
+  "scene": "passing",
+  "voice": "desmond",
+  "key": "cfe0200441e7",
+  "seconds": 2.03,
+  "lufs": -17.9,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "desmond",
+  "key": "feb9ccef4226",
+  "seconds": 4.87,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.92
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "desmond",
+  "key": "41457dbc0a18",
+  "seconds": 4.0,
+  "lufs": -17.4,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 0.92
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "desmond",
+  "key": "bf473b88ba27",
+  "seconds": 3.72,
+  "lufs": -17.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.91
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "desmond",
+  "key": "a217faa57b3d",
+  "seconds": 3.99,
+  "lufs": -17.5,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "desmond",
+  "key": "489ce57db262",
+  "seconds": 3.81,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "desmond",
+  "key": "b0f08600fcdc",
+  "seconds": 3.99,
+  "lufs": -17.8,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "desmond",
+  "key": "5cec4bae437a",
+  "seconds": 1.62,
+  "lufs": -17.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_2": {
+  "scene": "broke",
+  "voice": "desmond",
+  "key": "66a5ee6ea30c",
+  "seconds": 2.2,
+  "lufs": -18.5,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "desmond",
+  "key": "7f5e5cf083d5",
+  "seconds": 2.18,
+  "lufs": -17.6,
+  "peak": -1.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "desmond",
+  "key": "f4e7ec3a2250",
+  "seconds": 3.74,
+  "lufs": -18.0,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "door_0": {
+  "scene": "door",
+  "voice": "desmond",
+  "key": "d3af9da99112",
+  "seconds": 3.84,
+  "lufs": -18.0,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "door_1": {
+  "scene": "door",
+  "voice": "desmond",
+  "key": "6c906b5041ef",
+  "seconds": 2.81,
+  "lufs": -17.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.86
+ },
+ "open_0": {
+  "scene": "open",
+  "voice": "desmond",
+  "key": "0a7ff745c254",
+  "seconds": 5.58,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.93
+ },
+ "open_1": {
+  "scene": "open",
+  "voice": "desmond",
+  "key": "91f29f123994",
+  "seconds": 2.76,
+  "lufs": -17.7,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bye_0": {
+  "scene": "bye",
+  "voice": "desmond",
+  "key": "b8177dedc1c1",
+  "seconds": 3.42,
+  "lufs": -17.6,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bye_1": {
+  "scene": "bye",
+  "voice": "desmond",
+  "key": "31d1b6f0626c",
+  "seconds": 2.37,
+  "lufs": -17.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ }
+}

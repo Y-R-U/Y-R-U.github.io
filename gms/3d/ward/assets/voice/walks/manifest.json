@@ -1,0 +1,2361 @@
+{
+ "t_smell_man": {
+  "scene": "track",
+  "voice": "hero_man",
+  "key": "7c0c9d380b25",
+  "seconds": 2.88,
+  "lufs": -17.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_smell_woman": {
+  "scene": "track",
+  "voice": "hero_woman",
+  "key": "28a6b4cbd9cf",
+  "seconds": 2.7,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_branch_man": {
+  "scene": "track",
+  "voice": "hero_man",
+  "key": "7d991e257ae7",
+  "seconds": 4.14,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_branch_woman": {
+  "scene": "track",
+  "voice": "hero_woman",
+  "key": "5236e7b101b1",
+  "seconds": 4.19,
+  "lufs": -17.4,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_left_man": {
+  "scene": "track",
+  "voice": "hero_man",
+  "key": "9c3eff9fba50",
+  "seconds": 3.24,
+  "lufs": -17.7,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_left_woman": {
+  "scene": "track",
+  "voice": "hero_woman",
+  "key": "57d29111b023",
+  "seconds": 3.37,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_oh_man": {
+  "scene": "track",
+  "voice": "hero_man",
+  "key": "a8632dff038c",
+  "seconds": 0.61,
+  "lufs": -17.3,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_oh_woman": {
+  "scene": "track",
+  "voice": "hero_woman",
+  "key": "0fe2cd65c893",
+  "seconds": 0.56,
+  "lufs": -17.3,
+  "peak": -5.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_h_honest_man": {
+  "scene": "track",
+  "voice": "hero_man",
+  "key": "88064efc1b26",
+  "seconds": 0.75,
+  "lufs": -17.5,
+  "peak": -6.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "t_h_honest_woman": {
+  "scene": "track",
+  "voice": "hero_woman",
+  "key": "d350247920ad",
+  "seconds": 0.68,
+  "lufs": -17.3,
+  "peak": -7.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "r_quiet_man": {
+  "scene": "ring",
+  "voice": "hero_man",
+  "key": "f999040a5c93",
+  "seconds": 2.36,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "r_quiet_woman": {
+  "scene": "ring",
+  "voice": "hero_woman",
+  "key": "784bfd73b968",
+  "seconds": 2.07,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "r_hill_man": {
+  "scene": "ring",
+  "voice": "hero_man",
+  "key": "8dfdda5a55fc",
+  "seconds": 1.41,
+  "lufs": -17.3,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "r_hill_woman": {
+  "scene": "ring",
+  "voice": "hero_woman",
+  "key": "c600a8fd635b",
+  "seconds": 1.26,
+  "lufs": -17.4,
+  "peak": -5.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_wait": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "b7289c64f97f",
+  "seconds": 2.01,
+  "lufs": -18.6,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 0.5
+ },
+ "q_know": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "2c02064d1bb7",
+  "seconds": 4.15,
+  "lufs": -18.2,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_branch": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "9798150de1b2",
+  "seconds": 3.49,
+  "lufs": -18.5,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_morning": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "0927013ddc6b",
+  "seconds": 2.11,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_h_honest_man": {
+  "scene": "old",
+  "voice": "hero_man",
+  "key": "88064efc1b26",
+  "seconds": 0.75,
+  "lufs": -17.5,
+  "peak": -6.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_h_honest_woman": {
+  "scene": "old",
+  "voice": "hero_woman",
+  "key": "d350247920ad",
+  "seconds": 0.68,
+  "lufs": -17.3,
+  "peak": -7.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_r_honest": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "3b7c54ee4741",
+  "seconds": 2.1,
+  "lufs": -18.2,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.67
+ },
+ "q_h_joke_man": {
+  "scene": "old",
+  "voice": "hero_man",
+  "key": "c701c217a1bd",
+  "seconds": 1.43,
+  "lufs": -17.4,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_h_joke_woman": {
+  "scene": "old",
+  "voice": "hero_woman",
+  "key": "b116e70686c5",
+  "seconds": 1.27,
+  "lufs": -17.4,
+  "peak": -4.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_r_joke": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "eaf434388ca2",
+  "seconds": 2.1,
+  "lufs": -18.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_h_scared_man": {
+  "scene": "old",
+  "voice": "hero_man",
+  "key": "ad3852500e39",
+  "seconds": 0.87,
+  "lufs": -17.4,
+  "peak": -4.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_h_scared_woman": {
+  "scene": "old",
+  "voice": "hero_woman",
+  "key": "712a60397eaa",
+  "seconds": 0.89,
+  "lufs": -17.4,
+  "peak": -7.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_r_scared": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "5c78f8eb0124",
+  "seconds": 3.06,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_r_silent": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "b78299c60cf3",
+  "seconds": 4.45,
+  "lufs": -18.0,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.92
+ },
+ "q_since": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "28eb1581a413",
+  "seconds": 5.55,
+  "lufs": -17.9,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.93
+ },
+ "q_soup": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "9ee795833511",
+  "seconds": 1.11,
+  "lufs": -18.2,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_l_that": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "90264420deb3",
+  "seconds": 4.45,
+  "lufs": -18.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_l_long": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "d79c6a250a01",
+  "seconds": 1.23,
+  "lufs": -18.7,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_l_h_man": {
+  "scene": "old",
+  "voice": "hero_man",
+  "key": "88064efc1b26",
+  "seconds": 0.75,
+  "lufs": -17.5,
+  "peak": -6.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_l_h_woman": {
+  "scene": "old",
+  "voice": "hero_woman",
+  "key": "d350247920ad",
+  "seconds": 0.68,
+  "lufs": -17.3,
+  "peak": -7.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_p_mm": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "df0bcac1d046",
+  "seconds": 2.26,
+  "lufs": -17.4,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 0.8
+ },
+ "q_p_branch": {
+  "scene": "old",
+  "voice": "bear",
+  "key": "eab8a11ed39f",
+  "seconds": 1.45,
+  "lufs": -18.8,
+  "peak": -1.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_p_h_man": {
+  "scene": "old",
+  "voice": "hero_man",
+  "key": "b5715b047d5b",
+  "seconds": 1.53,
+  "lufs": -17.3,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "q_p_h_woman": {
+  "scene": "old",
+  "voice": "hero_woman",
+  "key": "daa09dbad1fc",
+  "seconds": 1.35,
+  "lufs": -17.3,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_oi": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "d046c8ea8464",
+  "seconds": 5.03,
+  "lufs": -17.6,
+  "peak": -3.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_w_bear": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "45d06b428df6",
+  "seconds": 7.21,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_w_ran": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "a3b461f40610",
+  "seconds": 5.51,
+  "lufs": -17.5,
+  "peak": -5.7,
+  "take": 0,
+  "heard": 0.97
+ },
+ "m_w_bare": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "fe5443512b6c",
+  "seconds": 3.56,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_l_bear": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "01a7f0b6d419",
+  "seconds": 8.14,
+  "lufs": -17.3,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_l_ran": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "5cd4e79ccb69",
+  "seconds": 7.1,
+  "lufs": -17.4,
+  "peak": -3.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_l_eggs": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "a3b461f40610",
+  "seconds": 5.51,
+  "lufs": -17.5,
+  "peak": -5.7,
+  "take": 0,
+  "heard": 0.97
+ },
+ "m_p_bear": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "e0cbfda9d707",
+  "seconds": 5.54,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_p_watch": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "20c8b3e1527c",
+  "seconds": 5.61,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_p_browse": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "a3b461f40610",
+  "seconds": 5.51,
+  "lufs": -17.5,
+  "peak": -5.7,
+  "take": 0,
+  "heard": 0.97
+ },
+ "m_name": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "1727d7941e8c",
+  "seconds": 6.37,
+  "lufs": -17.5,
+  "peak": -5.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_honest_man": {
+  "scene": "stranger",
+  "voice": "hero_man",
+  "key": "4b17de93a977",
+  "seconds": 1.84,
+  "lufs": -17.4,
+  "peak": -4.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_honest_woman": {
+  "scene": "stranger",
+  "voice": "hero_woman",
+  "key": "bca593063e6e",
+  "seconds": 1.9,
+  "lufs": -17.4,
+  "peak": -6.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_r_honest": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "c7923d6d1706",
+  "seconds": 4.49,
+  "lufs": -17.4,
+  "peak": -5.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_joke_man": {
+  "scene": "stranger",
+  "voice": "hero_man",
+  "key": "3fb556354768",
+  "seconds": 1.17,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_joke_woman": {
+  "scene": "stranger",
+  "voice": "hero_woman",
+  "key": "d5be3eb90cb2",
+  "seconds": 1.15,
+  "lufs": -17.4,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_r_joke": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "ae6554d38dca",
+  "seconds": 6.28,
+  "lufs": -17.5,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_scared_man": {
+  "scene": "stranger",
+  "voice": "hero_man",
+  "key": "85bdf405c820",
+  "seconds": 1.28,
+  "lufs": -17.5,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 0.55
+ },
+ "m_h_scared_woman": {
+  "scene": "stranger",
+  "voice": "hero_woman",
+  "key": "b4189115a364",
+  "seconds": 1.84,
+  "lufs": -17.5,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 0.73
+ },
+ "m_r_scared": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "da91157459a8",
+  "seconds": 5.76,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_r_silent": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "d027903a22b3",
+  "seconds": 3.94,
+  "lufs": -17.2,
+  "peak": -4.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_soup": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "11d36e5aaaa3",
+  "seconds": 6.8,
+  "lufs": -17.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_drawers": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "c2c616ad6fe6",
+  "seconds": 8.44,
+  "lufs": -17.4,
+  "peak": -4.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_letter": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "ce97f673b769",
+  "seconds": 4.07,
+  "lufs": -17.4,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_kind": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "5e3586d08454",
+  "seconds": 2.18,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_bye": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "a0a111bf6d68",
+  "seconds": 6.5,
+  "lufs": -17.4,
+  "peak": -4.7,
+  "take": 0,
+  "heard": 0.93
+ },
+ "m_w_far": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "3e6235ddaff9",
+  "seconds": 1.31,
+  "lufs": -17.4,
+  "peak": -6.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_l_far": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "4952dd310251",
+  "seconds": 1.32,
+  "lufs": -17.4,
+  "peak": -4.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_p_far": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "42629ce17f84",
+  "seconds": 1.43,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_thu": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "3d4bcdb8799d",
+  "seconds": 6.03,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.84
+ },
+ "c_come": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "375430bad124",
+  "seconds": 4.22,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_h_honest_man": {
+  "scene": "call",
+  "voice": "hero_man",
+  "key": "77c8d5818bd1",
+  "seconds": 1.51,
+  "lufs": -17.4,
+  "peak": -4.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_h_honest_woman": {
+  "scene": "call",
+  "voice": "hero_woman",
+  "key": "7b5a06b6a058",
+  "seconds": 1.45,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_r_honest": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "8550591e87da",
+  "seconds": 3.56,
+  "lufs": -17.4,
+  "peak": -4.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_h_joke_man": {
+  "scene": "call",
+  "voice": "hero_man",
+  "key": "4ca407111ffb",
+  "seconds": 1.67,
+  "lufs": -17.4,
+  "peak": -6.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_h_joke_woman": {
+  "scene": "call",
+  "voice": "hero_woman",
+  "key": "b90d84c53c80",
+  "seconds": 1.89,
+  "lufs": -17.4,
+  "peak": -5.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_r_joke": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "fe2a03f734a5",
+  "seconds": 5.13,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_h_scared_man": {
+  "scene": "call",
+  "voice": "hero_man",
+  "key": "4b00372e0fdf",
+  "seconds": 1.62,
+  "lufs": -17.3,
+  "peak": -4.4,
+  "take": 1,
+  "heard": 1.0
+ },
+ "c_h_scared_woman": {
+  "scene": "call",
+  "voice": "hero_woman",
+  "key": "7075ca0b9f07",
+  "seconds": 1.63,
+  "lufs": -17.4,
+  "peak": -5.1,
+  "take": 3,
+  "heard": 1.0
+ },
+ "c_r_scared": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "851fe91594dc",
+  "seconds": 4.49,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_r_silent": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "c05efe70dfdc",
+  "seconds": 3.18,
+  "lufs": -17.4,
+  "peak": -3.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "c_door": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "abfc2edfeac7",
+  "seconds": 6.08,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.92
+ },
+ "th_nina": {
+  "scene": "thursday",
+  "voice": "nurse",
+  "key": "7d30417770b6",
+  "seconds": 5.74,
+  "lufs": -17.5,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_car": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "5d00f7454323",
+  "seconds": 4.68,
+  "lufs": -18.2,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_ask": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "7513aabfb656",
+  "seconds": 6.36,
+  "lufs": -17.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_all_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "2b0b74182fd1",
+  "seconds": 3.28,
+  "lufs": -17.1,
+  "peak": -1.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_all_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "cbff7c404b5e",
+  "seconds": 3.21,
+  "lufs": -17.5,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_r_all": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "7cd39456a89c",
+  "seconds": 5.39,
+  "lufs": -18.0,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_all2_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "61bb2432719c",
+  "seconds": 1.86,
+  "lufs": -17.8,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_all2_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "17f1c4b9a06c",
+  "seconds": 1.83,
+  "lufs": -18.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_some_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "9744fde87105",
+  "seconds": 4.03,
+  "lufs": -17.5,
+  "peak": -3.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_some_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "2822ecfc2332",
+  "seconds": 3.42,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_r_some": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "9944dc477c32",
+  "seconds": 6.19,
+  "lufs": -17.7,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_fine_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "cfb3d2710b52",
+  "seconds": 1.29,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_fine_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "f40de2b5f7d0",
+  "seconds": 1.23,
+  "lufs": -17.4,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_r_fine": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "c246db393d47",
+  "seconds": 7.4,
+  "lufs": -18.6,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.9
+ },
+ "th_r_silent": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "14d0d8fcf5da",
+  "seconds": 4.11,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_after": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "6c6bf42781b5",
+  "seconds": 2.75,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_honest_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "97344ec6a870",
+  "seconds": 2.96,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_honest_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "e0569683e08c",
+  "seconds": 2.87,
+  "lufs": -17.4,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_r_honest": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "67ecc3bca5b5",
+  "seconds": 4.39,
+  "lufs": -18.9,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_joke_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "4e0037773b26",
+  "seconds": 3.24,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_joke_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "8250d45369c3",
+  "seconds": 3.32,
+  "lufs": -17.4,
+  "peak": -3.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_r_joke": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "2e4eb2688f0b",
+  "seconds": 3.97,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_scared_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "68b534a466b1",
+  "seconds": 2.1,
+  "lufs": -17.5,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_h_scared_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "d054d3aba9ea",
+  "seconds": 2.21,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_r_scared": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "3be0b96f86c0",
+  "seconds": 6.17,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_r_silent": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "05798009cd47",
+  "seconds": 2.68,
+  "lufs": -19.0,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.67
+ },
+ "th_keep": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "3bc0ee326d1d",
+  "seconds": 7.27,
+  "lufs": -18.0,
+  "peak": -1.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_toast": {
+  "scene": "thursday",
+  "voice": "nurse",
+  "key": "6077a5f61a55",
+  "seconds": 2.84,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_warm_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "160a275c2a99",
+  "seconds": 0.79,
+  "lufs": -17.5,
+  "peak": -5.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_h_warm_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "1958dbff6624",
+  "seconds": 0.76,
+  "lufs": -17.4,
+  "peak": -6.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_warm": {
+  "scene": "thursday",
+  "voice": "nurse",
+  "key": "a020e924596d",
+  "seconds": 3.48,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_laps": {
+  "scene": "thursday",
+  "voice": "nurse",
+  "key": "36e59d8897db",
+  "seconds": 3.12,
+  "lufs": -17.4,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 0.91
+ },
+ "e_air": {
+  "scene": "air",
+  "voice": "mum",
+  "key": "28211a2e907b",
+  "seconds": 6.53,
+  "lufs": -17.5,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 0.95
+ },
+ "e_roses": {
+  "scene": "air",
+  "voice": "mum",
+  "key": "c74be9eb73f5",
+  "seconds": 4.18,
+  "lufs": -17.4,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_honest_man": {
+  "scene": "air",
+  "voice": "hero_man",
+  "key": "96bdf945b3c8",
+  "seconds": 0.98,
+  "lufs": -17.8,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_honest_woman": {
+  "scene": "air",
+  "voice": "hero_woman",
+  "key": "e89ee2094ed9",
+  "seconds": 0.85,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_r_honest": {
+  "scene": "air",
+  "voice": "mum",
+  "key": "3fe441a6f332",
+  "seconds": 0.93,
+  "lufs": -17.4,
+  "peak": -7.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_joke_man": {
+  "scene": "air",
+  "voice": "hero_man",
+  "key": "a65387ac6f5d",
+  "seconds": 2.21,
+  "lufs": -17.4,
+  "peak": -4.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_joke_woman": {
+  "scene": "air",
+  "voice": "hero_woman",
+  "key": "673cd4db8c87",
+  "seconds": 1.97,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_r_joke": {
+  "scene": "air",
+  "voice": "dad",
+  "key": "cfde1ed40f13",
+  "seconds": 1.85,
+  "lufs": -18.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_scared_man": {
+  "scene": "air",
+  "voice": "hero_man",
+  "key": "f61ce3a2a739",
+  "seconds": 1.1,
+  "lufs": -17.4,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_h_scared_woman": {
+  "scene": "air",
+  "voice": "hero_woman",
+  "key": "946d0c628367",
+  "seconds": 1.16,
+  "lufs": -17.5,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_r_scared": {
+  "scene": "air",
+  "voice": "mum",
+  "key": "6318d3b1b5c8",
+  "seconds": 4.74,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_r_silent": {
+  "scene": "air",
+  "voice": "mum",
+  "key": "c21e1ddb49c2",
+  "seconds": 2.88,
+  "lufs": -17.4,
+  "peak": -4.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_duck": {
+  "scene": "air",
+  "voice": "dad",
+  "key": "cfdbbe6fa44b",
+  "seconds": 4.38,
+  "lufs": -18.0,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_stop": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "489b9f8f1c62",
+  "seconds": 3.78,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_name": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "ca96be9b5b8f",
+  "seconds": 3.76,
+  "lufs": -17.3,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_count": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "ce2661b3f65f",
+  "seconds": 1.94,
+  "lufs": -17.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.75
+ },
+ "mv_h_honest_man": {
+  "scene": "merv",
+  "voice": "hero_man",
+  "key": "d74cfd5c32c3",
+  "seconds": 1.52,
+  "lufs": -17.3,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_h_honest_woman": {
+  "scene": "merv",
+  "voice": "hero_woman",
+  "key": "e51c85b5a327",
+  "seconds": 1.5,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.83
+ },
+ "mv_r_honest": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "e6ef5b98cfa5",
+  "seconds": 2.43,
+  "lufs": -17.3,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_h_joke_man": {
+  "scene": "merv",
+  "voice": "hero_man",
+  "key": "49add06d755e",
+  "seconds": 1.72,
+  "lufs": -17.3,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_h_joke_woman": {
+  "scene": "merv",
+  "voice": "hero_woman",
+  "key": "7dcfed8838df",
+  "seconds": 1.65,
+  "lufs": -17.4,
+  "peak": -5.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_r_joke": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "5058714cbc44",
+  "seconds": 1.77,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_h_scared_man": {
+  "scene": "merv",
+  "voice": "hero_man",
+  "key": "3cad361838c3",
+  "seconds": 1.31,
+  "lufs": -17.4,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_h_scared_woman": {
+  "scene": "merv",
+  "voice": "hero_woman",
+  "key": "faed8a3af2c7",
+  "seconds": 1.29,
+  "lufs": -17.4,
+  "peak": -6.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_r_scared": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "d7fcf2a9dd5c",
+  "seconds": 4.57,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_r_silent": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "6c8560c2313e",
+  "seconds": 3.2,
+  "lufs": -18.6,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.86
+ },
+ "mv_lunch": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "8362cce3b277",
+  "seconds": 5.38,
+  "lufs": -17.5,
+  "peak": -1.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_oi": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "bb9c8f3ab8ed",
+  "seconds": 1.94,
+  "lufs": -17.6,
+  "peak": -0.4,
+  "take": 0,
+  "heard": 0.8
+ },
+ "mv_nibs": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "7cfa12b47119",
+  "seconds": 5.14,
+  "lufs": -17.8,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "mv_lawn": {
+  "scene": "merv",
+  "voice": "gardener",
+  "key": "6d2ee17c2cb8",
+  "seconds": 3.8,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "lw_near_man": {
+  "scene": "lawn",
+  "voice": "hero_man",
+  "key": "b83d0d80dbf3",
+  "seconds": 2.5,
+  "lufs": -17.4,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 0.82
+ },
+ "lw_near_woman": {
+  "scene": "lawn",
+  "voice": "hero_woman",
+  "key": "5ef6808333a9",
+  "seconds": 2.5,
+  "lufs": -17.9,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.82
+ },
+ "lw_own_man": {
+  "scene": "lawn",
+  "voice": "hero_man",
+  "key": "bf0815268560",
+  "seconds": 2.34,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "lw_own_woman": {
+  "scene": "lawn",
+  "voice": "hero_woman",
+  "key": "da1a938711ac",
+  "seconds": 3.28,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_hm": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "8702bc5b01b3",
+  "seconds": 0.45,
+  "lufs": -18.1,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_w_lock": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "677e98714274",
+  "seconds": 4.05,
+  "lufs": -17.4,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_w_won": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "91c934fc1964",
+  "seconds": 2.67,
+  "lufs": -17.5,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_l_won": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "beec1ff5ca5b",
+  "seconds": 3.72,
+  "lufs": -17.4,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_p_stare": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "6d332e338a3a",
+  "seconds": 3.25,
+  "lufs": -17.3,
+  "peak": -3.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_p_back": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "d72b599626a2",
+  "seconds": 3.19,
+  "lufs": -17.4,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_half": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "31f9587241ad",
+  "seconds": 3.86,
+  "lufs": -18.0,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_honest_man": {
+  "scene": "bin",
+  "voice": "hero_man",
+  "key": "4c68ab33c8ec",
+  "seconds": 1.34,
+  "lufs": -17.4,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_honest_woman": {
+  "scene": "bin",
+  "voice": "hero_woman",
+  "key": "5d3a3035c021",
+  "seconds": 1.07,
+  "lufs": -17.4,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_honest": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "3c1a278b7a88",
+  "seconds": 3.44,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 0.86
+ },
+ "bn_h_joke_man": {
+  "scene": "bin",
+  "voice": "hero_man",
+  "key": "92f04dd9e697",
+  "seconds": 1.2,
+  "lufs": -17.4,
+  "peak": -4.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_joke_woman": {
+  "scene": "bin",
+  "voice": "hero_woman",
+  "key": "d6927c410a25",
+  "seconds": 1.02,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_joke": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "d4f035d98861",
+  "seconds": 2.37,
+  "lufs": -17.3,
+  "peak": -3.3,
+  "take": 0,
+  "heard": 0.82
+ },
+ "bn_h_king_man": {
+  "scene": "bin",
+  "voice": "hero_man",
+  "key": "78f630b8df3b",
+  "seconds": 2.45,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_king_woman": {
+  "scene": "bin",
+  "voice": "hero_woman",
+  "key": "126dda7d1a5f",
+  "seconds": 2.35,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_king": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "f67f288707ef",
+  "seconds": 2.57,
+  "lufs": -17.2,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_blink_man": {
+  "scene": "bin",
+  "voice": "hero_man",
+  "key": "f0d223f69320",
+  "seconds": 1.03,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_blink_woman": {
+  "scene": "bin",
+  "voice": "hero_woman",
+  "key": "fdaada888f83",
+  "seconds": 1.07,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_blink": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "8286e022820b",
+  "seconds": 2.72,
+  "lufs": -17.9,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_scared_man": {
+  "scene": "bin",
+  "voice": "hero_man",
+  "key": "faca18b62d41",
+  "seconds": 1.24,
+  "lufs": -17.4,
+  "peak": -2.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_h_scared_woman": {
+  "scene": "bin",
+  "voice": "hero_woman",
+  "key": "95498d3607d7",
+  "seconds": 1.11,
+  "lufs": -17.4,
+  "peak": -5.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_scared": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "1f8f219a94c1",
+  "seconds": 2.85,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_r_silent": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "f16e8fd40c50",
+  "seconds": 3.17,
+  "lufs": -17.4,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_along": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "a76b2ec5acb8",
+  "seconds": 4.94,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "bn_fond": {
+  "scene": "bin",
+  "voice": "gardener",
+  "key": "d2bb8cd6c4a4",
+  "seconds": 5.0,
+  "lufs": -17.3,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "z_bed": {
+  "scene": "morning",
+  "voice": "mum",
+  "key": "9b863f742eaf",
+  "seconds": 2.67,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 0.86
+ },
+ "z_up": {
+  "scene": "morning",
+  "voice": "mum",
+  "key": "d1e293b6d8de",
+  "seconds": 3.77,
+  "lufs": -17.3,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 0.91
+ },
+ "sf_log": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "7dfb9748ebfc",
+  "seconds": 3.78,
+  "lufs": -17.5,
+  "peak": -5.7,
+  "take": 0,
+  "heard": 0.88
+ },
+ "sf_magpie": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "2e1772f15755",
+  "seconds": 5.3,
+  "lufs": -17.3,
+  "peak": -3.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_hill": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "f19d16facc1a",
+  "seconds": 5.23,
+  "lufs": -17.4,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 0.97
+ },
+ "sf_soup": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "ed2cc001abba",
+  "seconds": 3.42,
+  "lufs": -17.5,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_dog": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "402dd06cef3a",
+  "seconds": 5.52,
+  "lufs": -17.4,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_left": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "04d0d30c74fb",
+  "seconds": 8.94,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_they": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "04c2db308c1c",
+  "seconds": 5.94,
+  "lufs": -17.5,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_kitchen": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "f1f8fc1df844",
+  "seconds": 4.16,
+  "lufs": -17.5,
+  "peak": -4.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_kind": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "eb4194d98632",
+  "seconds": 4.29,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 0.88
+ },
+ "sf_quick": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "dae07944e935",
+  "seconds": 3.0,
+  "lufs": -17.4,
+  "peak": -5.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_towns": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "5ac8d1926233",
+  "seconds": 5.49,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_creek": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "820dbf383f47",
+  "seconds": 4.68,
+  "lufs": -17.4,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_there": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "aa3e8680ab1e",
+  "seconds": 3.51,
+  "lufs": -17.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_wave": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "4310847352c0",
+  "seconds": 4.38,
+  "lufs": -17.5,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 0.97
+ },
+ "sf_w_tell": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "9a6ba80553f0",
+  "seconds": 5.22,
+  "lufs": -17.4,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 0.94
+ },
+ "sf_w_one": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "0bdfa81581aa",
+  "seconds": 3.19,
+  "lufs": -17.4,
+  "peak": -4.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_l_piece": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "2b2237f862ef",
+  "seconds": 2.95,
+  "lufs": -17.4,
+  "peak": -3.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_l_melon": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "eafa7a2f57e1",
+  "seconds": 4.68,
+  "lufs": -17.4,
+  "peak": -3.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_p_today": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "2f777879a80e",
+  "seconds": 4.08,
+  "lufs": -17.2,
+  "peak": -3.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_p_tried": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "212c6e56c4f2",
+  "seconds": 7.32,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_e_shrub": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "4677e009e450",
+  "seconds": 5.06,
+  "lufs": -17.5,
+  "peak": -4.2,
+  "take": 0,
+  "heard": 0.9
+ },
+ "sf_e_draw": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "ef92094032da",
+  "seconds": 3.49,
+  "lufs": -17.4,
+  "peak": -5.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "sf_e_hold": {
+  "scene": "marjorie",
+  "voice": "stranger",
+  "key": "4c379e955ab9",
+  "seconds": 4.12,
+  "lufs": -17.3,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_trees": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "d98a6f5a0a0b",
+  "seconds": 3.88,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_bark": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "2b6d38056505",
+  "seconds": 5.21,
+  "lufs": -17.5,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_soup": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "f4aa9041487e",
+  "seconds": 6.69,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_eating": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "a6a28f0599f0",
+  "seconds": 4.97,
+  "lufs": -17.6,
+  "peak": -1.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_jumper": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "d2df76b0801e",
+  "seconds": 4.71,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_rang": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "fb32b38cc5df",
+  "seconds": 6.35,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 0.92
+ },
+ "wm_fine": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "c1345ec0357a",
+  "seconds": 5.55,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.95
+ },
+ "wm_ducks": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "3e1675640fc7",
+  "seconds": 6.05,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_dig": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "523b3b256cb4",
+  "seconds": 4.97,
+  "lufs": -17.3,
+  "peak": -2.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wm_bin": {
+  "scene": "mumdaily",
+  "voice": "mum",
+  "key": "0773d4fb9abf",
+  "seconds": 5.98,
+  "lufs": -17.6,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_branch": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "8bc1efe28b21",
+  "seconds": 4.05,
+  "lufs": -17.6,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_ears": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "579d76b11bd6",
+  "seconds": 5.16,
+  "lufs": -17.6,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.95
+ },
+ "wd_well": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "8d1ced7db6b6",
+  "seconds": 2.89,
+  "lufs": -18.1,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_potter": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "a26b8205a729",
+  "seconds": 5.41,
+  "lufs": -17.7,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_socks": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "dac6ce3c26b5",
+  "seconds": 8.21,
+  "lufs": -17.9,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_radio": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "16f0fb2dfdc2",
+  "seconds": 4.41,
+  "lufs": -17.8,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_nod": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "d6bc3da1969a",
+  "seconds": 4.57,
+  "lufs": -18.0,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 0.87
+ },
+ "wd_white": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "21ab2874c781",
+  "seconds": 2.57,
+  "lufs": -18.0,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "wd_bin": {
+  "scene": "daddaily",
+  "voice": "dad",
+  "key": "0090ed86a1f1",
+  "seconds": 4.74,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_thanks_man": {
+  "scene": "stranger",
+  "voice": "hero_man",
+  "key": "0b35a1929a96",
+  "seconds": 0.56,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_thanks_woman": {
+  "scene": "stranger",
+  "voice": "hero_woman",
+  "key": "eff32fa0e5d0",
+  "seconds": 0.59,
+  "lufs": -17.3,
+  "peak": -5.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_two": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "52bed6795ea1",
+  "seconds": 5.47,
+  "lufs": -17.3,
+  "peak": -2.7,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_see_man": {
+  "scene": "stranger",
+  "voice": "hero_man",
+  "key": "4e86fe687787",
+  "seconds": 2.0,
+  "lufs": -17.8,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_h_see_woman": {
+  "scene": "stranger",
+  "voice": "hero_woman",
+  "key": "3231ddabce4b",
+  "seconds": 1.71,
+  "lufs": -17.3,
+  "peak": -4.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "m_cup": {
+  "scene": "stranger",
+  "voice": "stranger",
+  "key": "a73c307cc1d1",
+  "seconds": 2.07,
+  "lufs": -17.8,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_all_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "df5010bf98f8",
+  "seconds": 3.95,
+  "lufs": -17.4,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_all_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "c7a2930d2775",
+  "seconds": 3.59,
+  "lufs": -17.5,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_r_all": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "19d72e2c5ac3",
+  "seconds": 5.93,
+  "lufs": -17.8,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_all2_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "8dc976272fc8",
+  "seconds": 2.5,
+  "lufs": -17.4,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_all2_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "1d34b339c3b4",
+  "seconds": 2.52,
+  "lufs": -17.4,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_r_fine": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "7ce21e75fea3",
+  "seconds": 5.44,
+  "lufs": -17.9,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_g_honest_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "489f9bc14e8f",
+  "seconds": 2.94,
+  "lufs": -17.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 0.95
+ },
+ "th2_g_honest_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "bc7ce5b0fe54",
+  "seconds": 2.83,
+  "lufs": -17.8,
+  "peak": -1.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th2_g_joke_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "829ed59934c3",
+  "seconds": 5.54,
+  "lufs": -17.5,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 0.95
+ },
+ "th2_g_joke_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "066f30aa1e6c",
+  "seconds": 4.86,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 0.95
+ },
+ "th_g_some_man": {
+  "scene": "thursday",
+  "voice": "hero_man",
+  "key": "52cedc26cad1",
+  "seconds": 4.13,
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_g_some_woman": {
+  "scene": "thursday",
+  "voice": "hero_woman",
+  "key": "c64d6ae7de3b",
+  "seconds": 3.87,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "e_g_r_joke": {
+  "scene": "air",
+  "voice": "dad",
+  "key": "6a17eb6d174d",
+  "seconds": 2.62,
+  "lufs": -17.8,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.9
+ },
+ "c_bed": {
+  "scene": "call",
+  "voice": "mum",
+  "key": "d6289e139d31",
+  "seconds": 4.5,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "th_with": {
+  "scene": "thursday",
+  "voice": "doctor",
+  "key": "ca694b754436",
+  "seconds": 3.07,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0
+ }
+}

@@ -1,0 +1,28 @@
+/* fights: numbers, warnings. Everything here belongs to the magical world */
+#pops { position: absolute; inset: 0; overflow: hidden; } #pops span { position: absolute; left: 0; top: 0; will-change: transform, opacity; opacity: 0; white-space: nowrap; }
+#pops .n { font: 800 22px/1 Georgia, serif; color: #fff4d0; text-shadow: 0 0 3px #3a1200, 0 2px 0 #7a2d08, 0 0 12px #ff9a3c; } #pops .n.big { color: #ffd34d; }
+#pops .w { font: 700 17px/1 Georgia, serif; color: #bff6ff; text-shadow: 0 1px 3px #000c, 0 0 12px #3fb6ff; }
+#pops .x { display: flex; align-items: center; gap: 4px; padding: 5px 9px 5px 6px; border-radius: 99px; color: var(--c); background: radial-gradient(circle at 20px 50%, color-mix(in srgb, var(--c) 32%, transparent), rgba(22, 14, 50, .78) 60%); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); font: 700 14px/1 Georgia, serif; } #hud #pops svg { width: 20px; height: 20px; stroke-width: 1.7; } #hud svg .f { fill: currentColor; fill-opacity: .25; stroke: none; }
+.shaping { --c: #8ff0cf; } .striking { --c: #ffd76a; } .warding { --c: #8df0c4; } .embercraft { --c: #ffb066; } .frostcraft { --c: #8fdcff; } .mending { --c: #b9ef7f; } .gathering { --c: #9fd07a; } .beastlore { --c: #ff9d8a; } .will { --c: #cfa5ff; }
+#foe.wind { color: #ffb39a; } #foe.wind u { box-shadow: 0 0 0 2px #ff5a3a, 0 0 12px #ff5a3a; } #foe.open u { box-shadow: 0 0 0 2px #8df0ff; }
+#hud .warn { position: absolute; top: 46%; width: 34px; height: 60px; color: #ff6a4a; opacity: 0; transition: opacity .12s; filter: drop-shadow(0 0 7px #ff3a1a); } #hud .warn.on { opacity: 1; } #hud .warn svg { width: 100%; height: 100%; stroke-width: 3; } #warnL { left: calc(var(--l) - 8px); } #warnR { right: calc(var(--r) - 8px); transform: scaleX(-1); }
+#life { font-family: Georgia, serif; }
+.magic #note { top: calc(var(--t) + 40px); font-size: 17px; max-width: 92vw; white-space: normal; text-align: center; width: max-content; }
+@media (orientation: portrait) { .magic #note { top: calc(var(--t) + 78px); } }
+
+@media (orientation: portrait) { .magic #hud #bUse { left: 43.5%; bottom: calc(var(--b) + 128px); } }
+#line { position: absolute; left: 50%; bottom: 25vh; transform: translateX(-50%); width: max-content; max-width: min(520px, 62vw); text-align: center; color: #fff3df; font-size: 17px; line-height: 1.35; font-weight: 550; text-shadow: 0 1px 3px #140a20, 0 0 12px #140a20; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#line.on { opacity: 1; } #line b { display: block; font-size: 13px; color: #ffbe66; margin-bottom: 2px; } #foe.keeper u i { background: #ffb54a; }
+@media (orientation: portrait) { #line { bottom: 41vh; max-width: 84vw; } }
+#ways { position: absolute; right: var(--r); bottom: calc(var(--b) + 86px); display: grid; gap: 8px; width: 210px; pointer-events: auto; }
+#hud #ways button { min-height: 52px; padding: 8px 18px; border-radius: 16px; text-align: left; font-size: 16px; font-weight: 600; color: #10292c; background: rgba(250, 254, 253, .95); box-shadow: 0 2px 12px rgba(10, 30, 34, .28); touch-action: none; }
+.magic #ways { right: auto; left: 50%; margin-left: -105px; } @media (orientation: portrait) { .magic #ways { bottom: calc(var(--b) + 260px); } }
+/* in reality a remark is read against a bright day */
+html:not(.magic) #line { background: rgba(12, 28, 32, .78); padding: 8px 16px 10px; border-radius: 16px; color: #fff; text-shadow: none; font-weight: 500; } @media (orientation: portrait) { html:not(.magic) #line { bottom: calc(var(--b) + 212px); } }
+/* buttons the hero has not met yet, and one that has just come */
+#hud .fb.locked { display: none; }
+#hud .born { animation: born 2.4s cubic-bezier(.2, 1.5, .4, 1); overflow: visible; } #hud .born::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 3px solid #ffe28a; animation: ring 1.2s ease-out 2; pointer-events: none; }
+@keyframes born { 0% { scale: 0; } 22% { scale: 1.25; } 34% { scale: 1; } 60% { scale: 1.1; } 80%, 100% { scale: 1; } } @keyframes ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #hud .born, #hud .born::after { animation: none; } }
+/* the way out, when the thumb's own button is for putting something right */
+#hud #bAside { position: absolute; right: calc(var(--r) + 78px); bottom: calc(var(--b) + 92px); width: 60px; height: 60px; border-radius: 50%; display: grid; place-content: center; justify-items: center; color: var(--ink); background: rgba(250, 254, 253, .72); box-shadow: 0 0 0 1px rgba(23, 56, 58, .14), 0 3px 12px rgba(16, 48, 50, .18); touch-action: none; } #hud #bAside[hidden] { display: none; } #bAside svg { width: 21px; height: 21px; } #bAside span { font-size: 10.5px; font-weight: 650; line-height: 1.05; text-align: center; max-width: 56px; } .scene #hud #bAside, .telling #hud #bAside { display: none; }

@@ -1,0 +1,5 @@
+import fs from 'node:fs'; import zlib from 'node:zlib';
+const b = zlib.gunzipSync(fs.readFileSync(process.argv[2])), n = b.readUInt32LE(0), j = JSON.parse(b.subarray(4, 4 + n)), g = k => { const [t, o, l] = j.arrays[k], C = { Uint16Array, Int16Array, Uint8Array, Int8Array }[t], s = b.subarray(4 + n + o, 4 + n + o + l * C.BYTES_PER_ELEMENT); return new C(s.buffer.slice(s.byteOffset, s.byteOffset + s.byteLength)); };
+const V = g('p'), T = g('i'), Z = g('z'), B = g('b'), W = g('w'), L = [];
+for (let t = 0; t < T.length; t += 3) { const p = [0, 1, 2].map(k => [0, 1, 2].map(c => V[T[t + k] * 3 + c] / 16)), l = Math.max(...[0, 1, 2].map(k => Math.hypot(...p[k].map((v, c) => v - p[(k + 1) % 3][c])))); L.push([l, Z[T[t]], p.map(q => q.map(Math.round).join()).join(' ')]); }
+L.sort((a, b) => b[0] - a[0]); console.log(L.slice(0, 8).map(l => l.join(' | ')).join('\n')); let bad = 0; for (let i = 0; i < W.length; i += 4) { const s = W[i] + W[i + 1] + W[i + 2] + W[i + 3]; if (s !== 255) bad++; } console.log('weight sums off', bad);

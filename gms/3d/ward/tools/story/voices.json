@@ -1,0 +1,201 @@
+{
+  "nurse": {
+    "seed": 7,
+    "f0": [
+      165,
+      250
+    ],
+    "text": "Hello, you. Are you with me? There we are. No rush, take all the time you need.",
+    "instruct": "A warm Yorkshire nurse, a woman in her mid thirties. Soft northern English accent, natural and unhurried, kind and quietly funny, close to the microphone, speaking gently to someone who has just woken up."
+  },
+  "doctor": {
+    "seed": 7,
+    "f0": [
+      80,
+      135
+    ],
+    "text": "Good morning. I'd like to tell you what we know about last night. Stop me whenever you like.",
+    "instruct": "A calm British hospital doctor, a man in his fifties. Deep, gentle, steady voice, educated southern English accent, patient and sincere, speaking quietly and plainly at a bedside. Conversational, never like a narrator."
+  },
+  "visitor": {
+    "seed": 7,
+    "f0": [
+      150,
+      250
+    ],
+    "text": "Morning, love. Don't mind me, I'm only here for the biscuits. It's just a chair, darling.",
+    "instruct": "A friendly Australian woman of about sixty-five visiting her husband in hospital. Slightly husky, chatty, relaxed broad Australian accent, amused by everything."
+  },
+  "guide": {
+    "seed": 7,
+    "f0": [
+      70,
+      190
+    ],
+    "text": "You're late! Four hundred years without a day off, and you're late! Come here, where I can see you.",
+    "instruct": "A pompous old stone toad in a comic fantasy, a male character voice. Croaky, gravelly, wet and throaty, theatrical English accent, quick, cheeky and indignant, relishing every consonant, loud whisper energy, very funny."
+  },
+  "hero_man": {
+    "seed": 7,
+    "f0": [
+      95,
+      165
+    ],
+    "text": "I remember the eyes. I thought I was helping. Is Mum okay? What happened?",
+    "instruct": "A twenty-year-old Australian man. Natural light tenor-baritone voice, soft modern Australian accent, tired and a bit dazed, honest and dry, talking quietly like in a film, not acting."
+  },
+  "hero_woman": {
+    "seed": 7,
+    "f0": [
+      170,
+      260
+    ],
+    "text": "I remember the eyes. I thought I was helping. Is Mum okay? What happened?",
+    "instruct": "A twenty-year-old Australian woman. Natural mid-pitched young adult voice, soft modern Australian accent, tired and a bit dazed, honest and dry, talking quietly like in a film, not acting."
+  },
+  "mum": {
+    "seed": 7,
+    "f0": [
+      160,
+      240
+    ],
+    "text": "Are you hungry? I've made tea. I've made quite a lot of tea, actually. Come here, love, you're home.",
+    "instruct": "An Australian mother in her mid fifties. Warm, slightly breathless, soft modern Australian accent, loving and a little shaken, talking a bit too much because she is worried, quietly funny. Natural and close, like in a film, not acting."
+  },
+  "dad": {
+    "seed": 7,
+    "f0": [
+      85,
+      140
+    ],
+    "text": "Hello, mate. I've made a start on things, with tape. It's amazing what you can do with tape.",
+    "instruct": "An Australian father in his late fifties. Low, dry, gentle voice with a slightly rough edge, relaxed Australian accent, shy about feelings, deadpan humour, speaks slowly and softly. Natural, like in a film, not a narrator."
+  },
+  "gnome": {
+    "seed": 7,
+    "f0": [
+      150,
+      330
+    ],
+    "text": "Oi! Big feet! Out here! I'm the one in the hat! That's not pruning, that's a grudge!",
+    "instruct": "A tiny furious garden gnome in a comic fantasy, a male character voice. High, nasal, scratchy little old man with a strong Scottish accent, indignant and bossy, very fast, barking and spluttering, very funny."
+  },
+  "bear": {
+    "seed": 7,
+    "f0": [
+      38,
+      80
+    ],
+    "text": "You woke me. Now stand there, and mean it. The path is yours. The mushrooms are mine.",
+    "instruct": "An enormous, ancient bear in a dark, serious fantasy film. The deepest male voice there is, sub-bass, heavy and slow. Hoarse breath under every word, long pauses. Grave, weary and a little dangerous. He means everything he says and never tries to be funny. British accent, quiet, close to the microphone.",
+    "slow": 1.2
+  },
+  "gardener": {
+    "seed": 7,
+    "f0": [
+      80,
+      135
+    ],
+    "text": "Forty-one years I have kept this park. Mind the edges. I cut those with scissors.",
+    "instruct": "An Australian park gardener, a man in his late sixties. Dry, patient, gravelly outback Australian accent, slow and unimpressed, mumbling a little, hiding that he is kind. Deadpan, natural, like in a film, never a narrator."
+  },
+  "ibis": {
+    "seed": 7,
+    "f0": [
+      120,
+      330
+    ],
+    "text": "Kneel! Or crouch. Or whatever knees do. Not the chips! Anything but the chips! Pick them UP!",
+    "instruct": "A preposterously pompous bird emperor in a comic fantasy, a male character voice. Plummy, aristocratic, over-enunciated upper-class English accent, nasal and haughty, rolling his Rs, and whenever he is upset his voice cracks into a shrill indignant squawking screech. Very funny."
+  },
+  "stranger": {
+    "seed": 7,
+    "f0": [
+      140,
+      215
+    ],
+    "text": "That was a black bear. I saw all of it. I've been coming up here for fourteen years. You're shaking. So am I. I've got a flask here, it's only tea.",
+    "instruct": "A Welsh woman of sixty-six, a retired surveyor. Low, mature, slightly husky alto voice with a soft Welsh accent, an older woman's voice. Out of breath and shaken after a fright, but sensible, intelligent and kind. Natural, quiet conversation close to the microphone. Not theatrical, not sing-song, not cute."
+  },
+  "sergeant": {
+    "seed": 7,
+    "f0": [
+      145,
+      230
+    ],
+    "text": "Mind the step. Everybody forgets the step. You're no trouble, love. The drinks machine, now. That's trouble.",
+    "instruct": "An Irish police sergeant, a woman of fifty-eight on her thirty-first year of night shifts. Low, warm, unhurried Irish accent, dry and motherly, quietly amused, speaking softly because it is three in the morning. Natural, like in a film, not acting."
+  },
+  "constable": {
+    "seed": 7,
+    "f0": [
+      100,
+      175
+    ],
+    "text": "Hi. I'm not staring. I was checking. Sorry. There's egg, there's cheese, and there's one I'm not sure about.",
+    "instruct": "A very young Australian police constable, a man of twenty-two in his third week. Light, soft, shy tenor voice, gentle modern Australian accent, earnest and a little nervous, stumbling over himself, kind, unintentionally funny. Natural, like in a film."
+  },
+  "paramedic": {
+    "seed": 7,
+    "f0": [
+      85,
+      150
+    ],
+    "text": "Easy now. We've got you. Shoes on the trolley. Mind the step.",
+    "instruct": "A calm Australian ambulance officer, a man of forty. Low, steady, kind voice, relaxed Australian accent, speaking quietly to somebody half asleep and to a colleague. Natural, not acting."
+  },
+  "bolster": {
+    "seed": 7,
+    "f0": [
+      65,
+      140
+    ],
+    "text": "Evening. On the ring, a partner turns up. Off the ring, nobody does. Simple, and nobody has to fill in a form.",
+    "instruct": "A stuffed old knight in a comic fantasy, a plump male character voice. Muffled, woolly, deep and drowsy, as if speaking through a pillow, old-fashioned upper-class English accent, courteous, bored and secretly fond of everybody, slow, deadpan, very funny."
+  },
+  "desmond": {
+    "seed": 7,
+    "f0": [
+      75,
+      130
+    ],
+    "text": "Morning. There's toast. The kettle's just boiled, and nobody's in a hurry.",
+    "instruct": "A Ghanaian British care worker, a man of fifty-five. Deep, warm, unhurried voice with a gentle West African accent, dry kind humour, always calm, close to the microphone. Not acting, not announcing."
+  },
+  "wren": {
+    "seed": 7,
+    "f0": [
+      170,
+      260
+    ],
+    "text": "You can use any of the brushes. That one's a bit bald. I like that one best.",
+    "instruct": "A Scottish art therapist, a woman in her early thirties. Light, warm, soft Edinburgh accent, relaxed and curious, a smile in the voice, quiet conversational delivery."
+  },
+  "walter": {
+    "seed": 7,
+    "f0": [
+      75,
+      130
+    ],
+    "text": "Beans. You talk to them, they don't answer. It suits everybody.",
+    "instruct": "An old Yorkshire gardener, a man of seventy-two. Slow, gruff, quiet voice with a rough grain, northern English accent, few words, shy kindness. Natural conversational delivery."
+  },
+  "kit": {
+    "seed": 7,
+    "f0": [
+      100,
+      175
+    ],
+    "text": "I've got three chords. They're good ones, though. I'm being careful with them.",
+    "instruct": "A young Londoner of twenty-three. Soft, slightly husky, thoughtful tenor voice, modern multicultural London accent, gentle and a little shy, dry. Natural conversational delivery, not acting."
+  },
+  "ines": {
+    "seed": 7,
+    "f0": [
+      145,
+      240
+    ],
+    "text": "Sit. You have the face of someone who lets old women win. In Porto I played nine men at once.",
+    "instruct": "An elegant Portuguese woman of seventy-eight. Low, smoky, amused voice with a light Portuguese accent in English, precise, mischievous, unhurried. Natural conversational delivery."
+  }
+}

@@ -1,0 +1,182 @@
+{
+ "evening_2": {
+  "scene": "evening",
+  "voice": "wren",
+  "key": "a1f60e4f4730",
+  "seconds": 2.87,
+  "lufs": -17.5,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_0": {
+  "scene": "passing",
+  "voice": "wren",
+  "key": "b1d42ae86112",
+  "seconds": 2.5,
+  "lufs": -17.5,
+  "peak": -2.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_1": {
+  "scene": "passing",
+  "voice": "wren",
+  "key": "137e6d974346",
+  "seconds": 2.44,
+  "lufs": -17.3,
+  "peak": -3.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "passing_2": {
+  "scene": "passing",
+  "voice": "wren",
+  "key": "5f300e9a8de6",
+  "seconds": 3.85,
+  "lufs": -17.4,
+  "peak": -4.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_0": {
+  "scene": "talk",
+  "voice": "wren",
+  "key": "88ad9c9f939f",
+  "seconds": 5.6,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 0.97
+ },
+ "talk_1": {
+  "scene": "talk",
+  "voice": "wren",
+  "key": "405c0507061d",
+  "seconds": 3.9,
+  "lufs": -17.5,
+  "peak": -3.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_2": {
+  "scene": "talk",
+  "voice": "wren",
+  "key": "c3215833433e",
+  "seconds": 3.73,
+  "lufs": -17.5,
+  "peak": -3.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_3": {
+  "scene": "talk",
+  "voice": "wren",
+  "key": "605fdf45f5c5",
+  "seconds": 2.57,
+  "lufs": -17.4,
+  "peak": -3.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "talk_4": {
+  "scene": "talk",
+  "voice": "wren",
+  "key": "168fa6a8322f",
+  "seconds": 3.75,
+  "lufs": -17.4,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_0": {
+  "scene": "broke",
+  "voice": "wren",
+  "key": "65ae9edb5d56",
+  "seconds": 2.8,
+  "lufs": -17.5,
+  "peak": -3.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "broke_1": {
+  "scene": "broke",
+  "voice": "wren",
+  "key": "cb4a613af0f0",
+  "seconds": 2.02,
+  "lufs": -17.7,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 0.67
+ },
+ "helped_0": {
+  "scene": "helped",
+  "voice": "wren",
+  "key": "906187f4bd78",
+  "seconds": 2.48,
+  "lufs": -17.5,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "helped_1": {
+  "scene": "helped",
+  "voice": "wren",
+  "key": "fa706c0398e1",
+  "seconds": 2.61,
+  "lufs": -17.4,
+  "peak": -4.3,
+  "take": 0,
+  "heard": 1.0
+ },
+ "paint_0": {
+  "scene": "paint",
+  "voice": "wren",
+  "key": "c185ca7328c0",
+  "seconds": 4.01,
+  "lufs": -17.4,
+  "peak": -2.9,
+  "take": 0,
+  "heard": 0.96
+ },
+ "paint_1": {
+  "scene": "paint",
+  "voice": "wren",
+  "key": "767d97685eae",
+  "seconds": 2.69,
+  "lufs": -17.4,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "paint_2": {
+  "scene": "paint",
+  "voice": "wren",
+  "key": "e2654349c009",
+  "seconds": 3.42,
+  "lufs": -17.5,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "pot_0": {
+  "scene": "pot",
+  "voice": "wren",
+  "key": "59d1fd381a8b",
+  "seconds": 3.22,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "pot_1": {
+  "scene": "pot",
+  "voice": "wren",
+  "key": "b138c257e22f",
+  "seconds": 2.31,
+  "lufs": -17.5,
+  "peak": -3.4,
+  "take": 0,
+  "heard": 1.0
+ }
+}

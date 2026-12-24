@@ -1,0 +1,13 @@
+// node tools/start_files.mjs [port] [check]    Which files the first view takes, as the browser asks for them, written into index.html between the FILES marks, so that they
+// are all asked for at once. Run it again after adding or moving a module that the start needs. check: only compares, for the tests.
+import fs from 'node:fs';
+import { openPage } from './lib_cdp.mjs';
+const [port = '9244', check] = process.argv.slice(2), f = new URL('../index.html', import.meta.url).pathname, p = await openPage(+port), RE = /\/\*FILES\*\/(.*?)\/\*END\*\//s;
+await p.before('window.__nofiles=1');
+const modules = async (q, end) => { await p.go(q); if (!await p.until(end, 60000)) throw new Error(q); return JSON.parse(await p.ev(`(()=>{const end=performance.getEntriesByName('ward:seen')[0]?.startTime||1e9,base=new URL('.',location.href).pathname;return JSON.stringify(performance.getEntriesByType('resource').filter(e=>e.startTime<end&&/\\.js$/.test(e.name)&&!/_worker|_paint/.test(e.name)).map(e=>{const u=new URL(e.name).pathname;return u.startsWith(base)?u.slice(base.length):u.replace(/^.*\\/lib\\//,'../../lib/')}))})()`)); };
+const S = {}; for (const pl of ['ward', 'home', 'bush', 'park', 'station', 'unit']) S[pl] = new Set(await modules(`index.html?story=off&fresh=1&place=${pl}`, 'window.__seen'));
+const all = [...S.ward].filter(x => S.home.has(x) && S.bush.has(x) && S.park.has(x) && S.station.has(x) && S.unit.has(x)), out = { all, ...Object.fromEntries(Object.entries(S).map(([k, s]) => [k, [...s].filter(x => !all.includes(x))])) }, had = new Set([...all, ...out.ward]);
+out.tale = []; await p.go('about:blank'); const fresh = await modules('index.html?fresh=1', "document.querySelector('#storycard')"); out.tale = fresh.filter(x => /js\/story\//.test(x) && !had.has(x) || !had.has(x)); out.new = [];
+const html = fs.readFileSync(f, 'utf8'), now = JSON.parse(html.match(RE)[1]), flat = o => Object.entries(o).flatMap(([k, l]) => l.map(x => k + ' ' + x)).sort();
+if (check) { const a = new Set(flat(out)), b = new Set(flat(now)), miss = [...a].filter(x => !b.has(x)), extra = [...b].filter(x => !a.has(x)); console.log(miss.length || extra.length ? 'FAIL' : 'ok  ', 'the list of files in index.html is what the start takes', miss.length ? 'missing: ' + miss : '', extra.length ? 'not needed: ' + extra : ''); await p.close(); process.exit(miss.length || extra.length ? 1 : 0); }
+fs.writeFileSync(f, html.replace(RE, () => `/*FILES*/${JSON.stringify(out)}/*END*/`)); for (const k in out) console.log(k, out[k].length); console.log(out.all.join(' ')); console.log(out.ward.join(' ')); console.log(out.tale.join(' ')); await p.close(); process.exit();

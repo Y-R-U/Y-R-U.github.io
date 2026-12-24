@@ -1,0 +1,57 @@
+// The book: skills, spells and pockets. One button opens it, only in the magical world; time stands still while it is open.
+import { SKILLS, TABLE, MAX } from '../game/skills.js';
+import { SPELLS, SPELL } from '../spells/defs.js';
+import { ITEMS } from '../game/bag.js';
+import { SKILL_ICON, BOOK, icon } from './icons.js';
+import { GUIDE, unlocks } from './guide.js';
+const p = d => `<path d="${d}"/>`, ART = {
+  acorn: p('M5 10.500c0-4 3.500-6 7-6s7 2 7 6zM12 4.500V2.500M6.500 10.500c0 5 2.500 8.500 5.500 11 3-2.500 5.500-6 5.500-11') + p('M9 7.500h.01M12 7h.01M15 7.500h.01'),
+  fluff: p('M5 15c-2-1-2-4 .5-4.500C5 7.500 8 6 10 7.500c1-2.500 5-2.500 6 0 2.500-.5 4 2 3 4 2 1.500 1 5-1.500 5-1 2.500-4.500 2.500-5.500 1-1.500 2-5.500 1.500-5.500-1.500-.5.300-1 .2-1.500-1z') + p('M9 11.500c1-.8 2-.8 3 0M13 14c1-.8 2-.8 3 0'), goo: p('M9.500 3h5M10.500 3v5L6.500 15c-1.500 3 0 6 3 6h5c3 0 4.500-3 3-6l-4-7V3') + p('M7.500 14.500c2-1.500 3 .8 4.500.8s2.500-2 4.500-.8M11 18h.01M14 17.500h.01'), leaf: p('M5 19C4 10 9 4 20 4c0 10-5 16-13 14.500M5 21c1-5 4-9 9-11.500') + p('M9.500 11.500l3 .5M13.500 14.500l.3-3'), coal: p('M6 8l5-3.500L18 6l2 6-3.500 7-7 1L4 15z') + p('M6 8l5 3.500L18 6M11 11.500l-1.500 8.500M11 11.500l9 .5'),
+  lump: p('M5 15c0-4 3-4 4-7s5-4 7-1 0 4 2 6 1 7-4 7.500S5 19.500 5 15z') + p('M9.500 12c.5-1.500 1.500-2 2-3'), hand: p('M7 12V6.500a1.300 1.300 0 0 1 2.600 0V11M9.600 10.500V4.800a1.300 1.300 0 0 1 2.600 0v5.700M12.200 10.500V5.500a1.300 1.300 0 0 1 2.600 0V11M14.800 11V7.500a1.300 1.300 0 0 1 2.600 0V14c0 4-2 6.500-5.500 6.500-3 0-4.400-1.600-5.600-4L4.500 13c-.6-1.400 1-2.300 1.900-1.200L7.500 13.500'), pocket: p('M4.500 5h15v9c0 4-3.500 6-7.500 6s-7.500-2-7.500-6zM4.500 8.500h15'), pack: p('M6 10c0-4 2-6 6-6s6 2 6 6v10H6zM9.500 4.300V2.800h5v1.500M8.500 20v-5.500h7V20M8.500 10h7'),
+  close: p('M6 6l12 12M18 6L6 18'), back: p('M15 5l-7 7 7 7'),
+};
+const num = n => Math.floor(n).toLocaleString('en-GB'), PLACE = { pocketL: 'Left pocket', pocketR: 'Right pocket', hand: 'Other hand' };
+
+export function createBook({ hud, game, spellIcon, onOpen, sound }) {
+  const b = document.createElement('button'), root = document.createElement('section'); b.type = 'button'; b.id = 'bBook'; b.innerHTML = `${icon(BOOK)}<i></i>`; b.setAttribute('aria-label', 'Your book: skills, spells, pockets'); b.hidden = true;
+  root.id = 'book'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Your book'); hud.append(b, root);
+  let tab = 'skills', skill = null, slot = 0, held = null, news = new Set();
+  const { skills, bag } = game, learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
+
+  const grid = () => `<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news.has(s.id) ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}"><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>`;
+  function page(id) {
+    const s = SKILLS.find(q => q.id === id), g = GUIDE[id], l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0;
+    return `<article class="page ${id}"><header><button type="button" class="back" data-back aria-label="Back to all skills">${icon(ART.back)}</button><span class="big">${icon(SKILL_ICON[id])}</span><div><h3>${s.name}</h3><p>${g.line}</p></div><strong>${l}</strong></header>
+      <div class="bar"><i style="transform:scaleX(${skills.progress(id).toFixed(3)})"></i><span>${next ? `${num(Math.ceil(next))} to level ${l + 1}` : 'There is no more. Go outside'}</span></div><p class="does">${g.does} <small>${g.grows}</small></p>
+      <ol>${unlocks(id).map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.text}${u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span></div></li>`).join('')}</ol></article>`;
+  }
+  const intro = `<article class="page idle"><p class="does">Nine things you are getting better at, whether you like it or not. Tap one.</p></article>`;
+  const spells = () => { const now = SPELL[game.fight.slots[slot]]; return `<div class="slots" role="group" aria-label="Spells at your thumb">${game.fight.slots.map((id, i) => !game.slotKnown(i) ? '' : `<button type="button" class="sl ${SPELL[id].skill}${i === slot ? ' on' : ''}" data-slot="${i}" aria-label="Button ${i + 1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i + 1}</b></button>`).join('')}</div><p class="does"><b>${now.name}</b> <small>${now.blurb}</small></p><p class="total">Pick a button above, then what it should do</p>
+    <div class="spells">${SPELLS.map(d => { const ok = skills.can(d) && game.spellKnown(d.id); return `<button type="button" class="sp1 ${d.skill}${ok ? '' : ' far'}${game.fight.slots.includes(d.id) ? ' used' : ''}" data-spell="${d.id}" ${ok ? '' : 'aria-disabled="true"'}>${spellIcon(d.id)}<span>${ok ? d.name : `${SKILLS.find(s => s.id === d.skill).name} ${d.level}`}</span></button>`; }).join('')}</div>`; };
+  const cell = (k, label, art) => { const s = bag.slots[k]; return `<button type="button" class="cell${held === k ? ' on' : ''}${s ? '' : ' empty'}" data-cell="${k}" aria-label="${label}: ${s ? `${ITEMS[s.id].name}, ${s.n}` : 'empty'}">${icon(s ? ART[s.id] : art)}${s ? `<b>${s.n}</b>` : ''}<em>${label}</em></button>`; };
+  const pockets = () => { const s = held && bag.slots[held], it = s && ITEMS[s.id], n = bag.nextPack; return `<div class="hands"><div class="cell tool">${icon(ART.lump)}<em>The tool</em></div>${cell('hand', PLACE.hand, ART.hand)}${cell('pocketL', PLACE.pocketL, ART.pocket)}${cell('pocketR', PLACE.pocketR, ART.pocket)}</div>
+    ${bag.pack ? `<div class="pack">${Array.from({ length: bag.pack }, (_, i) => cell('pack' + i, 'Pack', ART.pack)).join('')}</div>` : ''}${n ? `<p class="total">${bag.pack ? 'More room' : 'A backpack'} at Shaping ${n[0]}. ${bag.pack ? '' : 'Until then: two hands, two pockets, no complaints'}</p>` : ''}
+    <div class="thing">${it ? `<p class="does"><b>${it.name}</b> <small>${it.blurb}</small></p><div class="acts">${it.use ? `<button type="button" data-use>${it.use}</button><button type="button" class="dim" data-drop>Leave it here</button>` : ''}</div><p class="total">Tap another place to move it</p>` : `<p class="does">${Object.keys(bag.slots).length ? 'Tap something you are carrying.' : 'Nothing but lint, and the lint is yours. Creatures leave things behind when they go.'}</p>`}</div>`; };
+  function draw(keep = false) {
+    const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro}</div></div>` : tab === 'spells' ? spells() : pockets();
+    root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Pockets']].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
+  }
+  const api = {
+    get isOpen() { return !root.hidden; }, button: b,
+    open(t = null, s = null) { if (b.hidden) return false; if (t) tab = t; skill = s; held = null; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
+    close(quietly = false) { if (root.hidden) return; root.hidden = true; news.clear(); b.classList.remove('new'); onOpen(false); if (!quietly) sound('book:close'); },
+    show(yes) { b.hidden = !yes; if (!yes) api.close(true); }, news(id) { news.add(id); b.classList.add('new'); }, refresh() { if (api.isOpen) draw(true); },
+  };
+  root.addEventListener('click', e => {
+    const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';
+    if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = held = null; } else if (d.skill) { skill = d.skill; news.delete(skill); } else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
+    else if (d.spell) { if (skills.can(SPELL[d.spell]) && game.spellKnown(d.spell)) { game.setSlot(slot, d.spell); s = 'set'; } else s = 'no'; }
+    else if (d.cell) { if (held && held !== d.cell && bag.slots[held]) { bag.move(held, d.cell); held = null; s = 'set'; } else held = held === d.cell || !bag.slots[d.cell] ? null : d.cell; } else if ('use' in d) { s = game.useItem(held) ? 'use' : 'no'; if (!bag.slots[held]) held = null; } else if ('drop' in d) { bag.drop(held); held = null; }
+    sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
+  });
+  // the page behind must not see these fingers, or it would stop the list from scrolling
+  for (const t of ['touchmove', 'pointerdown', 'wheel']) root.addEventListener(t, e => e.stopPropagation(), { passive: true });
+  { let id = null; b.addEventListener('pointerdown', e => { id = e.pointerId; }); b.addEventListener('pointerup', e => { if (id === e.pointerId) { id = null; api.isOpen ? api.close() : api.open(); } }); b.addEventListener('pointercancel', () => { id = null; }); b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); b.addEventListener('click', e => { if (e.detail === 0) api.isOpen ? api.close() : api.open(); }); }
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.code === 'KeyB' && !b.hidden) api.isOpen ? api.close() : api.open(); else if (e.code === 'Escape' && api.isOpen) api.close(); });
+  return api;
+}

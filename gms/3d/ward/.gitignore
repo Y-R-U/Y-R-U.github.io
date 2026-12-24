@@ -1,0 +1,4 @@
+# the design documents give the ending away: this repository is public
+docs/
+__pycache__/
+.DS_Store

@@ -1,0 +1,38 @@
+{
+ "first": {
+  "0": {
+   "file": "first_0.mp3",
+   "seconds": 7.13,
+   "key": "58c52f757c93",
+   "text": "Evening. On the ring, a partner turns up. Off the ring, nobody does. Simple, and nobody has to fill in a form."
+  }
+ },
+ "again": {
+  "0": {
+   "file": "again_0.mp3",
+   "seconds": 4.83,
+   "key": "179caaddcb28",
+   "text": "Ring for more. Edge for enough. I shall be over here, supervising."
+  }
+ },
+ "strong": {
+  "0": {
+   "file": "strong_0.mp3",
+   "seconds": 2.17,
+   "key": "01416d641981",
+   "text": "The next one has read a book about this."
+  },
+  "1": {
+   "file": "strong_1.mp3",
+   "seconds": 2.38,
+   "key": "c1ebd5e9f794",
+   "text": "This one asked for you by queue number."
+  },
+  "2": {
+   "file": "strong_2.mp3",
+   "seconds": 2.41,
+   "key": "3cf5a084650a",
+   "text": "Mind this one. It has been promoted."
+  }
+ }
+}

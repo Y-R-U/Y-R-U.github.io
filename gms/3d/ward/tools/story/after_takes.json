@@ -1,0 +1,92 @@
+{
+ "ward_0": {
+  "scene": "ward",
+  "voice": "paramedic",
+  "key": "913379b67fa1",
+  "seconds": 1.72,
+  "lufs": -18.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "ward_1": {
+  "scene": "ward",
+  "voice": "paramedic",
+  "key": "d6573765bbb7",
+  "seconds": 2.34,
+  "lufs": -17.7,
+  "peak": -1.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "ward_2": {
+  "scene": "ward",
+  "voice": "nurse",
+  "key": "fc2d8b03a779",
+  "seconds": 2.53,
+  "lufs": -17.5,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 0.86
+ },
+ "station_0": {
+  "scene": "station",
+  "voice": "sergeant",
+  "key": "1d5f1acb198b",
+  "seconds": 2.55,
+  "lufs": -18.4,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "station_1": {
+  "scene": "station",
+  "voice": "sergeant",
+  "key": "e170997a2313",
+  "seconds": 2.76,
+  "lufs": -18.2,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ },
+ "station_2": {
+  "scene": "station",
+  "voice": "sergeant",
+  "key": "04820f0c75ad",
+  "seconds": 1.01,
+  "lufs": -17.7,
+  "peak": -2.2,
+  "take": 0,
+  "heard": 1.0
+ },
+ "unit_0": {
+  "scene": "unit",
+  "voice": "paramedic",
+  "key": "16672a779f7a",
+  "seconds": 2.42,
+  "lufs": -18.8,
+  "peak": -1.6,
+  "take": 0,
+  "heard": 1.0
+ },
+ "unit_1": {
+  "scene": "unit",
+  "voice": "nurse",
+  "key": "05b953b81f6e",
+  "seconds": 2.71,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0,
+  "heard": 1.0
+ },
+ "unit_2": {
+  "scene": "unit",
+  "voice": "nurse",
+  "key": "9684f09c73bd",
+  "seconds": 3.58,
+  "lufs": -17.6,
+  "peak": -3.2,
+  "take": 0,
+  "heard": 1.0
+ }
+}

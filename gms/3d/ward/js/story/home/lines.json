@@ -1,0 +1,963 @@
+{
+  "speakers": {
+    "mum": {
+      "name": "Mum",
+      "colour": "#ffd0a6"
+    },
+    "dad": {
+      "name": "Dad",
+      "colour": "#b9dcf2"
+    },
+    "gnome": {
+      "name": "Grout",
+      "colour": "#ff9f8a"
+    }
+  },
+  "scenes": {
+    "leave": {
+      "l_wait_n": {
+        "who": "nurse",
+        "text": "Not just yet, love. Doctor Bello wants a word first. He'll come and find you."
+      },
+      "l_wait_n2": {
+        "who": "nurse",
+        "text": "Have another little wander. He's on his rounds, and he does love a chat."
+      },
+      "l_there": {
+        "who": "doctor",
+        "text": "There you are. And on your feet. I've been reading about you all morning. I'd much rather see you."
+      },
+      "l_list": {
+        "who": "nurse",
+        "text": "You've slept, you've had a walk, and you've been lovely to Joan. I'm calling that a good day."
+      },
+      "l_home": {
+        "who": "doctor",
+        "text": "I think you could go home for a while. Your own bed. Your own kitchen. How does that sound to you?"
+      },
+      "l_h_honest": {
+        "who": "hero",
+        "text": "Good. And a bit frightening."
+      },
+      "l_r_honest": {
+        "who": "doctor",
+        "text": "It can be both. Most good things are, the first day."
+      },
+      "l_h_joke": {
+        "who": "hero",
+        "text": "But I was just getting used to the toast."
+      },
+      "l_r_joke": {
+        "who": "nurse",
+        "text": "Nobody gets used to the toast, love. I've been here nine years."
+      },
+      "l_h_scared": {
+        "who": "hero",
+        "text": "What if it happens again, at home?"
+      },
+      "l_r_scared": {
+        "who": "doctor",
+        "text": "Then somebody who loves you picks up the phone, and we answer. Day or night. You won't be doing this alone."
+      },
+      "l_r_silent": {
+        "who": "doctor",
+        "text": "You don't have to know how you feel about it yet."
+      },
+      "l_thursday": {
+        "who": "doctor",
+        "text": "I'd like to see you again on Thursday. Just to talk. Bring your mum and dad, or don't. That part is up to you."
+      },
+      "l_number": {
+        "who": "nurse",
+        "text": "Our number's in your pocket. Three in the morning counts. I'm usually up anyway."
+      },
+      "l_clothes": {
+        "who": "nurse",
+        "text": "And keep the pyjamas. Your mum was meant to send clothes. She sent biscuits."
+      },
+      "l_doors": {
+        "who": "nurse",
+        "text": "And that's your dad, by the doors. Whenever you're ready. No rush. They're only doors."
+      },
+      "l_joan": {
+        "who": "visitor",
+        "text": "Off home, are you? Take a biscuit for the road. Take two, I've lost count."
+      }
+    },
+    "ride": {
+      "r_come": {
+        "who": "dad",
+        "text": "Hello, mate. I've come to take you home. If that's all right with you."
+      },
+      "r_heat": {
+        "who": "dad",
+        "text": "The car's only outside. I've had the heater on, for your feet."
+      },
+      "r_mum": {
+        "who": "dad",
+        "text": "Your mum wanted to come. And she wanted to be at home when you got there. She tried to do both."
+      },
+      "r_nap": {
+        "who": "dad",
+        "text": "It's half an hour, with the lights. Have a nap, if you like. I'll go round the bumps."
+      },
+      "r_h_nap": {
+        "who": "hero",
+        "text": "I might just shut my eyes."
+      },
+      "r_r_nap": {
+        "who": "dad",
+        "text": "You do that, mate. I'll tell you when we're there."
+      },
+      "r_h_look": {
+        "who": "hero",
+        "text": "I'd like to look out of the window."
+      },
+      "r_r_look": {
+        "who": "dad",
+        "text": "Good idea. It's all still there. I checked, on the way in."
+      },
+      "r_ask": {
+        "who": "dad",
+        "text": "Your mum said, don't ask anything. So I'm not asking. I'm only saying, I'm in no hurry."
+      },
+      "r_h_honest": {
+        "who": "hero",
+        "text": "I don't know how much of it was real."
+      },
+      "r_r_honest": {
+        "who": "dad",
+        "text": "No. I don't suppose you do. Well. You're here, and I'm here. We'll work outwards from that."
+      },
+      "r_h_joke": {
+        "who": "hero",
+        "text": "I can tell. A bicycle just overtook us."
+      },
+      "r_r_joke": {
+        "who": "dad",
+        "text": "Let them. I've got somebody in the car."
+      },
+      "r_h_scared": {
+        "who": "hero",
+        "text": "What if I'm not better?"
+      },
+      "r_r_scared": {
+        "who": "dad",
+        "text": "Then you're not better, and you're in the car with me. We'll start there."
+      },
+      "r_r_silent": {
+        "who": "dad",
+        "text": "That's fine, too. I'll just do the driving."
+      },
+      "r_hole": {
+        "who": "dad",
+        "text": "Three weeks they've been at that hole. I've never once seen anybody in it."
+      },
+      "r_here": {
+        "who": "dad",
+        "text": "Here we are."
+      },
+      "r_sit": {
+        "who": "dad",
+        "text": "No rush. We can sit here for a minute. I do, sometimes."
+      }
+    },
+    "door": {
+      "h_early": {
+        "who": "mum",
+        "text": "You're here. You're early. No, you're not early. I've been standing in this hall since ten."
+      },
+      "h_floor": {
+        "who": "dad",
+        "text": "Mind the floor, mate. It's a bit... Well. Mind the floor."
+      },
+      "h_look": {
+        "who": "mum",
+        "text": "Look at you. Are you warm enough? I'm not going to ask you anything. Are you hungry?"
+      },
+      "h_h_honest": {
+        "who": "hero",
+        "text": "I'm sorry about the house."
+      },
+      "h_r_honest": {
+        "who": "mum",
+        "text": "Come here. You're home. That's the only thing I was counting."
+      },
+      "h_h_joke": {
+        "who": "hero",
+        "text": "I love what you've done with the place."
+      },
+      "h_r_joke": {
+        "who": "dad",
+        "text": "It's open plan now. Your mother's always wanted open plan."
+      },
+      "h_h_scared": {
+        "who": "hero",
+        "text": "Are you scared of me?"
+      },
+      "h_r_scared": {
+        "who": "mum",
+        "text": "No. No, love. Scared for you. That's a different thing, and it's not yours to carry."
+      },
+      "h_r_silent": {
+        "who": "mum",
+        "text": "You don't need to talk. You can just stand there and be here."
+      },
+      "h_tape": {
+        "who": "dad",
+        "text": "I've made a start on things. With tape. It's amazing what you can do with tape."
+      },
+      "h_telly": {
+        "who": "mum",
+        "text": "He's taped the telly, love. The telly."
+      },
+      "h_holding": {
+        "who": "dad",
+        "text": "It's holding, isn't it?"
+      },
+      "h_kettle": {
+        "who": "mum",
+        "text": "I've got the tea on. Come through when you like."
+      }
+    },
+    "living": {
+      "v_worst": {
+        "who": "dad",
+        "text": "So. This is the worst of it. I'd say it looks better in daylight, but this is daylight."
+      },
+      "v_all": {
+        "who": "hero",
+        "text": "I did all this?"
+      },
+      "v_behind": {
+        "who": "dad",
+        "text": "You were shouting at the armchair. I said, leave it, mate, it's only a chair. And you put your arm out, and you told me to get behind you."
+      },
+      "v_after": {
+        "who": "dad",
+        "text": "I've thought about that quite a bit. You were looking after me."
+      },
+      "v_h_honest": {
+        "who": "hero",
+        "text": "There was something there, Dad. It was real to me."
+      },
+      "v_r_honest": {
+        "who": "dad",
+        "text": "I know it was. I couldn't see it. But I saw your face, and your face was real."
+      },
+      "v_h_joke": {
+        "who": "hero",
+        "text": "And did it work? Did the chair get you?"
+      },
+      "v_r_joke": {
+        "who": "dad",
+        "text": "Not a scratch on me. I kept thinking, it should be the other way round."
+      },
+      "v_h_scared": {
+        "who": "hero",
+        "text": "I don't want that to happen again."
+      },
+      "v_r_scared": {
+        "who": "dad",
+        "text": "No. Well. We'll work it out. Not today. But we will."
+      },
+      "v_r_silent": {
+        "who": "dad",
+        "text": "I'm not after an answer. I wanted to tell somebody, and your mother's heard it."
+      },
+      "v_muck": {
+        "who": "dad",
+        "text": "Leave it all if you like. Or muck in. There's no rota."
+      }
+    },
+    "kitchen": {
+      "k_saucepan": {
+        "who": "mum",
+        "text": "Sit wherever there's a chair. I'm doing the tea in a saucepan. The kettle's having a rest."
+      },
+      "k_pan2": {
+        "who": "mum",
+        "text": "Sit anywhere, love. I've got so used to the saucepan, I've forgotten how a kettle goes."
+      },
+      "k_sugar": {
+        "who": "mum",
+        "text": "I've put three sugars in. You don't take sugar. Well, they're in now."
+      },
+      "k_h_honest": {
+        "who": "hero",
+        "text": "The kettle was me, wasn't it?"
+      },
+      "k_r_honest": {
+        "who": "mum",
+        "text": "It was. It was a horrible kettle. Your nan gave it to us, and I've been polite about it for eleven years."
+      },
+      "k_h_joke": {
+        "who": "hero",
+        "text": "Saucepan tea. Very rustic."
+      },
+      "k_r_joke": {
+        "who": "mum",
+        "text": "It's not bad, is it? I might never go back."
+      },
+      "k_h_scared": {
+        "who": "hero",
+        "text": "Mum. Your hands are shaking."
+      },
+      "k_r_scared": {
+        "who": "mum",
+        "text": "They'll stop. They're just catching up with the rest of me."
+      },
+      "k_r_silent": {
+        "who": "mum",
+        "text": "That's all right. The tea can do the talking. It's strong enough."
+      },
+      "k_six": {
+        "who": "mum",
+        "text": "I sat with you, at the hospital. You were asleep. You looked about six. And I thought, I know how to look after six."
+      },
+      "k_how": {
+        "who": "mum",
+        "text": "So you'll have to show me how to do this one. Not today. When you know."
+      },
+      "k_air": {
+        "who": "mum",
+        "text": "Your dad's gone out to talk to the hedge. Go and rescue one of them."
+      }
+    },
+    "yard": {
+      "y_where": {
+        "who": "dad",
+        "text": "This is where we found you. Flat out on the grass, with the broom in your hand."
+      },
+      "y_snore": {
+        "who": "dad",
+        "text": "I thought... Well. And then you snored. Best noise I've ever heard."
+      },
+      "y_h_honest": {
+        "who": "hero",
+        "text": "I don't remember the garden. Only the eyes."
+      },
+      "y_r_honest": {
+        "who": "dad",
+        "text": "Then I'll remember it for you. There were stars out. You had a leaf in your hair."
+      },
+      "y_h_joke": {
+        "who": "hero",
+        "text": "How's the gnome?"
+      },
+      "y_r_joke": {
+        "who": "dad",
+        "text": "Critical but stable. He's had worse from your mother and the mower."
+      },
+      "y_h_scared": {
+        "who": "hero",
+        "text": "Did the neighbours see?"
+      },
+      "y_r_scared": {
+        "who": "dad",
+        "text": "Mrs Pruitt did. She brought a lasagne. Then she told people, and now we've got three lasagnes."
+      },
+      "y_r_silent": {
+        "who": "dad",
+        "text": "Nice out here, isn't it? Nobody has to say anything to a garden."
+      },
+      "y_haircut": {
+        "who": "dad",
+        "text": "And don't fret about the bushes. That one's needed a haircut since Easter."
+      },
+      "y_about": {
+        "who": "dad",
+        "text": "Take your time, mate. I'll be about."
+      }
+    },
+    "wrong": {
+      "w2_kettle": {
+        "who": "hero",
+        "text": "Mum? The kettle's whistling."
+      },
+      "w2_kettle_m": {
+        "who": "mum",
+        "text": "It can't be, love. It's not even plugged in."
+      },
+      "w2_shadow": {
+        "who": "hero",
+        "text": "Mum. Your shadow. It's got a tail."
+      },
+      "w2_shadow_m": {
+        "who": "mum",
+        "text": "Has it, love? It's that lamp. It does everybody that way."
+      },
+      "w2_nothing": {
+        "who": "hero",
+        "text": "It's not the lamp."
+      },
+      "w2_quiet": {
+        "who": "hero",
+        "text": "There it goes. It's all gone quiet again."
+      },
+      "w2_ears": {
+        "who": "hero",
+        "text": "That's not her shadow."
+      },
+      "w2_tail": {
+        "who": "hero",
+        "text": "She has a tail. This can't be real."
+      },
+      "w2_look": {
+        "who": "hero",
+        "text": "She's standing still. It isn't."
+      }
+    },
+    "other": {
+      "o_oi": {
+        "who": "gnome",
+        "text": "OI! Big feet! Out here!"
+      },
+      "o_nag_in": {
+        "who": "gnome",
+        "text": "The GARDEN! It's the room without a ceiling!"
+      },
+      "o_nag_hat": {
+        "who": "gnome",
+        "text": "I'm the one in the hat! How many hats have you got out here?"
+      },
+      "o_beetle": {
+        "who": "gnome",
+        "text": "There you are! A day and a half I've been face down in the soil. With a beetle. We ran out of things to say."
+      },
+      "o_name": {
+        "who": "gnome",
+        "text": "Grout. Warden of the Lawn. Baron of the Back Step. You've met the toad, I suppose."
+      },
+      "o_h_honest": {
+        "who": "hero",
+        "text": "I knocked you over. I'm sorry."
+      },
+      "o_r_honest": {
+        "who": "gnome",
+        "text": "Sorry? Forty years, and nobody's ever said sorry! Stop it. I've gone all funny in the beard."
+      },
+      "o_h_joke": {
+        "who": "hero",
+        "text": "Gargle sends his love."
+      },
+      "o_r_joke": {
+        "who": "gnome",
+        "text": "Gargle lives in a SINK! I've seen better posture on a slug!"
+      },
+      "o_h_scared": {
+        "who": "hero",
+        "text": "Not here. Please. Not at home."
+      },
+      "o_r_scared": {
+        "who": "gnome",
+        "text": "Easy, big feet. Same garden. Same sky. More colours, that's all. Breathe out. There's a good lump."
+      },
+      "o_r_silent": {
+        "who": "gnome",
+        "text": "Not a talker. Good. The last one hummed."
+      },
+      "o_mother": {
+        "who": "gnome",
+        "text": "Your mother comes out every evening and waters me. She says goodnight, Grout. Well. She says goodnight, gnome."
+      },
+      "o_father": {
+        "who": "gnome",
+        "text": "So nobody chews that woman's pots."
+      },
+      "o_rat": {
+        "who": "gnome",
+        "text": "See him? By the wall. Green eyes. Venom rat. Go and have a word."
+      },
+      "o_spit": {
+        "who": "gnome",
+        "text": "And when he spits, be somewhere else!"
+      },
+      "o_nag_rat": {
+        "who": "gnome",
+        "text": "The RAT! Not the scenery! He's the one with the teeth!"
+      },
+      "o_low": {
+        "who": "gnome",
+        "text": "Walk it off! Here, have some dew. It's fresh. Mostly."
+      },
+      "o_won": {
+        "who": "gnome",
+        "text": "HA! Did you see his little face?"
+      },
+      "o_bye": {
+        "who": "gnome",
+        "text": "You're not bad, big feet. Don't tell the toad. And stand me up when you're passing. That man never gets me straight."
+      },
+      "o_spark": {
+        "who": "gnome",
+        "text": "He's quick, that one! Use your other hand. There's a spark in it. Look at him, and let it go!"
+      },
+      "o_nag_spark": {
+        "who": "gnome",
+        "text": "The little lightning! Your other hand!"
+      },
+      "o_heal": {
+        "who": "gnome",
+        "text": "He got you, didn't he? Hold your hand on it. The warm one. There. You always could do that."
+      }
+    },
+    "found": {
+      "f_there": {
+        "who": "dad",
+        "text": "There you are."
+      },
+      "f_budge": {
+        "who": "dad",
+        "text": "No, don't get up. I'll come down."
+      },
+      "f_pot": {
+        "who": "dad",
+        "text": "That was your mother's second favourite pot."
+      },
+      "f_h_honest": {
+        "who": "hero",
+        "text": "It happened again."
+      },
+      "f_r_honest": {
+        "who": "dad",
+        "text": "I know. I was at the window. I didn't know whether to come out. So I counted to ten, and I came out."
+      },
+      "f_h_joke": {
+        "who": "hero",
+        "text": "What's her first favourite?"
+      },
+      "f_r_joke": {
+        "who": "dad",
+        "text": "The one I broke in two thousand and nine. She thinks it was the cat."
+      },
+      "f_h_scared": {
+        "who": "hero",
+        "text": "Don't tell Mum."
+      },
+      "f_r_scared": {
+        "who": "dad",
+        "text": "She's behind the curtain, mate. She's been dusting that curtain for ten minutes."
+      },
+      "f_r_silent": {
+        "who": "dad",
+        "text": "That's all right. I haven't got anything clever either."
+      },
+      "f_tape": {
+        "who": "dad",
+        "text": "I've had this tape on my wrist since that night. I keep thinking there must be something I can stick it to."
+      },
+      "f_isnt": {
+        "who": "dad",
+        "text": "And there isn't, is there? Not for this."
+      },
+      "f_sit": {
+        "who": "dad",
+        "text": "So I thought I'd just sit here. If that's all right with you."
+      },
+      "f2_h_honest": {
+        "who": "hero",
+        "text": "I'm glad you came out."
+      },
+      "f2_r_honest": {
+        "who": "dad",
+        "text": "It was only four, really. I got to four."
+      },
+      "f2_h_joke": {
+        "who": "hero",
+        "text": "Dad. You're sitting in the pot."
+      },
+      "f2_r_joke": {
+        "who": "dad",
+        "text": "I know I am. I noticed on the way down. I didn't want to spoil it."
+      },
+      "f2_h_scared": {
+        "who": "hero",
+        "text": "What if I don't get better at this?"
+      },
+      "f2_r_scared": {
+        "who": "dad",
+        "text": "Then I'll get better at sitting."
+      },
+      "f2_r_silent": {
+        "who": "dad",
+        "text": "There we go. That's the spot."
+      },
+      "f_tea": {
+        "who": "mum",
+        "text": "I've made tea. I've made quite a lot of tea, actually."
+      },
+      "f_mypot": {
+        "who": "mum",
+        "text": "Is that my pot?"
+      },
+      "f_like": {
+        "who": "dad",
+        "text": "It was like that when we got here."
+      },
+      "f_pair": {
+        "who": "mum",
+        "text": "Look at the pair of you. Go on, then. Budge up."
+      }
+    },
+    "walk": {
+      "p_walk": {
+        "who": "dad",
+        "text": "I was thinking. There's that bush walk, out through the back gate. I used to take you when you were small."
+      },
+      "p_ride": {
+        "who": "dad",
+        "text": "You'd sit up on my shoulders and tell me which way to go. You were a terrible navigator."
+      },
+      "p_bear": {
+        "who": "dad",
+        "text": "We met a bear once. You'd have been six. You said good morning to it."
+      },
+      "p_h_honest": {
+        "who": "hero",
+        "text": "I remember. It looked at me."
+      },
+      "p_r_honest": {
+        "who": "dad",
+        "text": "It did, didn't it? Right at you. I've never told anyone that bit."
+      },
+      "p_h_joke": {
+        "who": "hero",
+        "text": "What did the bear say?"
+      },
+      "p_r_joke": {
+        "who": "dad",
+        "text": "Nothing. But it thought about it."
+      },
+      "p_h_scared": {
+        "who": "hero",
+        "text": "By myself?"
+      },
+      "p_r_scared": {
+        "who": "dad",
+        "text": "Only if you want. There's just the one path. Even I've never lost it, and I once lost a car."
+      },
+      "p_r_silent": {
+        "who": "dad",
+        "text": "I expect it's still up there. Big old things like that, they don't go far."
+      },
+      "p_gate": {
+        "who": "dad",
+        "text": "Anyway. Gate's on the latch, if you fancy it. No hurry. The trees aren't going anywhere."
+      },
+      "p_mum": {
+        "who": "mum",
+        "text": "Take your phone! And be back for dinner!"
+      }
+    },
+    "mum": {
+      "um_tea": {
+        "who": "mum",
+        "on": "any",
+        "text": "Tea? I've got tea. I've got so much tea."
+      },
+      "um_dust": {
+        "who": "mum",
+        "on": "in",
+        "text": "I'm not hovering. I'm dusting. It just happens to be near you."
+      },
+      "um_pruitt": {
+        "who": "mum",
+        "on": "any",
+        "text": "Mrs Pruitt's been round again. She's ever so kind. It's another lasagne."
+      },
+      "um_sleep": {
+        "who": "mum",
+        "on": "any",
+        "text": "Did you sleep? You don't have to say. You look like you slept. Did you?"
+      },
+      "um_nan": {
+        "who": "mum",
+        "on": "any",
+        "text": "Your nan rang. I said you were resting. She said good, and told me about her knee for an hour."
+      },
+      "um_photo": {
+        "who": "mum",
+        "on": "in",
+        "text": "I found your school photo behind the bookcase. That haircut. I have to be honest, love, that was your father."
+      },
+      "um_wash": {
+        "who": "mum",
+        "on": "line",
+        "text": "I've washed everything we own. Twice. It's very soothing, a washing line."
+      },
+      "um_pan": {
+        "who": "mum",
+        "on": "kitchen",
+        "if": "kettle",
+        "text": "Don't use the small saucepan. That's the kettle."
+      },
+      "um_kettle": {
+        "who": "mum",
+        "on": "kitchen",
+        "if": "newkettle",
+        "text": "The kettle's back up. Did you do that? It boils better than it did."
+      },
+      "um_door": {
+        "who": "mum",
+        "on": "in",
+        "text": "Oh, don't mind me. I just stop in doorways now and then. It's a new hobby."
+      },
+      "um_e": {
+        "who": "mum",
+        "on": "episode",
+        "text": "You went somewhere, just then. It's all right. You came back. That's the bit I like."
+      },
+      "um_t_door": {
+        "who": "mum",
+        "on": "any",
+        "if": "door:scared",
+        "text": "I meant what I said, by the front door. Not scared of you. Not for one second."
+      },
+      "um_t_kit": {
+        "who": "mum",
+        "on": "any",
+        "if": "kitchen:honest",
+        "text": "I told your nan about the kettle. I said it died bravely."
+      },
+      "um_t_hand": {
+        "who": "mum",
+        "on": "any",
+        "if": "kitchen:scared",
+        "text": "Look. Steady as a rock. Nearly."
+      },
+      "um_i1": {
+        "who": "mum",
+        "on": "broke:in",
+        "text": "No, don't move. Have you got something on your feet? Just... stand still for me, love."
+      },
+      "um_i2": {
+        "who": "mum",
+        "on": "broke:in",
+        "text": "It's all right. It's all right. I'll get the brush."
+      },
+      "um_i3": {
+        "who": "mum",
+        "on": "broke:in",
+        "text": "I'll just... I'll do the cushions. I like doing the cushions."
+      },
+      "um_i4": {
+        "who": "mum",
+        "on": "broke:in",
+        "text": "Graham? Graham, could you come in here a minute?"
+      },
+      "um_y1": {
+        "who": "mum",
+        "on": "broke:yard",
+        "text": "Was that a pot? Oh well. It only came from the petrol station."
+      },
+      "um_y2": {
+        "who": "mum",
+        "on": "broke:yard",
+        "text": "I heard a crash. Are you all right? That's all I came out for."
+      },
+      "um_y3": {
+        "who": "mum",
+        "on": "broke:yard",
+        "text": "It's only leaves. They'll sweep."
+      },
+      "um_d1": {
+        "who": "mum",
+        "on": "tidied",
+        "text": "Did you do that? You did that. I'm not going to make a fuss. This is me, not making a fuss."
+      },
+      "um_d2": {
+        "who": "mum",
+        "on": "tidied",
+        "text": "Look at that. It's straighter than it ever was. Don't tell your dad."
+      },
+      "um_d3": {
+        "who": "mum",
+        "on": "tidied",
+        "text": "Thank you, love. You didn't have to. I'm glad you did, but you didn't have to."
+      },
+      "um_d4": {
+        "who": "mum",
+        "on": "tidied:kitchen",
+        "text": "I can see the kitchen floor! I'd forgotten what colour it was."
+      },
+      "um_r1": {
+        "who": "mum",
+        "on": "mended",
+        "text": "There. Good as new. Well. There."
+      },
+      "um_r2": {
+        "who": "mum",
+        "on": "mended",
+        "text": "Tut, tut. No, I'm not cross. That's just the noise I make when I bend down."
+      },
+      "um_r3": {
+        "who": "mum",
+        "on": "mended",
+        "text": "I've done that one. You sit down, love."
+      },
+      "um_r4": {
+        "who": "mum",
+        "on": "mended",
+        "text": "Right. That's up again."
+      }
+    },
+    "dad": {
+      "ud_live": {
+        "who": "dad",
+        "on": "any",
+        "text": "I'm not following you about. I live here."
+      },
+      "ud_telly": {
+        "who": "dad",
+        "on": "in",
+        "if": "telly",
+        "text": "Tape's still holding. I gave the telly a little pat this morning. We're both very pleased."
+      },
+      "ud_piles": {
+        "who": "dad",
+        "on": "any",
+        "text": "I've got a system. There's a pile for fixing, and a pile for thinking about."
+      },
+      "ud_hedge": {
+        "who": "dad",
+        "on": "hedge",
+        "text": "The hedge and I have come to an understanding. It grows, and I lose."
+      },
+      "ud_potter": {
+        "who": "dad",
+        "on": "any",
+        "text": "Your mum says I'm hovering. I said, I'm pottering. She said, then potter over there."
+      },
+      "ud_toast": {
+        "who": "dad",
+        "on": "any",
+        "text": "Did they feed you, in there? I saw a bit of toast on the way out. I've been thinking about it ever since."
+      },
+      "ud_man": {
+        "who": "dad",
+        "on": "in",
+        "text": "I looked up how to mend an armchair. It takes a day. I thought, well, I've got a day. If you fancied it."
+      },
+      "ud_alarm": {
+        "who": "dad",
+        "on": "any",
+        "text": "You all right, mate? No, that's it. I just check now and then. Like a smoke alarm."
+      },
+      "ud_rake": {
+        "who": "dad",
+        "on": "yard",
+        "text": "Mind the rake. I'm the one who left it there."
+      },
+      "ud_e": {
+        "who": "dad",
+        "on": "episode",
+        "text": "There you are. Glass of water? You look like you've run for a bus."
+      },
+      "ud_t_door": {
+        "who": "dad",
+        "on": "any",
+        "if": "door:joke",
+        "text": "Open plan. Ha. I've told four people that one."
+      },
+      "ud_t_liv": {
+        "who": "dad",
+        "on": "any",
+        "if": "living:honest",
+        "text": "I told your mum what you said. That it was real to you. She said, well, thank goodness somebody's told us."
+      },
+      "ud_t_found": {
+        "who": "dad",
+        "on": "any",
+        "if": "found2:scared",
+        "text": "I've been sitting out on that grass again. It's not bad. There's room for two."
+      },
+      "ud_t_pot": {
+        "who": "dad",
+        "on": "any",
+        "if": "found2:joke",
+        "text": "I've still got compost in my back pocket, from the other day. I've left it in."
+      },
+      "ud_i1": {
+        "who": "dad",
+        "on": "broke:in",
+        "text": "Right. Right. Nobody move. I've got tape."
+      },
+      "ud_i2": {
+        "who": "dad",
+        "on": "broke:in",
+        "text": "That's... No. That's all right. I was only going to sit on it."
+      },
+      "ud_i3": {
+        "who": "dad",
+        "on": "broke:in",
+        "text": "Your mum's all right. Let's just give her a minute, eh?"
+      },
+      "ud_i4": {
+        "who": "dad",
+        "on": "broke:in",
+        "text": "Come on, mate. You and me. Let's get a bit of air."
+      },
+      "ud_y1": {
+        "who": "dad",
+        "on": "broke:yard",
+        "text": "Ah, well. That hedge had it coming."
+      },
+      "ud_y2": {
+        "who": "dad",
+        "on": "broke:yard",
+        "text": "That'll grow back. That's the thing about gardens. They don't hold it against you."
+      },
+      "ud_y3": {
+        "who": "dad",
+        "on": "broke:yard",
+        "text": "That would have taken me all Saturday. I was dreading it, to be honest."
+      },
+      "ud_y4": {
+        "who": "dad",
+        "on": "broke:yard",
+        "text": "There's a whole shelf of pots in the shed. Your mother thinks I threw them out."
+      },
+      "ud_d1": {
+        "who": "dad",
+        "on": "tidied",
+        "text": "Hang on. Did you fix that? Without tape?"
+      },
+      "ud_d2": {
+        "who": "dad",
+        "on": "tidied",
+        "text": "Good job, that. I was going to do it. I'm glad it was you."
+      },
+      "ud_d3": {
+        "who": "dad",
+        "on": "tidied",
+        "text": "That's how your grandad used to do it. Without saying anything."
+      },
+      "ud_gnome": {
+        "who": "dad",
+        "on": "tidied:gnome1",
+        "text": "You've stood the gnome up. Is it me, or does he look smug?"
+      },
+      "ud_r1": {
+        "who": "dad",
+        "on": "mended",
+        "text": "There we go. Up you get, old son. Not you, mate. This thing."
+      },
+      "ud_r2": {
+        "who": "dad",
+        "on": "mended",
+        "text": "That one's becoming a regular."
+      },
+      "ud_r3": {
+        "who": "dad",
+        "on": "mended",
+        "text": "That's back where it was. You all right? Good."
+      },
+      "ud_r4": {
+        "who": "dad",
+        "on": "mended",
+        "text": "It's normally your mum who tuts. I'm only covering for her. Tut."
+      }
+    }
+  }
+}

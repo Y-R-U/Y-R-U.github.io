@@ -1,0 +1,62 @@
+{
+ "ward": {
+  "0": {
+   "file": "ward_0.mp3",
+   "seconds": 1.72,
+   "key": "913379b67fa1",
+   "text": "Easy now. We've got you."
+  },
+  "1": {
+   "file": "ward_1.mp3",
+   "seconds": 2.34,
+   "key": "d6573765bbb7",
+   "text": "Shoes on the trolley. Mind the step."
+  },
+  "2": {
+   "file": "ward_2.mp3",
+   "seconds": 2.53,
+   "key": "fc2d8b03a779",
+   "text": "Bay two's made up. Let them sleep."
+  }
+ },
+ "station": {
+  "0": {
+   "file": "station_0.mp3",
+   "seconds": 2.55,
+   "key": "1d5f1acb198b",
+   "text": "Watch your head, love. There we go."
+  },
+  "1": {
+   "file": "station_1.mp3",
+   "seconds": 2.76,
+   "key": "e170997a2313",
+   "text": "Put the kettle on, Tim. We've got company."
+  },
+  "2": {
+   "file": "station_2.mp3",
+   "seconds": 1.01,
+   "key": "04820f0c75ad",
+   "text": "Bring the good blanket."
+  }
+ },
+ "unit": {
+  "0": {
+   "file": "unit_0.mp3",
+   "seconds": 2.42,
+   "key": "16672a779f7a",
+   "text": "Somewhere quieter, I think. With a garden."
+  },
+  "1": {
+   "file": "unit_1.mp3",
+   "seconds": 2.71,
+   "key": "05b953b81f6e",
+   "text": "They've kept a bed. It's the one with the view."
+  },
+  "2": {
+   "file": "unit_2.mp3",
+   "seconds": 3.58,
+   "key": "9684f09c73bd",
+   "text": "Careful of the hens. No, the other side."
+  }
+ }
+}

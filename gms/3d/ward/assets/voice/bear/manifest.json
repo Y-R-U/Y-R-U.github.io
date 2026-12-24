@@ -1,0 +1,142 @@
+{
+ "wake": {
+  "0": {
+   "file": "wake_0.mp3",
+   "seconds": 3.55,
+   "key": "96a664429265",
+   "text": "Five more centuries. Was that too much to ask?"
+  }
+ },
+ "swipe": {
+  "0": {
+   "file": "swipe_0.mp3",
+   "seconds": 1.25,
+   "key": "26af38d16342",
+   "text": "Mind the paw."
+  }
+ },
+ "stamp": {
+  "0": {
+   "file": "stamp_0.mp3",
+   "seconds": 1.41,
+   "key": "e73859f32ea8",
+   "text": "Down goes the foot."
+  },
+  "1": {
+   "file": "stamp_1.mp3",
+   "seconds": 1.74,
+   "key": "f7a3ed5001f1",
+   "text": "I felt that in my roots."
+  }
+ },
+ "charge": {
+  "0": {
+   "file": "charge_0.mp3",
+   "seconds": 2.86,
+   "key": "537c563009b5",
+   "text": "I do not have brakes. I have trees."
+  }
+ },
+ "bonk": {
+  "0": {
+   "file": "bonk_0.mp3",
+   "seconds": 1.33,
+   "key": "27436b571d1c",
+   "text": "Good evening, birch."
+  }
+ },
+ "chip": {
+  "0": {
+   "file": "chip_0.mp3",
+   "seconds": 2.18,
+   "key": "a9a54aba16f5",
+   "text": "Careful, somebody lives there."
+  }
+ },
+ "guard": {
+  "0": {
+   "file": "guard_0.mp3",
+   "seconds": 2.42,
+   "key": "23b1999ef6e6",
+   "text": "Oof. Who taught you that?"
+  }
+ },
+ "dodge": {
+  "0": {
+   "file": "dodge_0.mp3",
+   "seconds": 2.72,
+   "key": "6e27b7c237f8",
+   "text": "Stand still, I am old."
+  }
+ },
+ "touched": {
+  "0": {
+   "file": "touched_0.mp3",
+   "seconds": 2.13,
+   "key": "0f6b9d8040af",
+   "text": "And that was the soft paw."
+  }
+ },
+ "putout": {
+  "0": {
+   "file": "putout_0.mp3",
+   "seconds": 2.54,
+   "key": "4ce70079ad75",
+   "text": "Out you go. Come back when you are heavier."
+  }
+ },
+ "sulk": {
+  "0": {
+   "file": "sulk_0.mp3",
+   "seconds": 1.27,
+   "key": "f581a36d46b1",
+   "text": "Quiet at last."
+  }
+ },
+ "respect": {
+  "1": {
+   "file": "respect_1.mp3",
+   "seconds": 2.81,
+   "key": "58998829d171",
+   "text": "Enough. My knees say you win."
+  },
+  "0": {
+   "file": "respect_0.mp3",
+   "seconds": 2.59,
+   "key": "f9095587c05c",
+   "text": "Hrmf. All right. You will do."
+  }
+ },
+ "gift": {
+  "0": {
+   "file": "gift_0.mp3",
+   "seconds": 3.1,
+   "key": "8205093e8820",
+   "text": "Take this. It fell off me in the spring."
+  }
+ },
+ "pass": {
+  "0": {
+   "file": "pass_0.mp3",
+   "seconds": 3.71,
+   "key": "fbc97a8ae1ac",
+   "text": "The path is yours. The mushrooms are mine."
+  }
+ },
+ "left": {
+  "0": {
+   "file": "left_0.mp3",
+   "seconds": 2.5,
+   "key": "e9a03338a7a6",
+   "text": "They always remember something in the oven."
+  }
+ },
+ "begin": {
+  "0": {
+   "file": "begin_0.mp3",
+   "seconds": 2.87,
+   "key": "f5c05f87266e",
+   "text": "You woke me. Now stand there and mean it."
+  }
+ }
+}

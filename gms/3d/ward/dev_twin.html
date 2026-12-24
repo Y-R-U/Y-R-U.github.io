@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ward: twin test page</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#10181b;color:#dff;font:14px system-ui}
+iframe{flex:1;border:0;width:100%;min-height:0}
+#bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+button,select{font:inherit;padding:8px 10px;border:0;border-radius:8px;background:#26424a;color:#dff}
+label{display:flex;align-items:center;gap:6px}
+output{min-width:14em;align-self:center;opacity:.8}
+</style></head><body>
+<iframe id="f" title="Ward"></iframe>
+<div id="bar">
+  <button id="sw">Switch world</button>
+  <label>Sense <input id="str" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  <button id="sense">Build up (10 s)</button><button id="flow">Build up, then switch</button><button id="cancel">Let it fade</button>
+  <select id="id" aria-label="Object"></select><button id="hit">Hit it</button><button id="fix">Repair it</button><button id="all">Hit everything</button><button id="fixall">Repair all</button>
+  <output id="o"></output>
+</div>
+<script type="module">
+// The real game in a frame, with every twin function on a button. Extra query parts are passed on, e.g. dev_twin.html?npc=on
+const $ = s => document.querySelector('#' + s), q = new URLSearchParams(location.search); if (!q.has('npc')) q.set('npc', 'off'); q.set('fresh', '1'); q.set('dev', '1');
+$('f').src = 'index.html?' + q; let w = null, sense = null;
+const wait = setInterval(() => { if (!$('f').contentWindow.__ready) return; clearInterval(wait); w = $('f').contentWindow.__ward; $('id').innerHTML = w.twin.sim.list().map(e => `<option>${e.id}</option>`).join(''); window.__ready = true; }, 200);
+const other = () => w.twin.world === 'real' ? 'magic' : 'real', on = (id, f) => { $(id).onclick = () => w && f(); };
+const face = e => { const p = w.player.pos, W = w.world; if (Math.hypot(e.x - p.x, e.z - p.z) < 1.2 || Math.hypot(e.x - p.x, e.z - p.z) > 2.6) { const k = 1.9 / Math.hypot(e.x, e.z), s = W.nearestFree(e.x * (1 - k), e.z * (1 - k)); w.pose({ ...s, view: 'first' }); } w.pose({ yaw: Math.atan2(w.player.pos.x - e.x, w.player.pos.z - e.z), pitch: e.base.length ? -0.35 : 0 }); };
+const blow = (e, k = 0.34) => w.twin.hit(e.id, e.max * k, { x: e.x - w.player.pos.x, z: e.z - w.player.pos.z });
+on('sw', () => w.twin.switchWorld(other())); on('sense', () => { sense = w.twin.foreshadow(10, +$('str').value); }); on('flow', () => { sense = w.twin.foreshadow(10, +$('str').value, { then: other() }); }); on('cancel', () => sense?.cancel());
+on('hit', () => { const e = w.twin.sim.get($('id').value); face(e); blow(e); }); on('fix', () => w.twin.repair($('id').value)); on('all', () => w.twin.sim.list().forEach(e => blow(e))); on('fixall', () => w.twin.repairAll());
+$('id').onchange = () => face(w.twin.sim.get($('id').value));
+setInterval(() => { if (!w) return; const e = w.twin.sim.get($('id').value), s = w.stats(); $('o').textContent = `${w.twin.world}, ${e.id}: step ${e.step}, health ${e.health}/${e.max}. ${s.fps.toFixed(0)} fps, ${s.calls} draws`; }, 300);
+</script></body></html>

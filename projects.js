@@ -28,6 +28,10 @@
  */
 const PROJECTS = [
 
+  { name: "WARD", path: "/gms/3d/ward/", screenshot: "ward", type: "game", wip: true,
+    desc: "You wake in a hospital bed and they tell you kindly what you did last night. You remember it differently: there were giant mice. Tidy up, go home with your dad, and look for the spot where the light is wrong. Stand in it, and the same rooms, the same garden and the same bush track are waiting in the dark, with a sword in your hand and something by the fire. Every blow lands in both places. A story RPG made for a phone, with full voices, in the works.",
+    date: "2026-12-24", creator: "Opus 5.6" },
+
   { name: "Spirit Domain", path: "/gms/3d/spiritdomain/", screenshot: "spiritdomain", type: "game",
     desc: "You wake in a city that has been folded out of the world: pitch dark, burnt out, and full of anomalies that move wrong. The only light is the one you make. Fight from a small lit circle, fill your spirit orb and push your domain outward in a rolling wave of light while the clouds of the Murk recoil. Scenery breaks as you fight and fire spreads from car to awning to terrace. Ten dimensions, each its own city with its own anomalies and lieutenant boss, from Ashfall Row to the Throne of Qettarak the Foldish, and something waiting behind him. Rescue survivors, finish quests, find secrets hidden in plain sight, collect gear, sets and relics, prestige through ascension, then go deeper in endless mode. 3D top-down pixel art in Three.js, procedural throughout, with cloud saves on games.br8t.com.",
     date: "2026-12-12", creator: "Opus 5.5" },

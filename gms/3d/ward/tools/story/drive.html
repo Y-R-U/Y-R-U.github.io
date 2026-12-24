@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ward: the way home</title><link rel="stylesheet" href="../../css/story.css"><body style="margin:0;background:#334"><div id="hud"></div>
+<script type="module">
+// ?at=drive|red|mist
+import { createDrive } from '../../js/story/nights/drive.js'; const d = createDrive(document.querySelector('#hud')), at = new URLSearchParams(location.search).get('at') || 'drive'; window.drive = d; d.start(); setTimeout(() => { if (at !== 'drive') d.halt(); if (at === 'mist') d.mist(true); }, 2500); setTimeout(() => { window.__ready = true; }, at === 'drive' ? 4200 : 9000);
+</script>

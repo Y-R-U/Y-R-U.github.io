@@ -1,0 +1,52 @@
+{
+ "first_0": {
+  "scene": "first",
+  "voice": "bolster",
+  "key": "58c52f757c93",
+  "seconds": 7.13,
+  "lufs": -17.5,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 1.0
+ },
+ "again_0": {
+  "scene": "again",
+  "voice": "bolster",
+  "key": "179caaddcb28",
+  "seconds": 4.83,
+  "lufs": -17.5,
+  "peak": -1.8,
+  "take": 0,
+  "heard": 1.0
+ },
+ "strong_0": {
+  "scene": "strong",
+  "voice": "bolster",
+  "key": "01416d641981",
+  "seconds": 2.17,
+  "lufs": -17.6,
+  "peak": -1.9,
+  "take": 0,
+  "heard": 1.0
+ },
+ "strong_1": {
+  "scene": "strong",
+  "voice": "bolster",
+  "key": "c1ebd5e9f794",
+  "seconds": 2.38,
+  "lufs": -17.4,
+  "peak": -2.1,
+  "take": 0,
+  "heard": 0.88
+ },
+ "strong_2": {
+  "scene": "strong",
+  "voice": "bolster",
+  "key": "3cf5a084650a",
+  "seconds": 2.41,
+  "lufs": -17.7,
+  "peak": -2.0,
+  "take": 0,
+  "heard": 1.0
+ }
+}

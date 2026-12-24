@@ -1,0 +1,94 @@
+// The people of the unit: two who work there, three who live there for a while. Who they are, what they wear, where they like to be and what they say;
+// js/places/unit/folk.js lets them live. Nobody here explains why the hero has come, what counts, or when he may go. Nobody is a joke; most of them make some.
+import * as THREE from 'three';
+import { PKit } from '../places/kit.js';
+import { merge } from '../props/geo.js';
+import { guitar } from '../places/unit/props_in.js';
+const S = Math.PI / 2, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), a = new THREE.Quaternion(), v = new THREE.Vector3();
+
+// what somebody has on, measured on the clothes they wear: a badge on a ribbon, an apron, a cap, glasses on a cord, a guitar
+function wear(person, { badge, apron, cap, glasses, plays, mug: cup }) {
+  const body = person.meshes[0], pos = body.geometry.attributes.position, sk = body.skeleton, B = person.rig.B, made = [], at = b => v.clone().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(b)]).invert());
+  const mesh = (g, color, rough = 0.8, more) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: rough, ...more })); m.castShadow = m.receiveShadow = false; made.push(m); return m; }, chest = at(B.spine_03), neck = at(B.neck_01), hip = at(B.pelvis), head = at(B.head);
+  const front = (x, y, r = 0.028) => { let z = -9; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - x) < r && Math.abs(pos.getY(i) - y) < r) z = Math.max(z, pos.getZ(i)); return z < -8 ? 0.12 : z; };
+  const strip = (rows, color, bone, o, more) => { const P = [], I = [], n = rows[0].length; rows.forEach((r, j) => r.forEach((p, i) => { P.push(p[0] - o.x, p[1] - o.y, p[2] - o.z); if (i && j) { const k = j * n + i; I.push(k - n - 1, k, k - n, k - n - 1, k - 1, k); } })); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = mesh(g, color, 0.92, { side: THREE.DoubleSide, ...more }); bone.add(m); return m; };
+  if (badge) { const y0 = neck.y - 0.02, y1 = neck.y - 0.25; for (const s of [-1, 1]) strip(Array.from({ length: 7 }, (_, j) => { const t = j / 6, x = s * 0.062 * (1 - t), y = y0 + (y1 - y0) * t, z = front(x, y) + 0.007; return [[x - 0.006, y, z], [x + 0.006, y, z]]; }), badge, B.spine_03, chest); const z = front(0, y1 - 0.04), c = mesh(new THREE.BoxGeometry(0.056, 0.078, 0.004), '#f6f3ea', 0.4), p = mesh(new THREE.BoxGeometry(0.022, 0.028, 0.0045), '#b98a68', 0.6), l = mesh(new THREE.BoxGeometry(0.04, 0.006, 0.0045), '#4f7f88', 0.6); c.position.set(-chest.x, y1 - 0.04 - chest.y, z + 0.012 - chest.z); p.position.set(0, 0.012, 0.0006); l.position.set(0, -0.022, 0.0006); c.add(p, l); B.spine_03.add(c); }
+  if (apron) { const y0 = neck.y - 0.13, y1 = hip.y + 0.02, W = t => 0.085 + 0.075 * Math.min(1, t * 1.6), rows = Array.from({ length: 11 }, (_, j) => { const t = j / 10, y = y0 + (y1 - y0) * t; return Array.from({ length: 9 }, (_, i) => { const x = (i / 8 - 0.5) * 2 * W(t); return [x, y, front(x, y, 0.034) + 0.012]; }); }); strip(rows, apron, B.spine_01, at(B.spine_01)); for (const [x, t, c, r] of [[-0.05, 0.3, '#c8694a', 0.018], [0.04, 0.55, '#4f7f88', 0.022], [0.09, 0.35, '#f3ecdb', 0.012], [-0.09, 0.7, '#dba445', 0.016], [0.0, 0.8, '#7f9a84', 0.013]]) { const m = mesh(new THREE.CircleGeometry(r, 9), c, 0.6), y = y0 + (y1 - y0) * t, o = at(B.spine_01); m.position.set(x - o.x, y - o.y, front(x, y, 0.034) + 0.0155 - o.z); B.spine_01.add(m); } for (const s of [-1, 1]) strip(Array.from({ length: 5 }, (_, j) => { const t = j / 4, x = s * (0.075 - 0.012 * t), y = y0 + 0.0 + 0.115 * t; return [[x - 0.008, y, front(x, y) + 0.009], [x + 0.008, y, front(x, y) + 0.009]]; }), apron, B.spine_03, chest); }
+  if (cap) { let top = -9, w = 0, zf = -9, zb = 9; const hp = []; for (const m of person.meshes) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > head.y + 0.09) { top = Math.max(top, y); w = Math.max(w, Math.abs(p.getX(i))); zf = Math.max(zf, p.getZ(i)); zb = Math.min(zb, p.getZ(i)); hp.push(1); } } } const c = new THREE.Group(), cz = (zf + zb) / 2, rx = w + 0.008, rz = (zf - zb) / 2 + 0.008, crown = mesh(new THREE.LatheGeometry([[1.0, 0], [1.08, 0.028], [1.05, 0.06], [0.7, 0.088], [0, 0.094]].map(p => new THREE.Vector2(...p)), 26), cap, 0.95, { side: THREE.DoubleSide }), peak = mesh(new THREE.CylinderGeometry(1, 1, 0.008, 22, 1, false, -1.15, 2.3), cap, 0.9); crown.scale.set(rx, 1, rz); peak.scale.set(rx * 0.98, 1, rz * 1.3); peak.position.set(0, 0.006, rz * 0.02); peak.rotation.x = 0.12; c.add(crown, peak); c.position.set(-head.x, top - 0.074 - head.y, cz - head.z); c.rotation.x = 0.05; B.head.add(c); }
+  if (glasses) { for (const s of [-1, 1]) strip(Array.from({ length: 9 }, (_, j) => { const t = j / 8, x = s * 0.07 * Math.sqrt(1 - t), y = neck.y - 0.01 - 0.17 * t, z = front(x, y) + 0.008; return [[x - 0.0018, y, z], [x + 0.0018, y, z]]; }), glasses, B.spine_03, chest); for (const s of [-1, 1]) { const m = mesh(new THREE.TorusGeometry(0.018, 0.0022, 6, 18), glasses, 0.4), y = neck.y - 0.195; m.position.set(s * 0.022 - chest.x, y - chest.y, front(s * 0.022, y) + 0.012 - chest.z); m.rotation.x = -0.15; B.spine_03.add(m); } }
+  let mug = null, g = null; if (cup) { mug = new THREE.Group(); const m = mesh(new THREE.LatheGeometry([[0, 0], [0.034, 0], [0.038, 0.01], [0.039, 0.09], [0.035, 0.09], [0.034, 0.075], [0, 0.074]].map(p => new THREE.Vector2(...p)), 18), cup, 0.3), h = mesh(new THREE.TorusGeometry(0.024, 0.0055, 6, 14).translate(0.047, 0.047, 0), cup, 0.3); mug.add(m, h); mug.visible = false; person.object.add(mug); }
+  if (plays) { const k = new PKit(); guitar(k); g = new THREE.Group(); const m = new THREE.Mesh(merge(Object.values(k.root).flat().map(o => { const c = o.clone(); for (const n of Object.keys(c.attributes)) if (!['position', 'normal', 'color'].includes(n)) c.deleteAttribute(n); return c; })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 })); m.castShadow = m.receiveShadow = false; made.push(m); g.add(m); g.visible = false; person.object.add(g); }
+  return {
+    mug,
+    // sitting with it across the lap: the left hand at the neck, the right over the strings
+    update(n, dt) { if (!g) return; n.playing = (n.playing ?? 0) + ((n.play ? 1 : 0) - (n.playing ?? 0)) * (1 - Math.exp(-dt * 4)); g.visible = n.playing > 0.4; const k = n.playing; if (k < 0.02) return; n.beat = (n.beat || 0) + dt * (n.play ? 7.2 : 0); const w = Math.sin(n.beat);
+      B.spine_02.updateWorldMatrix(true, false); v.setFromMatrixPosition(B.spine_02.matrixWorld); n.o.worldToLocal(v); g.position.set(v.x - 0.03, v.y - 0.02, v.z + 0.205); g.rotation.set(-0.12, -0.12, -1.16);
+      B.upperarm_l.quaternion.slerp(a.setFromAxisAngle(X, -0.72).multiply(q.setFromAxisAngle(Z, 0.36)), k); B.lowerarm_l.quaternion.slerp(a.setFromAxisAngle(X, -1.18).multiply(q.setFromAxisAngle(Y, 0.30)), k); B.upperarm_r.quaternion.slerp(a.setFromAxisAngle(X, -0.20 + 0.02 * w).multiply(q.setFromAxisAngle(Z, -0.42)), k); B.lowerarm_r.quaternion.slerp(a.setFromAxisAngle(X, -1.32 + 0.12 * w).multiply(q.setFromAxisAngle(Y, 0.62)), k); B.hand_r.quaternion.slerp(a.setFromAxisAngle(X, 0.15 * w), k); for (const f of ['index', 'middle', 'ring', 'pinky']) B[f + '_01_l'].quaternion.slerp(a.setFromAxisAngle(Z, -0.9), k); },
+    dispose() { for (const m of made) { m.geometry.dispose(); m.material.dispose(); } },
+  };
+}
+
+export const PEOPLE = [
+  { id: 'desmond', label: 'Desmond', x: 1.3, z: -9.4, yaw: 0, young: 0.55, wear: p => wear(p, { badge: '#c8694a', mug: '#f1ead9' }), who: { sex: 'man', outfit: 'visitor', seed: 41, skin: 'dark', hair: 'afro01', hairColor: 'grey', age: 'old', top: '#3f6f78', legs: '#2c3338', build: 0.4 } },
+  { id: 'wren', label: 'Wren', x: 5.0, z: -3.5, yaw: S, young: 0.8, wear: p => wear(p, { apron: '#5a6f86' }), who: { sex: 'woman', outfit: 'visitor', seed: 23, skin: 'fair', hair: 'bob02', hairColor: 'auburn', top: '#d9a441', legs: '#4a4440', build: 0.1 } },
+  { id: 'walter', label: 'Walter', x: -5.0, z: 4.95, yaw: Math.PI, young: 0.05, wear: p => wear(p, { cap: '#4a5560', mug: '#8fa9b0' }), who: { sex: 'man', outfit: 'visitor', seed: 52, skin: 'light', hair: 'short01', hairColor: 'grey', age: 'old', top: '#6d7f56', legs: '#5d5142', build: 0.35 } },
+  { id: 'kit', label: 'Kit', x: -1.0, z: -3.0, yaw: 0, young: 1, wear: p => wear(p, { plays: true }), who: { sex: 'man', outfit: 'visitor', seed: 14, skin: 'tan', hair: 'short04', hairColor: 'black', top: '#b8513a', legs: '#33404f', build: -0.6 } },
+  { id: 'ines', label: 'Ines', x: 0.1, z: -10.1, yaw: S, young: 0.05, wear: p => wear(p, { glasses: '#8a6a3a' }), who: { sex: 'woman', outfit: 'visitor', seed: 61, skin: 'medium', hair: 'braid01', hairColor: 'grey', age: 'old', top: '#7a3f56', legs: '#3a3640', build: -0.15 } },
+];
+// where they like to be: x, z, which way they look. sit: the thing under them, and how high it is. bend: hands in the earth. play: strings
+export const SPOTS = {
+  desk: { at: [1.3, -9.4, 0] }, kettle: { at: [1.3, -5.25, Math.PI], cup: true }, board: { at: [-2.6, -7.0, 0] }, doorway: { at: [7.7, -7.72, 0.9] }, terrace: { at: [-0.4, 0.7, 0], cup: true }, lounge: { at: [-0.6, -3.4, -S], cup: true },
+  easel: { at: [5.28, -2.62, 2.5 + Math.PI] }, table: { at: [4.95, -3.6, S] }, shelf: { at: [7.6, -5.3, Math.PI] }, light: { at: [6.4, -1.75, 0] }, peek: { at: [4.6, -2.75, -S] }, outside: { at: [4.75, 1.1, S] },
+  beans: { at: [-5.0, 4.95, Math.PI], bend: true }, carrots: { at: [-7.75, 7.0, Math.PI], bend: true }, cabbages: { at: [-5.0, 7.0, Math.PI], bend: true }, tomatoes: { at: [7.3, 9.4, S], bend: true }, timetable: { at: [-6.37, 8.9, Math.PI] }, compost: { at: [-7.4, 9.95, 0] }, rest: { at: [2.2, -0.52, 0], sit: ['bench1', 0.47, 0.2, 0.05], cup: true },
+  sofa: { at: [-4.46, -3.45, S], sit: ['oaksofa2', 0.47, 0.18, 0.02], play: true }, log: { at: [-2.2, 8.9, 2.4], sit: ['oaklog1', 0.42, 0.08, 0], play: true }, gap: { at: [2.85, 3.1, 0.7] }, piano: { at: [-3.7, -5.35, -S] },
+  chess: { at: [-0.72, -10.72, 0.7], sit: ['oakchair3', 0.45, 0.2, 0.05] }, garden: { at: [-4.02, 0.7, S], sit: ['gardenchair4', 0.45, 0.18, 0.04] }, window: { at: [-8.72, -7.2, S], sit: ['windowseat1', 0.48, 0.1, 0] },
+};
+export const ROUND = { desmond: ['desk', 'board', 'desk', 'kettle', 'lounge', 'terrace', 'desk', 'doorway'], wren: ['easel', 'table', 'easel', 'shelf', 'peek', 'light', 'outside'], walter: ['beans', 'cabbages', 'timetable', 'carrots', 'rest', 'tomatoes', 'compost'], kit: ['sofa', 'sofa', 'gap', 'log', 'piano'], ines: ['chess', 'chess', 'window', 'garden'] };
+
+// Voices: assets/voice/unit_<id>, `<group>_<n>`, counted from 1. aside: now and then instead of a passing word, and only from Ines
+export const LINES = {
+  desmond: {
+    wake: ["Morning. You're in the good room. They're all the good room.", "There you are. Breakfast's a rumour, but a strong one.", "Morning. I've signed for you. You came with a very nice blanket."],
+    morning: ["Morning. The toast has been informed.", "Up already? Don't tell the others it can be done.", "Morning. Walter says you're four minutes early. I'd take that."],
+    passing: ["That kettle has been boiling since nineteen ninety-eight. I respect it.", "I've written 'calm' on the board. We'll see if anyone reads it.", "If you find a jigsaw piece, I was never here.", "Forms, forms, biscuit, forms."],
+    talk: ["Twenty-six years. I still can't work the laptop. It can't work me either.", "I don't do advice. I do tea. You'd be amazed at the overlap.", "You can sit there and say nothing. It's my favourite conversation.", "My wife thinks I'm calm. My wife has never seen me fold a fitted sheet.", "Take a satsuma. It's the nearest thing I have to a prescription."],
+    broke: ["Right. That was a chair. Is everybody still a person? Good.", "Noted. In pencil.", "I'll get the dustpan. You get some air."],
+    helped: ["Well, look at that. I may retire.", "Thank you. Nobody's ever put it back the right way up before."],
+    door: ["That door and I have an understanding. Come and have some toast.", "Draughty bit, this. Kettle's the other way."],
+    open: ["Coat? No coat. Fine. It's stopped raining, anyway. I'll get the door for you.", "I've got the door. It only sticks for people in a hurry."],
+    bye: ["Off you go, then. Mind the step, it's new.", "Come by and tell us how the toast is out there."],
+  },
+  wren: {
+    passing: ["It's a horse. It was always a horse.", "I've run out of green. I blame trees.", "That one's called Mistake Number Nine. It's my best so far."],
+    talk: ["I've taught this for eleven years. I still can't do hands. I give everybody pockets.", "Bad is fine. Bad is where all the interesting ones start.", "That's meant to be a vase. It decided otherwise, and I backed it.", "Do you want the big brush or the very big brush?", "I painted Desmond once. He said it was a lovely lighthouse."],
+    broke: ["Oh! Well. It was a very stiff composition.", "All right. That's a texture."],
+    helped: ["You've an eye. That was crooked before.", "Lovely. Now it looks like we meant it."],
+    paint: ["Oh, that's got weather in it. Leave it. Leave it exactly there.", "Look at that. I'd have ruined it by now.", "That goes on the line. Right in the middle, where people have to see it."],
+    pot: ["It leans. So do I. Keep it.", "That'll hold water. Some of the water."],
+  },
+  walter: {
+    passing: ["Lettuce is running two minutes late.", "Mind the carrots. They've a connection to make.", "Fourteen, all stops to the compost."],
+    talk: ["Thirty-eight years on the fourteen. Never once left anybody running.", "Beans at quarter past eight. If you give a bean a time, it turns up.", "My wife kept the garden. I'm only covering her shift.", "You can tell a good day by the state of your knees.", "People say plants don't mind. Tell that to a cabbage you've kept waiting."],
+    broke: ["That's a delay, that is. That goes in the book.", "Steady! There's strawberries standing."],
+    helped: ["Good work. That's us back on schedule.", "Right place, right time. I'd have given you a badge."],
+    water: ["Not on the leaves. Lovely. That's how she did it.", "Bang on time. Did you see them perk up?", "Two more days and those are supper."],
+    hens: ["That's Brenda, Mrs Patel, Express and Other Brenda.", "Express won't come. Express never comes. That's why she's called it."],
+  },
+  kit: {
+    passing: ["Hold on. No. That note's gone home.", "I had six strings this morning.", "This one's in G. Mostly."],
+    talk: ["I order a new string, another one goes. I think they talk.", "I haven't slept properly since a drummer moved in upstairs. But today was all right.", "My band's called The Waiting Room. We're very good at it.", "You can sing if you like. Nobody here's going to clap on the wrong beat. Well, Walter.", "It's quiet in the soft room. I wrote half a chorus under that blanket."],
+    broke: ["Whoa. That was nearly in time.", "Not the piano. Anything but the piano."],
+    helped: ["Cheers. That was bugging everybody and nobody said.", "Nice. Tidy person, tidy chorus."],
+    play: ["That's the one with the hole in it. You got used to it, didn't you?", "I left the gap in. It's the best bit now."],
+  },
+  ines: {
+    passing: ["Your move. No, no. I'm not looking.", "In Porto I played nine men at once. Eight of them cried.", "That piece was always there. Ask anyone."],
+    talk: ["Draughts is chess with its shoes off. One can relax. One can also cheat.", "I was champion for eleven days. The twelfth was a Tuesday.", "Sit. You have the face of someone who lets old women win.", "The button is a queen today. Don't argue, she's had a difficult week.", "Desmond counts the pieces every night. I admire hope in a man."],
+    aside: ["You walk as if the floor were two floors. Careful on the seam.", "That chair remembers you. No? It must be thinking of somebody taller.", "Some rooms have a back, like a card. One shouldn't look too long. Your move."],
+    broke: ["Ah. The impatient opening.", "I've seen better. In Lisbon. With a harp."],
+    helped: ["Every piece on its square. Now that is manners.", "Good. Now nobody can prove anything."],
+    game: ["Three of my pieces are now four. The game has many mysteries.", "You win! No. Look again. I win.", "A draw. I'm as shocked as you are, I had arranged otherwise."],
+  },
+};
+// heard while a day goes by with the eyes shut
+export const EVENINGS = [['walter', "Supper's in. Sit anywhere. Not there."], ['kit', 'Night, everyone. Night, Desmond. Night, fridge.'], ['wren', "Leave the brushes. They'll still be sticky tomorrow."], ['desmond', "Lights are down. I'm just along the hall, with the crossword and no pen."], ['ines', "Sleep well. I shan't touch the board. I shan't."]];

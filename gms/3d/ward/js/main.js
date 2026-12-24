@@ -1,0 +1,223 @@
+// What happens at the start, in this order: the picture in index.html, the place in reality, the picture opens, the body and the people, and then, in the
+// gaps between frames, all that is not needed yet (settle).
+import * as THREE from 'three';
+import { EYE_HEIGHT, PLAYER_RADIUS } from './layout.js';
+import { createSettings, createResolution } from './engine/settings.js';
+import { createCamera } from './engine/camera.js';
+import { createPlayer } from './engine/player.js';
+import { createInput } from './engine/input.js';
+import { createHud } from './engine/hud.js';
+import { createForge } from './engine/forge.js';
+import { work, turn, turnWhile, CANCELLED } from './engine/turn.js';
+import { startPlain } from './twin/look.js';
+import { loadPlace, early, placeIds } from './places/index.js';
+import { mountPlace } from './places/stage.js';
+import { createSave } from './game/save.js';
+import { createGame } from './game/index.js';
+import { heroIs } from './people/index.js';
+
+const boot = window.__boot, query = new URLSearchParams(location.search), $ = s => document.querySelector(s), mark = n => performance.mark('ward:' + n);
+const breathe = () => turn(true);
+const WORDS = { ward: { rooms: 'Painting the walls', things: 'Making the beds', light: 'Letting the daylight in', ready: 'Signing you in' }, home: { rooms: 'Moving the walls', things: 'Finding the furniture', light: 'Letting the afternoon in', ready: 'Wiping your feet' }, bush: { rooms: 'Growing the trees', things: 'Laying the track', light: 'Letting the morning in', ready: 'Tying your laces' }, park: { rooms: 'Mowing the lawn', things: 'Putting out the benches', light: 'Letting the afternoon in', ready: 'Finding the gate' }, station: { rooms: 'Rain on the roof', things: 'Somebody finds a blanket', light: 'Turning the lamps down', ready: 'The kettle clicks off' }, unit: { rooms: 'Opening the curtains', things: 'Somebody puts the kettle on', light: 'The rain moves off', ready: 'Toast, by the smell of it' } };
+
+async function start() {
+  mark('modules'); boot.step('Unlocking the door', 0.08);
+  const surface = $('#view'), canvas = $('#c'), hudRoot = $('#hud');
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (window.__seen) save.write(); $('#lost').hidden = false; });
+  // The baked light exists only on the GPU, so a restored context needs a fresh start; once a minute at most.
+  canvas.addEventListener('webglcontextrestored', () => {
+    let t = Date.now(); try { t = +sessionStorage.getItem('ward.lost') || 0; sessionStorage.setItem('ward.lost', Date.now()); } catch { /* no memory of earlier losses: leave it to the button */ }
+    if (Date.now() - t > 60000) boot.reload();
+  });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+  renderer.info.autoReset = false; if (query.get('dev') !== '1') renderer.debug.checkShaderErrors = query.has('check');      // asking for errors makes every program wait for the one before
+
+  // ?story=off, ?place=..., ?dev=1 and every ?npc= go straight into the game without the opening
+  // ?npc=off empties the place of people, creatures and episodes; ?npc=mobs of people only; ?npc=stub fills it with copies of the player model; ?npc=contest brings the old line-up
+  const crowd = query.get('npc'), settings = createSettings(renderer.getContext()), quality = settings.level(), save = createSave({ fresh: query.has('fresh') });
+  const player = createPlayer(), size = { w: 0, h: 0 };
+  let wild = null, stage = null, scene = null, rig = null, camera = null, mirror = null, npcs = null, hud = null, input = null, ready = false, travelling = true, story = null, snap = true, wantRatio = 1, last = 0, raf = 0, bodily = false, viewSoon = null, settled = Promise.resolve();
+  save.part(d => { if (wild?.gardener) (d.folk ||= {}).gardener = +wild.warm.toFixed(3); });
+  const supports = new Set(['shadows', 'reflections', 'ao']);
+  const resolution = createResolution(settings, r => { wantRatio = r; });
+
+  const meter = { t: 0, n: 0, sum: 0, max: 0, fps: 0, ms: 0, worst: 0, calls: 0, triangles: 0 };
+  const stats = () => ({ fps: meter.fps, ms: meter.ms, worst: meter.worst, calls: meter.calls, triangles: meter.triangles, width: canvas.width, height: canvas.height,
+    pixelRatio: renderer.getPixelRatio(), level: settings.level(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs.length,
+    place: stage?.place.id, cut: stage?.cutaway.state(), view: rig.view, blend: rig.blend, zoom: rig.zoom, dist: rig.dist });
+
+  rig = createCamera({ w: 9, d: 9, h: 4, wall: 0.2 }, EYE_HEIGHT); camera = rig.camera; const forge = createForge(renderer, camera);
+  hud = createHud({ settings, act, supports, builtLevel: quality, stats });
+  input = createInput(surface, { isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
+  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), after: query.has('after') ? query.get('after') !== '0' : null });
+  // the place is built while the player reads and chooses
+  const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : 'ward';
+  let first = loadPlace(known(query.get('place') || save.data.place)), asked = null;
+  if (told) asked = import('./story/index.js').then(({ createStory }) => { story = createStory({ save, game, rig, player, input: () => input, surface, hud: hudRoot, npcs: () => npcs, wild: () => wild, renderer, forge, boot, dress: redress }); game.view = setView; return story.before(); });
+  else heroIs(save.data.story?.hero);
+
+  function applyFx() {
+    const fx = settings.fx(), o = {}; for (const k of supports) if (k in fx) o[k] = fx[k];
+    if (mirror) mirror.enabled = fx.reflections !== false; stage.lighting.applySettings(o); player.blob = fx.shadows === 'off'; stage.cutaway.refresh();
+  }
+
+  // Builds a place round the player, in reality, behind the picture. say(step, k 0..1, words): what the picture shows. asked: who the hero is, if somebody is still asking
+  async function enter(place, at, say, asked = null) {
+    const words = WORDS[place.id] || WORDS.ward, was = stage ? stage.twin.world : null;
+    if (stage) { stage.twin.save(); game.leave(); story?.leave(); npcs?.dispose(); mirror?.dispose(); wild?.dispose(); wild = null; const old = stage; stage = null; old.dispose(game.keep()); forge.leave(game.keep()); }
+    scene = new THREE.Scene(); mirror = npcs = null; bodily = false; startPlain(true); await say(0.12, words.rooms); const here = scene;
+    const worldNow = () => !place.skin || crowd === 'off' && !save.data.places[place.id] ? 'real' : was || save.data.world;
+    const state = { get world() { return worldNow(); }, away: save.away(place.id) };
+    const s = await mountPlace({ place, scene, renderer, quality, radius: PLAYER_RADIUS, store: save.store(place.id), state, compile: async ({ target = null, layer = null } = {}) => { if (layer === null) mark('compile'); if (work.covered && layer === null) { renderer.compile(here, camera); return; }
+        const on = new THREE.Layers(), list = forge.meshes(here); if (layer !== null) on.set(layer); await forge.build(here, layer === null ? list : list.filter(q => q.o.layers.test(on)), turn, { whole: false, draw: false, target, wait: layer !== null }); },
+      progress: async (step, k, part) => { say(k, words[step] + (part === undefined ? '' : ` ${Math.round(part * 100)}%`)); if (part === undefined) { mark(step); await breathe(); } } });
+    if (asked) { mark('waiting'); heroIs(await asked); mark('asked'); work.covered = true; if (save.data.place && known(save.data.place) !== place.id) { s.dispose(); stage = null; return enter(await loadPlace(save.data.place), 'start', say); } }
+    const { twin, lighting, cutaway } = s, saved = at === 'saved' && save.data.place === place.id && save.data.at, spot = saved || (at?.x !== undefined ? at : place.spawns[at] || place.spawns.start), body = player.enter(scene, s.world, spot);
+    rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; const adopt = lighting.adopt; lighting.adopt = (o, opts) => { twin.paintPerson(o); return adopt(o, opts); };
+    lighting.setPlayer(body.object);
+    // nothing that falls over may land on anyone
+    const people = () => [{ x: player.pos.x, z: player.pos.z, r: PLAYER_RADIUS + 0.03 }, ...(npcs?.list || []).filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })), ...game.bodies(), ...(story?.bodies() || []), ...(wild?.bodies?.() || [])];
+    twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
+    // whoever was met over there stands here for a moment, and runs for home
+    let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } });
+    await game.enter(s, body); await story?.enter(s);
+    const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = saved?.view === 'third' && !story?.active;
+    if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
+    s.wake(); await say(0.92, words.ready); size.w = 0; resize(true); applyFx(); if (third) setView('third'); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
+    mark('shaders'); await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); await say(0.98, words.ready); step(0); draw1(); mark('seen');
+    return s;
+  }
+
+  const dressed = (s, here, turn) => player.embody(here, async o => { s.twin.paintPerson(o, true); s.lighting.setPlayer(o); await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); }, turn);
+  // the hero puts on something else (heroWears) where he stands
+  async function redress() { const s = stage, old = player.character; if (!s || bodily !== s) return; const body = await dressed(s, scene, turn); if (!body) return; old.dispose?.(); game.body(body); game.fight.hold?.enter(body); }
+  // The body and the people. They come in quietly: their shaders are built before they are shown.
+  async function flesh(s, turn) {
+    if (bodily === s) return; const here = scene, adopt = s.lighting.adopt;
+    const body = await dressed(s, here, turn); if (!body) throw CANCELLED; game.body(body); await turn(true);
+    if (s.place.mirror) { const { createMirror } = await import('./engine/mirror.js'); await turn(); const m = createMirror({ renderer, scene, player, rig, quality }, s.place.mirror); await forge.build(here, forge.meshes(here), turn, { whole: false, draw: false, target: m.target }); mirror = m; mirror.enabled = settings.fx().reflections !== false; }
+    if (s.lighting.caster) await forge.build(here, forge.meshes(body.object).map(({ o }) => ({ o, m: s.lighting.caster })), turn, { whole: false, draw: false, target: true });
+    if (s.cutaway.variants) { await forge.build(here, s.cutaway.variants(), turn, { whole: false }); await turn(true); if (s.lighting.backdrop) forge.touch(here, [], s.lighting.backdrop); } bodily = s; if (viewSoon) { const v = viewSoon; viewSoon = null; setView(v); }
+    if (s.place.people && crowd !== 'off' && crowd !== 'mobs') {
+      const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, stub: crowd === 'stub', contest: crowd === 'contest', turn, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }) }); game.people(npcs);
+      await npcs.load();
+    }
+    // the animals of the place live in reality only
+    if (s.place.animals && crowd !== 'off') {
+      const { createWildlife } = await import('./wildlife/index.js'); await turn(true); const nest = new THREE.Group(); nest.userData.dynamic = true; const w = createWildlife({ scene: nest, place: s.place, lighting: { adopt, addBody: s.lighting.addBody }, paint: o => s.twin.paintPerson(o, true) }); await turn(true);
+      await forge.build(here, forge.meshes(nest), turn, { whole: false }); if (scene !== here) return; here.add(nest); wild = { group: nest, bear: w.bear, update: (...a) => w.update(...a), dispose() { w.dispose(); nest.removeFromParent(); } };
+    }
+    if (s.place.folk && crowd !== 'off') {
+      const f = await s.place.folk({ camera, surface, world: s.world, player, twin: s.twin, lighting: { adopt, addBody: s.lighting.addBody }, quality, labels: hudRoot, warm: save.data.folk?.gardener || 0, turn, busy: game.tapUsed, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false }), say: (text, kind, index, who = 'gardener') => game.say(who, text, kind, index), door: s.built.door, custody: game.after, sound: (n, d) => game.sound(n, d), seen: () => s.seen });
+      if (scene !== here) { f.dispose(); return; } here.add(f.group); wild = s.folk = f; for (const n of f.gardener?.list || []) if (save.data.story?.walks?.done?.merv) { n.def.label = n.label = 'Merv'; n.tag.textContent = 'Merv'; }
+    }
+    mark('people');
+  }
+  // The other world of this place and everything a fight takes, down to the last shader. Only then may the world change.
+  async function other(s, turn) {
+    if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn);
+    if (await s.grow(turn, game.shine)) {
+      mark('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : []); mark('finished');
+      if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves');
+      await game.warm(forge, turn, mirror?.target); await turn(true); s.twin.setOpen(); mark('open');
+    }
+  }
+  // What can wait, in the order in which it may be wanted.
+  function settle(s, next) {
+    // still: also waits while a scene is told at home, unless the scene itself needs the other world
+    const now = turnWhile(() => stage === s && !lost), still = async force => { while (story?.telling && !s.twin.wanted && stage === s) await new Promise(r => setTimeout(r, 250)); await now(force); }, step = async f => { try { return await f(); } catch (e) { if (e !== CANCELLED) throw e; return CANCELLED; } };
+    return settled = (async () => {
+      const r = await step(async () => {
+        await flesh(s, now); next?.(); await now(true); if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled');
+        for (const d of s.place.doors) if (d.to && placeIds.includes(d.to)) { await still(true); await early(d.to, still); } mark('next');
+      });
+      if (r !== CANCELLED && stage === s) window.__ready = true;
+    })().catch(e => { console.error('ward: not everything could be made ready', e); if (stage === s && !s.twin.open) s.twin.close(); window.__ready = true; });
+  }
+
+  // Through a door: the picture of the other place, then the place.
+  async function go(id, at) {
+    if (travelling) return false; travelling = true; window.__ready = false; input.releaseAll(); player.autorun = false; hud.setAutorun(false);
+    await boot.cover(id); work.covered = true; const place = await loadPlace(id); const s = await enter(place, at, async (k, text) => { boot.step(text, k); await breathe(); });
+    resolution.skip(); last = 0; travelling = false; work.covered = false; boot.open(); run(); settle(s, () => story?.begin()); return true;
+  }
+
+  function resize(force) {
+    const w = surface.clientWidth, h = surface.clientHeight;
+    if (!w || !h || w === size.w && h === size.h) return;
+    size.w = w; size.h = h; renderer.setSize(w, h, false); rig.resize(w, h); hud.relayout(); resolution.skip();
+    if (ready && !travelling && force !== true) { step(0); draw1(); }      // resizing blanks the canvas, so redraw before the browser paints
+  }
+  function setView(v) {
+    if (v === rig.view) return; if (v === 'third' && bodily !== stage && ready) { viewSoon = v; return; } viewSoon = null;
+    if (v === 'third') { rig.tilt = 0; if (rig.blend === 0) player.face(rig.yaw); } else rig.pitch = 0;
+    rig.setView(v); input.viewChanged(); hud.setView(v); stage?.lighting.setView?.(v);
+  }
+  function act(a) {
+    if (a === 'view') setView(rig.view === 'first' ? 'third' : 'first');
+    else if (a === 'autorun') { player.autorun = !player.autorun; hud.setAutorun(player.autorun); }
+    else if (a === 'fullscreen') hud.fullscreen();
+    else if (a === 'settings') hud.openPanel();
+    else if (a === 'close') hud.openPanel(false);
+  }
+
+  // one part that stumbles must not stop the picture: it is told once and the rest goes on
+  const told1 = new Set(); function safely(name, f) { try { f(); } catch (e) { const k = name + e.message; if (!told1.has(k)) { told1.add(k); console.error('ward: ' + name, e); } } }
+  function step(real) {
+    const { twin, cutaway } = stage, dt = game.pace(real); renderer.info.reset(); twin.resize(canvas.height);
+    if (wantRatio !== renderer.getPixelRatio()) renderer.setPixelRatio(wantRatio);
+    const look = input.takeLook(), looking = !!(look.x || look.y); if (looking) rig.look(look.x, look.y, settings.raw.sens);
+    const z = input.takeZoom(); if (z && rig.view === 'third') rig.zoomBy(z);
+    const auto = player.autorun; safely('before', () => game.before(real, looking)); safely('steer', () => story?.steer(real, looking)); player.update(dt, input.movement(), rig.yaw); if (auto !== player.autorun) hud.setAutorun(player.autorun);
+    rig.update(real, player.pos, player.bob); player.show(camera, rig.blend);
+    cutaway.update(camera.position, rig.focus, rig.blend, rig.dist, real, snap); snap = false;
+    safely('people', () => npcs?.update(real)); if (wild) safely('wild', () => { const real1 = twin.world === 'real' && !twin.switching; wild.group.visible = real1; if (real1) wild.update(dt, { x: player.pos.x, z: player.pos.z, loud: player.speed > 2.6 }, camera); }); safely('twin', () => twin.update(dt)); safely('game', () => game.update(dt, camera, real, size.w, size.h)); game.fight.shake(camera); safely('story', () => story?.update(real, camera));
+    safely('stage', () => stage.update(real, camera, player.pos, rig.blend > 0));
+    hud.onDark(twin.world === 'magic' || rig.view === 'third' && rig.zoom > 0.78);
+  }
+  function draw1() {
+    mirror?.update(camera); renderer.render(scene, camera);
+    meter.calls = renderer.info.render.calls; meter.triangles = renderer.info.render.triangles;
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (lost || travelling) { last = 0; return; }
+    const ms = last ? now - last : 16.7, limit = settings.raw.fps;
+    if (last && limit && ms < 1000 / limit - 2.5) return;
+    last = now;
+    step(Math.min(0.1, ms / 1000)); draw1();
+    resolution.sample(ms);
+    meter.n++; meter.sum += ms; meter.max = Math.max(meter.max, ms);
+    if (now - meter.t > 500) { meter.ms = meter.sum / meter.n; meter.fps = 1000 / meter.ms; meter.worst = meter.max; meter.t = now; meter.n = meter.sum = meter.max = 0; }
+  }
+  const run = () => { cancelAnimationFrame(raf); last = 0; resolution.skip(); if (!document.hidden) raf = requestAnimationFrame(frame); };
+
+  resolution.restart(); work.covered = !told; work.ms = told ? 8 : 3;      // the choice screen is drawn while the ward is built
+  first = await first; await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => { boot.step(text, k); await breathe(); }, asked);
+
+  window.__ward = { story, forge, get settled() { return settled; },
+    get scene() { return scene; }, camera, renderer, player, rig, input, settings, game, supports, step, setView, act, stats, go, draw: draw1,
+    get stage() { return stage; }, get world() { return stage.world; }, get cutaway() { return stage.cutaway; }, get lighting() { return stage.lighting; }, get mirror() { return mirror; }, get wild() { return wild; }, get npcs() { return npcs; }, get twin() { return stage.twin; }, get registry() { return stage.registry; },
+    pose({ x, z, yaw, pitch, zoom, view, tilt } = {}) {
+      if (x !== undefined || z !== undefined) player.teleport(x ?? player.pos.x, z ?? player.pos.z);
+      if (view) setView(view);
+      if (yaw !== undefined) { rig.yaw = yaw; player.face(yaw); }
+      if (pitch !== undefined) rig.pitch = pitch;
+      if (tilt !== undefined) rig.tilt = tilt;
+      if (zoom !== undefined) rig.setZoom(zoom);
+      rig.snap(); snap = true; step(0); draw1();
+    },
+  };
+  if (query.get('dev') === '1') (await import('./game/dev.js')).devTools({ game, camera, surface, hud: hudRoot, player, ward: window.__ward, places: placeIds, loadPlace });
+  settings.onChange(k => { if (k === 'preset' || k === 'scale') resolution.restart(); if (stage && (k === 'preset' || supports.has(k))) applyFx(); resolution.skip(); last = 0; });
+  new ResizeObserver(() => resize()).observe(surface); addEventListener('resize', () => resize());
+  addEventListener('orientationchange', () => { input.releaseAll(); setTimeout(resize, 120); setTimeout(resize, 450); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stage) stage.twin.save(); run(); }); addEventListener('pageshow', run); addEventListener('pagehide', () => { if (stage) stage.twin.save(); });
+  travelling = false; work.covered = false; work.ms = 3; last = 0;
+  const shown = () => { if (ready) return; ready = true; window.__seen = true; if (story?.active) story.begin(); boot.done(); settle(stage, () => { if (!story?.active) story?.begin(); }); };
+  requestAnimationFrame(shown); setTimeout(shown, 1500);     // the timer covers a tab opened in the background
+  run();
+}
+start().catch(e => { console.error(e); boot.fail(e); });

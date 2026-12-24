@@ -1,0 +1,15 @@
+// One quick tap tidies one thing; pushing the stick anew stops it; a spell that meets something unknown breaks nothing.   node tools/game/test_tap_tidy.mjs [port] [out]
+import { player, sleep } from './lib.mjs';
+const [port = '9244', out = '.'] = process.argv.slice(2), g = await player({ port, out, query: 'fresh=1&story=off&place=home&npc=off' }), { ok, ev, press, until } = g;
+await until('window.__ready===true', 45000); await until('!!__ward.twin && !!__ward.game', 9000);
+const setup = id => ev(`(()=>{const w=__ward,t=w.twin,e=t.sim.get('${id}');t.repairAll?.();t.hit('${id}',999,{x:0,z:1},'test');const h=t.sim.get('${id}');w.player.pos.x=h.x;w.player.pos.z=h.z+1.1;w.rig.yaw=0;w.rig.pitch=-0.5;return h.step})()`);
+const id = await ev(`__ward.twin.sim.list().find(e=>/^pot/.test(e.id)).id`), step = id => ev(`__ward.twin.sim.get('${id}').step`);
+ok('a pot is broken', await setup(id) > 0, id); ok('the offer appears', await until(`document.querySelector('#bUse span')?.textContent==='Tidy up' && !document.querySelector('#bUse').hidden`, 6000));
+await sleep(400); const which = await ev('__ward.game.offer?.id'); await press('#bUse', 60); ok('one tap puts it right', await until(`__ward.twin.sim.get('${which}').step===0`, 5000), which);
+await sleep(900); for (const n of ['pot1', 'gardenchair3', 'bush15', 'chair4']) { await ev(`(()=>{const w=__ward,t=w.twin,e=t.sim.get('${n}');t.repairAll('debug');t.settle();t.hit('${n}',999,{x:.7,z:.7},'test');w.player.teleport(e.home.x+.05,e.home.z+.1);w.rig.yaw=Math.atan2(w.player.pos.x-e.x,w.player.pos.z-e.z)})()`); await sleep(500); await press('#bUse', 60); ok('right where one stands: ' + n, await until(`__ward.twin.sim.get('${n}').step===0&&__ward.world.free(__ward.player.pos.x,__ward.player.pos.z)`, 3000)); await sleep(400); }
+await ev(`import('./js/game/tuning.js').then(m=>{m.TUNE.tidy.hold=[0,1.6,1.6,1.6];return 1})`);      // slow enough to change one's mind
+await setup(id); await sleep(500); await until('__ward.game.offer?.id', 5000); const w2 = await ev('__ward.game.offer?.id'); await press('#bUse', 60); await sleep(250); const s = [80, 700]; await g.down(3, s[0], s[1]); await g.move(3, s[0], s[1] - 60); await sleep(2300); ok('pushing the stick stops it', await step(w2) > 0, await step(w2)); await g.up(3);
+// a creature nobody has beaten stays over there: in reality it must not push anybody about
+await g.reload('fresh=1&story=off&place=home&npc=mobs&at=yard'); await until('!!__ward.twin.open', 40000); await ev(`(async()=>{const G=__ward.game;G.episode.auto=false;G.thin.enabled=false;await G.episode.call('magic',{});await G.episode.call('real',{});return 1})()`); await sleep(600);
+const off = JSON.parse(await ev(`(async()=>{const w=__ward,F=w.game.fight,m=F.mobs.list.find(m=>m.up)||F.mobs.spawn('rat',{x:-0.7,z:6.6,level:1});const q=w.world.nearestFree(m.x+.25,m.z+.1);w.player.teleport(q.x,q.z);await new Promise(r=>setTimeout(r,900));return JSON.stringify([w.twin.world,Math.hypot(w.player.pos.x-q.x,w.player.pos.z-q.z)])})()`)); ok('nobody unseen pushes the hero in reality', off[0] === 'real' && off[1] < 0.02, off);
+await g.end();

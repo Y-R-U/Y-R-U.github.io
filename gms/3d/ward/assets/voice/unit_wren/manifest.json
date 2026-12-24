@@ -1,0 +1,124 @@
+{
+ "evening": {
+  "2": {
+   "file": "evening_2.mp3",
+   "seconds": 2.87,
+   "key": "a1f60e4f4730",
+   "text": "Leave the brushes. They'll still be sticky tomorrow."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 2.5,
+   "key": "b1d42ae86112",
+   "text": "It's a horse. It was always a horse."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 2.44,
+   "key": "137e6d974346",
+   "text": "I've run out of green. I blame trees."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 3.85,
+   "key": "5f300e9a8de6",
+   "text": "That one's called Mistake Number Nine. It's my best so far."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 5.6,
+   "key": "88ad9c9f939f",
+   "text": "I've taught this for eleven years. I still can't do hands. I give everybody pockets."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 3.9,
+   "key": "405c0507061d",
+   "text": "Bad is fine. Bad is where all the interesting ones start."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 3.73,
+   "key": "c3215833433e",
+   "text": "That's meant to be a vase. It decided otherwise, and I backed it."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 2.57,
+   "key": "605fdf45f5c5",
+   "text": "Do you want the big brush or the very big brush?"
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 3.75,
+   "key": "168fa6a8322f",
+   "text": "I painted Desmond once. He said it was a lovely lighthouse."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 2.8,
+   "key": "65ae9edb5d56",
+   "text": "Oh! Well. It was a very stiff composition."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 2.02,
+   "key": "cb4a613af0f0",
+   "text": "All right. That's a texture."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 2.48,
+   "key": "906187f4bd78",
+   "text": "You've an eye. That was crooked before."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 2.61,
+   "key": "fa706c0398e1",
+   "text": "Lovely. Now it looks like we meant it."
+  }
+ },
+ "paint": {
+  "0": {
+   "file": "paint_0.mp3",
+   "seconds": 4.01,
+   "key": "c185ca7328c0",
+   "text": "Oh, that's got weather in it. Leave it. Leave it exactly there."
+  },
+  "1": {
+   "file": "paint_1.mp3",
+   "seconds": 2.69,
+   "key": "767d97685eae",
+   "text": "Look at that. I'd have ruined it by now."
+  },
+  "2": {
+   "file": "paint_2.mp3",
+   "seconds": 3.42,
+   "key": "e2654349c009",
+   "text": "That goes on the line. Right in the middle, where people have to see it."
+  }
+ },
+ "pot": {
+  "0": {
+   "file": "pot_0.mp3",
+   "seconds": 3.22,
+   "key": "59d1fd381a8b",
+   "text": "It leans. So do I. Keep it."
+  },
+  "1": {
+   "file": "pot_1.mp3",
+   "seconds": 2.31,
+   "key": "b138c257e22f",
+   "text": "That'll hold water. Some of the water."
+  }
+ }
+}

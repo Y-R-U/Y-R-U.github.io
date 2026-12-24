@@ -1,0 +1,130 @@
+{
+ "evening": {
+  "4": {
+   "file": "evening_4.mp3",
+   "seconds": 3.83,
+   "key": "888268727bb9",
+   "text": "Sleep well. I shan't touch the board. I shan't."
+  }
+ },
+ "passing": {
+  "0": {
+   "file": "passing_0.mp3",
+   "seconds": 3.12,
+   "key": "f53655d6cebe",
+   "text": "Your move. No, no. I'm not looking."
+  },
+  "1": {
+   "file": "passing_1.mp3",
+   "seconds": 3.6,
+   "key": "bbd12827d137",
+   "text": "In Porto I played nine men at once. Eight of them cried."
+  },
+  "2": {
+   "file": "passing_2.mp3",
+   "seconds": 2.6,
+   "key": "c289f2d44bb5",
+   "text": "That piece was always there. Ask anyone."
+  }
+ },
+ "talk": {
+  "0": {
+   "file": "talk_0.mp3",
+   "seconds": 4.9,
+   "key": "197afbf61ca3",
+   "text": "Draughts is chess with its shoes off. One can relax. One can also cheat."
+  },
+  "1": {
+   "file": "talk_1.mp3",
+   "seconds": 3.97,
+   "key": "4198b62983df",
+   "text": "I was champion for eleven days. The twelfth was a Tuesday."
+  },
+  "2": {
+   "file": "talk_2.mp3",
+   "seconds": 4.11,
+   "key": "550ead74adc6",
+   "text": "Sit. You have the face of someone who lets old women win."
+  },
+  "3": {
+   "file": "talk_3.mp3",
+   "seconds": 4.37,
+   "key": "9e04d59bb338",
+   "text": "The button is a queen today. Don't argue, she's had a difficult week."
+  },
+  "4": {
+   "file": "talk_4.mp3",
+   "seconds": 4.3,
+   "key": "e2243d08dd04",
+   "text": "Desmond counts the pieces every night. I admire hope in a man."
+  }
+ },
+ "aside": {
+  "0": {
+   "file": "aside_0.mp3",
+   "seconds": 3.95,
+   "key": "50c59e933be1",
+   "text": "You walk as if the floor were two floors. Careful on the seam."
+  },
+  "1": {
+   "file": "aside_1.mp3",
+   "seconds": 4.55,
+   "key": "7f9aca88fe25",
+   "text": "That chair remembers you. No? It must be thinking of somebody taller."
+  },
+  "2": {
+   "file": "aside_2.mp3",
+   "seconds": 5.76,
+   "key": "30b58072a25c",
+   "text": "Some rooms have a back, like a card. One shouldn't look too long. Your move."
+  }
+ },
+ "broke": {
+  "0": {
+   "file": "broke_0.mp3",
+   "seconds": 2.6,
+   "key": "b180e328aa47",
+   "text": "Ah. The impatient opening."
+  },
+  "1": {
+   "file": "broke_1.mp3",
+   "seconds": 3.46,
+   "key": "fe6b2dca173c",
+   "text": "I've seen better. In Lisbon. With a harp."
+  }
+ },
+ "helped": {
+  "0": {
+   "file": "helped_0.mp3",
+   "seconds": 3.33,
+   "key": "d196bb3a67b8",
+   "text": "Every piece on its square. Now that is manners."
+  },
+  "1": {
+   "file": "helped_1.mp3",
+   "seconds": 2.71,
+   "key": "5fd635e994bf",
+   "text": "Good. Now nobody can prove anything."
+  }
+ },
+ "game": {
+  "0": {
+   "file": "game_0.mp3",
+   "seconds": 4.27,
+   "key": "d6458b0e7927",
+   "text": "Three of my pieces are now four. The game has many mysteries."
+  },
+  "1": {
+   "file": "game_1.mp3",
+   "seconds": 3.13,
+   "key": "a49622cf7a72",
+   "text": "You win! No. Look again. I win."
+  },
+  "2": {
+   "file": "game_2.mp3",
+   "seconds": 4.39,
+   "key": "6c5393a5ce4b",
+   "text": "A draw. I'm as shocked as you are, I had arranged otherwise."
+  }
+ }
+}

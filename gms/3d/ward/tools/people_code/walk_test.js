@@ -1,0 +1,6 @@
+(()=>{ // planted feet, ground contact and finite numbers at several speeds; object moves at the real speed
+  const p = __p, o = p.object, out = {}; const T = p.object.position.constructor;
+  for (const v of [0.6, 1.3, 1.9, 3.1]) { o.position.set(0, 0, 0); for (let i = 0; i < 90; i++) { p.update(1/60, v); o.position.z += v/60; } o.updateMatrixWorld(true);
+    let slip = 0, n = 0, lo = 9, prev = {}; const sole = f => { const y = p.rig.at['foot'+f].y, m = p.rig.bones['foot'+f].matrixWorld, mt = p.rig.bones['toe'+f].matrixWorld; const h = new T(0, -y, -0.055).applyMatrix4(m), b = new T(0, -y, 0.128).applyMatrix4(m); return [h, b]; };
+    const D = 60*Math.ceil(2); let total = 0; for (let i = 0; i < 240; i++) { p.update(1/120, v); o.position.z += v/120; o.updateMatrixWorld(true); for (const f of ['L','R']) { const [h, b] = sole(f), c = h.y < b.y ? h : b, id = h.y < b.y ? 'h' : 'b'; lo = Math.min(lo, c.y); if (c.y < 0.006 && prev[f]?.id === id && prev[f].y < 0.006) { const s = Math.hypot(c.x - prev[f].x, c.z - prev[f].z); slip += s; n++; total = Math.max(total, s*120); } prev[f] = { x: c.x, z: c.z, y: c.y, id }; } }
+    out[v] = { slipMmPerS: +(slip / n * 120 * 1000).toFixed(0), peak: +(total*1000).toFixed(0), contact: +(n / 480).toFixed(2), lowestMm: +(lo * 1000).toFixed(1) }; } return JSON.stringify(out); })()

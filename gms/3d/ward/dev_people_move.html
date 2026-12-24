@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ward: Nina speaks</title>
+<style>html,body{margin:0;height:100%;background:#10181b;overflow:hidden;font:15px system-ui;color:#eef}canvas{display:block}#say{position:fixed;left:0;right:0;bottom:76px;text-align:center;padding:0 24px;font-size:20px;text-shadow:0 1px 4px #000}#say b{color:#9fd4ff;display:block;font-size:14px}#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:12px;justify-content:center;flex-wrap:wrap}button,select{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid #57666c;background:#1d2a2ee0;color:inherit}.bare #bar{display:none}.bare #say{bottom:18px}</style>
+<body><div id="say"></div><div id="bar"><select id="line"></select><button id="play">Play</button><button id="mode"></button><select id="cam"><option>near</option><option>front</option><option>hero</option><option>side</option><option>hands</option><option>face</option></select><span id="ms"></span></div></body>
+<script>{ const m = { three: '../../lib/three/0.160.0/three.module.js', 'three/addons/': '../../lib/three/0.160.0/addons/' }, s = document.createElement('script'); if (new URLSearchParams(location.search).get('set') === '2') m[new URL('js/people/blend/pack.js', location.href).href] = './js/people/move/pack2.js';
+  s.type = 'importmap'; s.textContent = JSON.stringify({ imports: m }); document.currentScript.after(s); }</script>
+<script type="module">
+// ?line=w_name&mode=after|before&cam=near|front|hero|side|hands&still=1 (no clock: use await __at(id, mode, seconds), then __frame())  bare=1  g=palm (one gesture again and again)  set=2 (bodies of assets/people2)  who=doctor  outfit=coat
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CAST, makePerson } from './js/people/index.js';
+import { ROOM, PLACEMENTS, WALL_MOUNTED } from './js/layout.js';
+import { buildRoom, setupLighting } from './js/room/index.js';
+import { buildProp } from './js/props/index.js';
+import { attach } from './js/people/move/index.js';
+import { mend } from './js/people/move/mend.js';
+const $ = i => document.getElementById(i), q = new URLSearchParams(location.search), quality = q.get('quality') || 'high', RATE = 50; if (q.has('bare')) document.body.className = 'bare';
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.05, 80), R = buildRoom({ renderer, quality }); scene.add(R.group);
+{ const wallOf = p => [['w', p.x + ROOM.w / 2], ['e', ROOM.w / 2 - p.x], ['n', p.z + ROOM.d / 2], ['s', ROOM.d / 2 - p.z]].sort((a, b) => a[1] - b[1])[0][0], buckets = new Map();
+  for (const p of PLACEMENTS) { const h = new THREE.Group(); h.add(buildProp(p.type, { variant: p.variant, quality }).object); h.position.set(p.x, 0, p.z); h.rotation.y = p.rot; h.updateMatrixWorld(true); const parent = WALL_MOUNTED.has(p.type) ? R.walls[wallOf(p)] : scene, loose = [];
+    h.traverse(m => { if (!m.isMesh) return; if (m.isInstancedMesh || Array.isArray(m.material)) { loose.push(m); return; } const g = m.geometry.clone().applyMatrix4(m.matrixWorld), key = parent.uuid + m.material.uuid + Object.keys(g.attributes).sort() + !!g.index; if (!buckets.has(key)) buckets.set(key, { parent, material: m.material, list: [] }); buckets.get(key).list.push(g); }); for (const m of loose) { const w = m.matrixWorld.clone(); m.removeFromParent(); m.matrix.copy(w); m.matrixAutoUpdate = false; parent.add(m); } }
+  for (const b of buckets.values()) b.parent.add(new THREE.Mesh(mergeGeometries(b.list), b.material)); }
+const L = setupLighting({ renderer, scene, room: R, quality });
+// Nina where the opening puts her: beside the hero's bed, looking at the pillow
+const eye = new THREE.Vector3(-3.85, 1.12, 1.15), spot = [-2.62, 0.16], yaw = Math.atan2(eye.x - spot[0], eye.z - spot[1]), cast = CAST.find(c => c.id === (q.get('who') || 'nurse')), def = q.has('outfit') ? { ...cast, who: { ...cast.who, outfit: q.get('outfit') } } : cast;
+async function nina(after) { if (after) window.__mended = await mend(def.who); const { person: p } = await makePerson('blend', { ...def.who, quality }, false, def.dress); if (after) attach(p); await p.faced?.(); p.object.position.set(spot[0], 0, spot[1]); p.object.rotation.y = yaw; p.object.userData.dynamic = true; L.adopt(p.object, { player: true }); scene.add(p.object); return p; }
+const who = { before: await nina(false), after: await nina(true) }; L.setPlayer(who.after.object); await L.finalize(); L.setView('first');
+const lines = {}, walk = o => { for (const k in o) if (o[k]?.text && o[k].who === 'nurse' && /^[wb]_/.test(k)) lines[k] = o[k].text; else if (o[k] && typeof o[k] === 'object') walk(o[k]); }; walk(await (await fetch('js/story/lines.json')).json()); for (const k in lines) $('line').append(new Option(`${k}: ${lines[k].slice(0, 44)}`, k));
+let mode = q.get('mode') || 'after', id = q.get('line') || 'w_name', cam = q.get('cam') || 'near'; $('line').value = id; $('cam').value = cam;
+const clips = {}, quiet = new OfflineAudioContext(1, 1, 24000);
+async function clip(id) { if (clips[id]) return clips[id]; const b = await quiet.decodeAudioData(await (await fetch(`assets/voice/opening/${id}.mp3`)).arrayBuffer()), d = b.getChannelData(0), n = Math.max(1, Math.round(b.duration * RATE)), w = Math.floor(d.length / n), e = new Float32Array(n); let top = 0.02; for (let i = 0; i < n; i++) { let s = 0; for (let j = i * w, z = j + w; j < z; j += 6) s += d[j] * d[j]; e[i] = Math.sqrt(s * 6 / w); if (e[i] > top) top = e[i]; } for (let i = 0; i < n; i++) e[i] = Math.min(1, (e[i] / top) ** 0.8 * 1.15); return clips[id] = { b, e, seconds: b.duration }; }
+let cur = null, t = 0, ctx = null, src = null, started = 0;
+const level = () => cur && t >= 0 ? cur.e[t * RATE | 0] || 0 : 0;
+function place() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; const C = { near: [0.42, 2.0, 1.40, 1.18, 34], front: [0.12, 2.9, 1.25, 0.93, 34], side: [1.35, 2.2, 1.35, 1.15, 34], hands: [0.35, 1.15, 1.25, 1.02, 34], face: [0.30, 0.95, 1.47, 1.475, 25] }[cam]; if (cam === 'hero') { camera.position.copy(eye); camera.lookAt(spot[0], 1.3, spot[1]); camera.fov = 55; } else { const a = yaw + C[0]; camera.position.set(spot[0] + Math.sin(a) * C[1], C[2], spot[1] + Math.cos(a) * C[1]); camera.lookAt(spot[0], C[3], spot[1]); camera.fov = C[4]; if (w > h) camera.fov *= 0.92; } camera.updateProjectionMatrix(); R.ceiling.visible = true; }
+function shown() { for (const k in who) { who[k].object.visible = k === mode; } $('mode').textContent = mode === 'after' ? 'After' : 'Before'; }
+function step(dt) { const p = who[mode]; p.look(eye); p.update(dt, 0); p.mouth(level()); }
+function frame() { L.update(0.016); renderer.render(scene, camera); }
+async function begin(lead = 1.2) { cur = await clip(id); t = -lead; const p = who[mode]; p.face?.feel('soft'); if (mode === 'after') { p.move.hush(); if (q.has('g')) return; } $('say').innerHTML = ''; begun = false; }
+let begun = false, ended = false;
+function tick(dt) { t += dt; const p = who[mode]; if (cur && !begun && t >= 0) { begun = true; ended = false; mode === 'after' ? p.move.say({ id, text: lines[id], env: cur.e, rate: RATE, time: () => t }) : p.setPose('talk'); $('say').innerHTML = '<b>Nina</b>'; $('say').append(lines[id]); } if (cur && begun && !ended && t > cur.seconds) { ended = true; mode === 'after' ? p.move.hush() : p.setPose('stand'); $('say').innerHTML = ''; } step(dt); }
+let busy = 0;
+Object.assign(window, { __who: who, __cam: c => { cam = c; place(); }, __frame: frame, __lines: lines, __clip: clip, __R: renderer, __L: L, __scene: scene, __camera: camera, __gesture: (n, h) => who.after.move.gesture(n, h), __step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) tick(dt); },
+  // stand still for 6 s, then the line from `lead` seconds before its sound; then __to(seconds)
+  async __start(line, m = 'after', lead = 0.5) { id = line; mode = m; shown(); cur = null; for (let i = 0; i < 360; i++) step(1 / 60); await begin(lead); return cur.seconds; }, __to(s) { while (t < s - 1e-6) tick(Math.min(1 / 60, s - t)); frame(); return t; }, __read: () => who.after.move.line?.L });
+addEventListener('resize', place); place(); shown(); for (const m of ['before', 'after']) for (let i = 0; i < 90; i++) { who[m].look(eye); who[m].update(1 / 60, 0); }
+$('play').onclick = async () => { ctx ||= new AudioContext(); await ctx.resume(); src?.stop(); src = null; await begin(0.8); const n = ctx.createBufferSource(); n.buffer = cur.b; n.connect(ctx.destination); started = ctx.currentTime + 0.8; n.start(started); src = n; };
+$('mode').onclick = () => { mode = mode === 'after' ? 'before' : 'after'; shown(); $('play').click(); }; $('line').onchange = e => { id = e.target.value; $('play').click(); }; $('cam').onchange = e => { cam = e.target.value; place(); };
+await (await import('./js/people/move/words.js')).know('opening'); await new Promise(r => setTimeout(r, 60)); frame(); frame(); window.__ready = true;
+if (!q.has('still')) { let last = performance.now(), g = 0; requestAnimationFrame(function go(n) { let dt = Math.min(0.05, (n - last) / 1000); last = n; if (src) dt = Math.max(0, Math.min(0.1, ctx.currentTime - started - t)); if (q.has('g') && (g -= dt) < 0) { g = 3.4; who.after.move.gesture(q.get('g'), Math.random() < 0.5 ? 0 : 1); } tick(dt); frame(); if (!(++busy % 30)) $('ms').textContent = who.after.move.ms.toFixed(2) + ' ms'; requestAnimationFrame(go); }); }
+</script>
