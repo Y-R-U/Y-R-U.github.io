@@ -6,6 +6,7 @@ import { createSettings, createResolution } from './engine/settings.js';
 import { createCamera } from './engine/camera.js';
 import { createPlayer } from './engine/player.js';
 import { createInput } from './engine/input.js';
+import { createWalk } from './engine/walk.js';
 import { createHud } from './engine/hud.js';
 import { createForge } from './engine/forge.js';
 import { work, turn, turnWhile, CANCELLED } from './engine/turn.js';
@@ -52,6 +53,11 @@ async function start() {
   hud = createHud({ settings, act, supports, builtLevel: quality, stats });
   input = createInput(surface, { isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
   const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), after: query.has('after') ? query.get('after') !== '0' : null });
+  // a tap on a creature chooses it and, unless a fight is on, walks up to it; in a fight that takes a tap on the one already chosen
+  const walk = createWalk({ surface, hud: hudRoot, rig, player, input, stage: () => travelling ? null : stage, people: () => folkNow(), thin: () => game.thin.open ? game.thin.at : null,
+    foe: { before: () => game.fight.target, still: m => game.fight.target === m, of: (e, was) => !game.tapUsed(e) ? null : game.fight.target && (game.fight.target === was || !game.fight.engaged) ? game.fight.target : 'chosen' },
+    blocked: () => player.hold || game.paused || game.busy || stage.twin.switching || document.documentElement.classList.contains('scene') });
+  let folkNow = () => [];
   // the place is built while the player reads and chooses
   const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : 'ward';
   let first = loadPlace(known(query.get('place') || save.data.place)), asked = null;
@@ -79,7 +85,7 @@ async function start() {
     lighting.setPlayer(body.object);
     // nothing that falls over may land on anyone
     const people = () => [{ x: player.pos.x, z: player.pos.z, r: PLAYER_RADIUS + 0.03 }, ...(npcs?.list || []).filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })), ...game.bodies(), ...(story?.bodies() || []), ...(wild?.bodies?.() || [])];
-    twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
+    folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
     // whoever was met over there stands here for a moment, and runs for home
     let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } });
     await game.enter(s, body); await story?.enter(s);
@@ -139,7 +145,7 @@ async function start() {
 
   // Through a door: the picture of the other place, then the place.
   async function go(id, at) {
-    if (travelling) return false; travelling = true; window.__ready = false; input.releaseAll(); player.autorun = false; hud.setAutorun(false);
+    if (travelling) return false; travelling = true; window.__ready = false; walk.stop(); input.releaseAll(); player.autorun = false; hud.setAutorun(false);
     await boot.cover(id); work.covered = true; const place = await loadPlace(id); const s = await enter(place, at, async (k, text) => { boot.step(text, k); await breathe(); });
     resolution.skip(); last = 0; travelling = false; work.covered = false; boot.open(); run(); settle(s, () => story?.begin()); return true;
   }
@@ -170,8 +176,8 @@ async function start() {
     if (wantRatio !== renderer.getPixelRatio()) renderer.setPixelRatio(wantRatio);
     const look = input.takeLook(), looking = !!(look.x || look.y); if (looking) rig.look(look.x, look.y, settings.raw.sens);
     const z = input.takeZoom(); if (z && rig.view === 'third') rig.zoomBy(z);
-    const auto = player.autorun; safely('before', () => game.before(real, looking)); safely('steer', () => story?.steer(real, looking)); player.update(dt, input.movement(), rig.yaw); if (auto !== player.autorun) hud.setAutorun(player.autorun);
-    rig.update(real, player.pos, player.bob); player.show(camera, rig.blend);
+    const auto = player.autorun; safely('before', () => game.before(real, looking)); safely('steer', () => story?.steer(real, looking)); safely('walk', () => walk.update(real, looking)); player.update(dt, input.movement(), rig.yaw); if (auto !== player.autorun) hud.setAutorun(player.autorun);
+    safely('ring', () => walk.draw(real, size.w, size.h, looking)); rig.update(real, player.pos, player.bob); player.show(camera, rig.blend);
     cutaway.update(camera.position, rig.focus, rig.blend, rig.dist, real, snap); snap = false;
     safely('people', () => npcs?.update(real)); if (wild) safely('wild', () => { const real1 = twin.world === 'real' && !twin.switching; wild.group.visible = real1; if (real1) wild.update(dt, { x: player.pos.x, z: player.pos.z, loud: player.speed > 2.6 }, camera); }); safely('twin', () => twin.update(dt)); safely('game', () => game.update(dt, camera, real, size.w, size.h)); game.fight.shake(camera); safely('story', () => story?.update(real, camera));
     safely('stage', () => stage.update(real, camera, player.pos, rig.blend > 0));
@@ -198,7 +204,7 @@ async function start() {
   first = await first; await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => { boot.step(text, k); await breathe(); }, asked);
 
   window.__ward = { story, forge, get settled() { return settled; },
-    get scene() { return scene; }, camera, renderer, player, rig, input, settings, game, supports, step, setView, act, stats, go, draw: draw1,
+    get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView, act, stats, go, draw: draw1,
     get stage() { return stage; }, get world() { return stage.world; }, get cutaway() { return stage.cutaway; }, get lighting() { return stage.lighting; }, get mirror() { return mirror; }, get wild() { return wild; }, get npcs() { return npcs; }, get twin() { return stage.twin; }, get registry() { return stage.registry; },
     pose({ x, z, yaw, pitch, zoom, view, tilt } = {}) {
       if (x !== undefined || z !== undefined) player.teleport(x ?? player.pos.x, z ?? player.pos.z);

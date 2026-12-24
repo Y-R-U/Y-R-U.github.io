@@ -63,3 +63,9 @@ html:has(#said:not([hidden])) .npc-tag { visibility: hidden; }
 #drive.day .row { background-size: auto 100%; animation-name: byday; } #drive.day .near { height: 82%; bottom: -5%; } #drive.day .far { height: 50%; bottom: 26%; opacity: .8; animation-duration: 70s; } @keyframes byday { to { transform: translateX(calc(-1 * var(--tile))); } } #drive .out .sight { inset: auto auto 0 0; will-change: transform; }
 #drive.day .door { background: radial-gradient(120% 60% at 34% 0, #6d7371, transparent 72%), linear-gradient(#565b5a, #2e3233 64%); border-top-color: #858b88; } #drive.day .door::before { background: linear-gradient(#b6bcbc, #6c7273); box-shadow: 0 5px 9px #0006, 0 0 0 7px #3b4040; } #drive.day .strip { opacity: .8; }
 #drive.day .seat { background: linear-gradient(90deg, #4a4f50, #25292a 62%); box-shadow: -3px 0 0 #5d6364; } #drive.day .belt { background: linear-gradient(90deg, #35393a, #575d5e 45%, #2e3233); } #drive.day .sweep { background: linear-gradient(100deg, transparent 40%, rgba(255, 244, 214, .13) 50%, transparent 61%); animation-duration: 6.4s; }
+
+/* where a touch has sent the hero */
+#goal { position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border: 7px solid rgba(255, 255, 255, 0.8); border-radius: 50%; box-shadow: 0 0 10px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(0, 0, 0, 0.35); opacity: 0; pointer-events: none; }
+.magic #goal { border-color: rgba(214, 178, 110, 0.85); }
+#goal.on { opacity: 0.75; transition: opacity 0.12s; }
+#goal.gone { opacity: 0; transition: opacity 0.3s; }

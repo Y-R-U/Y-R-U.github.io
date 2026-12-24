@@ -4,7 +4,7 @@ const STICK_R = 56, DEAD = 0.1, DECIDE = 10, COMMIT = 24, REST_SLOP = 16;
 export function createInput(surface, { isThird, onStick, onAction }) {
   const ptrs = new Map(), keys = new Set();
   const ours = e => e.target === document.body || e.target === document.documentElement || !!e.target.closest?.('#view, #hud, #loading');
-  let lookX = 0, lookY = 0, zoom = 0, pair = null;
+  let lookX = 0, lookY = 0, zoom = 0, pair = null, drive = null;
 
   const zoneHasStick = (x, y) => {
     const w = surface.clientWidth, h = surface.clientHeight;
@@ -78,7 +78,7 @@ export function createInput(surface, { isThird, onStick, onAction }) {
     if (p.role === 'look') { const next = withRole('idle')[0]; if (next) { next.role = 'look'; rebase(next); } }
     showStick();
   }
-  function releaseAll() { ptrs.clear(); keys.clear(); pair = null; lookX = lookY = zoom = 0; showStick(); }
+  function releaseAll() { ptrs.clear(); keys.clear(); pair = drive = null; lookX = lookY = zoom = 0; showStick(); }
 
   surface.addEventListener('pointerdown', down);
   surface.addEventListener('pointermove', move);
@@ -118,9 +118,12 @@ export function createInput(surface, { isThird, onStick, onAction }) {
         const dx = (p.x - p.sx) / STICK_R, dy = (p.y - p.sy) / STICK_R, d = Math.hypot(dx, dy);
         if (d > DEAD) { const m = Math.min(1, (d - DEAD) / (1 - DEAD)) ** 1.25; x = dx / d * m; y = -dy / d * m; }
       }
+      out.pushed = x !== 0 || y !== 0; if (!out.pushed && drive) { x = drive.x; y = drive.y; }
       out.x = x; out.y = y; out.active = x !== 0 || y !== 0; out.run = keys.has('ShiftLeft') || keys.has('ShiftRight');
       return out;
     },
+    // walking to a touched place steers as the stick would; a real push comes first
+    drive(d) { drive = d; }, pushed() { return this.movement().pushed; },
     // a thumb on a button that slides also turns the view
     addLook(x, y) { lookX += x; lookY += y; },
     takeLook() { const r = { x: lookX, y: lookY }; lookX = lookY = 0; return r; },
