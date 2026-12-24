@@ -54,7 +54,7 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
   // its own voice, above what a phone's speaker can still say, from where it is
   function sound(real, d) {
     const a = audio(); if (!a?.running) return; const c = a.core.ctx; if (!hum) { const g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null, t = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); g.gain.value = 0; t.gain.value = 0.75; lfo.frequency.value = 2.3; lg.gain.value = 0.22; lfo.connect(lg).connect(t.gain); lfo.start(); for (const [hz, v] of [[220, 0.5], [221.3, 0.45], [330.6, 0.3], [441, 0.16], [663, 0.07]]) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = hz; q.gain.value = v; o.connect(q).connect(t); o.start(); } t.connect(g); (p ? g.connect(p) : g).connect(a.core.bus.ambience); hum = { g, p, c }; }
-    const n = hum.c.currentTime, v = 0.13 * k * (real ? 1 : 0.5) / (1 + (d / 2.4) ** 2) * (1 + 0.6 * hold); hum.g.gain.setTargetAtTime(d > 13 ? 0 : v, n, 0.12); if (hum.p) { const x = rec.x - player.pos.x, z = rec.z - player.pos.z; hum.p.pan.setTargetAtTime(d < 0.4 ? 0 : (x * Math.cos(rig.yaw) - z * Math.sin(rig.yaw)) / d * 0.8 * Math.min(1, d / 1.5), n, 0.1); }
+    const n = hum.c.currentTime, v = 0.13 * k * (real ? 1 : 0.5) / (1 + (d / 2.4) ** 2) * (1 + 0.6 * hold); if (!Number.isFinite(v + d)) return; hum.g.gain.setTargetAtTime(d > 13 ? 0 : v, n, 0.12); if (hum.p) { const x = rec.x - player.pos.x, z = rec.z - player.pos.z; hum.p.pan.setTargetAtTime(d < 0.4 ? 0 : (x * Math.cos(rig.yaw) - z * Math.sin(rig.yaw)) / d * 0.8 * Math.min(1, d / 1.5), n, 0.1); }
   }
   function hush() { hum?.g.gain.setTargetAtTime(0, hum.c.currentTime, 0.1); }
   return api;

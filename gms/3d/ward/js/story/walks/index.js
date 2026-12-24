@@ -126,7 +126,7 @@ export async function createWalks(K) {
   function free0(dt) {
     const T = trial, k = keeper(), p = hero(); T.t += dt; if (!k || T.gone || K.running() || stage.twin.switching) return; if (T.home && t > T.home && !k.awake) { leaveNow(); return; }
     if (T.at && t > T.at) { T.at = 0; if (T.bear && T.how === 'lost') { begin('longer').then(() => { if (trial === T) T.home = t + 16; }); } else leaveNow(); return; }
-    if (T.woke || !k.asleep || game.offer?.k > 0) return; const away = far(p, k.mob.x, k.mob.z); if (T.bear && !done.old && away < 4.6) { begin('old'); return; } if (T.t > (T.bear ? 70 : 95) || T.t > 16 && away > (T.bear ? 14 : 17)) leaveNow();
+    if (T.woke || !k.asleep || game.offer?.k > 0) return; const away = far(p, k.mob.x, k.mob.z); if (T.bear && !done.old && away < 4.6) { begin('old'); return; } if (game.fight.engaged || game.fight.calm < 5) return; if (T.t > (T.bear ? 70 : 95) || T.t > (T.bear ? 45 : 16) && away > (T.bear ? 14 : 17)) leaveNow();
   }
 
   // ---- Marjorie on other days
