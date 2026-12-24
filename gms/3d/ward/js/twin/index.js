@@ -1,7 +1,7 @@
 // One world, two looks. Calls, in this order: place() for every prop, merge(), paint() before the light is baked, start(), wake(), then update() each frame.
 // All that is reality. The other look follows when there is time: grow(turn) makes it, open() allows the switch; whoever asks for a switch earlier waits.
 import * as THREE from 'three';
-import { createSim, itemsFrom, placeRect } from './sim.js';
+import { lowOf, createSim, itemsFrom, placeRect } from './sim.js';
 import { KINDS } from './kinds.js';
 import { skin, hasMagic } from './skins.js';
 import { trackedSteps, putLast, write } from './batch.js';
@@ -154,7 +154,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
   };
 
   const tell = ev => listeners.forEach(f => f(ev));
-  function collide(e) { const l = slots.get(e.id); if (!l) return; const r = twin.isVeiled(e.id) ? [] : e.footprint; l.forEach((s, i) => Object.assign(s, r[i] ? placeRect(r[i], e) : { x: 999, z: 999, hw: 0, hd: 0 })); }
+  function collide(e) { const l = slots.get(e.id); if (!l) return; const r = twin.isVeiled(e.id) ? [] : e.footprint; l.forEach((s, i) => Object.assign(s, r[i] ? placeRect(r[i], e) : { x: 999, z: 999, hw: 0, hd: 0 }, { low: r[i] ? lowOf(e, r[i], i) : 0 })); }
   function changed(ev) {
     if (ev.type === 'load') { for (const e of sim.list()) { if (slots.has(e.id)) collide(e); later.push({ e, w: 'real' }); if (skins.magic.has(e.id)) later.push({ e, w: 'magic' }); } return; }
     if (ev.entity && (ev.type === 'repair' || ev.changed)) {
@@ -175,7 +175,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
     }
   }
   // something now lies where the player stood: step aside
-  function free() { if (!ctx) return; const p = ctx.player.pos; if (ctx.physics.free(p.x, p.z, 0.002)) return; const q = ctx.physics.nearestFree(p.x, p.z); p.x = q.x; p.z = q.z; }
+  function free() { if (!ctx) return; const p = ctx.player.pos; if (ctx.physics.open(p.x, p.z, 0.002)) return; const q = ctx.physics.nearestFree(p.x, p.z); p.x = q.x; p.z = q.z; }
   // the look you cannot see right now follows when there is time, one object a frame
   function work() { const { e, w } = later.shift(), s = skins[w].get(e.id); s.setStep(e.step, { dir: blow.get(e.id), animate: false }); s.update(0); write(handles[w].get(e.id)); stale = true; }
   function refreshLight() { stale = false; if (air) { placeLamps(); air.lampsMoved(); } if (sw) stage(false); relight.shadows(); if (sw) stage(true); relight.floorMap(sim.list()); relight.wallMap(sim.list().filter(e => e.step >= 2 && onWall.has(e.id) && (e.fall >= 0 || KINDS[e.kind].mode === 'drop')).map(e => onWall.get(e.id))); }

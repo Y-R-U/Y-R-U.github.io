@@ -73,6 +73,7 @@ export function createCamera(room, eye) {
       camera.position.y = Math.max(0.2, camera.position.y);
       // the land under the feet, eased so that steps do not jolt the eyes; never under the land from behind
       if (land.flat) eyes = 0; else { const y = land.at(p.x, p.z); if (!(Math.abs(eyes - y) < 0.6)) eyes = y; eyes += (y - eyes) * (1 - Math.exp(-dt * 14)); focus.y += eyes; camera.position.y = Math.max(camera.position.y + eyes, land.at(camera.position.x, camera.position.z) + 0.35); }
+      camera.position.y += (p.lift || 0) * (1 - 0.75 * e);
       camera.rotation.set(-down, rig.yaw, 0);
       camera.fov = lerp(fov1, fovThird, e); camera.near = clamp(rig.dist * 0.08, 0.06, 0.6);
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();

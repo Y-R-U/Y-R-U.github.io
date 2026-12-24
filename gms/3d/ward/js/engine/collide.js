@@ -27,7 +27,12 @@ export function createWorld(rects, halfW, halfD, radius) {
     return hit;
   }
 
+  // r.low: how high a thing is that one steps over. It stops nobody who walks, but it is still in the way of whatever wants to stand there (depth, free)
+  const EDGE = 0.24, over = { h: 0, d: 9, nx: 0, nz: 0 };
+  const solid = (x, z, tol = 1e-5) => { if (Math.max(Math.abs(x) - bx, Math.abs(z) - bz) > tol) return false; for (let i = 0; i < rects.length; i++) { const r = rects[i]; if (r.low || Math.abs(x - r.x) > reach[i] || Math.abs(z - r.z) > reach[i]) continue; if (R - probe(r, x, z).d > tol) return false; } return true; };
   const world = {
+    // what lies under the feet at (x, z): h eased from its edge inwards, d to its edge, n the way out
+    under(x, z) { over.h = 0; over.d = 9; for (let i = 0; i < rects.length; i++) { const r = rects[i]; if (!r.low || Math.abs(x - r.x) > reach[i] + EDGE || Math.abs(z - r.z) > reach[i] + EDGE) continue; const q = probe(r, x, z), k = Math.min(1, Math.max(0, 1 - q.d / EDGE)), h = r.low * k * k * (3 - 2 * k); if (h > over.h) { over.h = h; over.d = q.d; over.nx = q.nx; over.nz = q.nz; } } return over; },
     rects, radius: R, enabled: true,
     // reach is fixed here: add a rect at its largest, then move or shrink it freely
     add(r) { rects.push(r); reach.push(Math.hypot(r.hw, r.hd) + R); return r; },
@@ -52,6 +57,8 @@ export function createWorld(rects, halfW, halfD, radius) {
       }
       return p;
     },
+    // nothing here that stops somebody who walks
+    open: solid,
     // nearest free point, for a spawn that the layout has blocked
     nearestFree(x, z) {
       for (let r = 0; r < 6; r += 0.1) for (let a = 0; a < 6.28; a += 0.3) {
@@ -67,14 +74,14 @@ export function createWorld(rects, halfW, halfD, radius) {
       let moved = false;
       for (let i = 0; i < rects.length; i++) {
         const r = rects[i];
-        if (Math.abs(x - r.x) > reach[i] || Math.abs(z - r.z) > reach[i]) continue;
+        if (r.low || Math.abs(x - r.x) > reach[i] || Math.abs(z - r.z) > reach[i]) continue;
         const h = probe(r, x, z);
         if (h.d < R) { const k = R - h.d + SKIN; x += h.nx * k; z += h.nz * k; moved = true; }
       }
       x = Math.max(-bx, Math.min(bx, x)); z = Math.max(-bz, Math.min(bz, z));
       if (!moved) break;
     }
-    if (!world.free(x, z)) return false;
+    if (!solid(x, z, 1e-5)) return false;
     p.x = x; p.z = z; return true;
   }
   return world;

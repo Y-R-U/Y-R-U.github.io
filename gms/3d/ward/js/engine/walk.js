@@ -11,6 +11,8 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3(), navs = new WeakMap(), taps = new Map(), mark = document.createElement('div');
   mark.id = 'goal'; mark.setAttribute('aria-hidden', 'true'); hud.append(mark); let go = null, shown = null, turn = null;
   const navOf = world => { let n = navs.get(world); if (!n) { const b = boundsOf(world); n = createNav({ world, ...b, cell: Math.min(CELL, Math.max(0.15, Math.sqrt(b.halfW * b.halfD) / 100)) }); navs.set(world, n); } n.ready(); return n; };
+  // the same place without what can be stepped over
+  const bare = new WeakMap(), overOf = world => { let q = bare.get(world); if (!q) { q = { rects: [], radius: world.radius, depth: world.depth }; bare.set(world, q); } q.rects.length = 0; for (const r of world.rects) if (!r.low) q.rects.push(r); return navOf(q); }, long = (s, x, z) => s.path?.reduce((m, [a, b]) => { const l = m + Math.hypot(a - x, b - z); x = a; z = b; return l; }, 0) ?? 1e9;
 
   // What lies under the finger: { x, z } and, if it is a thing or a person, the middle of it to look at and how near to go
   function touched(px, py) {
@@ -36,7 +38,7 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
   }
   function plan(g) {
     const w = stage().world, nav = navOf(w), R = w.radius + 0.03, q = g.follow ? { x: g.follow.x, z: g.follow.z, near: g.near } : g.q, to = stand(nav, q, R); if (!to) return false;
-    const s = nav.path(player.pos.x, player.pos.z, to.x, to.z, R); if (!s.path?.length) return false; g.path = s.path.slice(1); if (!g.path.length && s.reached) g.path = [[to.x, to.z]]; if (!g.path.length) return false; [g.x, g.z] = g.path.at(-1); return true;
+    const p = player.pos, round = nav.path(p.x, p.z, to.x, to.z, R), across = overOf(w).path(p.x, p.z, to.x, to.z, R), s = round.reached && w.free(p.x, p.z, 0.01) && (!across.reached || long(round, p.x, p.z) < long(across, p.x, p.z) + 0.7) ? round : across; if (!s.path?.length) return false; g.path = s.path.slice(1); if (!g.path.length && s.reached) g.path = [[to.x, to.z]]; if (!g.path.length) return false; [g.x, g.z] = g.path.at(-1); return true;
   }
   function start(q) { const g = { q, follow: q.follow, near: q.near, t: 0, quiet: 0, tries: 0, lx: player.pos.x, lz: player.pos.z, world: stage().twin.world }; if (!plan(g)) return false; go = g; player.autorun = false; shown = { x: g.x, z: g.z, k: 1 }; mark.className = ''; void mark.offsetWidth; mark.className = 'on'; return true; }
   function stop() { if (go && shown) mark.className = 'gone'; go = null; input.drive(null); }

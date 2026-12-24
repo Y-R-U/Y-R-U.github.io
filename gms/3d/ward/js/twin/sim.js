@@ -33,6 +33,13 @@ export function footprint(e, full = false) {
   return [{ x: r.x + ax * at, z: r.z + az * at, w: ax ? len : r.w, d: ax ? r.d : len }];
 }
 
+// How high the i-th rectangle of a thing stands, if a person can step over it, otherwise 0.
+const STEP = { up: 0.56, down: 0.5, wide: 0.62 };
+export function lowOf(e, r, i) {
+  const k = KINDS[e.kind] || DEFAULT; if (k.low === false) return 0; if (k.mode === 'drop') return 0.12; if (k.mode === 'bed') return i ? 0.16 : 0; if (k.mode !== 'topple' || Math.min(r.w, r.d) > STEP.wide) return 0;
+  if (e.fall < 0) return k.h <= STEP.up ? Math.min(k.h, 0.45) : 0; const b = e.base[0], t = Math.min(b.w, b.d); return t <= STEP.down ? t : 0;
+}
+
 // items: [{ id, kind, place, x, z, rot, rects?, facts?, animal home? }]   fixed: rects that never move   avoid(): [{ x, z, r }] = living things nothing may land on
 export function createSim({ items, bounds = null, fixed = [], seed = 1, avoid = () => [], world = 'real' }) {
   const map = new Map(), mobs = new Map(), subs = [], log = [];
