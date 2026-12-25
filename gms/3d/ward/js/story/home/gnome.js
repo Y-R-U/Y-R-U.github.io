@@ -22,7 +22,7 @@ const def = {
 export function createGnome({ twin, scene }, at = null) {
   const e = twin.sim.get('gnome1'), f = buildForm(def, { ...e, id: 'grout', kind: 'gnome' }, { floorFree: () => true }), o = new THREE.Group(), parts = {}; for (const [n, p] of f.rig.parts) parts[n] = p; for (const n of ['browL', 'browR', 'hat']) parts.head.g.add(parts[n].g);
   f.object.position.set(0, 0, 0); f.object.rotation.set(0, 0, 0); o.add(f.object); o.name = 'grout'; o.userData.dynamic = true; o.visible = false; const home = at || { x: e.home.x + 0.3, z: e.home.z, rot: PI / 2 }; o.position.set(home.x, 0, home.z); o.rotation.y = home.rot; // this garden's own light and colours, taken from what already grows in it
-  const own = {}; (at ? scene : scene.getObjectByName('props'))?.traverse(m => { if (m.isMesh && (at || m.parent?.name === 'only:magic') && /^(home|park)-(flora|sap)$/.test(m.material.name)) own[m.material.name.slice(5)] ||= m.material; });
+  const own = {}; (at ? scene : scene.getObjectByName('props'))?.traverse(m => { if (m.isMesh && (at || m.parent?.name === 'only:magic') && /^(home|park|bush|road)-(flora|sap)$/.test(m.material.name)) own[m.material.name.slice(5)] ||= m.material; });
   o.traverse(m => { m.castShadow = false; m.frustumCulled = false; if (m.isMesh && own[m.name]) m.material = own[m.name]; }); scene.add(o);
   const E = new THREE.Euler(), set = (n, x, y = 0, z = 0) => { const p = parts[n]; p.g.quaternion.setFromEuler(E.set(x, y, z)); p.g.position.copy(p.pivot).sub(p.pivot.clone().applyQuaternion(p.g.quaternion)); };
   let t = 0, up = 0, to = 0, size = 1, hop = 9, talk = 0, mood = 0, point = 0, turn = 0, on = false;

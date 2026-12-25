@@ -93,19 +93,19 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     // a tap keeps going by itself until the stick is pushed anew
     if (!holding) latch = 0; else if (latch) { const m = input().movement(), push = Math.hypot(m.x, m.y ?? 0); if (latch === 1) { if (push < 0.2) latch = 2; } else if (push > 0.4) { latch = 0; holding = false; } }
     tidied += dt; if (tidied > 4) row = 0; const p = player.pos, real = twin.world === 'real', doors = stage.place.doors.filter(d => d.to && d.at && !game.after.bars(d) && Math.hypot(d.x - p.x, d.z - p.z) < TUNE.door), e = real ? mess(holding || tidied < 0.6) : null;
-    if (!real && !fight.engaged && !fight.down) {
+    if (!real && !fight.engaged && !fight.down && !game.happen.peace() && !game.happen.offer(p)?.top) {
       const s = fight.sleepers.find(q => { const t = twin.sim.get(q.twin); return t && t.step < 3 && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach + 2; }), t = s && twin.sim.get(s.twin), k = fight.keeper; if (s) tips.say('king');
       if (s && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach) return rouse(dt, { text: 'Wake him', hold: true, wake: s.twin }, () => { sound('wake', s); fight.wake(s.twin); });
       if (k?.asleep && !k.rival && !challenger()) { const d = Math.hypot(k.mob.x - p.x, k.mob.z - p.z); if (d > TUNE.keeper.near + 3) greeted = false; else if (d < TUNE.keeper.near && !greeted) { greeted = true; tell('keeper', { type: 'talk', what: 'talk', level: fighter(), need: TUNE.keeper.challenge }); } }
       else if (k?.asleep && k.near(p)) return rouse(dt, { text: k.offer || 'Wake him', hold: true, wake: 'keeper', keeper: true, foe: k.rival }, () => { if (!k.rival || k.solo) { for (const m of fight.mobs.list) twin.veil(m.twin, false); fight.mobs.clear(); } k.wake(); if (!k.rival) { const x = p.x - k.mob.x, z = p.z - k.mob.z, d = Math.hypot(x, z) || 1, back = Math.max(0, TUNE.keeper.room - d); player.push(x / d * back, z / d * back); } });
     }
     // what a happening asks for comes before mess lying next to it; a thumb that is already at work goes on
-    const first = fight.engaged || fight.down || holding && !offer?.first ? null : game.happen.offer(p);
+    const ask = fight.engaged || fight.down || holding && !offer?.first && !offer?.low ? null : game.happen.offer(p), first = ask?.low ? null : ask;
     waking = 0; const way = doors.length && !fight.engaged ? { text: doors.length > 1 ? 'Go out' : doors[0].text || doors[0].way || LEADS[doors[0].to] || 'Leave', door: doors[0], doors } : null;
     // a door waits a moment after the last thing was put right: the thumb may still be tapping
     offer = e ? { text: 'Tidy up', hold: true, id: e.id } : way && tidied > TUNE.tidy.door ? way : null; side = e ? way : null; ui.aside(side);
     // something of the place itself to do: js/places/unit/folk.js
-    if ((first || !offer) && !fight.engaged && !fight.down) { const o = first || game.happen.offer(p) || real && stage.folk?.offer?.(p); if (o) { tidy = null; if (holding) { player.autorun = false; if (o.at) player.aim(Math.atan2(p.x - o.at.x, p.z - o.at.z), 0.25); if ((doing += dt) >= o.need) { doing = 0; holding = false; fight.bend = 0; ui.offer(null); o.done(); return; } } else doing = 0; fight.bend = o.bend && holding ? 1 : 0; offer = { text: o.text, hold: true, icon: o.icon, first: o === first }; ui.offer({ ...offer, k: doing / o.need }); return; } }
+    if ((first || !offer) && !fight.engaged && !fight.down) { const o = first || real && stage.folk?.offer?.(p) || ask || game.happen.offer(p); if (o) { tidy = null; if (holding) { player.autorun = false; if (o.at) player.aim(Math.atan2(p.x - o.at.x, p.z - o.at.z), 0.25); if ((doing += dt) >= o.need) { doing = 0; holding = false; fight.bend = 0; ui.offer(null); o.done(); return; } } else doing = 0; fight.bend = o.bend && holding ? 1 : 0; offer = { text: o.text, hold: true, icon: o.icon, first: o === first, low: !!o.low }; ui.offer({ ...offer, k: doing / o.need }); return; } }
     doing = 0; if (e && holding) putRight(dt, e, p); else { tidy = null; rest = 0; if (!e && holding && tidied > 0.6) { holding = false; latch = 0; } }
     fight.bend = e && holding ? 1 : 0; ui.offer(offer && { ...offer, k: tidy ? Math.min(1, tidy.t / tidy.need) : 0 });
   }
@@ -119,7 +119,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   // a scene brought the hero over and has left him alone there: somebody turns up. They are gone again when the next scene begins
   function company(dt) {
     if (twin.world !== 'magic' || twin.switching || !fight.active || !fight.mobs) return; if (story()) { if (extras > 5) { fight.mobs.clear(); for (const m of twin.sim.list()) twin.veil(m.id, false); } extras = 0; return; }
-    if (extras > 5 || !stage.place.mobs?.length) return; if (fight.mobs.list.length) { extras = 0; return; } if (fight.keeper && !fight.keeper.asleep) extras = 99; if (beatenHere || extras > 5) return; if ((extras += dt) > 5) fight.populate(thin.fixed);
+    if (extras > 5 || !stage.place.mobs?.length) return; if (fight.mobs.list.some(m => !m.guest)) { extras = 0; return; } if (fight.keeper && !fight.keeper.asleep) extras = 99; if (beatenHere || extras > 5) return; if ((extras += dt) > 5) fight.populate(thin.fixed);
   }
   let beatenHere = 0, quietly = 0;
 

@@ -11,4 +11,11 @@ export const HOME = [
   { id: 'hp_thief_dad', who: 'dad', on: 'today:thief', text: "Your mum's counting the spoons again. If you see one when you're out, just bring it home. No questions." },
   { id: 'hp_brawl_dad', who: 'dad', on: 'today:brawl', text: "There was banging up at the street works last night. I said to your mum, they've started. They haven't started." },
   { id: 'hp_brawl_mum', who: 'mum', on: 'today:brawl', text: "Mrs Pruitt's written to the council about the noise at the street works. She's put what sort of noise. It took her two pages." },
+  // the gnome's second and third trip; something in the hero's pocket that is not his
+  { id: 'hp_grout1_dad', who: 'dad', on: 'today:grout1', text: "The gnome's off again. I've left his spot clear. You do, don't you, with family." },
+  { id: 'hp_grout1_mum', who: 'mum', on: 'today:grout1', text: "If you go up to the lookout, love, have a look for the gnome. Don't ask me why. It's where I'd go." },
+  { id: 'hp_grout2_dad', who: 'dad', on: 'today:grout2', text: "Gnome's gone. I'm not worried. He's got a system." },
+  { id: 'hp_grout2_mum', who: 'mum', on: 'today:grout2', text: "Mrs Pruitt saw a very small man at the street works. She said he wasn't doing anything. I said, that'll be the council." },
+  { id: 'hp_lost_dad', who: 'dad', on: 'today:lost', text: "Merv's got his lost property crate out again. He puts it on the bandstand every year. I think he just likes the sign." },
+  { id: 'hp_lost_mum', who: 'mum', on: 'today:lost', text: "Is that yours? No. Well, somebody'll be missing it. Merv has a crate, on the bandstand, bless him." },
 ];

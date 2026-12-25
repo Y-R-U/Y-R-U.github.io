@@ -13,6 +13,8 @@ export const ITEMS = {
   wick: { name: 'A Bit of Wick', from: 'lamps', blurb: 'Burns at both ends. Nobody has checked the middle.', use: 'Light it: the next six spells hit harder' },
   spoon: { name: "Somebody's Spoon", from: 'thief', blurb: 'Bent. Not by eating.', use: 'Bang it on something: everybody near you sees stars' },
   flag: { name: 'The Winning Colours', from: 'brawl', blurb: 'A rag on a stick. Both sides had the same one.', use: 'Wave it: nobody bothers you for a little while' },
+  stub: { name: 'Half a Ticket', from: 'clapping', blurb: 'Admit one. The other half has already gone in.', use: 'Tear it: half of you feels better' },
+  bill: { name: 'Programme', from: 'band', blurb: 'Side one: the comb. Side two: also the comb. No refunds, no buttons.', use: 'Hum it: the next ten blows land on the beat' },
   // to keep: it does nothing, cannot be left behind and is given once
   acorn: { name: "Grumblewood's Acorn", from: 'keeper', blurb: 'It fell off somebody in the spring. Do not plant it indoors.', use: null, keep: true },
 };

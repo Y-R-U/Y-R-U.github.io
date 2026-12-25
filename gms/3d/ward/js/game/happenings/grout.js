@@ -1,26 +1,34 @@
 // Grout's day off: the gnome's place by the hedge is empty, and there is one on the end of the jetty in the park. He does not mind going home as long as nobody sees him walk.
+// He has got a taste for it: the next time he is at the lookout, then at the street works, then by the water again.
 import * as THREE from 'three';
+import { borrow } from './shapes.js';
 import { land } from '../../engine/land.js';
-const JETTY = { x: -24.5, z: -4.6, rot: -Math.PI / 2 }, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), a = new THREE.Quaternion();
-const TALK = ["Don't look at me. I'm not here.", 'Forty years on one lawn. I wanted to see a pond.', "It's wet. That's all it is. It's a wet lawn.", "You can take me back now. Carry me. I'm not walking. People would talk."];
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), a = new THREE.Quaternion();
+export const TRIPS = [
+  { place: 'park', x: -24.5, z: -4.6, rot: -Math.PI / 2, see: "That's our gnome.", gone: "There's a ring in the grass where the gnome goes. There's no gnome in it.", talk: ["Don't look at me. I'm not here.", 'Forty years on one lawn. I wanted to see a pond.', "It's wet. That's all it is. It's a wet lawn.", "You can take me back now. Carry me. I'm not walking. People would talk."] },
+  { place: 'bush', x: 26.9, z: -23.2, rot: Math.PI, see: "That's our gnome. He's got the good spot.", gone: 'The gnome\'s ring is empty again. He\'s getting confident.', talk: ['You again. Good. I wanted a witness.', "That's a view, that is. I'd heard about them.", 'It goes all the way to the end. Nobody told me there was an end.', 'Home, then. Both hands this time.'] },
+  { place: 'road', x: -4.9, z: -11.4, rot: 0.1, see: "That's our gnome. He's standing about. He fits right in.", gone: "No gnome. There's a bit of cement where he goes.", talk: ["Don't tell them I'm not staff.", "They showed me the plans. It's a hole. They're very proud of it.", 'Forty years I stood still for nothing. Here you get a tea break.', 'Take me back before somebody hands me a shovel.'] },
+];
+// where nobody else has a gnome
+async function gnome() { const [{ propBuilder }, { YARD }] = await Promise.all([import('../../places/kit.js'), import('../../places/home/props_yard.js')]); return propBuilder({ gnome: YARD.gnome }, { gnome: { rects: () => [] } })('gnome').object; }
 let made = null;       // { stage, real, him }
 export default {
-  id: 'grout', places: ['park'], also: ['home'], find: 'card', xp: { mending: 90, will: 40 },
-  async grow({ stage, forge, turn }) {
-    const real = stage.built?.buildProp?.('gnome')?.object; if (!real) return; await turn(true); real.name = 'day-off'; real.userData.dynamic = true; stage.lighting.adopt(real); real.position.y = -30;
-    made = { stage, real, him: null }; if (stage.place.id === 'park') { const { createGnome } = await import('../../story/home/gnome.js'); await turn(); made.him = createGnome({ twin: stage.twin, scene: stage.scene }, { x: JETTY.x, z: JETTY.z, rot: JETTY.rot }); made.him.object.removeFromParent(); made.him.object.visible = true; await forge.build(stage.scene, forge.meshes(made.him.object), turn); made.him.object.visible = false; }
+  id: 'grout', places: ['park'], also: ['home'], at: n => [TRIPS[n % 3].place], hint: n => 'today:grout' + (n % 3 || ''), find: 'card', xp: { mending: 90, will: 40 },
+  async grow({ stage, forge, turn, game }) {
+    const real = ['home', 'park'].includes(stage.place.id) ? stage.built?.buildProp?.('gnome')?.object : await gnome(); if (!real) return; await turn(true); real.name = 'day-off'; real.userData.dynamic = true; real.traverse(m => { if (m.isMesh) m.material = borrow(stage.scene, m.material.name); }); /* not adopt(): his paint is everybody's, and all of it would be dressed for the other world */ real.position.y = -30;
+    made = { stage, real, him: null }; const JETTY = TRIPS[(game.happen.state.times?.grout || 0) % 3]; if (stage.place.id === JETTY.place) { const { createGnome } = await import('../../story/home/gnome.js'); await turn(); made.him = createGnome({ twin: stage.twin, scene: stage.scene }, { x: JETTY.x, z: JETTY.z, rot: JETTY.rot }); made.him.object.removeFromParent(); made.him.object.visible = true; await forge.build(stage.scene, forge.meshes(made.him.object), turn); made.him.object.visible = false; }
     await forge.build(stage.scene, forge.meshes(real), turn); if (stage.scene) { stage.scene.add(real); if (made.him) stage.scene.add(made.him.object); }
   },
   // the hero has gone somewhere else
   gone() { if (!made) return; made.him?.dispose(); made.real.removeFromParent(); made.real.traverse(m => m.geometry?.dispose()); made = null; },
   create(C, s) {
     if (made?.stage !== C.stage && C.here !== 'home') return null;
-    const M = made?.stage === C.stage ? made : null, home = C.here === 'home', p = C.player.pos, e = home ? C.sim.get('gnome1') : null, spot = home ? { x: e.home.x, z: e.home.z } : null; let said = 0, next = 0, k = 0, mouth = 0, t = 0;
+    const trip = TRIPS[C.times('grout') % 3], JETTY = trip, TALK = trip.talk, M = made?.stage === C.stage ? made : null, home = C.here === 'home', p = C.player.pos, e = home ? C.sim.get('gnome1') : null, spot = home ? { x: e.home.x, z: e.home.z } : null; let said = 0, next = 0, k = 0, mouth = 0, t = 0;
     // his place at home: nobody in it, and nobody comes back by himself while this is on
     const show = on => { const w = C.twin.skins.real.get('gnome1'); w.object.scale.setScalar(on ? 1 : 1e-4); C.write(C.twin.handles.real.get('gnome1')); };
     if (home && !s.back) { if (e.step) C.sim.repair(e.id, 'story', true); C.sim.send(e.id, 1800); show(false); }
-    s.at ||= null; if (!home && !s.at && !s.carry) s.at = [JETTY.x, JETTY.z];
-    const lying = () => s.at && (s.where || 'park') === C.here, place = (o, x, z, y = land.at(x, z), rot = JETTY.rot) => { o.position.set(x, y, z); o.rotation.set(0, rot, 0); };
+    s.at ||= null; if (C.here === trip.place && !s.at && !s.carry) s.at = [JETTY.x, JETTY.z];
+    const lying = () => s.at && (s.where || trip.place) === C.here, place = (o, x, z, y = land.at(x, z), rot = JETTY.rot) => { o.position.set(x, y, z); o.rotation.set(0, rot, 0); };
     function down() { s.carry = false; const x = p.x - Math.sin(C.rig.yaw) * 0.55, z = p.z - Math.cos(C.rig.yaw) * 0.55, ok = C.stage.world.free(x, z); s.at = ok ? [x, z] : [p.x, p.z]; s.where = C.here; C.save(); }
     // both arms round him, in front of the chest
     function hug(dt) {
@@ -29,7 +37,7 @@ export default {
       M.real.position.set(p.x + Math.sin(yaw) * d, y + (first ? 0.92 : 0.99) + Math.abs(Math.sin(t * 7)) * 0.012 * Math.min(1, C.player.speed), p.z + Math.cos(yaw) * d); M.real.rotation.set(0, yaw, 0);
     }
     return {
-      unseen: () => !s.carry && (home || C.unseen(JETTY.x, JETTY.z)),
+      unseen: () => !s.carry && (home || C.here !== trip.place || C.unseen(JETTY.x, JETTY.z)),
       event(ev) { if (ev.type === 'switch' && ev.phase === 'start' && s.carry) down(); },
       stay: () => said > 0 && said < TALK.length && !!lying() && C.far(s.at[0], s.at[1]) < 5,
       offer() {
@@ -39,7 +47,7 @@ export default {
       },
       update(dt) {
         t += dt; if (!M) return; if (home && !s.back && e.back < C.sim.t + 300) e.back = C.sim.t + 1800;
-        if (s.back) { if (e.state === 'here' && t > 0.2 && C.think('home', "There. Facing the hedge. He looks the same. I think he's tanned.", true)) { C.game.tell('today', 'over:grout'); C.done(); } return; }
+        if (s.back) { if (e.state === 'here' && t > 0.2 && C.think('home', "There. Facing the hedge. He looks the same. I think he's tanned.", true)) { C.deeds.grout = trip.place; C.game.tell('today', 'over:grout'); C.done(); } return; }
         const him = M.him, magic = C.twin.world === 'magic', on = lying();
         if (s.carry && C.real) { /* see late */ } else if (on) place(M.real, s.at[0], s.at[1]); else M.real.position.y = -30; M.real.visible = !magic;
         if (him) {
@@ -49,9 +57,9 @@ export default {
           }
         }
         if (!C.calm()) return;
-        if (home) { if (!s.carry && C.far(spot.x, spot.z) < 3.4 && C.facing(spot.x, spot.z)) C.think('gone', "There's a ring in the grass where the gnome goes. There's no gnome in it."); return; }
-        if (on && C.far(s.at[0], s.at[1]) < 7 && C.facing(s.at[0], s.at[1])) C.think('see', "That's our gnome.") ;
-        if (on) C.merv('merv', "There's a gnome on my jetty. He's not mine. Mine's by the shed.");
+        if (home) { if (!s.carry && C.far(spot.x, spot.z) < 3.4 && C.facing(spot.x, spot.z)) C.think('gone', trip.gone); return; }
+        if (on && C.far(s.at[0], s.at[1]) < 7 && C.facing(s.at[0], s.at[1])) C.think('see', trip.see);
+        if (on && C.here === 'park') C.merv('merv', "There's a gnome on my jetty. He's not mine. Mine's by the shed.");
       },
       late(dt) { if (M && s.carry && C.real) hug(dt); },
       leave(ended) { if (M) { M.real.position.y = -30; if (M.him) M.him.object.visible = false; } if (home && !s.back && ended) { e.back = C.sim.t; show(true); } },

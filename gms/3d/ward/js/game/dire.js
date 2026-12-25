@@ -22,7 +22,7 @@ export function createDire({ save, skills, player, fight, say, free }) {
     warned(id = place) { const f = fight(), m = f.mobs?.list.filter(q => q.dire).sort((a, b) => near(a) - near(b))[0]; if (m) R.camps[id + ':' + camp(id, m)] = D.clock; },
     update(dt, on) {
       const f = fight(); if (!f.active || !f.mobs || (t += dt) < 0.25) return; const d = t; t = 0; const l = f.mobs.list;
-      for (const m of l) m.dire ??= tooStrong(m, l, hero());      // settled once, when everybody has come: it does not change in the middle of a fight
+      for (const m of l) if (!m.guest) m.dire ??= tooStrong(m, l, hero());      // settled once, when everybody has come: it does not change in the middle of a fight
       // a big one who is still asleep, once a visit: the first remark fits him
       const k = f.keeper; if (on && k?.solo && k.asleep && !said.keeper && near(k.mob) < TUNE.dire.see && D.clock - (R.camps[place + ':keeper'] ?? -1e9) >= TUNE.dire.every && tooStrong(k.mob, l, hero()) && free()) { if ((big += d) > 0.9) { said.keeper = 1; R.camps[place + ':keeper'] = D.clock; say(AHEAD[0], 'ahead', 0); } return; }
       const m = on && l.find(q => q.dire && !q.def.boss && q.up && q.state !== 'arrive' && near(q) < TUNE.dire.see && f.mobs.brain.nav.sees(player.pos.x, player.pos.z, q.x, q.z, r => !!r.tag && r.tag !== 'room')); if (!m) { seen = 0; return; }

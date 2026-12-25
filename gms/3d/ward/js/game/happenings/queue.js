@@ -5,14 +5,14 @@ const slot = i => ({ x: HEAD.x + 0.02 * Math.sin(i * 5), z: HEAD.z + i * GAP });
 export default {
   id: 'queue', places: ['home'], find: 'soap', xp: { will: 60, warding: 30 },
   create(C, s) {
-    let line = [], turn = 0, mine = -1, out = 0, rude = 0, angry = false, began = false, washing = 0, over = 0, near = 0, ended = false;
+    let line = [], turn = 0, mine = -1, out = 0, rude = 0, kept = C.deeds.queue, angry = false, began = false, washing = 0, over = 0, near = 0, ended = false;
     const p = C.player.pos, list = () => s.set ? ALL.filter(id => id !== 'pot11' || s.late) : [], moved = id => { const e = C.sim.get(id); return e.step === 1 && Math.hypot(e.x - e.home.x, e.z - e.home.z) > 0.5; };
     function set() { WHO.forEach(([id], i) => { const q = slot(i); C.sim.repair(id, 'story', true); C.put(id, q.x, q.z, i ? i * 2.1 : Math.PI); }); s.set = true; C.thin(HEAD.x, HEAD.z); C.save(); }
     if (s.set) C.hold(list());
     const splash = (x, z, n = 4) => C.mobs.view?.motes.throw(K.goo, x, C.land.at(x, z) + 0.8, z, { n, size: 0.035, color: '#9fc4d4', life: 0.6, v: [0, 1.5, 0], spread: 1.3, grav: 7, drag: 0.4 });
     // everybody looks round
     function shame(why, text) { if (!angry) { C.touched(); C.think(why, text, true); } }
-    function fightNow() { angry = true; for (const q of line) if (q.m.up) { q.m.own = null; q.m.tame = false; q.m.aware = 1; q.m.lost = 0; q.m.state = 'chase'; } }
+    function fightNow() { angry = true; C.deeds.queue = 'fight'; for (const q of line) if (q.m.up) { q.m.own = null; q.m.tame = false; q.m.aware = 1; q.m.lost = 0; q.m.state = 'chase'; } }
     function own(q) {
       return (m, dt, hero, h) => {
         if (rude > 0) { h.slow(m, dt); h.turn(m, dt, p); m.act = 'wait'; return; }
@@ -28,7 +28,7 @@ export default {
     const api = {
       unseen: () => !s.set || C.unseen(HEAD.x, HEAD.z, 6), stay: () => began && !angry && !over,
       crew() { if (!s.set) return false; const l = WHO.filter(([id]) => moved(id)); if (l.length < 2 || C.player.pos.z < -1 || C.stage.place.roomAt(p.x, p.z) !== 'yard') return false; line = []; turn = rude = washing = over = out = 0; mine = -1; angry = false; began = true; l.forEach(join); return true; },
-      offer() { return began && C.magic && mine === 0 && !angry && !over && C.far(BATH.x, BATH.z) < 1.55 ? { text: 'Wash', icon: 'hand', need: 1.5, bend: true, at: BATH, done() { over = 0.01; splash(BATH.x, BATH.z, 16); C.sound('u_water', { gain: 1 }); C.fight.health = C.fight.most; C.think('clean', "That's behind the ears done. I feel I've earned that.", true); } } : null; },
+      offer() { return began && C.magic && mine === 0 && !angry && !over && C.far(BATH.x, BATH.z) < 1.55 ? { text: 'Wash', icon: 'hand', need: 1.5, bend: true, at: BATH, done() { over = 0.01; C.deeds.queue = 'washed'; splash(BATH.x, BATH.z, 16); C.sound('u_water', { gain: 1 }); C.fight.health = C.fight.most; C.think('clean', "That's behind the ears done. I feel I've earned that.", true); } } : null; },
       event(ev) { if (ev.type === 'switch' && ev.phase === 'start' && ev.to === 'real' && began) { began = false; if (over || angry || line.some(q => q.home)) ended = over ? 'won' : 'over'; line = []; } },
       update(dt) {
         if (!s.set) { if (C.calm() && ALL.every(id => C.sim.get(id).state === 'here') && C.unseen(HEAD.x, HEAD.z + 1, 4.5)) set(); return; }
@@ -45,7 +45,8 @@ export default {
         const wait = line.filter(q => !q.gone), ahead = wait.filter(q => !q.behind).sort((a, b) => a.i - b.i); ahead.forEach((q, i) => { q.i = i; });
         const spot = slot(ahead.length), d = C.far(spot.x, spot.z), bath = C.far(BATH.x, BATH.z);
         if (d < 0.75 && C.player.speed < 2.6) { if (mine < 0) C.touched(); mine = ahead.length; out = 0; } else if (mine >= 0) { if (d > 2.6 && (out += dt) > 5) { mine = -1; } else if (d <= 2.6) mine = ahead.length; }
-        if (mine > 0) C.think('join', "It's a queue. Right. I know how to do this.");
+        if (mine > 0 && kept === 'fight') C.think('join', "They remember me. Everybody's standing very straight."); else if (mine > 0) C.think('join', kept ? "They know me here. The one in front has let me go first." : "It's a queue. Right. I know how to do this.");
+        if (mine > 1 && kept === 'washed' && !s.first) { s.first = 1; const q = ahead.at(-1); q.behind = true; q.i = ahead.length; ahead.pop(); mine = ahead.length; }
         // pushing in: they look, then they have had enough
         const push = ahead.length && (bath < 0.95 || p.z < spot.z - 0.9 && Math.abs(p.x - HEAD.x) < 0.55 && p.z > HEAD.z - 0.5);
         if (push) { rude += dt; if (rude > 0.5) shame('push', "I've pushed in. In front of a rat. They've all turned round."); if (rude > 4.5) { fightNow(); return; } } else rude = Math.max(0, Math.min(rude, 1) - dt * 1.5);

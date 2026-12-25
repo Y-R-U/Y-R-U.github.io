@@ -1,7 +1,8 @@
 // What is on today. Once the story is told, something small happens every ten to fifteen minutes of play, in the places there are: one at a time, never the same twice running.
 // It waits for as long as it takes to be noticed, is saved with everything else, and whatever it has moved finds its way home even if nobody ever looks. docs/HAPPEN.md
+// Beside them, all evening: what is in BESIDE (happenings/index.js): lost things, the band, things to read. The same shape, always on, each with its own part of the save.
 //   game.happen.enabled = true | false | null     null: once the story is over      game.happen.start('queue')     now, wherever it can be      ?happen=queue
-// A happening: { id, places, level, xp, find, create(C, s) -> { update(dt), crew(), offer(p), stay(), spared(id), leave() } }   lost(C, s): it has ended, wherever the hero is   s: its own part of the save, C: see below
+// A happening: { id, places, level, xp, find, create(C, s) -> { update(dt), crew(), offer(p), stay(), spared(id), leave() } }   at(n): where it is on after n times   lost(C, s): it has ended, wherever the hero is   s: its own part of the save, C: see below
 import { TUNE } from './tuning.js';
 import { land } from '../engine/land.js';
 const T = TUNE.happen;
@@ -13,13 +14,16 @@ export function choose({ list, seen = {}, last = null, at, known = () => true, l
 }
 
 export function createHappen({ save, game, player, rig, story, force = null }) {
-  const D = save.data, R = D.happen ||= { seen: {} }; let set = null, fetching = null, stage = null, run = null, forced = force, enabled = force ? true : null, t = 0, look = 0, still = 0, asked = 99, off = [];
+  const D = save.data, R = D.happen ||= { seen: {} }, S = R.beside ||= {}, deeds = R.deeds ||= {}; let side = [], set = null, fetching = null, stage = null, run = null, forced = force, enabled = force ? true : null, t = 0, look = 0, still = 0, asked = 99, off = [];
   save.part(d => { d.happen = R; });
   const twin = () => stage.twin, clock = () => D.clock, over = () => enabled ?? !!D.story?.walks?.done?.morning, load = () => fetching ||= import('./happenings/index.js').then(m => { set = m; }), of = id => set.HAPPENINGS.find(h => h.id === id), known = p => p === 'home' || !!D.places?.[p] || p === stage?.place.id;
   const far = (x, z) => Math.hypot(player.pos.x - x, player.pos.z - z), level = () => set.heroLevel(game.skills.level), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const free = () => !!stage && twin().open && !twin().switching && !story() && !game.talking?.() && !game.busy && !game.paused && !game.after.busy && !game.after.waiting && !game.faint.on;
   const real = () => twin().world === 'real', calm = () => free() && real() && !game.episode.sensing && !player.hold;
+  const part = id => S[id] ||= {};
   const C = {
+    // what the hero has done in the happenings before this one: { queue: 'washed', ... }, and how often each has been on
+    deeds, times: id => R.times?.[id] || 0, state: part, beside: id => side.find(q => q.id === id)?.run || null,
     game, player, rig, get stage() { return stage; }, get twin() { return stage.twin; }, get sim() { return stage.twin.sim; }, get fight() { return game.fight; }, get mobs() { return game.fight.mobs; }, get clock() { return clock(); }, get here() { return stage.place.id; },
     get real() { return real(); }, get magic() { return !real() && !twin().switching; }, far, free, calm, land, wrap,
     // the level that suits the hero, give or take
@@ -43,31 +47,41 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
     done(won = true) { if (!R.now || !set) return; const h = of(R.now.id); end(); if (won) { for (const k in h.xp || {}) game.skills.gain(k, h.xp[k]); if (h.find) game.found(h.find); } game.tell('happen', { id: h.id, what: won ? 'done' : 'over' }); },
   };
   let quietTill = 0;
-  function once(id, f, now = false) { const s = R.now?.s; if (!s || (s.said ||= {})[id]) return true; if (!free() || t < quietTill && !now) return false; s.said[id] = 1; quietTill = t + 7; f(); return true; }
+  function once(id, f, now = false, s = R.now?.s) { if (!s || (s.said ||= {})[id]) return true; if (!free() || t < quietTill && !now) return false; s.said[id] = 1; quietTill = t + 7; f(); return true; }
   function shut(ended = false) { const r = run; run = null; r?.leave?.(ended); }
-  function end(rest = T.pause) { shut(true); of(R.now.id).lost?.(C, R.now.s); R.seen[R.now.id] = clock(); R.last = R.now.id; R.now = null; R.next = clock() + rest[0] + Math.random() * (rest[1] - rest[0]); save.write(); }
+  // the same tools for what goes on beside it, with its own memory of what has been said
+  function own(id) { const s = part(id), o = Object.create(C); o.think = (k, text, now) => once(k, () => game.remark(text, 'happen', k), now, s); o.says = (k, who, text) => once(k, () => game.say(who, text, 'happen', k), false, s); o.merv = (k, text) => near() && !(s.said || {})[k] && o.says(k, 'gardener', text) && (stage.folk.gardener.stare(), true); return [o, s]; }
+  const near = () => { const d = stage.folk?.gardener?.of('gardener')?.def; return !!d && far(d.x, d.z) <= 6.5 && real(); };
+  function openSide() { if (side.length || !set || !stage) return; for (const h of set.BESIDE) if (h.places.includes(stage.place.id)) { const [c, s] = own(h.id), r = h.create(c, s); if (r) side.push({ id: h.id, run: r }); } }
+  function shutSide() { const l = side; side = []; for (const q of l) q.run.leave?.(); }
+  function end(rest = T.pause) { shut(true); of(R.now.id).lost?.(C, R.now.s); R.seen[R.now.id] = clock(); (R.times ||= {})[R.now.id] = (R.times[R.now.id] || 0) + 1; R.last = R.now.id; R.now = null; R.next = clock() + rest[0] + Math.random() * (rest[1] - rest[0]); save.write(); }
   function begin(pick) { R.now = { ...pick, at: clock(), s: {} }; asked = 0; open(); save.write(); game.tell('happen', { id: pick.id, what: 'start', place: pick.place }); }
+  const hint = () => of(R.now.id).hint?.(R.times?.[R.now.id] || 0) || 'today:' + R.now.id;
+  // some go somewhere else the next time
+  const where = h => h && { ...h, places: h.at?.(R.times?.[h.id] || 0) || h.places };
   const belongs = (h, n) => n.place === stage.place.id || !!h.also?.includes(stage.place.id);
   function open() { if (!set) return; const n = R.now, h = n && of(n.id); if (n && !h) { R.now = null; return; } if (!run && n && stage && belongs(h, n)) run = h.create(C, n.s) || null; }
+  // nobody has noticed it, and the hero is somewhere else by now: another one, where he is
+  const missed = n => n.place !== stage.place.id && !n.told && !Object.keys(n.s.said || {}).length && clock() - n.at > T.miss;
   const api = {
     get now() { return R.now || null; }, get run() { return run; }, state: R, get enabled() { return over(); }, set enabled(v) { enabled = v; }, C,
-    start(id) { const h = set && of(id); if (!h || !stage) return false; if (R.now) end(); begin({ id, place: h.places.includes(stage.place.id) ? stage.place.id : h.places.find(known) || h.places[0] }); return R.now.place; },
-    enter(s) { stage = s; still = 0; asked = 0; look = 1; off = [s.twin.on(ev => run?.event?.(ev)), game.on('sound', e => run?.heard?.(e))]; },
-    leave() { shut(); set?.HAPPENINGS.forEach(h => h.gone?.()); off.forEach(f => f()); off = []; stage = null; },
+    start(id) { const h = set && where(of(id)); if (!h || !stage) return false; if (R.now) end(); begin({ id, place: h.places.includes(stage.place.id) ? stage.place.id : h.places.find(known) || h.places[0] }); return R.now.place; },
+    enter(s) { stage = s; still = 0; asked = 0; look = 1; off = [s.twin.on(ev => { run?.event?.(ev); for (const q of side) q.run.event?.(ev); }), game.on('sound', e => { run?.heard?.(e); for (const q of side) q.run.heard?.(e); })]; },
+    leave() { shut(); shutSide(); set && [...set.HAPPENINGS, ...set.BESIDE].forEach(h => h.gone?.()); off.forEach(f => f()); off = []; stage = null; },
     // whatever belongs to it is made behind the loading, never in front of the hero
-    async grow(forge, turn) { const s = stage; if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of set.HAPPENINGS) if (h.grow && (h.places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game }); if (stage === s) open(); },
-    crew() { if (set && over() && !run) open(); return !!run?.crew?.(); }, stay: () => !!run?.stay?.(), spared: id => !!run?.spared?.(id), offer: p => run?.offer?.(p) || null,
+    async grow(forge, turn) { const s = stage; if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
+    crew() { if (set && over() && !run) open(); for (const q of side) if (q.run.crew?.()) return true; return !!run?.crew?.(); }, stay: () => !!run?.stay?.() || side.some(q => q.run.stay?.()), peace: () => side.some(q => q.run.peace?.()), spared: id => !!run?.spared?.(id), offer(p) { let o = run?.offer?.(p) || null, low = null; for (const q of side) { if (o) break; const x = q.run.offer?.(p); if (x?.low) low = x; else o = x; } return o || low; },
     // after everybody has moved
-    late(dt) { run?.late?.(dt); },
+    late(dt) { run?.late?.(dt); for (const q of side) q.run.late?.(dt); },
     update(dt) {
-      if (!stage || game.paused) return; t += dt; if (!over()) { if (run) shut(); return; } if (!set) { load(); return; } run?.update(dt);
+      if (!stage || game.paused) return; t += dt; if (!over()) { if (run) shut(); if (side.length) shutSide(); return; } if (!set) { load(); return; } run?.update(dt); for (const q of side) q.run.update(dt);
       // somebody at home has heard about it; once more in case nobody was near
-      if (R.now && stage.place.id === 'home' && set.HOME.some(l => l.on === 'today:' + R.now.id) && calm() && (asked += dt) > 9 && (R.now.told || 0) < 2) { asked = -40; R.now.told = (R.now.told || 0) + 1; game.tell('today', 'today:' + R.now.id); }
+      if (R.now && stage.place.id === 'home' && set.HOME.some(l => l.on === hint()) && calm() && (asked += dt) > 9 && (R.now.told || 0) < 2) { asked = -40; R.now.told = (R.now.told || 0) + 1; game.tell('today', hint()); }
       still = calm() && !game.fight.engaged ? still + dt : 0; if ((look -= dt) > 0) return; look = 0.5; const n = R.now;
-      if (n) { if (!run && twin().open) open(); if (clock() - n.at > T.wait && calm() && (!run || (run.unseen?.() ?? true))) end([60, 180]); return; }
+      if (n) { if (!run && twin().open) open(); if (clock() - n.at > T.wait && calm() && (!run || (run.unseen?.() ?? true))) end([60, 180]); else if (missed(n) && calm() && set.HAPPENINGS.some(h => h.id !== n.id && where(h).places.includes(stage.place.id) && level() >= (h.level || 0))) end([20, 40]); return; }
       if (still < 4) return; if (forced) { const id = forced; forced = null; api.start(id); return; }
       if (R.next === undefined) { R.next = clock() + T.first; return; } if (clock() < R.next) return;
-      const pick = choose({ list: set.HAPPENINGS, seen: R.seen, last: R.last, at: stage.place.id, known, level: level() }); if (pick) begin(pick); else R.next = clock() + 120;
+      const pick = choose({ list: set.HAPPENINGS.map(where), seen: R.seen, last: R.last, at: stage.place.id, known, level: level() }); if (pick) begin(pick); else R.next = clock() + 120;
     },
   };
   return api;

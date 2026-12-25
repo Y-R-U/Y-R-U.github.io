@@ -10,7 +10,7 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
     // seconds until the next change, either way, as far as anybody can tell; null: not by itself
     get left() {
       if (!twin || !twin.open || twin.switching || !api.auto) return null; if (twin.world === 'real') return kept ? H.least + H.warn + kept.t * H.give : sense?.active ? Math.max(0, felt) : Math.max(0, (next ?? E.first) - t) + still + (heavy ? H.warn : E.warn);
-      if (over) return Math.max(0, over.t); if (stay()) return null; const f = fightNow(); if (f.down) return null; if (f.engaged) return Math.max(E.longest - t, E.after + E.afterWarn); const up = f.mobs?.list.some(m => m.up), l = [E.longest - t]; if (beaten) l.push((up ? E.linger : E.after) - f.calm); else if (!up) l.push((f.sleepers?.length || f.keeper ? E.empty * 4 : E.empty) - t); return Math.max(0, Math.min(...l)) + E.afterWarn;
+      if (over) return Math.max(0, over.t); if (stay()) return null; const f = fightNow(); if (f.down) return null; if (f.engaged) return Math.max(E.longest - t, E.after + E.afterWarn); const up = f.mobs?.list.some(m => m.up && !m.guest), l = [E.longest - t]; if (beaten) l.push((up ? E.linger : E.after) - f.calm); else if (!up) l.push((f.sleepers?.length || f.keeper ? E.empty * 4 : E.empty) - t); return Math.max(0, Math.min(...l)) + E.afterWarn;
     },
     // put off for as long as somebody holds on; the longer, the later it is back
     get kept() { return kept?.t ?? 0; },
@@ -41,7 +41,7 @@ export function createEpisode({ fight: fightNow, rig, player, tell, fixed = () =
       t += dt; if (over) { over.t -= dt; if (over.t <= 0 && !over.sent) { over.sent = true; twin.switchWorld('real', { reason: over.why, seconds: E.seconds }); } return; }
       const fight = fightNow(); if (fight.down) { if (out()) return; over = { why: 'fallen', t: E.fallen }; return; }
       if (!api.auto || stay()) return;
-      if (fight.engaged) return; const left = fight.mobs?.list.some(m => m.up), more = left || fight.sleepers.length || fight.keeper;
+      if (fight.engaged) return; const left = fight.mobs?.list.some(m => m.up && !m.guest), more = left || fight.sleepers.length || fight.keeper;
       if (beaten && fight.calm > (left ? E.linger : E.after)) go('won'); else if (t > E.longest || !left && !beaten && t > (more ? E.empty * 4 : E.empty)) go('faded');
     },
     beat() { beaten++; }, get beaten() { return beaten; },

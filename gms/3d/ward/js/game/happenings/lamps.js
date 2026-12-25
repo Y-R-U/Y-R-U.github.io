@@ -1,13 +1,14 @@
 // Lamps out: in the park all the lamps that burn lean the same way. Over there none of them burns, nor does anything else, and only a spell gives light.
-import { DARK } from '../../skins/magic/park/world.js';
-import { setStill } from '../../skins/magic/park/glow.js';
-import { LAMPS } from '../../skins/magic/park/scenery.js';
+// Belongs to the park and is fetched there, not at home.
+let DARK = null, setStill = null, LAMPS = null;
 const IDS = [1, 4, 6, 8, 10, 11, 13, 14].map(i => 'parklamp' + i), ENOUGH = 4, REACH = 5.2, EMBER = 0.10, TILT = 0.13;
 export default {
   id: 'lamps', places: ['park'], find: 'wick', xp: { embercraft: 60, will: 40 },
+  async grow() { const [w, g, y] = await Promise.all([import('../../skins/magic/park/world.js'), import('../../skins/magic/park/glow.js'), import('../../skins/magic/park/scenery.js')]); DARK = w.DARK; setStill = g.setStill; LAMPS = y.LAMPS; },
   create(C, s) {
+    if (!DARK) return null;
     const sim = C.sim, out = () => IDS.filter(id => sim.get(id)?.step), form = C.twin.skins.magic.get(IDS[0]), power = form?.light?.power, whole = power?.slice(), wait = []; let k = 0, dark = false, idle = 0, last = 0, done = false, count = -1; const due = [];
-    const lean = { x: 0.9, z: 0.45 }, lights = () => C.fight.fx?.lights?.all || [];
+    const again = C.times('lamps'), enough = again ? ENOUGH - 1 : ENOUGH, way = again % 2 ? -1 : 1, lean = { x: 0.9 * way, z: 0.45 * way }, lights = () => C.fight.fx?.lights?.all || [];
     // a knock hardly shows on a lamp post: both looks of it lean, by one and the same angle
     function tilt(id) { const e = sim.get(id), c = Math.cos(e.rot), z = Math.sin(e.rot), x = lean.x * c - lean.z * z, y = lean.x * z + lean.z * c; for (const w of ['real', 'magic']) { C.twin.skins[w].get(id).rig.setStep(1, { body: { r: [y * TILT, 0, -x * TILT] } }, { animate: false }); C.write(C.twin.handles[w].get(id)); } }
     // one after the other, each while nobody looks
@@ -30,11 +31,11 @@ export default {
         if (magic && C.magic) {
           idle += dt; if (idle > 1.5 && left && C.free()) C.think('dark', "Who's had the lamps?"); if (lit === 1) C.think('one', 'One. It just needed asking.');
           // the rest have got the idea
-          if (lit >= ENOUGH && !wait.length && out().length) { const e = out().map(id => sim.get(id)).sort((a, b) => C.far(a.x, a.z) - C.far(b.x, b.z))[0]; wait.push({ id: e.id, t: 0.55 }); C.think('rest', "There they go. They only wanted somebody to start.", true); }
+          if (lit >= enough && !wait.length && out().length) { const e = out().map(id => sim.get(id)).sort((a, b) => C.far(a.x, a.z) - C.far(b.x, b.z))[0]; wait.push({ id: e.id, t: 0.55 }); C.think('rest', "There they go. They only wanted somebody to start.", true); }
         } else if (C.calm()) {
-          C.hold(IDS); const e = near(6); if (e && C.facing(e.x, e.z)) C.think('see', "That lamp's leaning. So is that one. They're all leaning."); C.merv('merv', 'All the lamps. Every one leaning the same way. They were straight when I locked up.');
+          C.hold(IDS); const e = near(6); if (e && C.facing(e.x, e.z)) C.think('see', again ? "The lamps are leaning again. The other way. Somebody's tried to make it fair." : "That lamp's leaning. So is that one. They're all leaning."); C.merv('merv', 'All the lamps. Every one leaning the same way. They were straight when I locked up.');
         }
-        if (!left && (k < 0.03 || !magic) && !done && C.free()) { done = true; night(false); if (!magic) C.think('done', 'All straight. I stood back and looked. I would have liked somebody to see it.', true); C.done(); }
+        if (!left && (k < 0.03 || !magic) && !done && C.free()) { done = true; C.deeds.lamps = magic ? 'lit' : 'straight'; night(false); if (!magic) C.think('done', 'All straight. I stood back and looked. I would have liked somebody to see it.', true); C.done(); }
       },
       leave() { night(false); for (const id of IDS) sim.get(id).lent = false; C.drop(IDS); },
     };

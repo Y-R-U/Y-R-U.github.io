@@ -3,7 +3,7 @@ const BPM = 92, STEP = 60 / BPM / 4, semi = n => 2 ** (n / 12), pick = a => a[Ma
 // semitones from A. Chords: root of the bass, then the notes above it
 const CALM = [[-7, [0, 5, 9, 12]], [-2, [2, 5, 10, 14]], [-12, [0, 4, 7, 14]], [-5, [2, 7, 11, 14]]], TENSE = [[-7, [-7, 0, 5, 8]], [-9, [-5, 0, 3, 10]], [-11, [-4, 3, 5, 8]], [-12, [-5, 0, 4, 7]]], SCALE = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21], DARK = [0, 3, 5, 8, 10, 12, 15, 17, 20, 22];
 export function createMusic({ core, bank }) {
-  let on = false, want = 0, heat = 0, boss = false, step = 0, at = 0, pad = [], tune = null, tunes = [], quiet = 0, out = null, tone = null; const live = new Set();
+  let on = false, want = 0, heat = 0, boss = false, step = 0, at = 0, pad = [], tune = null, tunes = [], quiet = 0, out = null, tone = null, aside = null; const live = new Set();
   const play = (n, t, gain, rate = 1, { loop = false, attack = 0.002, stop = 0, release = 0.05 } = {}) => { const b = bank.get(n); if (!b) return null; const c = core.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; s.loop = loop; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); if (stop) { g.gain.setValueAtTime(gain, Math.max(t + attack, stop)); g.gain.linearRampToValueAtTime(0, stop + release);} s.connect(g).connect(tone); s.start(t); if (stop) s.stop(stop + release + 0.02); live.add(s); s.onended = () => { live.delete(s); g.disconnect(); }; return s; };
   const compose = () => { let i = 3 + Math.random() * 3 | 0; const l = []; for (let s = 0; s < 32; s++) { if (s % 2 || Math.random() < (s % 8 === 0 ? 0.15 : 0.52)) { l.push(null); continue; } i = Math.max(0, Math.min(9, i + pick([-2, -1, -1, 1, 1, 2, 0]))); l.push(i); } return l; };
   function beat(t) {
@@ -25,7 +25,9 @@ export function createMusic({ core, bank }) {
     get heat() { return heat; }, get playing() { return on; }, get notes() { return live.size; },
     // 0 = strolling, 1 = the King
     feel(k, isBoss = false) { want = k; boss = isBoss; },
-    start() { if (on || !core.running || !bank.has('i_pad')) return false; const c = core.ctx; if (!out) { out = c.createGain(); tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200; tone.connect(out).connect(core.bus.music); } on = true; step = 0; heat = want; at = c.currentTime + 1.2; out.gain.cancelScheduledValues(c.currentTime); out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(0.95, c.currentTime + 3); return true; },
+    // makes room for somebody else's music: 0 none .. 1 all of it
+    aside(k) { aside?.gain.setTargetAtTime(1 - k, core.ctx.currentTime, 0.5); },
+    start() { if (on || !core.running || !bank.has('i_pad')) return false; const c = core.ctx; if (!out) { out = c.createGain(); tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200; aside = c.createGain(); tone.connect(out).connect(aside).connect(core.bus.music); } on = true; step = 0; heat = want; at = c.currentTime + 1.2; out.gain.cancelScheduledValues(c.currentTime); out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(0.95, c.currentTime + 3); return true; },
     stop(seconds = 0.8) { if (!on) return; on = false; const c = core.ctx; out.gain.setTargetAtTime(0, c.currentTime, seconds / 3); const old = [...live]; setTimeout(() => { for (const s of old) try { s.stop(); } catch { /* had finished */ } }, seconds * 1000 + 200); },
     update() { if (!on || !core.running) return; const now = core.ctx.currentTime; if (at < now) at = now + 0.05; let n = 0; while (at < now + 0.28 && n++ < 3) { beat(at); at += STEP; } },
   };
