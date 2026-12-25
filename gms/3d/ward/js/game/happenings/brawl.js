@@ -22,7 +22,7 @@ export default {
       heard(e) { if (e.name === 'hit' && e.data?.mob) api.struck(e.data.mob); },
       update(dt) {
         if (C.real) { if (!C.calm() || s.done) return; if (C.far(camp.x, camp.z) < 14 && (noise -= dt) < 0) { noise = 2.2 + Math.random() * 2.6; const at = { x: camp.x + Math.random() * 3 - 1.5, z: camp.z + Math.random() * 3 - 1.5 }, l = ['metal_knock', 'wood_knock', 'plastic_knock', 'cloth_knock', 'mouse_notice', 'rat_notice']; C.sound(l[Math.random() * l.length | 0], { at, gain: 0.42, rate: 0.85 + Math.random() * 0.3 }); } near = C.far(camp.x, camp.z) < 7.5 ? near + dt : 0; if (near > 1.5) C.think('see', "Somebody's having a row round here. I can't see who."); return; }
-        if (!on || !C.magic || C.fight.down) return; t += dt; sort();
+        if (!on || !C.magic || C.fight.down) return; if (!end && all.some(m => m.up && !C.mobs.list.includes(m))) { on = false; for (const m of all) { m.own = m.foe = null; } all = []; return; } t += dt; sort();
         if (!foeSide && t > 4 && C.far(camp.x, camp.z) < 8) C.think('look', "They're busy. I could just let them.");
         const a = alive('rats').length, b = alive('mice').length;
         if (!end) { if (both ? !a && !b : !a || !b) { end = 0.01; won = !a && !b ? 'hero' : a ? 'rats' : 'mice'; for (const m of all) { m.foe = null; if (m.up && foeSide === m.side) won = null; } if (won === null) end = 0; } }

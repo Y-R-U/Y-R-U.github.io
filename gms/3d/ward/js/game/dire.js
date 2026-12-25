@@ -13,16 +13,18 @@ const camp = (place, m) => (TUNE.camps[place] || []).map(c => [c.id, Math.hypot(
 
 // say(text, group, index)   free(): nobody else is talking
 export function createDire({ save, skills, player, fight, say, free }) {
-  const D = save.data, R = D.dire ||= { camps: {}, n: 0 }; let t = 0, seen = 0, said = {}, place = null; const hero = () => heroLevel(skills.level);
+  const D = save.data, R = D.dire ||= { camps: {}, n: 0 }; let t = 0, seen = 0, big = 0, said = {}, place = null; const hero = () => heroLevel(skills.level);
   const near = m => Math.hypot(m.x - player.pos.x, m.z - player.pos.z);
   return {
-    visit(id) { place = id; said = {}; seen = 0; },
+    visit(id) { place = id; said = {}; seen = big = 0; },
     // whoever has just struck the hero down
     get beaten() { const f = fight(), l = f.mobs?.list || [], k = f.keeper; return l.some(m => m.dire && m.aware && near(m) < 12) || !!k?.rival && k.awake && tooStrong(k.mob, l, hero()); },
     warned(id = place) { const f = fight(), m = f.mobs?.list.filter(q => q.dire).sort((a, b) => near(a) - near(b))[0]; if (m) R.camps[id + ':' + camp(id, m)] = D.clock; },
     update(dt, on) {
       const f = fight(); if (!f.active || !f.mobs || (t += dt) < 0.25) return; const d = t; t = 0; const l = f.mobs.list;
       for (const m of l) m.dire ??= tooStrong(m, l, hero());      // settled once, when everybody has come: it does not change in the middle of a fight
+      // a big one who is still asleep, once a visit: the first remark fits him
+      const k = f.keeper; if (on && k?.solo && k.asleep && !said.keeper && near(k.mob) < TUNE.dire.see && D.clock - (R.camps[place + ':keeper'] ?? -1e9) >= TUNE.dire.every && tooStrong(k.mob, l, hero()) && free()) { if ((big += d) > 0.9) { said.keeper = 1; R.camps[place + ':keeper'] = D.clock; say(AHEAD[0], 'ahead', 0); } return; }
       const m = on && l.find(q => q.dire && !q.def.boss && q.up && q.state !== 'arrive' && near(q) < TUNE.dire.see && f.mobs.brain.nav.sees(player.pos.x, player.pos.z, q.x, q.z, r => !!r.tag && r.tag !== 'room')); if (!m) { seen = 0; return; }
       const id = place + ':' + camp(place, m); if (said[id] || D.clock - (R.camps[id] ?? -1e9) < TUNE.dire.every || (seen += d) < 0.9 || !free()) return;
       said[id] = 1; R.camps[id] = D.clock; const i = R.n++ % AHEAD.length; say(AHEAD[i], 'ahead', i);

@@ -33,7 +33,7 @@ export default {
       update(dt) {
         const e = den(); t += dt;
         if (C.real) { if (!C.calm()) return; if (e.step > 1) s.open = true; if (s.open) { C.hold([s.den]); if (C.far(e.x, e.z) < 5) C.think('bin', "It's gone in the bin. I'll have to look in the bin."); return; } if (C.far(e.x, e.z) < 12 && (clink -= dt) < 0) { clink = 5 + Math.random() * 4; for (let i = 0; i < 3; i++) C.sound('metal_knock', { at: e, rate: 2.2 + 0.25 * i, gain: 0.5, delay: i * 0.16 }); if (C.far(e.x, e.z) < 6) C.think('see', "That bin's clinking. Cutlery, by the sound of it."); } return; }
-        if (!m || !C.magic) return; if (!m.up) { if (up) { up = false; C.think('got', 'Got you. Turn your pockets out.', true); s.won = C.clock; } if (m.state === 'gone' && C.free()) C.done(); return; }
+        if (!m || !C.magic) return; if (m.up && !C.mobs.list.includes(m)) { m.own = null; m = null; mode = ''; C.twin.veil(s.den, false); return; } /* somebody big has sent everybody home: it is back another time */ if (!m.up) { if (up) { up = false; C.think('got', 'Got you. Turn your pockets out.', true); s.won = C.clock; } if (m.state === 'gone' && C.free()) C.done(); return; }
         if (mode === 'run' && (clink -= dt) < 0) { clink = 0.42; C.sound('metal_knock', { at: m, rate: 2.1 + 0.5 * Math.random(), gain: 0.55 }); }
         if (mode !== 'come' && (glint -= dt) < 0) { glint = 0.3; C.mobs.view?.motes.throw(K.halo, m.x + Math.sin(m.yaw) * 0.3, C.land.at(m.x, m.z) + 0.5, m.z + Math.cos(m.yaw) * 0.3, { n: 1, size: 0.13, color: '#4a5262', life: 0.45, v: [0, 0.2, 0], spread: 0.1, grav: 0, drag: 1 }); }
         if (mode === 'come' && s.loot) mode = 'count'; if (mode === 'count' && n > 0 && C.far(m.x, m.z) < 9) C.think('count', "It's stopped to count them.");

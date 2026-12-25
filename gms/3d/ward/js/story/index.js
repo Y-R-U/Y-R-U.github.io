@@ -14,7 +14,7 @@ const NOTE = '<h1>Before you start</h1><p>This game follows someone who sees and
 
 export function createStory({ save, game, rig, player, input, surface, hud, npcs, wild = () => null, renderer, forge = null, boot, dress = async () => {} }) {
   const D = save.data, prefs = readPrefs(), voice = createVoice(), sound = createSound(voice);
-  const ui = createStoryUi({ hud, prefs, on: { skip: () => { if (!running) return; skip = true; ui.ask(null); tapped = true; }, tap: () => { touched(); }, replay, erase: () => { save.reset(); fresh(); } } });
+  const ui = createStoryUi({ hud, prefs, on: { said: b => { game.ui.told = b; }, skip: () => { if (!running) return; skip = true; ui.ask(null); tapped = true; }, tap: () => { touched(); }, replay, erase: () => { save.reset(); fresh(); } } });
   let lines = {}, speakers = {}, stage = null, guide = null, odd = null, running = false, t = 0, waits = [], token = 0, skip = false, tapped = false, picked = null, focus = null, sinceLook = 9, held = false, inBed = 0, lid = { k: 1, to: 1, v: 1 }, learning = false, talker = null, extra = [], hits = 0, cast = 0, beaten = 0, mouse = null, docile = false, low = false, keep = null, free = false, joan = 0, rise = null, close = 0, person = false, focusAt = new THREE.Vector3(), eye = new THREE.Vector3(), home = null, homing = null, walks = null, walking = null, nights = null, duskly = null, riding = false, beast = false, huge = false, nav = null, sit = { k: 0, to: 0 }, lowLine = 'g_low', rec = null, pre = false, early = 0, camAt = new THREE.Vector3(), warned = false;
   // a tap meant for walking as a scene begins must not take its first line away
   let opened = 0, fresh1 = false; const touched = () => { if (performance.now() - opened > 500) tapped = true; };

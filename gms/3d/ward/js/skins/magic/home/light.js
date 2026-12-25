@@ -44,5 +44,6 @@ export const FIXED_HOME = [
   { at: [-6.7, 1.5, -3.8], color: mul(MOON, 0.8) }, { at: [-6.7, 1.5, -8.6], color: mul(MOON, 1.1) }, { at: [4.3, 1.5, -1.9], color: mul(MOON, 0.35) }, { at: [-0.3, 1.5, -11.0], color: mul(MOON, 0.7) }, { at: [0.4, 0.5, -3.7], color: mul(AMBER, 0.55) }, { at: [-1.4, 1.2, -5.2], color: mul(AMBER, 0.7) }, { at: [6.2, 1.9, -5.5], color: mul(AMBER, 0.8) }, { at: [0.6, 1.7, -10.4], color: mul(AMBER, 0.5) }, { at: [-6.4, 1.2, -5.4], color: mul(AMBER, 0.6) },
   // the yard: warm by the house, cool pools further out
   { at: [2.9, 2.0, 1.4], color: mul(AMBER, 0.6) },
+  { at: [-5.7, 0.5, 8.3], color: mul(AMBER, 0.55) }, { at: [5.7, 0.55, 8.0], color: mul(AMBER, 1.0) },
   { at: [-6.6, 1.0, 1.4], color: mul(SEA, 0.42) }, { at: [-6.6, 0.9, 7.9], color: mul(SEA, 0.35) }, { at: [0.9, 0.9, 10.7], color: mul(SEA, 0.42) }, { at: [6.8, 0.9, 5.4], color: mul(SEA, 0.35) },
 ];

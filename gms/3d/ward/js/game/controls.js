@@ -23,7 +23,7 @@ export function createControls({ hud, on, look }) {
   const hit = make('button', 'fb', svg(ICON.sword), box); hit.id = 'bHit'; hit.setAttribute('aria-label', 'Attack'); const slots = [0, 1, 2, 3].map(i => { const b = make('button', 'fb sp', `<s></s>${svg('')}`, box); b.id = 'bSp' + i; return b; }), pick = make('div', '', '', box); pick.id = 'learnt'; pick.hidden = true;
   const other = make('button', '', `${svg(ICON.door)}<span></span>`, hud); other.id = 'bAside'; other.hidden = true;
   const moon = make('div', '', `<button type="button" hidden><span></span><svg class="arc" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" pathLength="100"/></svg></button>${MOON}`, hud), wb = moon.firstChild, slide = moon.querySelector('.slide'); moon.id = 'will'; wb.id = 'bWill'; moon.hidden = true;
-  const v = new THREE.Vector3(), last = {}, set = (k, e, p, x) => { if (last[k] !== x) { last[k] = x; e.style[p] = x; } }; const line = make('div', '', '', hud); line.id = 'line'; line.setAttribute('role', 'log'); line.setAttribute('aria-live', 'polite'); let lineT = 0, under = 0, black = false; let held = null, notes = [], noteT = 0, mode = null, low = 0, holding = false, pressed = 0, hurtT = 0, begun = null;
+  const v = new THREE.Vector3(), last = {}, set = (k, e, p, x) => { if (last[k] !== x) { last[k] = x; e.style[p] = x; } }; const line = make('div', '', '', hud); line.id = 'line'; line.setAttribute('role', 'log'); line.setAttribute('aria-live', 'polite'); let lineT = 0, under = 0, black = false; let held = null, notes = [], noteT = 0, going = 0, mode = null, low = 0, holding = false, pressed = 0, hurtT = 0, begun = null;
 
   // acts at once, not on release; a finger that slides on turns the view, so one thumb can hit and look
   function button(b, down, up = () => {}, long = null) {
@@ -67,6 +67,7 @@ export function createControls({ hud, on, look }) {
   }
 
   return {
+    told: 0,      // how far down the words of a scene reach, in pixels
     get held() { return !!held; }, release() { drops.forEach(f => f()); held = null; },
     magic(yes) { box.hidden = !yes; root.classList.toggle('magic', yes); if (!yes) { this.release(); pick.hidden = true; hurt.style.opacity = 0; } },
     slots(ids) { ids.forEach((id, i) => { const b = slots[i], d = SPELL[id]; b.className = 'fb sp ' + d.skill + (locks(SLOT[i]) ? '' : ' locked'); b.querySelector('svg').innerHTML = ICON[d.icon] || ''; b.setAttribute('aria-label', d.name); b.dataset.id = id; }); },
@@ -87,7 +88,7 @@ export function createControls({ hud, on, look }) {
     // where experience flies to
     get book() { const b = document.querySelector('#bBook'), r = (b && !b.hidden ? b : life).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; },
     // first: goes ahead of whatever waits. gain(kind, name, level): what a kill brings is gathered, see news()
-    note(text, first = false) { if (first) notes.unshift(text); else notes.push(text); }, gain(kind, name, level) { const l = got[kind], had = l.find(q => q[0] === name); if (had) had[1] = level; else l.push([name, level]); fresh = 0.25; }, get busy() { return noteT > 0 || !!under || !!this.waiting; },
+    note(text, first = false) { if (first) notes.unshift(text); else notes.push(text); }, gain(kind, name, level) { const l = got[kind], had = l.find(q => q[0] === name); if (had) had[1] = level; else l.push([name, level]); fresh = Math.max(fresh, 0.25); }, later(s) { fresh = Math.max(fresh, s); }, get busy() { return noteT > 0 || !!under || !!this.waiting; },
     // something said by a creature, as a subtitle
     line(who, text, seconds = 3.4) { lineT = seconds; line.innerHTML = '<b></b><span></span>'; line.firstChild.textContent = who; line.lastChild.textContent = text; line.className = black ? 'on black' : 'on'; under = black || !root.classList.contains('magic') ? 0 : line.getBoundingClientRect().bottom; },
     hush() { lineT = 0.001; },
@@ -97,12 +98,12 @@ export function createControls({ hud, on, look }) {
     update(dt, f, camera, w, h) {
       if (lineT > 0 && (lineT -= dt) <= 0) { line.className = black ? 'black' : ''; under = 0; } if (!!under !== last.under) note.classList.toggle('wait', last.under = !!under); if (under && noteT > 0) noteT += dt;
       if (noteT > 0 && (noteT -= dt) <= 0) note.className = ''; fresh -= dt; if (noteT <= 0 && !box.hidden && fresh <= 0) news(); if (notes.length && noteT <= -0 && !under && !box.hidden) { note.textContent = notes.shift(); note.className = 'on'; low = note.offsetTop + note.offsetHeight; noteT = Math.min(4.8, Math.max(2, 1.1 + note.textContent.length * 0.055)); } if (box.hidden) { if (note.className) { note.className = ''; noteT = 0; } return; }
-      const k = Math.max(0, f.health / f.most); set('hp', life.firstChild, 'transform', `scaleX(${k.toFixed(3)})`); const cls = (f.venom > 0 ? 'venom ' : '') + (k < 0.3 ? 'low' : '') + (f.shield > 0 ? ' guard' : ''); if (last.life !== cls) life.className = last.life = cls; const t = String(Math.max(0, Math.ceil(f.health))); if (last.hpt !== t) life.lastChild.textContent = last.hpt = t;
+      going = noteT > 0 ? 0.4 : going - dt; const k = Math.max(0, f.health / f.most); set('hp', life.firstChild, 'transform', `scaleX(${k.toFixed(3)})`); const cls = (f.venom > 0 ? 'venom ' : '') + (k < 0.3 ? 'low' : '') + (f.shield > 0 ? ' guard' : ''); if (last.life !== cls) life.className = last.life = cls; const t = String(Math.max(0, Math.ceil(f.health))); if (last.hpt !== t) life.lastChild.textContent = last.hpt = t;
       hurtT = Math.max(0, hurtT - dt * 2.2); set('hurt', hurt, 'opacity', Math.min(1, hurtT + (k < 0.3 ? 0.25 : 0)).toFixed(2));
       slots.forEach((b, i) => { const d = SPELL[f.slots[i]], c = f.cools[d.id] || 0; set('c' + i, b.firstChild, 'transform', `scaleY(${(c / f.coolOf(d.id)).toFixed(2)})`); const off = f.blocked(d.id) === 'level'; if (last['o' + i] !== off) { last['o' + i] = off; b.classList.toggle('off', off); } });
       point(f, camera, w, h);
-      const m = f.target; if (!m) { tag.hidden = true; return; } v.set(m.x, land.at(m.x, m.z) + (m.stage === 2 ? 1.35 : m.def.height) * m.size + 0.28 + (m.air || 0), m.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05) { tag.hidden = true; return; } tag.hidden = false; const how = m.phase === 'wind' ? 'wind' : m.phase === 'recover' || m.state === 'stagger' ? 'open' : ''; if (last.how !== how) { last.how = how; tag.className = how; } tag.classList.toggle('keeper', !!m.keeper); tag.classList.toggle('dire', !!m.dire); const name = `${m.def.name} ${m.level}${f.counts && !m.keeper ? ` · ${Math.ceil(m.health)}` : ''}`; if (last.foe !== name) tag.firstChild.textContent = last.foe = name; set('foeHp', tag.lastChild.firstChild, 'transform', `scaleX(${m.hp.toFixed(3)})`);
-      tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${Math.max(h > 600 ? 132 : 92, under && under + 36, noteT > 0 && low + 36, Math.min(h * 0.8, (1 - v.y) / 2 * h)).toFixed(1)}px)`;
+      const m = f.target; if (!m) { tag.hidden = true; return; } v.set(m.x, land.at(m.x, m.z) + (m.stage === 2 ? 1.35 : m.def.height) * m.size + 0.28 + (m.air || 0), m.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05) { tag.hidden = true; return; } tag.hidden = false; const how = m.phase === 'wind' ? 'wind' : m.phase === 'recover' || m.state === 'stagger' ? 'open' : ''; if (last.how !== how) { last.how = how; tag.className = how; } tag.classList.toggle('keeper', !!m.keeper); tag.classList.toggle('dire', !!m.dire); const name = `${m.def.name} ${m.level}${f.counts && !m.keeper ? ` · ${Math.ceil(m.health)}` : ''}`; if (last.foe !== name) { tag.firstChild.textContent = last.foe = name; last.foeW = Math.max(46, name.length * 3.7 + 8); } set('foeHp', tag.lastChild.firstChild, 'transform', `scaleX(${m.hp.toFixed(3)})`);
+      tag.style.transform = `translate(-50%,-100%) translate(${Math.max(last.foeW, Math.min(w - last.foeW, (v.x + 1) / 2 * w)).toFixed(1)}px,${Math.max(h > 600 ? 132 : 92, under && under + 36, this.told && this.told + 34, going > 0 && low + 36, Math.min(h * (h > 600 ? 0.62 : 0.8), (1 - v.y) / 2 * h)).toFixed(1)}px)`;
     },
   };
 }

@@ -90,23 +90,23 @@ export function createCamera(room, eye) {
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     },
   };
-  // a low, broad picture leaves no time to run after somebody who passes by: a quarter of a second ahead of him, seen from the hero. Another one all of a sudden starts from rest
+  // no time to run after somebody who passes by: a quarter of a second ahead of him, seen from the hero. Another one all of a sudden starts from rest
   const lead = { x: 0, z: 0, vx: 0, vz: 0 };
   function ahead(dt, x, z) { const k = 1 - Math.exp(-dt * 10), jump = Math.hypot(x - lead.x, z - lead.z) > 0.8 || !(dt > 0); lead.vx = jump ? 0 : lead.vx + ((x - lead.x) / dt - lead.vx) * k; lead.vz = jump ? 0 : lead.vz + ((z - lead.z) / dt - lead.vz) * k; lead.x = x; lead.z = z; const v = Math.hypot(lead.vx, lead.vz), q = 0.25 * Math.min(1, 6 / (v || 1)); return [x + lead.vx * q, z + lead.vz * q]; }
   function help(dt, p, e, sy, cy, sp, cp) {
     free += dt; thumb += dt; const c = camera.position, on = fight.on && fight.help && e > 0.98; let x = 0, y = 0, d = 0;
     if (on) {
-      const t = Math.tan(degToRad(fovThird / 2)), s = t * camera.aspect, [dx, dz] = broad ? ahead(dt, fight.tx - p.x, fight.tz - p.z) : [fight.x - p.x, fight.z - p.z], lift = land.flat ? 0 : clamp(land.at(fight.x, fight.z) - land.at(p.x, p.z), -2, 2), r = Math.min(fight.r, 1.2);
+      const t = Math.tan(degToRad(fovThird / 2)), s = t * camera.aspect, [dx, dz] = ahead(dt, fight.tx - p.x, fight.tz - p.z), lift = land.flat ? 0 : clamp(land.at(fight.x, fight.z) - land.at(p.x, p.z), -2, 2), r = Math.min(fight.r, 1.2);
       let i = corner(0, 0, 0, 0, 0.3, sy, cy, sp, cp); i = corner(i, 0, 1.8, 0, 0.3, sy, cy, sp, cp); i = corner(i, dx, lift, dz, r, sy, cy, sp, cp); i = corner(i, dx, lift + fight.h * 1.12, dz, r, sy, cy, sp, cp); count = i;
-      const a = c.x - p.x, b = c.z - p.z, flat = a * sy + b * cy, x0 = a * cy - b * sy, y0 = c.y * cp - flat * sp, d0 = flat * cp + c.y * sp, most = Math.max(d0, (broad ? 12.6 : 8.2) + fight.h * 0.8), l = clear.l * s, r1 = clear.r * s, b1 = clear.b * t, t1 = Math.min(clear.t, 1 - rig.roof / height * 2) * t;
+      const a = c.x - p.x, b = c.z - p.z, flat = a * sy + b * cy, x0 = a * cy - b * sy, y0 = c.y * cp - flat * sp, d0 = flat * cp + c.y * sp, most = Math.max(d0, (broad ? 12.6 : 9.4) + fight.h * 0.8), l = clear.l * s, r1 = clear.r * s, b1 = clear.b * t, t1 = Math.min(clear.t, 1 - rig.roof / height * 2) * t;
       const near = () => Math.max(d0, need(0, l, r1), need(1, b1, t1)); let d1 = near();
       // a second one after the hero comes along where there is room for him
-      const o = broad && fight.also; if (o) { const x2 = o.x - p.x, z2 = o.z - p.z, y2 = land.flat ? 0 : clamp(land.at(o.x, o.z) - land.at(p.x, p.z), -2, 2); i = corner(i, x2, y2, z2, 0.3, sy, cy, sp, cp); corner(i, x2, y2 + 1, z2, 0.3, sy, cy, sp, cp); count = 36; const d2 = near(); if (d2 <= most * 0.85) d1 = d2; else count = 24; } d1 = Math.min(most, d1);
-      const k = smoothstep(free, 1.2, 2.6) * (1 - smoothstep(Math.hypot(dx, dz), broad ? 8.6 : 7.5, broad ? 10 : 9)); d = (d1 - d0) * k; x = (middle(0, l, r1, d1, x0) - x0) * k; y = (middle(1, b1, t1, d1, y0) - y0) * k;
+      const o = fight.also; if (o) { const x2 = o.x - p.x, z2 = o.z - p.z, y2 = land.flat ? 0 : clamp(land.at(o.x, o.z) - land.at(p.x, p.z), -2, 2); i = corner(i, x2, y2, z2, 0.3, sy, cy, sp, cp); corner(i, x2, y2 + 1, z2, 0.3, sy, cy, sp, cp); count = 36; const d2 = near(); if (d2 <= most * 0.85) d1 = d2; else count = 24; } d1 = Math.min(most, d1);
+      const k = smoothstep(free, 1.2, 2.6) * (1 - smoothstep(Math.hypot(dx, dz), 8.6, 10)); d = (d1 - d0) * k; x = (middle(0, l, r1, d1, x0) - x0) * k; y = (middle(1, b1, t1, d1, y0) - y0) * k;
     }
     if (!on && Math.abs(shift.x) + Math.abs(shift.y) + Math.abs(shift.d) < 1e-3) { shift.x = shift.y = shift.d = 0; return; }
     // no hurry while a finger turns the view
-    const quick = broad && thumb > 0.35, w = !on ? 2.5 : quick ? 8 : 6; follows('x', x, dt, w); follows('y', y, dt, w); follows('d', d, dt, d > shift.d ? quick ? 8 : 6 : 2.2);
+    const quick = thumb > 0.35, w = !on ? 2.5 : quick ? 8 : 6; follows('x', x, dt, w); follows('y', y, dt, w); follows('d', d, dt, d > shift.d ? quick ? 8 : 6 : 2.2);
     const X = shift.x * e, Y = shift.y * e, D = shift.d * e; c.x += cy * X + sy * (cp * D - sp * Y); c.y += cp * Y + sp * D; c.z += -sy * X + cy * (cp * D - sp * Y); rig.dist += D;
   }
   return rig;

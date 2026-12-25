@@ -15,7 +15,7 @@ export function createStoryUi({ hud, prefs, on }) {
   const ui = {
     get speed() { return SPEEDS[prefs.speed]; },
     held(v) { root.classList.toggle('scene', v); }, telling(v) { root.classList.toggle('telling', v); skip.hidden = !v; if (!v) { ui.say(null); ui.teach(''); } },
-    say(who, line, colour) { said.hidden = !who; if (!who) return; name.textContent = who; name.style.color = colour; text.textContent = line; said.classList.remove('in'); void said.offsetWidth; said.classList.add('in'); side = 0; name.dataset.side = ''; },
+    say(who, line, colour) { said.hidden = !who; if (!who) { on.said?.(0); return; } name.textContent = who; name.style.color = colour; text.textContent = line; said.classList.remove('in'); void said.offsetWidth; said.classList.add('in'); on.said?.(root.classList.contains('scene') ? 0 : said.getBoundingClientRect().bottom); side = 0; name.dataset.side = ''; },
     // -1 or 1 while the speaker is out of the picture on that side
     from(s) { if (s !== side) { side = s; name.dataset.side = s < 0 ? 'l' : s > 0 ? 'r' : ''; } },
     waiting(v) { said.classList.toggle('wait', v); },
