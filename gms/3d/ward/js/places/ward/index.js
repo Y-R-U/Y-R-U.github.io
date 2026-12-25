@@ -5,17 +5,15 @@ import { buildRoom } from '../../room/index.js';
 import { buildProp } from '../../props/index.js';
 import { createCutaway } from '../../engine/cutaway.js';
 import { setupWardLight } from './light.js';
-import { turn } from '../../engine/turn.js';
 import { prepareRoomTextures } from '../../room/textures.js';
 import { prepareRadiance } from '../../room/bake.js';
 import { prepareSurfaces } from '../../props/textures.js';
-import { paint } from '../../skins/magic/texture.js';
 
 const W = ROOM.w / 2, D = ROOM.d / 2, HALF = 1.62;
 const sideOf = p => W - Math.abs(p.x) < D - Math.abs(p.z) ? (p.x < 0 ? 'w' : 'e') : (p.z < 0 ? 'n' : 's');
 const sink = PLACEMENTS.find(p => p.type === 'sink');
 export default {
-  id: 'ward', title: 'Hospital room', bounds: ROOM, seed: 1, people: true, relight: true, skin: async () => { await paint(turn); return {}; },
+  id: 'ward', title: 'Hospital room', bounds: ROOM, seed: 1, people: true, relight: true, skin: async () => ({}),
   rooms: { ward: { host: 'main', box: [-W, -D, W, D], cell: [-W, -D, W, D] } }, roomAt: () => 'ward', portals: [],
   placements: PLACEMENTS, wallMounted: WALL_MOUNTED, states: { tidy: [] },
   spawns: { start: { x: -1.62, z: 2.05, yaw: 0.45 }, door: { x: 0.9, z: 3.95, yaw: 0 }, middle: { x: 0.6, z: 3.3, yaw: 0 }, window: { x: 0, z: -3.6, yaw: Math.PI } },

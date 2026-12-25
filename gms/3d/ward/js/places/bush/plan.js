@@ -1,4 +1,5 @@
 // The lie of the land (metres, +x east, +z south, centred on the origin): heights, track, creek, regions and the edge. No three.js.
+import { turn } from '../../engine/turn.js';
 const { sin, cos, abs, min, max, hypot, floor, sqrt, PI } = Math;
 export const BOUNDS = { w: 76, d: 60, h: 5, wall: 0.2 };
 export const SUN = { dir: [0.70, 0.60, -0.42], color: [10.5, 8.1, 5.3] };
@@ -69,7 +70,7 @@ function shape(x, z) {
 }
 // The mesh and everybody's feet read the same grid, with the same diagonals.
 export const GRID = { x0: -57, z0: -51, c: 0.75, nx: 156, nz: 136 }; const { x0, z0, c: C, nx, nz } = GRID, W1 = nx + 1;
-export const HEIGHT = new Float32Array(W1 * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) HEIGHT[j * W1 + i] = shape(x0 + i * C, z0 + j * C);
+export const HEIGHT = new Float32Array(W1 * (nz + 1)); for (let j = 0; j <= nz; j++) { await turn(); for (let i = 0; i <= nx; i++) HEIGHT[j * W1 + i] = shape(x0 + i * C, z0 + j * C); }
 export function landAt(x, z) {
   const u = clamp((x - x0) / C, 0, nx - 1e-4), v = clamp((z - z0) / C, 0, nz - 1e-4), i = floor(u), j = floor(v), f = u - i, g = v - j, k = j * W1 + i, a = HEIGHT[k], b = HEIGHT[k + 1], c = HEIGHT[k + W1], d = HEIGHT[k + W1 + 1];
   return f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g);

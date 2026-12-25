@@ -56,11 +56,17 @@ const grow = (fn, m) => { const body = new THREE.Group(), k = new Form({ body })
 // From another room, or from above, nobody sees anything smaller than three centimetres, and from further off five: other lists of triangles leave those out.
 // From outside, rooms the hero is not in and that are 4 m off count as further off, and so does the yard from high up (HIGH metres), where its lawn is thinned too.
 // Parts that wait folded up to nothing until something breaks stay in both.
-const thinned = [];
+// what is one mesh in parts (js/twin/batch.js) is judged as a whole
+const thinned = [], shares = new WeakMap(), edge = (P, ix, i) => { let e = 0; for (let j = 0; j < 3; j++) { const a = ix[i + j] * 3, b = ix[i + (j + 1) % 3] * 3; e = Math.max(e, (P[a] - P[b]) ** 2 + (P[a + 1] - P[b + 1]) ** 2 + (P[a + 2] - P[b + 2]) ** 2); } return e; };
+function shareOf(m) {
+  const at = m.geometry.attributes.position; let s = shares.get(at); if (s) return s; s = { all: 0, far: 0, away: 0, dim: 0 }; shares.set(at, s);
+  for (const o of m.parent.children) if (o.isMesh && o.geometry.attributes.position === at && o.geometry.index) { const ix = o.geometry.index.array; s.all += ix.length; for (let i = 0; i < ix.length; i += 3) { const e = edge(at.array, ix, i); for (const [n, k] of LISTS) if (e < 1e-6 || e > k) s[n] += 3; } } return s;
+}
+const LISTS = [['far', 9e-4], ['away', 25e-4], ['dim', 72e-4]];
 function thin(m, rooms) {
-  const g = m.geometry, P = g.attributes.position.array, full = g.index; if (!full || full.count < 1500) return; const ix = full.array, far = [], away = [], dim = [], inner = !rooms.includes('yard') && m.parent.parent?.parent?.name === 'props';      // dim: what stands in a room, seen through its windows from 7 m off
-  for (let i = 0; i < ix.length; i += 3) { let e = 0; for (let j = 0; j < 3; j++) { const a = ix[i + j] * 3, b = ix[i + (j + 1) % 3] * 3; e = Math.max(e, (P[a] - P[b]) ** 2 + (P[a + 1] - P[b + 1]) ** 2 + (P[a + 2] - P[b + 2]) ** 2); } for (const [l, k] of [[far, 9e-4], [away, 25e-4], [dim, inner ? 72e-4 : 9]]) if (e < 1e-6 || e > k) l.push(ix[i], ix[i + 1], ix[i + 2]); }
-  const list = l => l.length < ix.length * 0.93 ? new THREE.BufferAttribute(new ix.constructor(l), 1) : full; thinned.push({ g, full, far: list(far), away: list(away), dim: inner ? list(dim) : null, rooms, box: (g.computeBoundingBox(), g.boundingBox.clone()) }); g.userData.lists = [full, thinned.at(-1).far, thinned.at(-1).away, ...(inner ? [thinned.at(-1).dim] : [])];
+  const g = m.geometry, P = g.attributes.position.array, full = g.index, share = full && shareOf(m); if (!full || share.all < 1500) return; const ix = full.array, far = [], away = [], dim = [], inner = !rooms.includes('yard') && m.parent.parent?.parent?.name === 'props';      // dim: what stands in a room, seen through its windows from 7 m off
+  for (let i = 0; i < ix.length; i += 3) { const e = edge(P, ix, i); for (const [l, k] of [[far, 9e-4], [away, 25e-4], [dim, inner ? 72e-4 : 9]]) if (e < 1e-6 || e > k) l.push(ix[i], ix[i + 1], ix[i + 2]); }
+  const list = (l, n) => share[n] < share.all * 0.93 ? new THREE.BufferAttribute(new ix.constructor(l), 1) : full; thinned.push({ g, full, far: list(far, 'far'), away: list(away, 'away'), dim: inner ? list(dim, 'dim') : null, rooms, box: (g.computeBoundingBox(), g.boundingBox.clone()) }); g.userData.lists = [full, thinned.at(-1).far, thinned.at(-1).away, ...(inner ? [thinned.at(-1).dim] : [])];
 }
 const FRONT = new Set(['yard', 'living', 'kitchen']);
 const HIGH = 9, distant = t => { const c = sight.camera?.position; return !!c && (c.y > HIGH || !t.rooms.includes(sight.here) && t.box.distanceToPoint(c) > 4); };

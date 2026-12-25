@@ -75,7 +75,7 @@ export function createBear({ groundAt = () => 0, home = { x: 0, z: 0, yaw: 0 }, 
       face += (max(-0.95, min(0.95, d < 40 ? wrap(atan2(dx, dz) - root.yaw) : 0.3 * wob(t * 0.4, 2))) - face) * (1 - exp(-dt * 3.5)); const p = POSE[moving && mood === 'run' ? 'run' : mood](t, face); if (!moving && mood !== 'den' && speed > 0.3) p.rear = 0;
       q.update(dt, root, p, { vx, vz, spin, quick: mood === 'run' ? 0.7 : mood === 'stand' ? 0.24 : 0.32 }); void s; void c;
     },
-    dispose() { mesh.geometry.dispose(); mesh.material.dispose(); q.b.skeleton.dispose(); skin = null; },
+    dispose() { mesh.geometry.dispose(); mesh.material.dispose(); q.b.skeleton.dispose(); },
   };
   function nearest(x, z, near = null) { let b = 0, e = 1e9; const lo = near === null ? 0 : max(0, near - 3), hi = near === null ? LEN : min(LEN, near + 3); for (let m = lo; m <= hi; m += 0.15) { const p = on(m), g = hypot(p[0] - x, p[1] - z); if (g < e) { e = g; b = m; } } return b; }
   function place(m) { const p = on(m), a = on(m + 0.5); at = m; root.x = p[0]; root.z = p[1]; root.yaw = m < 0.6 ? home.yaw ?? 0 : atan2(a[0] - p[0], a[1] - p[1]); object.position.y = groundAt(root.x, root.z); speed = 0; feet.place(root); }

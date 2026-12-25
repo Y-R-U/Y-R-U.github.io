@@ -11,6 +11,7 @@ import { createPlaceCutaway } from './cutaway.js';
 import { linkSupports } from './links.js';
 import { applyState } from './state.js';
 import { track } from './free.js';
+import { paint } from '../skins/magic/texture.js';
 
 // What comes back is the place in reality, ready to be drawn. Its other world follows with grow(), once twin.start() has been called; until then nobody can switch.
 // compile(): called as soon as every material is known, before the light is baked.   skin: 'later' (default) or false for none
@@ -71,7 +72,7 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   // The other world: fetched, shaped, and dressed over the building. dress(scene): lets others into the new materials before their shaders are built. False if there is none.
   async function grow(turn = coveredTurn, dress = null) {
     if (!place.skin) { twin.close(); return false; }
-    try { [skin] = await Promise.all([place.skin(), loadForms()]); } catch (e) { console.warn('part of', place.id, 'did not load', e); twin.close(); return false; }
+    await paint(); try { [skin] = await Promise.all([place.skin(), loadForms()]); } catch (e) { console.warn('part of', place.id, 'did not load', e); twin.close(); return false; }
     await turn(true); useLook(skin); undo = Object.entries(skin?.forms || {}).map(([k, f]) => register(k, f)); skin?.enter?.({ scene, built, place, quality });
     await twin.grow(turn, { air: skin?.air || built.air, scene }); await turn(true); dress?.(scene); lighting.include(scene); (cutaway.forget || cutaway.refresh).call(cutaway); return true;
   }

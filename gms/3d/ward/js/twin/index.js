@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { lowOf, createSim, itemsFrom, placeRect } from './sim.js';
 import { KINDS } from './kinds.js';
 import { skin, hasMagic } from './skins.js';
-import { trackedSteps, putLast, write } from './batch.js';
+import { trackedSteps, putLast, write, apart } from './batch.js';
 import { mergeSteps } from '../engine/merge.js';
 import { hook, hookAll, dressAll, waveMaterial, T, GLOWS } from './look.js';
 import { createRelight } from './relight.js';
@@ -55,7 +55,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
           const g = mesh.geometry, o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.setDrawRange(at, g.index.count - at); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox;
           const m = new THREE.Mesh(o, mesh.material); m.name = mesh.name; m.renderOrder = mesh.renderOrder; h.real.add(m); splits.push({ mesh, at });
         }
-        for (const [id, q] of h.handles) { handles.magic.set(id, q); skins.magic.set(id, forms.get(id)); } h.real.name = 'only:real'; h.magic.name = 'only:magic'; h.real.visible = h.magic.visible = false; host.add(h.real, h.magic); groups.real.push(h.real); groups.magic.push(h.magic);
+        for (const [id, q] of h.handles) { handles.magic.set(id, q); skins.magic.set(id, forms.get(id)); } for (const m of [...h.magic.children]) if (m.isMesh) { const l = apart(m, [...h.handles.values()].flatMap(q => q.chunks.filter(c => c.mesh === m))); if (l[0] !== m) { m.removeFromParent(); h.magic.add(...l); } } h.real.name = 'only:real'; h.magic.name = 'only:magic'; h.real.visible = h.magic.visible = false; host.add(h.real, h.magic); groups.real.push(h.real); groups.magic.push(h.magic);
       });
       for (const e of list) if (e.step && skins.magic.has(e.id)) later.push({ e, w: 'magic' });
       for (const [id, s] of skins.magic) { const l = s.light, e = sim.get(id); if (!l) continue; const at = l.from ? l.from(e) : l.at; lamps.push({ id, at, node: s.rig.body, color: l.color, steps: l.power, size: 0.42, pos: new THREE.Vector3(), power: l.power[e.step] }); }

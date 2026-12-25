@@ -1,7 +1,7 @@
 // Work that happens behind the picture is cut into slices, so that it never costs a frame. A job calls `await turn()` between its pieces.
 // covered: a loading picture hides the game, so slices may be long. Otherwise a slice starts right after a frame has been drawn.
 export const work = { covered: true, ms: 3, frame: 0, worst: 0, log: null };
-const ch = typeof MessageChannel === 'undefined' ? null : new MessageChannel(), waiting = []; if (ch) ch.port1.onmessage = () => waiting.shift()?.();
+const ch = typeof MessageChannel === 'undefined' || typeof document === 'undefined' ? null : new MessageChannel(), waiting = []; if (ch) ch.port1.onmessage = () => waiting.shift()?.();
 export const soon = () => new Promise(r => { if (ch) { waiting.push(r); ch.port2.postMessage(0); } else setTimeout(r); });
 // after the next frame; a page in the background has no frames, so not for ever
 export const afterFrame = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; clearTimeout(t); soon().then(r); } }, t = setTimeout(go, 120); requestAnimationFrame(go); });

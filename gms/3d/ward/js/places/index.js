@@ -16,7 +16,7 @@
 // stage.js turns such a description into a playable scene.
 const PLACES = { ward: () => import('./ward/index.js'), home: () => import('./home/index.js'),
   bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js') };
-// Some places work out their land when their modules are first read. early(): those modules one at a time, with a frame between them, while another place is played
+// Some places work out their land when their modules are first read. early(): those modules one at a time, with a frame between them, while another place is played (the long ones wait by themselves between frames)
 const LAND = { bush: [() => import('./bush/plan.js'), () => import('./bush/layout.js')], park: [() => import('./park/plan.js'), () => import('./park/layout.js')],
   road: [() => import('./park/plan.js'), () => import('./road/layout.js')] };
 export async function early(id, turn) { for (const f of LAND[id] || []) { await f(); await turn(true); } return loadPlace(id); }

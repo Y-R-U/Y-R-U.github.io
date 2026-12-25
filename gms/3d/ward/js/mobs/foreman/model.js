@@ -32,7 +32,7 @@ export function foreman() {
   F.both((s, L) => F.ell([s * 0.64, 1.92, -0.08], [0.31, 0.29, 0.31], 'arm' + L, 0.12).cap([s * 0.74, 1.76, -0.04], [s * 0.90, 1.32, -0.02], 0.195, 0.150, 'arm' + L, 0.08).cap([s * 0.90, 1.28, -0.01], [s * 0.90, 0.80, 0.08], 0.165, 0.235, 'fore' + L, 0.07).ell([s * 0.90, 0.66, 0.12], [0.165, 0.165, 0.205], 'hand' + L, 0.06)
     .cap([s * 0.27, 0.92, -0.08], [s * 0.33, 0.54, 0.02], 0.215, 0.165, 'thigh' + L, 0.08).cap([s * 0.33, 0.50, 0.02], [s * 0.35, 0.22, -0.05], 0.165, 0.150, 'shin' + L, 0.06));
   // room for the drum
-  const d0 = F.dist.bind(F), [ax, ay, az] = AXIS, [ox, oy, oz] = DRUM; F.dist = (x, y, z) => { const px = x - ox, py = y - oy, pz = z - oz, t = px * ax + py * ay + pz * az, r = Math.sqrt(max(0, px * px + py * py + pz * pz - t * t)), hole = max(r - 0.455, abs(t) - 0.60); return max(d0(x, y, z) - 0.030 * noise(x * 5.5 + 7, y * 5 + z * 6) - 0.012 * noise(x * 15, y * 15 + z * 13), -hole); };
+  const [ax, ay, az] = AXIS, [ox, oy, oz] = DRUM; F.slack = 0.045; F.warp = (d, x, y, z) => { const px = x - ox, py = y - oy, pz = z - oz, t = px * ax + py * ay + pz * az, r = Math.sqrt(max(0, px * px + py * py + pz * pz - t * t)), hole = max(r - 0.455, abs(t) - 0.60); return max(d - 0.030 * noise(x * 5.5 + 7, y * 5 + z * 6) - 0.012 * noise(x * 15, y * 15 + z * 13), -hole); };
   const col = (x, y, z) => { const k = 0.80 + 0.35 * noise(x * 4 + 2, y * 3 + z * 4), low = max(0, 0.9 - y) * 0.35; return [0.150 * k * (1 - low), 0.143 * k * (1 - low), 0.130 * k * (1 - low * 1.2)]; };
   S.flesh(F, F.build({ lo: [-1.24, 0.02, -0.80], hi: [1.24, 2.42, 0.74], cell: 0.072, seed: 3, tufts: 0, colour: col, fur: () => 0 }));
   // broken edges on back and shoulders, iron bars that were cast in and came out again

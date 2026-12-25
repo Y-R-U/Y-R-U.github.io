@@ -1,4 +1,5 @@
 // A town park late in the afternoon: rose garden, lawn, pond, bandstand, maze, playground. Shape of this description: see js/places/index.js. Notes: NOTES.md here.
+import { grown } from '../ahead.js';
 import * as THREE from 'three';
 import * as plan from './plan.js';
 import { BOUNDS, SEEDS, SUN, GATE, BACKGATE, JETTY, BAND, MAZEMID, MAZEDOOR, PLAY, IN, groundAt, roomAt } from './plan.js';
@@ -31,7 +32,7 @@ export default {
   skin: async () => (await import('../../skins/magic/park/index.js')).skin,
   // the Bin Chicken Emperor: a real fight (js/game/rival.js), only when he is challenged
   rival: true,
-  async keeper(o) { const [{ createEmperor }, { skin, SHADE }] = await Promise.all([import('../../mobs/ibis/index.js'), import('../../skins/magic/park/index.js')]); return createEmperor({ ...o, groundAt, ...skin.emperor, light: skin.mobLight, shade: SHADE }); },
+  async keeper(o) { const [{ createEmperor }, { skin, SHADE }] = await Promise.all([import('../../mobs/ibis/index.js'), import('../../skins/magic/park/index.js')]); await grown(() => import('../../mobs/ibis/model.js').then(m => m.emperor)); return createEmperor({ ...o, groundAt, ...skin.emperor, light: skin.mobLight, shade: SHADE }); },
   mobs: [{ kind: 'rat', twin: 'litterbin1', level: 3 }, { kind: 'thorn', twin: 'rose4', level: 3 }, { kind: 'mouse', twin: 'parkbench2', level: 4 }, { kind: 'rat', twin: 'litterbin5', level: 5 }, { kind: 'thorn', twin: 'rose14', level: 5 }, { kind: 'rat', twin: 'litterbin4', level: 6 }],
   folk: async o => (await import('./folk.js')).createFolk(o),
   build({ renderer, quality = 'high' } = {}) {

@@ -16,7 +16,7 @@ export function createForge(renderer, camera) {
     try { renderer.render(holder, camera); } finally { none.forEach(g => { g.instanceCount = 0; }); full.forEach(([g]) => { g.drawRange.count = 0; }); renderer.autoClear = auto; renderer.setViewport(dot); renderer.setScissor(cut); renderer.setScissorTest(test); holder.children = []; }
   }
   // lets go of every shader made for the place that is left, except those of the objects that travel along
-  const made = new Set(); function leave(keep = []) { const stay = new Set(); for (const r of keep) r.traverse(o => [].concat(o.material || []).forEach(m => stay.add(m))); for (const m of made) if (!stay.has(m)) { m.dispose(); made.delete(m); } }
+  const made = new Set(); function leave(keep = []) { held = null; const stay = new Set(); for (const r of keep) r.traverse(o => [].concat(o.material || []).forEach(m => stay.add(m))); for (const m of made) if (!stay.has(m)) { m.dispose(); made.delete(m); } }
   // target: for drawing into this instead of the screen, which takes programs of its own; true = any.   items: [{ o: object, m: material }]. whole: with everything the other world needs, whatever the material uses at present. wait: until each one is ready to draw
   async function build(scene, items, turn, { whole = true, draw = true, target = null, wait = true } = {}) {
     if (target === true) target = off;
@@ -27,13 +27,23 @@ export function createForge(renderer, camera) {
   }
   // own: also materials that bring shaders of their own, which know no plain version
   const meshes = (root, own = true) => { const l = []; root.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) for (const m of [].concat(o.material)) if (m && (own || !m.isShaderMaterial)) l.push({ o, m }); }); return l; };
-  // Everything in the scene goes over to its complete shaders. more: materials that are not on anything at the moment
-  async function finish(scene, turn, more = []) {
+  // From hold() until each thing's turn in finish() comes, whatever is drawn keeps the shaders it has, however much is hung into its materials meanwhile: otherwise the next frame would build them all at once. A new material on an old thing shows once its shader is ready.
+  let held = null;
+  function hold(scene) { held = { scene, on: new Map(), was: new Map(), new: new Set() }; for (const { o, m } of meshes(scene)) if (!Array.isArray(o.material) && props.get(m).currentProgram) { held.on.set(o, m); held.was.set(m, [m.onBeforeCompile, m.customProgramCacheKey]); } }
+  function drawn(draw) {
+    if (!held) return draw(); const back = [];
+    for (const [o, m] of held.on) if (o.material !== m && !Array.isArray(o.material)) { const n = o.material; if (!held.new.has(n)) { held.new.add(n); if (!props.get(n).currentProgram) renderer.compile(stand(o, n), camera, held.scene); } if (!props.get(n).currentProgram.isReady()) { back.push([o, n]); o.material = m; } }
+    const now = []; for (const [m, [b, k]] of held.was) { now.push([m, m.onBeforeCompile, m.customProgramCacheKey]); m.onBeforeCompile = b; m.customProgramCacheKey = k; }
+    try { draw(); } finally { for (const [m, b, k] of now) { m.onBeforeCompile = b; m.customProgramCacheKey = k; } for (const [o, m] of back) o.material = m; }
+  }
+  // Everything in the scene goes over to its complete shaders. more: materials that are not on anything at the moment. target: also those for drawing into this
+  async function finish(scene, turn, more = [], target = null) {
     const list = meshes(scene, false), copies = new Map(), items = [];
     for (const { o, m } of list) { if (!copies.has(m)) { const c = m.clone(); c.userData = m.userData; c.defines = m.defines && { ...m.defines }; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, c); } items.push({ o, m: copies.get(m) }); }
-    await build(scene, items, turn, { draw: false });
-    for (const { o, m } of list) { await turn(); complete(m); renderer.compile(stand(o, m), camera, scene); } more.forEach(complete); allComplete();
+    await build(scene, items, turn, { draw: false }); if (target) await build(scene, items, turn, { draw: false, target });
+    const other = o => { if (!target) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.compile(o, camera, scene); renderer.setRenderTarget(was); };
+    for (const { o, m } of list) { await turn(); complete(m); held?.was.delete(m); const q = stand(o, m); other(q); renderer.compile(q, camera, scene); } more.forEach(complete); allComplete(); held = null;
     await build(scene, meshes(scene).filter(q => q.m.isShaderMaterial), turn); await turn(true); copies.forEach(c => c.dispose());
   }
-  return { leave, build, finish, touch, meshes, stand };
+  return { leave, build, finish, hold, drawn, touch, meshes, stand };
 }

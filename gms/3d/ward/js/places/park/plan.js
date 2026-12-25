@@ -1,4 +1,5 @@
 // The lie of the park (metres, +x east, +z south, centred on the origin): heights, pond, paths, beds, regions, what blocks the way. No three.js.
+import { turn } from '../../engine/turn.js';
 const { sin, cos, abs, min, max, hypot, floor, atan2, PI } = Math;
 export const BOUNDS = { w: 74, d: 58, h: 5, wall: 0.2 };
 // towards the sun: low in the north-west, so shadows lie across the lawn to the south-east
@@ -51,10 +52,10 @@ export const PATHS = [
   { id: 'nook', w: 0.7, pts: [[9.8, -10.6], [11.6, -15.5], [10.4, -20.6], [6.6, -23.4]] },
 ];
 const cr = (p, t) => { const n = p.length - 1, i = min(n - 1, floor(t)), f = t - i, a = p[max(0, i - 1)], b = p[i], c = p[i + 1], d = p[min(n, i + 2)]; return [0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f)); };
-for (const p of PATHS) { if (!p.line) { p.line = []; for (let t = 0; t <= p.pts.length - 1 + 1e-6; t += 0.125) p.line.push(cr(p.pts, t)); } p.len = p.line.reduce((s, q, i) => i ? s + hypot(q[0] - p.line[i - 1][0], q[1] - p.line[i - 1][1]) : 0, 0); }
+for (const p of PATHS) { if (!p.line) { p.line = []; for (let t = 0; t <= p.pts.length - 1 + 1e-6; t += 0.125) p.line.push(cr(p.pts, t)); } p.box = [0, 1].flatMap(k => [min(...p.line.map(q => q[k])), max(...p.line.map(q => q[k]))]); p.len = p.line.reduce((s, q, i) => i ? s + hypot(q[0] - p.line[i - 1][0], q[1] - p.line[i - 1][1]) : 0, 0); }
 export function along(id, m) { const L = PATHS.find(p => p.id === id).line; for (let i = 1; i < L.length; i++) { const d = hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); if (m <= d || i === L.length - 1) { const t = clamp(m / d); return { x: lerp(L[i - 1][0], L[i][0], t), z: lerp(L[i - 1][1], L[i][1], t), yaw: atan2(-(L[i][0] - L[i - 1][0]), -(L[i][1] - L[i - 1][1])) }; } m -= d; } }
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
-export function pathDist(x, z, only = null) { let best = 99; for (const p of PATHS) if (!only || only(p)) for (let i = 1; i < p.line.length; i++) { if (abs(p.line[i][0] - x) > best + 3 || abs(p.line[i][1] - z) > best + 3) continue; best = min(best, seg(x, z, p.line[i - 1], p.line[i]) - p.w); } return best; }
+export function pathDist(x, z, only = null) { let best = 99; for (const p of PATHS) if ((!only || only(p)) && hypot(max(p.box[0] - x, 0, x - p.box[1]), max(p.box[2] - z, 0, z - p.box[3])) - p.w < best) for (let i = 1; i < p.line.length; i++) { if (abs(p.line[i][0] - x) > best + 3 || abs(p.line[i][1] - z) > best + 3) continue; best = min(best, seg(x, z, p.line[i - 1], p.line[i]) - p.w); } return best; }
 const box = (x, z, r) => max(abs(x - r[0]) - r[2] / 2, abs(z - r[1]) - r[3] / 2);
 export const gravelD = (x, z) => min(pathDist(x, z, p => !p.brick), hypot(x - BAND.x, z - BAND.z) - BAND.r - 1.5, box(x, z, [31.4, -3.1, 4.4, 2.6]));
 export const brickD = (x, z) => min(pathDist(x, z, p => p.brick), hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) - 3.35);
@@ -77,7 +78,7 @@ function shape(x, z) {
   return lerp(y, -0.35, ss(27.3, 28.3, z));
 }
 export const GRID = { x0: -57, z0: -51, c: 0.75, nx: 152, nz: 112 }; const { x0, z0, c: C, nx, nz } = GRID, W1 = nx + 1;
-export const HEIGHT = new Float32Array(W1 * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) HEIGHT[j * W1 + i] = shape(x0 + i * C, z0 + j * C);
+export const HEIGHT = new Float32Array(W1 * (nz + 1)); for (let j = 0; j <= nz; j++) { await turn(); for (let i = 0; i <= nx; i++) HEIGHT[j * W1 + i] = shape(x0 + i * C, z0 + j * C); }
 export function landAt(x, z) {
   const u = clamp((x - x0) / C, 0, nx - 1e-4), v = clamp((z - z0) / C, 0, nz - 1e-4), i = floor(u), j = floor(v), f = u - i, g = v - j, k = j * W1 + i, a = HEIGHT[k], b = HEIGHT[k + 1], c = HEIGHT[k + W1], d = HEIGHT[k + W1 + 1];
   return f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g);

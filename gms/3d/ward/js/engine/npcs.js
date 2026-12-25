@@ -2,6 +2,7 @@ import { land } from './land.js';
 import * as THREE from 'three';
 import { CAST, NPCS, makePerson } from '../people/index.js';
 import { attach } from '../people/move/index.js';
+import { measure } from '../people/move/touch.js';
 import { createBlobShadow } from './blob.js';
 import { createSparing } from './sparing.js';
 
@@ -20,11 +21,11 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
 
   async function add(def) {
     const { person, label } = await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
-    if (off.signal.aborted) { person.dispose?.(); return; } if (def.by === 'blend') attach(person, { ground: land.at, age: def.who.age });
+    if (off.signal.aborted) { person.dispose?.(); return; } await turn?.(true); if (def.by === 'blend') { await measure(person, turn); attach(person, { ground: land.at, age: def.who.age }); await turn?.(true); }
     const o = person.object, shadow = createBlobShadow();
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc';
     shadow.position.set(def.x, land.at(def.x, def.z) + 0.012, def.z);
-    lighting.adopt?.(o); await prepare?.(o); if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
+    lighting.adopt?.(o); await prepare?.(o); await prepare?.(shadow); if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = label; tag.hidden = true; labels.append(tag);
     const n = { id: def.id, def, person, o, shadow, tag, come: work.covered ? 1 : 0, label: contest ? label : def.label, stare: 0, solid: false, rect: null, path: [], pace: 1.05, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false };
     if (def.pose) { person.setPose(def.pose, def.opts, true); n.still = true; shadow.visible = false; }

@@ -10,6 +10,7 @@ import { createHud } from '../../engine/hud.js';
 import { loadPlace } from '../index.js';
 import { mountPlace } from '../stage.js';
 import { createWildlife } from '../../wildlife/index.js';
+import { turn } from '../../engine/turn.js';
 
 const q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
 // nothing here may write over the game's save
@@ -29,7 +30,7 @@ async function start() {
   cutaway.refresh(); player.character.object.visible = true; await once(); for (const on of [true, false]) { cutaway.allVariants(on); await cutaway.whole(once); }
   if (twin.air) twin.air.points.visible = twin.air.edge.visible = false;
 
-  const wild = q.get('wild') === '0' ? null : createWildlife({ scene, place, lighting, paint: o => twin.paintPerson(o, true) });
+  const wild = q.get('wild') === '0' ? null : await createWildlife({ turn, scene, place, lighting, paint: o => twin.paintPerson(o, true) });
   let third = false, state = 'tidy', hud = null, input = null; const size = { w: 0, h: 0 }; let ratio = 1; const resolution = createResolution(settings, r => { ratio = r; });
   const meter = { t: 0, n: 0, sum: 0, max: 0, fps: 0, ms: 0, worst: 0, calls: 0, triangles: 0 }, stats = () => ({ ...meter, width: canvas.width, height: canvas.height, programs: renderer.info.programs.length, textures: renderer.info.memory.textures, view: rig.view, seen: [...stage.seen], bake: lighting.info, loadMs });
   function resize() { const w = surface.clientWidth, h = surface.clientHeight; if (!w || w === size.w && h === size.h) return; size.w = w; size.h = h; renderer.setSize(w, h, false); rig.resize(w, h); hud?.relayout(); }

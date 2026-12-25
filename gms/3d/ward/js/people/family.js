@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { limitArms } from './limits.js';
 import { makePerson } from './index.js';
 import { attach } from './move/index.js';
+import { measure } from './move/touch.js';
 import { clothOf } from './cling.js';
 import { createBlobShadow } from '../engine/blob.js';
 import { createSparing } from '../engine/sparing.js';
@@ -44,8 +45,8 @@ function cloth(person, map, made) {
 export async function createFamily({ cast = FAMILY, scene, camera, surface, world, player, adopt, quality, labels, turn, prepare }) {
   const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); let nav = null, near = null;
   for (const d of cast) {
-    const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
-    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (prepare) { o.visible = false; await prepare(o); o.visible = true; } scene.add(o, shadow);
+    const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); await measure(person, turn); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
+    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = d.label; tag.hidden = true; labels.append(tag);
     list.push({ id: d.id, def, person, o, shadow, own, tag, label: d.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false, bend: 0, bent: 0, carry: false, held: 0, floor: false, low: 0, come: prepare ? 0 : 1 });
   }

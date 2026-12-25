@@ -1,4 +1,5 @@
 // A walk through dry forest: car park, creek, picnic flat, lookout, den. Shape of this description: see js/places/index.js. Notes: NOTES.md here.
+import { grown } from '../ahead.js';
 import * as THREE from 'three';
 import { BOUNDS, SEEDS, SUN, LOOKOUT, DEN, OLDTREE, groundAt, roomAt, along } from './plan.js';
 import { PLACEMENTS, AFTERMATH, SOLIDS } from './layout.js';
@@ -28,7 +29,7 @@ export default {
   glance: { at: 'start', yaw: 1.75, tilt: -0.42 },      // on arriving, the eyes begin here for a moment; from outside they look at the wood, not at the sand
   skin: async () => (await import('../../skins/magic/bush/index.js')).skin,
   // the bear who sleeps in the stone ring over there
-  async keeper(o) { const [{ createGuardian }, { skin, MOON }] = await Promise.all([import('../../mobs/bear/index.js'), import('../../skins/magic/bush/index.js')]); return createGuardian({ ...o, groundAt, ...skin.keeper, light: skin.mobLight, shade: MOON }); },
+  async keeper(o) { const [{ createGuardian }, { skin, MOON }] = await Promise.all([import('../../mobs/bear/index.js'), import('../../skins/magic/bush/index.js')]); await grown(() => import('../../mobs/bear/model.js').then(m => m.body)); return createGuardian({ ...o, groundAt, ...skin.keeper, light: skin.mobLight, shade: MOON }); },
   mobs: [{ kind: 'thorn', twin: 'bottlebrush2', level: 2 }, { kind: 'rat', twin: 'parkbin2', level: 2 }, { kind: 'thorn', twin: 'teatree4', level: 3 }, { kind: 'mouse', twin: 'logbench3', level: 3 }, { kind: 'thorn', twin: 'bottlebrush4', level: 4 }, { kind: 'rat', twin: 'rotlog1', level: 4 },
     // near the four fires over there (skins/magic/bush/scenery.js): gully, ford, the grove, the upper track. The first six above are the first meeting, see js/game/tuning.js
     { kind: 'thorn', twin: 'dogwood5', level: 2 }, { kind: 'rat', twin: 'treefern2', level: 3 }, { kind: 'thorn', twin: 'dogwood10', level: 3 }, { kind: 'rat', twin: 'treefern6', level: 4 },

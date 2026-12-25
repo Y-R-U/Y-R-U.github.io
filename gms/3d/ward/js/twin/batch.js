@@ -74,6 +74,26 @@ export function regroup(handle, parts) {
   }
 }
 
+// One mesh for a whole room is drawn whole, however little of it is in the picture. This takes it apart into a few that lie together: the same vertices, each part with triangles and bounds of its own.
+// chunks: all there is in the mesh. Returns the meshes that take its place.
+const AIR = 0.35;       // how far the shaders may move a vertex
+export function apart(mesh, chunks, { least = 6000, most = 8, near = 1.1 } = {}) {
+  const g = mesh.geometry, ix = g.index, k = Math.min(most, Math.ceil(ix.count / 3 / least)); if (k < 2 || chunks.length < 2 || mesh.material.transparent || chunks.reduce((s, c) => s + c.n, 0) !== ix.count) return [mesh];
+  const mid = c => c.ball.center, big = chunks.slice().sort((a, b) => b.n - a.n), seeds = []; for (const c of chunks) { const b = new THREE.Box3(), P = g.attributes.position.array, v = new THREE.Vector3(); for (let i = c.start * 3; i < (c.start + c.count) * 3; i += 3) b.expandByPoint(v.set(P[i], P[i + 1], P[i + 2])); c.ball = b.getBoundingSphere(new THREE.Sphere()); }
+  for (const c of big) if (seeds.length < k && seeds.every(s => mid(s).distanceTo(mid(c)) > near)) seeds.push(c); const lots = seeds.map(() => []);
+  for (const c of chunks) lots[seeds.reduce((b, s, i) => mid(s).distanceToSquared(mid(c)) < mid(seeds[b]).distanceToSquared(mid(c)) ? i : b, 0)].push(c);
+  const old = ix.array.slice(), out = []; let at = 0;
+  for (const l of lots) {
+    const from = at, o = new THREE.BufferGeometry(), ball = new THREE.Sphere(); ball.makeEmpty(); for (const c of l) { ix.array.set(old.subarray(c.at, c.at + c.n), at); c.at = at; at += c.n; ball.union(c.ball); c.part = o; }
+    for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(new THREE.BufferAttribute(ix.array.slice(from, at), 1)); ball.radius += AIR; o.boundingSphere = ball; o.boundingBox = g.boundingBox;
+    const m = new THREE.Mesh(o, mesh.material); m.name = mesh.name; m.renderOrder = mesh.renderOrder; m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.layers.mask = mesh.layers.mask; Object.assign(m.userData, mesh.userData); out.push(m);
+  }
+  return out;
+}
+// a moved group: the bounds of its part take in where it now is
+const BOX = new THREE.Box3(), BALL = new THREE.Sphere(), W3 = new THREE.Vector3();
+function reach(c, g, p) { if (!g.box) { g.box = new THREE.Box3(); const l = g.idx, n = l ? l.length : c.count; for (let j = 0; j < n; j++) { const i = (l ? l[j] : j) * 3; g.box.expandByPoint(W3.set(p[i], p[i + 1], p[i + 2])); } } BOX.copy(g.box).applyMatrix4(M).getBoundingSphere(BALL); BALL.radius += AIR; c.part.boundingSphere.union(BALL); }
+
 // Copies the present position of the groups into the merged meshes. Untouched groups cost nothing.
 export function write(handle) {
   handle.object.updateWorldMatrix(true, true);
@@ -84,7 +104,7 @@ export function write(handle) {
       if (g.last && !g.dirty && M.equals(g.last)) continue;
       if (!g.last && !g.dirty && !c.pos) rest(c);
       (g.last ||= new THREE.Matrix4()).copy(M); g.dirty = false;
-      const e = M.elements, p = g.pos || c.pos, q = g.nor || c.nor, P = c.mesh.geometry.attributes.position.array, N = c.mesh.geometry.attributes.normal.array, l = g.idx, n = l ? l.length : c.count, s = c.start * 3;
+      const e = M.elements, p = g.pos || c.pos, q = g.nor || c.nor, _ = c.part && reach(c, g, p), P = c.mesh.geometry.attributes.position.array, N = c.mesh.geometry.attributes.normal.array, l = g.idx, n = l ? l.length : c.count, s = c.start * 3;
       for (let j = 0; j < n; j++) {
         const v = l ? l[j] : j, i = v * 3, o = s + i, x = p[i], y = p[i + 1], z = p[i + 2], a = q[i], b = q[i + 1], d = q[i + 2];
         P[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];

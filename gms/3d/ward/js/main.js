@@ -113,12 +113,12 @@ async function start() {
     if (s.lighting.caster) await forge.build(here, forge.meshes(body.object).map(({ o }) => ({ o, m: s.lighting.caster })), turn, { whole: false, draw: false, target: true });
     if (s.cutaway.variants) { await forge.build(here, s.cutaway.variants(), turn, { whole: false }); await turn(true); if (s.lighting.backdrop) forge.touch(here, [], s.lighting.backdrop); } bodily = s; if (viewSoon) { const v = viewSoon; viewSoon = null; setView(v); }
     if (s.place.people && crowd !== 'off' && crowd !== 'mobs') {
-      const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, contest: crowd === 'contest', turn, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }) }); game.people(npcs);
+      const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, contest: crowd === 'contest', turn, prepare: async o => { await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); if (mirror) await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false, target: mirror.target }); } }); game.people(npcs);
       await npcs.load();
     }
     // the animals of the place live in reality only
     if (s.place.animals && crowd !== 'off') {
-      const { createWildlife } = await import('./wildlife/index.js'); await turn(true); const nest = new THREE.Group(); nest.userData.dynamic = true; const w = createWildlife({ scene: nest, place: s.place, lighting: { adopt, addBody: s.lighting.addBody }, paint: o => s.twin.paintPerson(o, true) }); await turn(true);
+      const { createWildlife } = await import('./wildlife/index.js'); await turn(true); const nest = new THREE.Group(); nest.userData.dynamic = true; const w = await createWildlife({ turn, scene: nest, place: s.place, lighting: { adopt, addBody: s.lighting.addBody }, paint: o => s.twin.paintPerson(o, true) }); await turn(true);
       await forge.build(here, forge.meshes(nest), turn, { whole: false }); if (scene !== here) return; here.add(nest); wild = { group: nest, bear: w.bear, update: (...a) => w.update(...a), dispose() { w.dispose(); nest.removeFromParent(); } };
     }
     if (s.place.folk && crowd !== 'off') {
@@ -129,9 +129,9 @@ async function start() {
   }
   // The other world of this place and everything a fight takes, down to the last shader. Only then may the world change.
   async function other(s, turn) {
-    if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn);
+    if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn); forge.hold(here);
     if (await s.grow(turn, game.shine)) {
-      mark('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : []); mark('finished');
+      mark('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : [], mirror?.target); mark('finished');
       if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves');
       await game.warm(forge, turn, mirror?.target); await turn(true); s.twin.setOpen(); mark('open');
     }
@@ -190,7 +190,7 @@ async function start() {
     hud.onDark(twin.world === 'magic' || rig.view === 'third' && rig.zoom > 0.78);
   }
   function draw1() {
-    mirror?.update(camera); renderer.render(scene, camera);
+    forge.drawn(() => { mirror?.update(camera); renderer.render(scene, camera); });
     meter.calls = renderer.info.render.calls; meter.triangles = renderer.info.render.triangles;
   }
   function frame(now) {

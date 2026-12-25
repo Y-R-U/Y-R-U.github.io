@@ -31,22 +31,29 @@ function eye(g, r, col, deep) {
   g.restore(); const p = g.createRadialGradient(cx, cy, R * 0.33, cx, cy, R * 0.43); p.addColorStop(0, '#060505'); p.addColorStop(1, 'rgba(6,5,5,0)'); g.fillStyle = p; g.beginPath(); g.arc(cx, cy, R * 0.45, 0, 7); g.fill();
 }
 // the painted skins have brown pits round the eyes: the broad shadow is halved, the fine lines stay
-function sockets(g) {
+async function sockets(g, turn) {
   const X = 128, Y = 120, W = 260, H = 78, d = g.getImageData(X, Y, W, H), p = d.data, s = canvas(W / 10, H / 6), b = canvas(W, H), h = s.getContext('2d'), k = b.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(g.canvas, X, Y, W, H, 0, 0, W / 10, H / 6); k.drawImage(s, 0, 0, W, H);
   const q = k.getImageData(0, 0, W, H).data, f = g.getImageData(236, 96, 40, 20).data, c = [0, 0, 0]; for (let i = 0; i < f.length; i += 4) for (let j = 0; j < 3; j++) c[j] += f[i + j] * 4 / f.length;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, u = Math.min(Math.abs(x + X - 211), Math.abs(x + X - 305)) / 34, v = (y + Y - 164) / (y + Y < 164 ? 30 : 20), w = Math.exp(-(u * u + v * v) * 1.1); if (w > 0.03) for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * Math.min(1.6, Math.max(1, c[j] / Math.max(8, q[i + j]))) ** (0.55 * w)); }
+  for (let y = 0; y < H; y++) { if (!(y & 7)) await turn?.(); const v = (y + Y - 164) / (y + Y < 164 ? 30 : 20); for (let x = 0; x < W; x++) { const u = Math.min(Math.abs(x + X - 211), Math.abs(x + X - 305)) / 34, r = u * u + v * v; if (r > 3.2) continue; const i = (y * W + x) * 4, w = Math.exp(-r * 1.1); if (w > 0.03) for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * Math.min(1.6, Math.max(1, c[j] / Math.max(8, q[i + j]))) ** (0.55 * w)); } }
   g.putImageData(d, X, Y);
 }
 // Even skin: what lies between a fine line and the whole face (blotches, painted shadows) is taken back to the colour of the cheeks and forehead; lines stay, a little lighter. Lips, nostrils and lids are left alone.
 const soft = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, spot = (x, y, cx, cy, rx, ry) => { const u = (x - cx) / rx, v = (y - cy) / ry; return Math.exp(-(u * u + v * v)); };
-function even(g, wide, mid, line, from = null) {      // from: another face whose fine lines are laid over this one
-  const X = 72, Y = 64, W = 368, H = 304, d = g.getImageData(X, Y, W, H), p = d.data, blur = n => { const s = canvas(W / n, H / n), b = canvas(W, H), h = s.getContext('2d'), k = b.getContext('2d', { willReadFrequently: true }); h.imageSmoothingQuality = k.imageSmoothingQuality = 'high'; h.drawImage(g.canvas, X, Y, W, H, 0, 0, s.width, s.height); k.drawImage(s, 0, 0, W, H); return k.getImageData(0, 0, W, H).data; }, A = blur(4), B = blur(16), c = [0, 0, 0]; let F = null, M; if (from) { const q = canvas(512, 512), h = q.getContext('2d', { willReadFrequently: true }); h.drawImage(from, 0, 0, 512, 512); F = h.getImageData(X, Y, W, H).data; const was = g; g = h; M = blur(5); g = was; }
+const FX = 72, FY = 64, FW = 368, FH = 304; let faceMask = null;      // where on the face, and how much; the same for everybody
+async function maskOf(turn) {
+  const m = new Float64Array(FW * FH); for (let y = 0; y < FH; y++) { if (!(y & 7)) await turn?.(); for (let x = 0; x < FW; x++) {
+    const ax = x + FX, ay = y + FY; m[y * FW + x] = soft(72, 130, ax) * soft(440, 385, ax) * soft(80, 104, ay) * soft(366, 320, ay) * (1 - spot(ax, ay, 258, 271, 34, 22)) * (1 - 0.8 * spot(ax, ay, 258, 224, 20, 9)) * (1 - 0.85 * Math.max(spot(ax, ay, 211, 168, 17, 7), spot(ax, ay, 305, 168, 17, 7))); } } return m;
+}
+async function even(g, wide, mid, from = null, turn = null) {      // from: another face whose fine lines are laid over this one
+  const X = FX, Y = FY, W = FW, H = FH, mask = faceMask ||= await maskOf(turn), d = g.getImageData(X, Y, W, H), p = d.data, blur = async (g, n) => { const s = canvas(W / n, H / n), b = canvas(W, H), h = s.getContext('2d'), k = b.getContext('2d', { willReadFrequently: true }); h.imageSmoothingQuality = k.imageSmoothingQuality = 'high'; h.drawImage(g.canvas, X, Y, W, H, 0, 0, s.width, s.height); k.drawImage(s, 0, 0, W, H); await turn?.(); return k.getImageData(0, 0, W, H).data; }, A = await blur(g, 4), B = await blur(g, 16), c = [0, 0, 0]; let F = null, M;
+  if (from) { const q = canvas(512, 512), h = q.getContext('2d', { willReadFrequently: true }); h.drawImage(from, 0, 0, 512, 512); F = h.getImageData(X, Y, W, H).data; await turn?.(); M = await blur(h, 5); }
   for (const [x, y] of [[236, 96], [150, 220], [330, 220]]) { const f = g.getImageData(x, y, 36, 24).data; for (let i = 0; i < f.length; i += 4) for (let j = 0; j < 3; j++) c[j] += f[i + j] * 4 / f.length / 3; }
   const T = new Float32Array(1024); for (let i = 0; i < 1024; i++) T[i] = Math.log(Math.max(i, 1) / 128); const ln = v => T[v * 128 | 0], X4 = new Float32Array(2048); for (let i = 0; i < 2048; i++) X4[i] = Math.exp((i - 1024) / 512);      // ratios up to eight
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const ax = x + X, ay = y + Y, w = soft(72, 130, ax) * soft(440, 385, ax) * soft(80, 104, ay) * soft(366, 320, ay) * (1 - spot(ax, ay, 258, 271, 34, 22)) * (1 - 0.8 * spot(ax, ay, 258, 224, 20, 9)) * (1 - 0.85 * Math.max(spot(ax, ay, 211, 168, 17, 7), spot(ax, ay, 305, 168, 17, 7))); if (w < 0.02) continue; const i = (y * W + x) * 4;
-    for (let j = 0; j < 3; j++) { const a = Math.max(6, A[i + j]), b = Math.max(6, B[i + j]), v = Math.max(1, p[i + j]); p[i + j] = v * X4[Math.max(0, Math.min(2047, 1024.5 + 512 * w * (wide * ln(Math.min(7.9, c[j] / b)) + mid * ln(Math.min(7.9, b / a)) + line * ln(Math.min(7.9, a / v)) + (F ? 0.9 * ln(Math.min(7.9, Math.max(1, F[i + 1]) / Math.max(6, M[i + 1]))) : 0)))) | 0]; }
-  }
+  const far = c.map(q => Float64Array.from({ length: 256 }, (_, b) => wide * ln(Math.min(7.9, q / Math.max(6, b)))));
+  for (let y = 0; y < H; y++) { if (!(y & 7)) await turn?.(); for (let x = 0; x < W; x++) {
+    const w = mask[y * W + x]; if (w < 0.02) continue; const i = (y * W + x) * 4, line = F ? 0.9 * ln(Math.min(7.9, Math.max(1, F[i + 1]) / Math.max(6, M[i + 1]))) : 0;
+    for (let j = 0; j < 3; j++) { const b = B[i + j]; p[i + j] = Math.max(1, p[i + j]) * X4[Math.max(0, Math.min(2047, 1024.5 + 512 * w * (far[j][b] + mid * ln(Math.min(7.9, Math.max(6, b) / Math.max(6, A[i + j]))) + line))) | 0]; }
+  } }
   g.putImageData(d, X, Y);
 }
 // The upper lids are a narrow strip while the eye is open and four times as high when it is closed: the painted folds in it would be drawn out into creases.
@@ -94,7 +101,7 @@ function uniform(g, r, col) {
 export async function atlas({ sex, outfit, file, P, C, eyeCol, hairCol, skin, brow, stubble, aged, colors, lod, turn }) {
   const [src, tone] = SKINS[skin] || SKINS.light, tex = aged && src !== 'dark' ? 'old' : src === 'light' && sex === 'woman' ? 'fair' : src;
   const [sk, skn, cl, cln, br, st, lined] = await Promise.all([image(`skin_${sex}_${tex}`), image(`skin_${sex}_n`), image(`outfit_${sex}_${file}`), image(`outfit_${sex}_${file}_n`), image(`brow_${sex}`), image('stubble'), aged && src === 'dark' ? image(`skin_${sex}_old`) : null]);
-  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); sockets(g); await turn?.(); if (tex === 'old') even(g, 0.55, 0.5, 0); else if (src === 'dark') even(g, 0.5, 0.45, 0, lined); else if (sex === 'man' || src === 'medium') even(g, 0.35, 0.4, 0); lids(g, tex === 'fair' ? 0.22 : 0.1, tex === 'fair' ? 0.05 : 0.02); await turn?.(); if (src === 'dark') deepen(g, DEEP[skin]); else tint(g, [0, 0, 512, 512], tone);
+  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); await sockets(g, turn); await turn?.(); if (tex === 'old') await even(g, 0.55, 0.5, null, turn); else if (src === 'dark') await even(g, 0.5, 0.45, lined, turn); else if (sex === 'man' || src === 'medium') await even(g, 0.35, 0.4, null, turn); await turn?.(); lids(g, tex === 'fair' ? 0.22 : 0.1, tex === 'fair' ? 0.05 : 0.02); await turn?.(); if (src === 'dark') deepen(g, DEEP[skin]); else tint(g, [0, 0, 512, 512], tone);
   if (sex === 'man' && stubble > 0) { g.globalAlpha = stubble; g.imageSmoothingEnabled = true; g.drawImage(mask(st, 0, src === 'dark' ? '#120d0b' : '#3c3632'), 0, 0, 512, 362); g.globalAlpha = 1; }
   const [x0, y0, x1, y1] = P.brow[sex]; g.globalAlpha = 0.72; g.drawImage(mask(br, brow, src === 'dark' ? hairCol.clone().lerp(new THREE.Color('#1c130e'), 0.62) : hairCol, 1.1), x0, 512 - y1, x1 - x0, y1 - y0); g.globalAlpha = 1;
   teeth(g, up(TEETH)); eye(g, up(P.rects.eye), eyeCol, src === 'dark');

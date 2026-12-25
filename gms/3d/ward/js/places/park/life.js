@@ -1,7 +1,7 @@
 // What moves in the park by itself: ducks, ibises, falling petals, and somebody walking a dog across the road. They only ever swim, stroll or fly away.
 import * as THREE from 'three';
 import { Bones, wrap } from '../../mobs/rig.js';
-import { Flesh, bead, coat } from '../../wildlife/flesh.js';
+import { Flesh, bead, coat, slowly } from '../../wildlife/flesh.js';
 import { POND, JETTY, pondD, landAt } from './plan.js';
 import { RIPPLES } from './ground.js';
 import { TREES, PLACEMENTS } from './layout.js';
@@ -62,7 +62,7 @@ function petals() {
 }
 export async function createParkLife({ scene, world, lighting, paint = null, quality = 'high', turn = null }) {
   const free = (x, z) => world.free(x, z) && pondD(x, z) > 0.4, small = [], make = [...(quality === 'low' ? ['brown', 'green'] : ['brown', 'green', 'brown', 'white', 'brown']).map((c, i) => () => createDuck(i, c)), ...[0, 1, 2].slice(0, quality === 'low' ? 1 : 3).map(i => () => createIbis(i, free)), ...(quality === 'low' ? [] : [() => createWalker()])];
-  for (const f of make) { small.push(f()); await turn?.(); }
+  for (const f of make) { small.push(turn ? await slowly(f, turn) : f()); await turn?.(); }
   const fall = quality === 'low' ? null : petals();
   for (const s of small) { paint?.(s.object); lighting.addBody && !s.far ? lighting.addBody(s.object) : lighting.adopt(s.object); scene.add(s.object); } if (fall) scene.add(fall);
   return { small, petals: fall, update(dt, hero, camera) { const c = camera?.position; for (const s of small) { const p = s.object.position, d = c ? hypot(p.x - c.x, p.z - c.z) : 0; s.mesh.visible = d < (s.far ? 60 : 36); s.update(dt, hero); } },
