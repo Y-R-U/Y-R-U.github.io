@@ -1,5 +1,6 @@
 // One AudioContext for the whole game, its buses and volumes, and the ways a phone can take the sound away.
 //   music, ambience and effects -> ducked -> master;   voices -> master;   master -> dull -> limiter -> soft ceiling -> speaker
+import { context } from './context.js';
 const KEY = 'ward.sound', DEFAULTS = { music: 0.7, fx: 0.9, voice: 1 };
 const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY)) || {}, o = {}; for (const k in DEFAULTS) o[k] = s[k] >= 0 && s[k] <= 1 ? s[k] : DEFAULTS[k]; return o; } catch { return { ...DEFAULTS }; } };
 export function createCore() {
@@ -14,11 +15,9 @@ export function createCore() {
   }
   const core = {
     volume, bus, build, get running() { return ctx?.state === 'running'; }, get made() { return !!ctx; },
-    // made on first use; silent until the player has touched something
+    // silent until the player has touched something
     get ctx() {
-      if (ctx) return ctx; const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPhones: the silent switch wins */ }
-      try { ctx = new C({ latencyHint: 'interactive' }); } catch { return null; } Object.assign(bus, build(ctx)); return ctx;
+      if (ctx) return ctx; ctx = context(); if (!ctx) return null; Object.assign(bus, build(ctx)); return ctx;
     },
     set(kind, v) { volume[kind] = Math.min(1, Math.max(0, v)); try { localStorage.setItem(KEY, JSON.stringify(volume)); } catch { /* not kept */ } if (!ctx) return; const to = (n, x) => n.gain.setTargetAtTime(curve(x), ctx.currentTime, 0.03); if (kind === 'music') to(bus.music, volume.music); if (kind === 'fx') { to(bus.fx, volume.fx); to(bus.ambience, volume.fx); } if (kind === 'voice') to(bus.voices, volume.voice); },
     reset() { for (const k in DEFAULTS) core.set(k, DEFAULTS[k]); },

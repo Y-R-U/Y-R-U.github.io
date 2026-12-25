@@ -4,6 +4,7 @@
 //   sitting down and getting up (seat.js) take about two seconds: .rising is true until somebody who was told to stand may be sent off
 //   person.move.pull: 0..1, how fast the object may go on: whoever moves it multiplies its step by this, so that it waits at a sharp corner for the body to come round
 //   person.move.say({ id, text, env, rate, time })  time: () => seconds into the voice file    person.move.hush()    person.move.rest('folded' | 'sides')
+//   person.move.hear({ text, env, time, at }): the hero speaks; anybody's will do, everybody hears it
 // Every movement has a reason: a phrase, a stressed word, a breath, somebody to look at. Nothing here is a sine wave but the breath. Nothing is allocated between two lines.
 import * as THREE from 'three';
 import { HANDS, RESTS, GESTURES } from './poses.js';
@@ -85,6 +86,8 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
     marks.forEach(([name, word, hand], i) => { const t = typeof word === 'number' ? word : L.at(word); if (t === null) return; const n = marks[i + 1], nt = n ? (typeof n[1] === 'number' ? n[1] : L.at(n[1])) : null; line.do ||= []; line.do.push({ name, t, hand: hand === 'l' ? 0 : hand === 'r' ? 1 : R() < 0.6 ? 1 : 0, until: nt === null ? 1e9 : nt - 0.95 }); });
     return L;
   }
+  // somebody speaks who has no body here, the hero: whoever looks at him takes it in like any other line. at: { x, z } where he is. Returns what ends it
+  function hear({ text = '', env = null, rate = 50, time, at }) { const l = { L: env ? readLine(env, rate, text) : { phrases: [[0, text.length / 15]] }, ask: /\?\s*$/.test(text), get now() { return time(); } }; VOICE.line = l; VOICE.by = { object: { position: at } }; return () => { if (VOICE.line === l) VOICE.line = null; }; }
   function hush(soft) { if (line) { if (VOICE.line === line) VOICE.line = null; wants = line.ask ? 2 : 1; ear.next = clock + (line.ask ? 0.5 : 1.4) + R(); ear.n = 0; knitTo = 0; } line = null; idle = 1.2 + R(); if (!soft) for (const a of arms) for (let i = 2; i < a.length; i++) { const o = a[i]; if (o.from < 1e8 && o.till > clock) { if (o.from > clock) o.from = 1e9; else o.till = max(clock, o.from + o.take * 0.7); } } }
 
   // ---- once a frame ----
@@ -176,5 +179,5 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   };
   // the story sets the mouth after update(): it hands over the loudness, the shapes come from here
   const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice, knit); }; const dice = rng(seed + 5);
-  return person.move = { hang, touch, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
+  return person.move = { hang, touch, say, hear, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
 }

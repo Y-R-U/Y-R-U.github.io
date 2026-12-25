@@ -172,7 +172,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     },
     // spells light up whatever is under root
     shine: root => real.fx.lights.patch(root),
-    async warm(forge, turn, ...a) { const s = stage; await real.warm(forge, turn, ...a); await thin.grow(forge, turn); await lair.grow(forge, turn); await game.happen.grow(forge, turn); if (stage === s) swap(real); },      // the place may have been left meanwhile
+    async warm(forge, turn, ...a) { const s = stage; await real.warm(forge, turn, ...a); await thin.grow(forge, turn, ...a); await lair.grow(forge, turn); await game.happen.grow(forge, turn); if (stage === s) swap(real); },      // the place may have been left meanwhile
     // the rest: nothing here is needed to go on
     async settle(turn) { const s = stage; if (!audio) { const [{ audio: a }, { addVolumes }] = await Promise.all([import('../audio/index.js'), import('../ui/volume.js')]); await turn(true); if (!audio) { audio = a; addVolumes(a); } } if (stage === s && !heard) { heard = true; audio.enter(game, s); } },
     // once the place stands: in case the player left it in the other world

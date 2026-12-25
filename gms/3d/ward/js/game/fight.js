@@ -28,7 +28,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
   const hand = new THREE.Vector3(), feet = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), w = new THREE.Vector3();
   const P = { x: 0, z: 0, r: HERO.radius, y: 1.55, safe: false, face: { x: 0, z: -1 } }, cools = {}, hits = new Map();
   let play = null, playT = 0, spin = 0, bright = null, keeper = null, stage = null, mobs = null, twin = null, target = null, chosen = false, on = false, swing = null, sharp = 0, proof = 0, hat = 0, wick = 0, slick = 0, truce = 0, queued = 0, combo = 0, comboT = 0, calm = 99, idle = 99, stop = 0, venom = 0, shield = null, hedge = null, aimT = 0, slow = 0, hopT = 9, sleepers = [], gained = {}, health = HERO.health, down = 0, lying = 0;
-  const ring = new THREE.Mesh(ringShape(), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.name = 'fx:ring'; ring.renderOrder = 4; ring.userData.noOcclude = ring.userData.dynamic = true; ring.visible = false;
+  const ring = new THREE.Mesh(ringShape(), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true })); ring.name = 'fx:ring'; ring.renderOrder = 4; ring.userData.noOcclude = ring.userData.dynamic = true; ring.visible = false;
   tool.tell = (what, d) => tell('tool', { what, ...d }); tool.object.visible = false; const marks = createMarks();
   const foes = () => keeper?.awake ? [...mobs.list, keeper.mob] : mobs.list;
   const most = () => Math.round(HERO.health + HERO.perLevel * (skills.level('striking') + skills.level('warding') - 2));

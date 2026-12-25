@@ -16,13 +16,14 @@ import { mountPlace } from './places/stage.js';
 import { createSave } from './game/save.js';
 import { createGame } from './game/index.js';
 import { heroIs } from './people/index.js';
+import { context } from './audio/context.js';
 
 const boot = window.__boot, query = new URLSearchParams(location.search), $ = s => document.querySelector(s), mark = n => performance.mark('ward:' + n);
 const breathe = () => turn(true);
 const WORDS = { ward: { rooms: 'Painting the walls', things: 'Making the beds', light: 'Letting the daylight in', ready: 'Signing you in' }, home: { rooms: 'Moving the walls', things: 'Finding the furniture', light: 'Letting the afternoon in', ready: 'Wiping your feet' }, bush: { rooms: 'Growing the trees', things: 'Laying the track', light: 'Letting the morning in', ready: 'Tying your laces' }, park: { rooms: 'Mowing the lawn', things: 'Putting out the benches', light: 'Letting the afternoon in', ready: 'Finding the gate' }, road: { rooms: 'Digging the hole', things: 'Putting the cones out', light: 'Letting the morning in', ready: 'Walking round the hole' }, station: { rooms: 'Rain on the roof', things: 'Somebody finds a blanket', light: 'Turning the lamps down', ready: 'The kettle clicks off' }, unit: { rooms: 'Opening the curtains', things: 'Somebody puts the kettle on', light: 'The rain moves off', ready: 'Toast, by the smell of it' } };
 
 async function start() {
-  mark('modules'); boot.step('Unlocking the door', 0.08);
+  mark('modules'); boot.step('Unlocking the door', 0.08); context();
   const surface = $('#view'), canvas = $('#c'), hudRoot = $('#hud');
   let lost = false;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (window.__seen) save.write(); $('#lost').hidden = false; });

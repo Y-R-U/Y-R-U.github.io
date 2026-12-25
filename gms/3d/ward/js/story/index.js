@@ -82,12 +82,17 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
   let hush = null;
   // who sits or lies near turns the head to whoever speaks, if there is nothing else to look at
   function listen(n) { const f = () => headOf(n.id), l = crew().list.filter(o => o !== n && o.here && o.still && !o.gaze && Math.hypot(o.def.x - n.def.x, o.def.z - n.def.z) < 5); for (const o of l) o.gaze = f; return () => { for (const o of l) if (o.gaze === f) o.gaze = null; }; }
+  // the same when the hero speaks. Whoever is on his feet does it too, unless he is on his way or at work; nobody in the other world
+  function heard(l, c, time) {
+    if (stage.twin.world !== 'real') return null; const p = player.pos, room = stage.place.roomAt, own = () => rig.view === 'third' && player.character ? V.copy(player.character.object.position).setY(player.character.object.position.y + 1.6) : camAt, all = crew().list.filter(o => o.here && o.person.move), l1 = riding ? [] : all.filter(o => !o.gaze && !o.path.length && !o.bend && !o.job && Math.hypot(o.def.x - p.x, o.def.z - p.z) < 5 && room(o.def.x, o.def.z) === room(p.x, p.z));
+    for (const o of l1) o.gaze = own; const end = all[0]?.person.move.hear({ text: l.text, env: c?.env, time, at: p }); return () => { end?.(); for (const o of l1) if (o.gaze === own) o.gaze = null; };
+  }
   async function say(id, { as, view = true, cut = null, low = false } = {}) {
     if (skip) return; const me = token, l = all[id], s = speakers[l.who], c = await voice.get(file(id)); if (me !== token) return; if (skip || cut?.()) return;
     const beastly = creature(l.who), at = riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who), h = c && voice.play(c, { pan: at && !inBed ? pan(at) : 0, gain: low ? 0.5 : 1 }), n = who(l.who), from = t, v = ui.speed, read = v.cps ? l.text.length / v.cps + 0.9 : 0, len = Math.max(h ? h.seconds + v.gap : 0, read, h ? 0 : l.text.length / 15 + 0.7);
     ui.say(as || s.name, l.text, s.colour); tapped = false; if (fresh1) { fresh1 = false; opened = performance.now(); } if (view && (typeof view === 'string' || l.who !== 'hero')) ops.view(typeof view === 'string' ? view : l.who);
     const level = h ? () => h.ended ? 0 : h.level() : () => { const q = t - from; return q > l.text.length / 15 ? 0 : clamp(0.35 + 0.4 * Math.sin(q * 13) * Math.sin(q * 4.3 + 1) + 0.25 * Math.sin(q * 21), 0, 1); };
-    const ears = n ? listen(n) : null;
+    const ears = n ? listen(n) : l.who === 'hero' ? heard(l, c, h ? () => h.t : () => t - from) : null;
     hush = () => { h?.stop(); ears?.(); if (n) { n.mouth = null; n.person.move?.hush(); } if (beastly) beastly.mouth = null; talker = null; hush = null; ui.waiting(false); ui.say(null); };
     talker = { id: l.who, at: () => riding ? null : beastly ? beastly.at : l.who === 'hero' ? null : headOf(l.who) }; if (n) { n.mouth = level; n.person.face?.feel(FEEL[id] || n.mood || 'rest'); if (!n.still && !n.path.length && !n.bend) n.person.setPose('talk'); n.person.move?.say({ id: file(id), text: l.text, env: c?.env, time: h ? () => h.t : undefined }); } if (beastly) beastly.mouth = level;
     await until(() => tapped || cut?.() || (v.cps ? t - from > len && (!h || h.ended) : (ui.waiting(t - from > (h ? h.seconds : 1)), false)));

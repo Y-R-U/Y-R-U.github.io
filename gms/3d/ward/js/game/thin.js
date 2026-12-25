@@ -26,7 +26,8 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
     get work() { return rec ? Math.min(1, rec.work / Q.need) : 0; },
     enter(s) { stage = s; twin = s.twin; k = hold = 0; armed = going = false; fixed = {}; const first = spots()[0]; rec = first ? all[stage.place.id] ||= { x: first[0], z: first[1], open: true, work: 0, shut: 0 } : null; },
     leave() { T.twThin.value.w = 0; hush(); mesh.removeFromParent(); mesh.visible = false; stage = twin = rec = null; },
-    async grow(forge, turn) { const s = stage; if (!rec) return; await forge.build(s.scene, forge.meshes(mesh), turn); if (stage === s) s.scene.add(mesh); },
+    // target: the ward's mirror, which needs shaders of its own
+    async grow(forge, turn, target = null) { const s = stage; if (!rec) return; await forge.build(s.scene, forge.meshes(mesh), turn); if (target) await forge.build(s.scene, forge.meshes(mesh), turn, { draw: false, target }); if (stage === s) s.scene.add(mesh); },
     move(x, z) { if (rec) { Object.assign(rec, { open: true, work: 0 }); put([x, z]); hold = 0; } },
     mended(ev) {
       if (!rec || twin.world !== 'real' || OTHERS.has(ev.by)) return; const h = ev.entity.home, mine = ev.by === 'player'; if (mine) fixed[ev.entity.id] = 1; if (rec.open) return;
