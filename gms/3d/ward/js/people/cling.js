@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { exact } from './move/fingers.js';
 const near = [0, 0, 0, 0], far = [0, 0, 0, 0], S = 0.03;
-export function clothOf(person) {
-  const body = person.meshes[0], g = body.geometry, P = g.attributes.position, N = g.attributes.normal, K = g.attributes.kind, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, cells = new Map(), key = (x, y, z) => (x + 64) * 16384 + (y + 8) * 128 + z + 64, c = v => Math.floor(v / S), n = new THREE.Vector3(), hand = body.skeleton.bones.map(b => /^(hand|thumb|index|middle|ring|pinky)/.test(b.name));
+// arms: false leaves the sleeves out, for what lies on the trunk only
+export function clothOf(person, { arms = true } = {}) {
+  const body = person.meshes[0], g = body.geometry, P = g.attributes.position, N = g.attributes.normal, K = g.attributes.kind, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, cells = new Map(), key = (x, y, z) => (x + 64) * 16384 + (y + 8) * 128 + z + 64, c = v => Math.floor(v / S), n = new THREE.Vector3(), not = arms ? /^(hand|thumb|index|middle|ring|pinky)/ : /^(hand|thumb|index|middle|ring|pinky|upperarm|lowerarm)/, hand = body.skeleton.bones.map(b => not.test(b.name));
   for (let i = 0; i < P.count; i++) if (K.getX(i) < 0.5 && K.getY(i) < 0.5 && !hand[si.getX(i)]) { const k = key(c(P.getX(i)), c(P.getY(i)), c(P.getZ(i))); cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]); }
   // the four nearest corners of the cloth, with weights
   function find(x, y, z) {

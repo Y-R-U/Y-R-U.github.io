@@ -49,6 +49,19 @@ function even(g, wide, mid, line, from = null) {      // from: another face whos
   }
   g.putImageData(d, X, Y);
 }
+// The upper lids are a narrow strip while the eye is open and four times as high when it is closed: the painted folds in it would be drawn out into creases.
+// One smooth colour there, a little darker at the lashes and in the fold. EDGE, FOLD: lash line and fold in points of the picture, by points outward from the middle of the eye.
+const lid = (T, x) => { let i = 1; while (i < T.length - 1 && x > T[i][0]) i++; const a = T[i - 1], b = T[i], k = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * k; };
+const EDGE = [[-16, 168.5], [-12, 167], [-7, 165], [-3.5, 163.3], [0, 162], [4, 161.6], [8, 162], [11, 163], [13, 164], [16, 166.5], [20, 167], [27, 167.5]], FOLD = [[-16, 164.5], [-12, 162.5], [-9, 160.6], [-5, 158], [0, 156.2], [4, 155.8], [9, 156.8], [13, 158.5], [16, 161], [20, 162.5], [27, 163.5]];
+function lids(g, fold, red) {
+  const X = 178, Y = 146, W = 156, H = 28, d = g.getImageData(X, Y, W, H), p = d.data, o = p.slice(), f = g.getImageData(236, 96, 40, 20).data, c = [0, 0, 0]; for (let i = 0; i < f.length; i += 4) for (let j = 0; j < 3; j++) c[j] += f[i + j] * 4 / f.length;
+  for (const [m, s] of [[300, 1], [212, -1]]) { const R = []; for (let x = -20; x <= 30; x++) { const y = Math.round(lid(FOLD, x)) - 4, r = [0, 0, 0]; for (let k = -1; k < 2; k++) for (let j = 0; j < 3; j++) r[j] += o[((y + k - Y) * W + m + s * x - X) * 4 + j] / 3; R.push(r); }
+    for (let x = -18; x <= 27; x++) { const e = lid(EDGE, x), u = lid(FOLD, x), a = [0, 0, 0]; let n = 0; for (let k = -9; k <= 9; k++) { const r = R[x + 20 + k]; if (r) { const w = 10 - Math.abs(k); n += w; for (let j = 0; j < 3; j++) a[j] += r[j] * w; } }
+      for (let y = Math.floor(u) - 3; y <= e + 3; y++) { const t = (e - y) / (e - u), w = soft(-18, -11, x) * soft(27, 18, x) * soft(1.5, 0.95, t) * soft(e + 3, e + 1, y); if (w <= 0) continue; const k = (1 - 0.20 * soft(0.16, -0.05, t)) * (1 - fold * Math.exp(-(((t - 1) / 0.28) ** 2))), i = ((y - Y) * W + m + s * x - X) * 4; for (let j = 0; j < 3; j++) p[i + j] += ((a[j] / n * 0.7 + c[j] * 0.3) * k * (j ? 1 - red : 1) - p[i + j]) * w; } } }
+  g.putImageData(d, X, Y);
+}
+// the same strip in the relief, laid flat. k: size of that picture against the skin
+function flatLids(h, k) { h.save(); h.scale(k, k); h.filter = 'blur(1px)'; h.fillStyle = '#8080ff'; for (const [m, s] of [[300, 1], [212, -1]]) { h.beginPath(); for (let x = -16; x <= 19; x++) h.lineTo(m + s * x, lid(FOLD, x) - 0.5); for (let x = 19; x >= -16; x--) h.lineTo(m + s * x, lid(EDGE, x) + 1.5); h.fill(); } h.restore(); }
 // dark skin: the painted picture is far too deep to be lit; the cheeks get this colour and everything else keeps its distance to them
 const DEEP = { dark: [127, 96, 80], deep: [104, 78, 65] };
 function deepen(g, to) {
@@ -81,7 +94,7 @@ function uniform(g, r, col) {
 export async function atlas({ sex, outfit, file, P, C, eyeCol, hairCol, skin, brow, stubble, aged, colors, lod, turn }) {
   const [src, tone] = SKINS[skin] || SKINS.light, tex = aged && src !== 'dark' ? 'old' : src === 'light' && sex === 'woman' ? 'fair' : src;
   const [sk, skn, cl, cln, br, st, lined] = await Promise.all([image(`skin_${sex}_${tex}`), image(`skin_${sex}_n`), image(`outfit_${sex}_${file}`), image(`outfit_${sex}_${file}_n`), image(`brow_${sex}`), image('stubble'), aged && src === 'dark' ? image(`skin_${sex}_old`) : null]);
-  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); sockets(g); await turn?.(); if (tex === 'old') even(g, 0.55, 0.5, 0); else if (src === 'dark') even(g, 0.5, 0.45, 0, lined); else if (sex === 'man' || src === 'medium') even(g, 0.35, 0.4, 0); await turn?.(); if (src === 'dark') deepen(g, DEEP[skin]); else tint(g, [0, 0, 512, 512], tone);
+  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); sockets(g); await turn?.(); if (tex === 'old') even(g, 0.55, 0.5, 0); else if (src === 'dark') even(g, 0.5, 0.45, 0, lined); else if (sex === 'man' || src === 'medium') even(g, 0.35, 0.4, 0); lids(g, tex === 'fair' ? 0.22 : 0.1, tex === 'fair' ? 0.05 : 0.02); await turn?.(); if (src === 'dark') deepen(g, DEEP[skin]); else tint(g, [0, 0, 512, 512], tone);
   if (sex === 'man' && stubble > 0) { g.globalAlpha = stubble; g.imageSmoothingEnabled = true; g.drawImage(mask(st, 0, src === 'dark' ? '#120d0b' : '#3c3632'), 0, 0, 512, 362); g.globalAlpha = 1; }
   const [x0, y0, x1, y1] = P.brow[sex]; g.globalAlpha = 0.72; g.drawImage(mask(br, brow, src === 'dark' ? hairCol.clone().lerp(new THREE.Color('#1c130e'), 0.62) : hairCol, 1.1), x0, 512 - y1, x1 - x0, y1 - y0); g.globalAlpha = 1;
   teeth(g, up(TEETH)); eye(g, up(P.rects.eye), eyeCol, src === 'dark');
@@ -93,7 +106,7 @@ export async function atlas({ sex, outfit, file, P, C, eyeCol, hairCol, skin, br
   if (outfit === 'patient') { g.fillStyle = '#f2f3f1'; g.fillRect(...r.band); g.fillStyle = '#30383c'; g.font = '7px Arial'; g.fillText('BAY 3   014-882', r.band[0] + 30, r.band[1] + 9); for (let i = 0; i < 16; i++) g.fillRect(r.band[0] + 108 + i * 2.3, r.band[1] + 4, i % 3 ? 1 : 1.6, 6); }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   let normalMap = null;
-  if (lod !== 'low') { const n = canvas(768, 384), h = n.getContext('2d'); h.drawImage(skn, 0, 0); h.drawImage(cln, 384, 0); normalMap = new THREE.CanvasTexture(n); normalMap.anisotropy = 4; }
+  if (lod !== 'low') { const n = canvas(768, 384), h = n.getContext('2d'); h.drawImage(skn, 0, 0); flatLids(h, skn.width / 512); h.drawImage(cln, 384, 0); normalMap = new THREE.CanvasTexture(n); normalMap.anisotropy = 4; }
   return { map, normalMap, deep: src === 'dark' ? 1 : 0, px: 1024 * 512 + (normalMap ? 768 * 384 : 0) };
 }
 const hairTex = new Map();
