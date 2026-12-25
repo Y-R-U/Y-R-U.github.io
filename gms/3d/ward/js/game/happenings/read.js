@@ -39,15 +39,17 @@ const TEXT = {
     letterbox4: ['There is a card in the slot: "We called while you were out." It is addressed to a gnome.', q => q.deeds.grout ? '"Mr Grout is back from his travels and is not receiving."' : '"Mr Grout is out."'],
   },
 };
+// written on one side only
+const FRONT = /^(parksign|roadsign|infoboard|mapboard)/;
 export default {
   id: 'read', places: Object.keys(TEXT),
   create(C, s) {
-    if (!TEXT[C.here]) return null; const T = { ...TEXT[C.here] }; if (C.here === 'park') for (let i = 1; i <= 16; i++) T[GWEN + i] = BENCH(i); s.seen ||= {}; const list = Object.keys(T).filter(id => C.sim.get(id)); let look = 0, now = null, busy = 0;
+    if (!TEXT[C.here]) return null; const T = { ...TEXT[C.here] }; if (C.here === 'park') for (let i = 1; i <= 16; i++) T[GWEN + i] = BENCH(i); s.seen ||= {}; const list = Object.keys(T).filter(id => C.sim.get(id)); let look = 0, now = null, busy = 0; const p = C.player.pos;
     const text = id => { const q = T[id][C.real ? 0 : 1], b = C.state('band'); return typeof q === 'function' ? q({ deeds: C.deeds, n: (C.state('lost').in || []).length, played: !!b.played }) : q; }, benches = () => Object.keys(s.seen).filter(k => k.startsWith('r:' + GWEN)).length;
     return {
       offer() { return now && busy <= 0 && C.free() && !C.fight.engaged ? { text: 'Read it', icon: 'read', need: 0.35, low: true, at: now, done() { const id = now.id, l = text(id), k = (C.real ? 'r:' : 'm:') + id; C.game.remark(l, 'read', 0); busy = 3; if (s.seen[k]) return; s.seen[k] = 1; C.save(); C.game.tell('read', { id, real: C.real }); if (C.real && id.startsWith(GWEN)) s.bench = (s.bench || 0) + 1; } } : null; },
       update(dt) {
-        busy -= dt; if ((look -= dt) > 0) return; look = 0.2; now = null; let best = 1.75; for (const id of list) { const e = C.sim.get(id); if (e.state !== 'here' || e.step > 1) continue; const d = C.far(e.x, e.z); if (d < best && C.facing(e.x, e.z, 0.7)) { best = d; now = e; } }
+        busy -= dt; if ((look -= dt) > 0) return; look = 0.2; now = null; let best = 1.75; for (const id of list) { const e = C.sim.get(id); if (e.state !== 'here' || e.step > 1 || FRONT.test(id) && (p.x - e.x) * Math.sin(e.rot) + (p.z - e.z) * Math.cos(e.rot) < 0.1) continue; const d = C.far(e.x, e.z); if (d < best && C.facing(e.x, e.z, 0.7)) { best = d; now = e; } }
         if (C.here !== 'park' || !C.calm()) return; const n = benches(); if (n === 2) C.think('gwen2', "That one's for Gwen as well."); if (n >= 4) { C.think('gwen4', 'Four benches, four views, all Gwen. She must have been hard to please.'); C.merv('gwen', "You've been reading the benches. Gwen. My wife. She never could decide which view, so I stopped asking and did them all."); }
       },
       leave() {},

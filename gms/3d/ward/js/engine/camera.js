@@ -33,6 +33,8 @@ export function createCamera(room, eye) {
   function need(axis, a, b) { let d = 0; for (let i = 0; i < count; i += 3) for (let j = 0; j < count; j += 3) d = Math.max(d, (pts[i + axis] - pts[j + axis] + b * pts[i + 2] - a * pts[j + 2]) / (b - a)); return d; }
   // critically damped: starts and ends softly, whatever the goal does
   function follows(k, to, dt, w) { const v = 'v' + k, a = w * w * (to - shift[k]) - 2 * w * shift[v]; shift[v] += a * dt; if (broad) shift[v] = clamp(shift[v], -9, 9); shift[k] += shift[v] * dt; }
+  // something to watch from the third-person view: the camera comes down to `to` (radians below level) while nobody turns it up or down by hand
+  const watch = { on: false, to: 0, off: 0, moved: 0, own: false };
   const rig = {
     get groundAt() { return land.flat ? null : land.at; }, camera, yaw: 0, pitch: 0, tilt: 0, focus, dist: 0,
     roof: 0,      // words at the top of the picture: how far down it is taken, in pixels
@@ -44,11 +46,13 @@ export function createCamera(room, eye) {
     // t: { x, z, h } to keep in view, null to let go
     frame(t) { fight.on = !!t; if (t) { fight.r = t.r || 0.3; fight.help = t.help !== false; const far = fight.k < 0.02; fight.x = far ? t.x : fight.x; fight.z = far ? t.z : fight.z; fight.tx = t.x; fight.tz = t.z; fight.h = t.h; fight.also = t.also || null; } },
     get dip() { return fight.dip; },
+    // to: null lets go
+    watch(to) { const on = to !== null; if (on !== watch.on) { watch.moved = 0; watch.own = false; } watch.on = on; if (on) watch.to = to; }, get watching() { return watch.off; },
     setZoom(z) { zoomTo = clamp(z, 0, 1); },
     snap() { zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; shift.x = shift.y = shift.d = shift.vx = shift.vy = shift.vd = 0; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
     look(dx, dy, sens) {
       const k = 0.0046 * sens * (view === 'third' ? 1 : camera.fov / 72);
-      rig.yaw -= dx * k; thumb = 0;
+      rig.yaw -= dx * k; thumb = 0; if (watch.on && !watch.own && (watch.moved += Math.abs(dy)) > 40) { watch.own = true; rig.tilt += watch.off; watch.off = 0; }
       if (view === 'first') rig.pitch = clamp(rig.pitch - dy * k, -1.35, 1.3);
       else { const b = basePitch(zoomTo); rig.tilt = clamp(rig.tilt + dy * k, 0.1 - b, 1.45 - b); }
     },
@@ -68,7 +72,8 @@ export function createCamera(room, eye) {
       const apart = Math.hypot(fight.x - p.x, fight.z - p.z), fov1 = fovFirst + fight.k * 9 * smoothstep(camera.aspect, 0.7, 1.6), low1 = eye - 0.10 * fight.k;
       { const a = fight.on ? Math.max(0, Math.atan2(low1 - fight.h * 0.70, Math.max(0.9, apart)) - degToRad(fov1) * 0.12) * (1 - smoothstep(apart, 3.5, 7)) : 0; fight.dip += (a - fight.dip) * (1 - Math.exp(-dt * 5));
         const b = fight.on && fight.h > 2.2 ? Math.max(0, Math.atan2(fight.h * 1.08 - low1, Math.max(0.9, apart)) - degToRad(fov1) * 0.32) : 0; fight.rise += (Math.min(b, 0.45) - fight.rise) * (1 - Math.exp(-dt * 4)); }
-      const down = lerp(-rig.pitch + Math.max(0, fight.dip - Math.max(0, -rig.pitch)) - Math.max(0, fight.rise - Math.abs(rig.pitch)), clamp(basePitch(zoom) + rig.tilt, 0.1, 1.45), e);
+      { const b = clamp(basePitch(zoom) + rig.tilt, 0.1, 1.45), on = watch.on && !watch.own && !fight.on && view === 'third'; watch.off += ((on ? Math.min(0, watch.to - b) : 0) - watch.off) * (1 - Math.exp(-dt * 1.4)); if (!on && Math.abs(watch.off) < 1e-3) watch.off = 0; }
+      const down = lerp(-rig.pitch + Math.max(0, fight.dip - Math.max(0, -rig.pitch)) - Math.max(0, fight.rise - Math.abs(rig.pitch)), clamp(basePitch(zoom) + rig.tilt + watch.off, 0.1, 1.45), e);
       const whole = fit(rig.yaw, down), lift = whole.shift * wide * e;
       rig.dist = NEAR_DIST * (far / NEAR_DIST) ** zoom * lerp(1, whole.dist / far, wide) * e;
       const sy = Math.sin(rig.yaw), cy = Math.cos(rig.yaw), sp = Math.sin(down), cp = Math.cos(down);

@@ -90,8 +90,8 @@ export const TUNE = {
     // instead of the station: after a wrecked ward, or when `trips` journeys within `lately` seconds went both to the ward and the station. days: good ones, one more from `heavy` on, never past `most`
     unit: { trips: 3, lately: 5400, days: 3, heavy: 30, most: 7, things: 3, least: 45, slow: 330, broke: 4, pause: 14, hurry: 40 },
   },
-  // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time; miss: until one that is on somewhere else, and that nobody knows of, gives way to one where the hero is
-  happen: { first: 240, pause: [360, 540], wait: 1500, keep: 600, miss: 240 },
+  // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time; miss: until one that is on somewhere else, and that nobody knows of, gives way to one where the hero is; heard: the same when somebody at home has only spoken of it
+  happen: { first: 240, pause: [360, 540], wait: 1500, keep: 600, miss: 240, heard: 600 },
   // small things to find after a fight (js/game/happenings/lost.js), seconds of play: before the first; from one to the next; until one left lying turns up somewhere else
   lost: { first: 20, pause: [180, 260], gone: 240 },
   // the band: seconds from the last one who joins to the evening itself

@@ -33,6 +33,7 @@ export function createAir({ room, fixed = FIXED, drips = DRIPS, dome = skyDome, 
     geo = points.geometry; geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('k', new THREE.BufferAttribute(K, 4)); geo.setAttribute('c', new THREE.BufferAttribute(C, 3)); lampsMoved();
   }
   function lampsMoved() {
+    if (!geo) return;      // build() comes back here
     const { position: p, k, c } = geo.attributes, room = fixed.map(f => [...f.at, ...f.color]);
     for (const m of more) if (m.of) { m.pos.set(...m.at).applyMatrix4(m.of.node.matrixWorld); m.power = m.scale * m.of.power; }
     [...lamps, ...more].forEach((l, i) => { i += MOTES; const glare = l.glare ?? l.def?.glare ?? 0.34; p.setXYZ(i, l.pos.x, l.pos.y, l.pos.z); k.setXYZW(i, l.phase || 0, l.power > 0.02 ? l.def?.halo ?? l.size : 0, l.fall ? 2 : 1, l.fall || 0); c.setXYZ(i, ...l.color.map(v => v * (l.fall ? 1.3 : glare) * Math.min(1, l.power * 2)));

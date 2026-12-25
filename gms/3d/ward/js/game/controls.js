@@ -24,7 +24,7 @@ export function createControls({ hud, on, look }) {
   const hit = make('button', 'fb', svg(ICON.sword), box); hit.id = 'bHit'; hit.setAttribute('aria-label', 'Attack'); const slots = [0, 1, 2, 3].map(i => { const b = make('button', 'fb sp', `<s></s>${svg('')}`, box); b.id = 'bSp' + i; return b; }), pick = make('div', '', '', box); pick.id = 'learnt'; pick.hidden = true;
   const other = make('button', '', `${svg(ICON.door)}<span></span>`, hud); other.id = 'bAside'; other.hidden = true;
   const moon = make('div', '', `<button type="button" hidden><span></span><svg class="arc" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" pathLength="100"/></svg></button>${MOON}`, hud), wb = moon.firstChild, slide = moon.querySelector('.slide'); moon.id = 'will'; wb.id = 'bWill'; moon.hidden = true;
-  const v = new THREE.Vector3(), last = {}, set = (k, e, p, x) => { if (last[k] !== x) { last[k] = x; e.style[p] = x; } }; const line = make('div', '', '', hud); line.id = 'line'; line.setAttribute('role', 'log'); line.setAttribute('aria-live', 'polite'); let lineT = 0, under = 0, black = false; let held = null, notes = [], noteT = 0, going = 0, mode = null, low = 0, holding = false, pressed = 0, hurtT = 0, begun = null;
+  const v = new THREE.Vector3(), last = {}, set = (k, e, p, x) => { if (last[k] !== x) { last[k] = x; e.style[p] = x; } }; const line = make('div', '', '', hud); line.id = 'line'; line.setAttribute('role', 'log'); line.setAttribute('aria-live', 'polite'); let speaker = '', lineT = 0, under = 0, black = false; let held = null, notes = [], noteT = 0, going = 0, mode = null, low = 0, holding = false, pressed = 0, hurtT = 0, begun = null;
 
   // acts at once, not on release; a finger that slides on turns the view, so one thumb can hit and look
   function button(b, down, up = () => {}, long = null) {
@@ -91,8 +91,8 @@ export function createControls({ hud, on, look }) {
     // first: goes ahead of whatever waits. gain(kind, name, level): what a kill brings is gathered, see news()
     note(text, first = false) { if (first) notes.unshift(text); else notes.push(text); }, gain(kind, name, level) { const l = got[kind], had = l.find(q => q[0] === name); if (had) had[1] = level; else l.push([name, level]); fresh = Math.max(fresh, 0.25); }, later(s) { fresh = Math.max(fresh, s); }, get busy() { return noteT > 0 || !!under || !!this.waiting; },
     // something said by a creature, as a subtitle
-    line(who, text, seconds = 3.4) { lineT = seconds; line.innerHTML = '<b></b><span></span>'; line.firstChild.textContent = who; line.lastChild.textContent = text; line.className = black ? 'on black' : 'on'; under = black || !root.classList.contains('magic') ? 0 : line.getBoundingClientRect().bottom; },
-    hush() { lineT = 0.001; },
+    line(who, text, seconds = 3.4) { lineT = seconds; speaker = who; line.innerHTML = '<b></b><span></span>'; line.firstChild.textContent = who; line.lastChild.textContent = text; line.className = black ? 'on black' : 'on'; under = black || !root.classList.contains('magic') ? 0 : line.getBoundingClientRect().bottom; },
+    hush() { if (lineT > 0) lineT = 0.001; }, get speaking() { return lineT > 0.4 ? speaker : ''; },
     // how far down the words of a creature reach just now, in pixels; notes wait for them
     get under() { return under; }, hurt(k) { hurtT = Math.min(1, hurtT + k); }, get waiting() { return notes.length + got.learnt.length + got.found.length + got.level.length; },
     dark(k, seconds) { black = !!k; line.classList.toggle('black', black); if (black) under = 0; line.style.zIndex = k ? 40 : ''; fade.style.transitionDuration = seconds + 's'; fade.style.opacity = k; fade.style.pointerEvents = k ? 'auto' : 'none'; }, loading(text, k = 0) { fade.innerHTML = text ? `<div><span>${text}</span><u><i style="transform:scaleX(${k.toFixed(3)})"></i></u></div>` : ''; },
