@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { limitArms } from './limits.js';
 import { makePerson } from './index.js';
 import { attach } from './move/index.js';
+import { clothOf } from './cling.js';
 import { createBlobShadow } from '../engine/blob.js';
 import { createSparing } from '../engine/sparing.js';
 import { land } from '../engine/land.js';
@@ -31,18 +32,19 @@ function belongings(id, person) {
 }
 // a towel that lies on the shoulder: front and back follow the jumper it is measured on
 function cloth(person, map, made) {
-  const body = person.meshes[0], pos = body.geometry.attributes.position, sk = body.skeleton, B = person.rig.B, inv = sk.boneInverses[sk.bones.indexOf(B.spine_03)], o = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(inv).invert()), arm = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(B.upperarm_l)]).invert());
+  const body = person.meshes[0], pos = body.geometry.attributes.position, sk = body.skeleton, B = person.rig.B, on = clothOf(person), o = new THREE.Vector3(), arm = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(B.upperarm_l)]).invert());
   const cx = arm.x * 0.62, W = 0.085, skin = (x, y, dir) => { let z = -9; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - x) < 0.026 && Math.abs(pos.getY(i) - y) < 0.026) z = Math.max(z, pos.getZ(i) * dir); return z < -8 ? null : z * dir; }, top = x => { let y = -9, z = 0; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - x) < 0.02 && pos.getY(i) < arm.y + 0.13 && pos.getY(i) > y && Math.abs(pos.getZ(i) - arm.z) < 0.07) { y = pos.getY(i); z = pos.getZ(i); } return [y, z]; };
   const nx = 5, P = [], U = [], I = []; let rows = 0; const col = Array.from({ length: nx }, (_, i) => { const x = cx + (i / (nx - 1) - 0.5) * W * 1.25, [ty, tz] = top(x), l = []; for (const d of [0.23, 0.17, 0.115, 0.065, 0.025]) l.push([x + 0.004 * Math.sin(i * 2.1), ty - d, (skin(x, ty - d, 1) ?? tz + 0.07) + 0.013 + 0.003 * Math.sin(i * 1.9)]); l.push([x, ty + 0.012, tz + 0.028], [x, ty + 0.014, tz - 0.012]); for (const d of [0.03, 0.08, 0.14, 0.2]) l.push([x, ty - d, (skin(x, ty - d, -1) ?? tz - 0.07) - 0.013]); rows = l.length; return l; });
-  for (let j = 0; j < rows; j++) for (let i = 0; i < nx; i++) { const q = col[i][j]; P.push(q[0] - o.x, q[1] - o.y, q[2] - o.z); U.push(i / (nx - 1), j / (rows - 1)); if (i && j) { const a = j * nx + i; I.push(a - nx - 1, a - nx, a, a - nx - 1, a, a - 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = false; made.push(m); B.spine_03.add(m);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < nx; i++) { const q = on.put(on.put(o.set(...col[i][j]), 0.013), 0.013 + 0.003 * Math.sin(i * 1.9 + j * 0.8)); P.push(q.x, q.y, q.z); U.push(i / (nx - 1), j / (rows - 1)); if (i && j) { const a = j * nx + i; I.push(a - nx - 1, a - nx, a, a - nx - 1, a, a - 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = false; made.push(on.cling(m));
 }
 
+// young: how much of the old shape to take off again; whoever is not old has little to give, more makes a caricature
 // cast: who; wear(person) in a cast entry makes what that person carries, { update(n, dt), dispose() }
 export async function createFamily({ cast = FAMILY, scene, camera, surface, world, player, adopt, quality, labels, turn, prepare }) {
   const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); let nav = null, near = null;
   for (const d of cast) {
-    const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(-d.young, d.who.age === 'old' ? undefined : 0.042); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
+    const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (prepare) { o.visible = false; await prepare(o); o.visible = true; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = d.label; tag.hidden = true; labels.append(tag);
     list.push({ id: d.id, def, person, o, shadow, own, tag, label: d.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false, bend: 0, bent: 0, carry: false, held: 0, floor: false, low: 0, come: prepare ? 0 : 1 });

@@ -56,7 +56,9 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   const geo = (p, nn, u, j, w, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true)); g.setIndex(new THREE.BufferAttribute(i, 1)); return g; };
   const g1 = geo(gp, gn, gu, gj, gw, new Uint16Array(idx)); g1.setAttribute('kind', new THREE.BufferAttribute(gk, 4, true));
   const hp = Float32Array.from(H.a['pos_' + sex]), near = H.a.near, hcol = new Float32Array(hp.length), HC = new THREE.Color(hc), sh = H.a.shade;
-  for (let i = 0; i < hp.length / 3; i++) { const v = near[i]; for (let j = 0; j < 3; j++) { hp[i * 3 + j] += pos[v * 3 + j] - base[v * 3 + j]; hcol[i * 3 + j] = sh[i] ? HC.toArray()[j] * 1.55 * (sh[i] / 255) : 0.012; } }
+  for (let i = 0; i < hp.length / 3; i++) { const v = near[i]; for (let j = 0; j < 3; j++) { hp[i * 3 + j] += pos[v * 3 + j] - base[v * 3 + j]; hcol[i * 3 + j] = sh[i] ? HC.toArray()[j] * 1.55 * (sh[i] / 255) : 0.016; } }
+  // lashes: the last 2 x 45 points, three rows from the lid outwards; a third shorter and finer at the ends of the eye
+  { const n = hp.length / 3; for (let e = 0; e < 2; e++) for (let r = 1; r < 3; r++) for (let i = 0; i < 15; i++) { const o = (n - 90 + e * 45 + i) * 3, q = o + r * 45, k = 0.30 + 0.25 * Math.abs(i / 7 - 1) ** 3; for (let j = 0; j < 3; j++) hp[q + j] += (hp[o + j] - hp[q + j]) * k; } }
   const g2 = geo(hp, H.a['nor_' + sex], H.a.uv, H.a.joints, H.a.weights, H.a.index); g2.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
 
   await turn?.();
@@ -77,7 +79,7 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   const meshes = [[g1, mat, 'body'], [g2, hmat, 'hair']].map(([g, mm, nme]) => { const s = new THREE.SkinnedMesh(g, mm); s.name = nme; s.frustumCulled = false; s.castShadow = s.receiveShadow = false; s.bind(skel, new THREE.Matrix4()); body.add(s); return s; });
   let target = null, speedV = 0;
   const api = {
-    object, height: want, poses: POSES, meshes, rig, info: { sex, outfit, skin, hair: style, seed, tris: (idx.length + H.a.index.length) / 3, drawCalls: 2, texels: tex.px + hmap.image.width * hmap.image.height, morphs: { ...mw, ...macro } },
+    object, height: want, poses: POSES, meshes, rig, roots: near, info: { sex, outfit, skin, hair: style, seed, tris: (idx.length + H.a.index.length) / 3, drawCalls: 2, texels: tex.px + hmap.image.width * hmap.image.height, morphs: { ...mw, ...macro } },
     get phase() { return rig.st.phase; }, get pose() { return rig.pose; },
     setOpacity(o) { fade.value = o; object.visible = o > 0.02; },
     setPose(name, opts, snap) { if (POSES.includes(name)) rig.setPose(name, opts && scaleOpts(opts), snap); },

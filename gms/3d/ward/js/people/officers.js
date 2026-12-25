@@ -1,6 +1,7 @@
 // The two on nights at the station. Who they are, what they wear, where they like to be and what they say; js/places/station/folk.js lets them live.
 // They are decent people. They never explain why the hero is here, what counts, or what would help.
 import * as THREE from 'three';
+import { clothOf } from './cling.js';
 const S = Math.PI / 2;
 function wear(person, { stripes, lunch }) {
   const body = person.meshes[0], pos = body.geometry.attributes.position, sk = body.skeleton, B = person.rig.B, made = [], at = b => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(b)]).invert()), chest = at(B.spine_03), arm = at(B.upperarm_l), neck = at(B.neck_01);
@@ -10,8 +11,10 @@ function wear(person, { stripes, lunch }) {
   const star = new THREE.Shape(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 0.017 : 0.024; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   add(mesh(new THREE.ExtrudeGeometry(star, { depth: 0.004, bevelEnabled: false }), '#cfd6da', 0.25, { metalness: 0.9 }), 0.085, y, front(0.085, y) + 0.002, -0.12);
   const radio = add(mesh(new THREE.BoxGeometry(0.042, 0.07, 0.026), '#15181b', 0.6), -0.095, y + 0.005, front(-0.095, y) + 0.013, -0.1), stick = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.07, 6), '#15181b', 0.6); stick.position.set(-0.014, 0.065, 0); radio.add(stick);
-  // on the slope between neck and shoulder joint, and moving with the shoulder
-  for (const s of [-1, 1]) { const x0 = arm.x * 0.80, x1 = arm.x * 1.16, [y0, z0] = top(s * x0), [y1, z1] = top(s * x1), bone = B[s > 0 ? 'clavicle_l' : 'clavicle_r'], o = at(bone), e = mesh(new THREE.BoxGeometry(0.078, 0.007, 0.044), '#141c28', 0.8); e.position.set(s * (x0 + x1) / 2 - o.x, (y0 + y1) / 2 + 0.004 - o.y, (z0 + z1) / 2 - o.z); e.rotation.z = s * Math.atan2(y1 - y0, x1 - x0); bone.add(e); for (let i = 0; i < stripes; i++) { const l = mesh(new THREE.BoxGeometry(0.007, 0.009, 0.038), '#dfe4e6', 0.6); l.position.x = -0.022 + i * 0.019; e.add(l); } }
+  // boards on the slope between neck and shoulder joint: a flat pad and its stripes in one piece that lies on the cloth
+  { const on = clothOf(person), pos = [], col = [], idx = [], p = new THREE.Vector3(); let ya, yb; const slab = (s, x0, x1, half, lift, c, n) => { const o = pos.length / 3, k = new THREE.Color(c), row = 5; for (let i = 0; i <= n; i++) for (const [z, h] of [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0]]) { const x = x0 + (x1 - x0) * i / n, t = (x / arm.x - 0.70) / 0.38; on.put(p.set(s * x, ya[0] + (yb[0] - ya[0]) * t, arm.z + 0.004 + z * half), h ? lift : -0.002); pos.push(p.x, p.y, p.z); col.push(k.r, k.g, k.b); } for (let i = 0; i < n; i++) for (let q = 0; q < row - 1; q++) { const a = o + i * row + q, b = a + row; s > 0 ? idx.push(a, a + 1, b, b, a + 1, b + 1) : idx.push(a, b, a + 1, b, b + 1, a + 1); } for (const i of [0, n]) { const a = o + i * row; for (const [u, v, w] of [[0, 1, 2], [0, 2, 4], [2, 3, 4]]) (i > 0) === (s > 0) ? idx.push(a + u, a + v, a + w) : idx.push(a + u, a + w, a + v); } };
+    for (const s of [-1, 1]) { const x0 = arm.x * 0.70, x1 = arm.x * 1.08; ya = top(s * x0); yb = top(s * x1); const l = x1 - x0; slab(s, x0, x1, 0.021, 0.006, '#141c28', 6); for (let i = 0; i < stripes; i++) slab(s, x0 + l * (0.30 + i * 0.22), x0 + l * (0.30 + i * 0.22) + 0.007, 0.0185, 0.0085, '#c3cacd', 2); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); q.setIndex(idx); q.computeVertexNormals(); on.cling(mesh(q, '#ffffff', 0.75, { vertexColors: true, side: THREE.DoubleSide })); }
   let mug = null; if (lunch) { mug = new THREE.Group(); const b = mesh(new THREE.BoxGeometry(0.17, 0.075, 0.12), '#5f93a8', 0.45), l = mesh(new THREE.BoxGeometry(0.178, 0.018, 0.128), '#e6e2d4', 0.45); b.position.y = 0.04; l.position.y = 0.084; mug.add(b, l); mug.visible = false; person.object.add(mug); }
   return { mug, dispose() { for (const m of made) { m.geometry.dispose(); m.material.dispose(); } } };
 }

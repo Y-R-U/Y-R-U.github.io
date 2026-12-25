@@ -1,0 +1,20 @@
+// Finger shapes (HANDS in poses.js) worked out for one body, and the hanging hands of the hero, who has no movement layer.
+import * as THREE from 'three';
+import { HANDS } from './poses.js';
+import { moreFingers, FINGERS } from './fingers.js';
+const V = THREE.Vector3, Q = THREE.Quaternion, { atan2 } = Math, E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ')), sides = [['l', 1], ['r', -1]];
+const MADE = [0.90, 0.95, 1.05, 1.19], FAN = [0.35, 0, -0.3, -0.6];      // how far the fingers of the mesh are bent, index to little; how they spread
+// axes: how each hand of the mesh lies; fingers(q, shape, side): bones 4 to 18 of an arm, fifteen finger joints
+export function createHands(B) {
+  const basis = (d, f) => new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, f, new V().crossVectors(d, f))), axes = sides.map(([s, g]) => { const d = B['middle_01_' + s].position.clone().normalize(), a = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position), f = new V().crossVectors(d, a).normalize(); if (f.x * g > 0) f.negate(); f.addScaledVector(d, -f.dot(d)).normalize(); return basis(d, f).invert(); });
+  const fan = sides.map(([s]) => { const a = FINGERS.map(f => { const p = B[`${f}_02_${s}`].position; return atan2(p.z, -p.y); }); return a.map(x => x - a[1]); });      // the body was made with its fingers spread
+  function fingers(q, shape, g) { const h = HANDS[shape], fa = fan[g > 0 ? 0 : 1]; h.f.forEach((c, i) => c.forEach((a, k) => eq(q[4 + i * 3 + k], k ? 0 : fa[i] * (h.close ?? 0.7), 0, -g * a))); eq(q[16], 0.10, -g * h.t[0], -g * h.t[0] * 0.5); if (h.at) { const i = g > 0 ? 0 : 1, s = sides[i][0], m = axes[i].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), f = new V(0, 1, 0).applyQuaternion(m), e = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position); e.addScaledVector(d, -e.dot(d)).addScaledVector(f, -e.dot(f)).normalize(); q[16].setFromUnitVectors(B['thumb_02_' + s].position.clone().normalize(), d.clone().multiplyScalar(h.at[0]).addScaledVector(e, h.at[1]).addScaledVector(f, h.at[2]).normalize());
+      // the mesh was made with fingers half bent and not alike on both sides: first say where a finger points, then bend it across the palm
+      const ax = new V().crossVectors(d, f).normalize(), t = new V(); h.f.forEach((c, k) => { const v = B[`${FINGERS[k]}_02_${s}`].position.clone().normalize(), a = MADE[k] + c[0], o = q[4 + k * 3]; t.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(f, Math.sin(a)).addScaledVector(e, FAN[k] * (1 - h.close)).normalize(); o.setFromUnitVectors(v, t); const y = ax.clone().applyQuaternion(o.clone().invert()); q[5 + k * 3].setFromAxisAngle(y, c[1]); q[6 + k * 3].setFromAxisAngle(y, c[2]); }); } eq(q[17], 0, 0, -g * h.t[1]); eq(q[18], 0, 0, -g * h.t[2]); if (h.over) { const m = axes[g > 0 ? 0 : 1].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), s = sides[g > 0 ? 0 : 1][0], ax = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position).cross(d).normalize(); for (const k of [0, 1]) q[17 + k].setFromAxisAngle(ax, h.over[k]); } }
+  return { basis, axes, fingers };
+}
+// loose hands instead of the stiff spread ones the body was made with; the faster, the more closed. Whatever holds something says so afterwards.
+export function looseHands(person) {
+  const B = person.rig?.B; if (!B || !B.index_01_l) return person; moreFingers(person); const { fingers } = createHands(B), on = sides.map(([s, g]) => { const make = n => { const q = Array.from({ length: 19 }, () => new Q()); fingers(q, n, g); return q; }; return { b: FINGERS.flatMap(f => [1, 2, 3].map(k => B[`${f}_0${k}_${s}`])), open: make('loose'), shut: make('fist') }; }), update = person.update; let k = 0.1;
+  person.update = (dt, speed = 0) => { update(dt, speed); k += (0.1 + 0.55 * Math.min(1, Math.max(0, speed - 1) / 2.2) - k) * (1 - Math.exp(-dt * 4)); on.forEach((h, i) => h.b.forEach((b, j) => b.quaternion.copy(h.open[j + 4]).slerp(h.shut[j + 4], i ? k : k * 0.7))); }; return person;
+}

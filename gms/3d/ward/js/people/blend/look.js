@@ -4,7 +4,7 @@ import { image } from './pack.js';
 
 export const SKINS = {   // painted source + multiply tint
   fair: ['fair', '#fbf8f8'], light: ['light', '#f1f1f5'], olive: ['medium', '#f6e2cc'], tan: ['medium', '#dcc6b6'], medium: ['medium', '#efeae8'],
-  brown: ['medium', '#b08a74'], dark: ['dark', '#ffffff'], deep: ['dark', '#dedbd5'],
+  brown: ['medium', '#b08a74'], dark: ['dark', '#d2e2e6'], deep: ['dark', '#bfc4c4'],
 };
 export const HAIRCOL = { black: '#1a1614', darkbrown: '#33241b', brown: '#543a29', chestnut: '#6b4027', auburn: '#7a3e22', blond: '#b08d5c', grey: '#9a9894', white: '#d6d3cc' };
 export const EYECOL = { brown: '#5b3a20', dark: '#38241a', hazel: '#7a6034', green: '#6a7a4c', blue: '#5f86a4', grey: '#7d8a92' };
@@ -22,12 +22,20 @@ const up = ([x, y, w, h], ox = 0) => [ox + x, 512 - y - h, w, h];
 
 function eye(g, r, col) {
   const [x, y, w, h] = r, cx = x + w / 2, cy = y + h / 2, R = w / 2 * 0.555;      // 0.82 rad from centre to edge, iris half angle 0.455 rad
-  const s = g.createRadialGradient(cx, cy, R * 0.8, cx, cy, w * 0.52); s.addColorStop(0, '#d9d3cb'); s.addColorStop(0.55, '#d2c5bb'); s.addColorStop(1, '#b98f82'); g.fillStyle = s; g.fillRect(x, y, w, h);
+  const s = g.createRadialGradient(cx, cy, R * 0.8, cx, cy, w * 0.52); s.addColorStop(0, '#e3ddd6'); s.addColorStop(0.55, '#dbd0c7'); s.addColorStop(1, '#b98f82'); g.fillStyle = s; g.fillRect(x, y, w, h);
   g.save(); g.beginPath(); g.arc(cx, cy, R * 1.04, 0, 7); g.clip();
   const dk = mix(col, '#0b0806', 0.72), lt = mix(col, '#e8d2a4', 0.28), i = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 1.04);
   i.addColorStop(0, mix(col, '#2a1a0e', 0.35)); i.addColorStop(0.35, lt); i.addColorStop(0.72, col); i.addColorStop(0.9, dk); i.addColorStop(1, 'rgba(60,45,38,0.15)'); g.fillStyle = i; g.fillRect(x, y, w, h);
   g.globalAlpha = 0.35; for (let k = 0; k < 70; k++) { const a = k * 2.399, q = 0.42 + 0.12 * Math.sin(k * 7.1); g.strokeStyle = k % 3 ? dk : lt; g.lineWidth = 0.7; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * q, cy + Math.sin(a) * R * q); g.lineTo(cx + Math.cos(a + 0.05) * R * 0.9, cy + Math.sin(a + 0.05) * R * 0.9); g.stroke(); }
+  const low = g.createRadialGradient(cx, cy + R * 0.62, 0, cx, cy + R * 0.62, R * 0.75); low.addColorStop(0, 'rgba(255,238,205,0.34)'); low.addColorStop(1, 'rgba(255,238,205,0)'); g.globalAlpha = 1; g.fillStyle = low; g.fillRect(x, y, w, h);
   g.restore(); const p = g.createRadialGradient(cx, cy, R * 0.33, cx, cy, R * 0.43); p.addColorStop(0, '#060505'); p.addColorStop(1, 'rgba(6,5,5,0)'); g.fillStyle = p; g.beginPath(); g.arc(cx, cy, R * 0.45, 0, 7); g.fill();
+}
+// the painted skins have brown pits round the eyes: the broad shadow is halved, the fine lines stay
+function sockets(g) {
+  const X = 128, Y = 120, W = 260, H = 78, d = g.getImageData(X, Y, W, H), p = d.data, s = canvas(W / 10, H / 6), b = canvas(W, H), h = s.getContext('2d'), k = b.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(g.canvas, X, Y, W, H, 0, 0, W / 10, H / 6); k.drawImage(s, 0, 0, W, H);
+  const q = k.getImageData(0, 0, W, H).data, f = g.getImageData(236, 96, 40, 20).data, c = [0, 0, 0]; for (let i = 0; i < f.length; i += 4) for (let j = 0; j < 3; j++) c[j] += f[i + j] * 4 / f.length;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, u = Math.min(Math.abs(x + X - 211), Math.abs(x + X - 305)) / 34, v = (y + Y - 164) / (y + Y < 164 ? 30 : 20), w = Math.exp(-(u * u + v * v) * 1.1); if (w > 0.03) for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * Math.min(1.6, Math.max(1, c[j] / Math.max(8, q[i + j]))) ** (0.55 * w)); }
+  g.putImageData(d, X, Y);
 }
 function badge(g, [x, y, w, h], name, role) {
   g.fillStyle = '#f4f5f3'; g.fillRect(x, y, w, h); g.fillStyle = '#2D6FA8'; g.fillRect(x, y + h * 0.05, w, h * 0.2); g.fillStyle = '#fff'; g.font = 'bold 9px Arial'; g.textAlign = 'center'; g.fillText('WARD', x + w / 2, y + h * 0.19);
@@ -44,12 +52,12 @@ function uniform(g, r, col) {
 export async function atlas({ sex, outfit, file, P, C, eyeCol, hairCol, skin, brow, stubble, aged, colors, lod }) {
   const [src, tone] = SKINS[skin] || SKINS.light, tex = aged && src !== 'dark' ? 'old' : src === 'light' && sex === 'woman' ? 'fair' : src;
   const [sk, skn, cl, cln, br, st] = await Promise.all([image(`skin_${sex}_${tex}`), image(`skin_${sex}_n`), image(`outfit_${sex}_${file}`), image(`outfit_${sex}_${file}_n`), image(`brow_${sex}`), image('stubble')]);
-  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); tint(g, [0, 0, 512, 512], tone);
+  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); sockets(g); if (src === 'dark') { g.save(); g.globalCompositeOperation = 'color-dodge'; g.fillStyle = '#3b3733'; g.fillRect(0, 0, 512, 512); g.restore(); } tint(g, [0, 0, 512, 512], tone);
   if (sex === 'man' && stubble > 0) { g.globalAlpha = stubble; g.imageSmoothingEnabled = true; g.drawImage(mask(st, 0, src === 'dark' ? '#120d0b' : '#3c3632'), 0, 0, 512, 362); g.globalAlpha = 1; }
   const [x0, y0, x1, y1] = P.brow[sex]; g.globalAlpha = 0.72; g.drawImage(mask(br, brow, hairCol, 1.1), x0, 512 - y1, x1 - x0, y1 - y0); g.globalAlpha = 1;
   eye(g, up(P.rects.eye), eyeCol);
   g.drawImage(cl, 512, 0); const r = Object.fromEntries(Object.entries(C.rects).map(([k, v]) => [k, up(v, 512)]));
-  for (const k of ['front', 'back', 'sl', 'sr']) tint(g, r[k], colors.top); for (const k of ['ll', 'lr']) tint(g, r[k], colors.leg);
+  for (const k of ['front', 'back', 'sl', 'sr']) tint(g, [r[k][0], r[k][1] - 2, r[k][2], r[k][3] + 2], colors.top);      /* some corners lie just above their piece */ for (const k of ['ll', 'lr']) tint(g, r[k], colors.leg);
   if (colors.hood) tint(g, r.badge, colors.top); if (colors.shoe) tint(g, r.shoe, colors.shoe);
   if (colors.uniform) uniform(g, r, colors.uniform);
   if (outfit === 'nurse') { badge(g, r.badge, colors.name, 'NURSE'); g.fillStyle = '#1f3e63'; g.fillRect(...r.lany); g.fillStyle = '#dfe7ec'; for (let i = 0; i < 9; i++) g.fillRect(r.lany[0] + 12 + i * 22, r.lany[1] + 4, 9, 2); }
@@ -76,14 +84,16 @@ export function bodyMaterial({ map, normalMap, fade, hair, eyeRect }) {
       .replace('void main() {', `void main() { ${FADE}\n float kSkin = step(0.5, vKind.x), kEye = step(0.5, vKind.y), kCloth = (1.0 - kSkin) * step(0.6, vKind.w);`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb *= vKind.z; diffuseColor.rgb = mix(diffuseColor.rgb, uScalp, kSkin * smoothstep(0.22, 0.90, vKind.w + 0.24 * (fract(sin(dot(vec2(floor(vMapUv.x * 1500.0 + vMapUv.y * 90.0), 1.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * step(0.02, vKind.w)) * 0.88);
-        vec2 eUv = (vMapUv - uEye.xy) / uEye.zw; float lidSh = mix(0.42, 1.0, smoothstep(0.80, 0.54, eUv.y)) * mix(0.72, 1.0, smoothstep(0.40, 0.2, abs(eUv.x - 0.5)));
+        vec2 eUv = (vMapUv - uEye.xy) / uEye.zw; float lidSh = mix(0.55, 1.0, smoothstep(0.80, 0.56, eUv.y)) * mix(0.78, 1.0, smoothstep(0.40, 0.2, abs(eUv.x - 0.5)));
         diffuseColor.rgb *= mix(1.0, lidSh, kEye);`)
       .replace('#include <roughnessmap_fragment>', `float redness = clamp((diffuseColor.r / max(diffuseColor.g, 0.01) - 2.1) * 0.8, 0.0, 1.0);
         float roughnessFactor = mix(mix(0.42, 0.88, vKind.w), 0.56 - 0.16 * redness + 0.25 * vKind.w, kSkin); roughnessFactor = mix(roughnessFactor, 0.06, kEye);`)
       .replace('vec3 totalDiffuse =', `{ vec3 alb = max(diffuseColor.rgb, vec3(0.004)), irr = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / alb; float lum = dot(irr, vec3(0.3333)), rim = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
           vec3 skinIrr = irr * mix(vec3(1.06, 0.975, 0.93), vec3(1.0), smoothstep(0.25, 1.0, lum)) + lum * rim * rim * vec3(0.07, 0.024, 0.014);
           irr = mix(irr, skinIrr, kSkin) + irr * kCloth * 0.16 * rim * rim * rim;
-          reflectedLight.indirectDiffuse = irr * alb; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectSpecular *= mix(1.0, 0.62, kSkin); }
+          reflectedLight.indirectDiffuse = irr * alb; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectSpecular *= mix(1.0, 0.62, kSkin);
+          // a window in the eye, wherever the light of the place comes from: up and to one side of whoever looks
+          vec3 win = normalize(normalize(vViewPosition) + normalize(vec3(-0.24, 0.27, 0.93))); float gl = dot(normal, win); reflectedLight.directSpecular += kEye * (smoothstep(0.9915, 0.9965, gl) * 1.15 + smoothstep(0.90, 1.0, gl) * 0.05) * min(lum, 1.3) * vec3(1.0, 0.98, 0.95); }
         vec3 totalDiffuse =`);
   };
   m.customProgramCacheKey = () => 'person' + !!normalMap; return m;

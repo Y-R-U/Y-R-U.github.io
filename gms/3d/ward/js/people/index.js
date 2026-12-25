@@ -23,7 +23,7 @@ export const CAST = [
 export async function makePerson(by, opts, _ = null, dress) {
   if (by === 'blend') await (await import('./move/mend.js')).mend(opts);
   const m = await MAKERS[by].load(), person = await m.createPerson(opts);
-  if (by === 'blend') { const { fit } = await import('../story/outfit.js'); await fit(person, opts, dress); }
+  if (by === 'blend') { const { fit } = await import('../story/outfit.js'); await fit(person, opts, dress); if (dress?.stethoscope) (await import('./cling.js')).layHose(person); }
   return { person, label: MAKERS[by].label };
 }
 
@@ -35,5 +35,6 @@ let wear = ['patient', 'casual', 'coat'].includes(q.get('wear')) ? q.get('wear')
 export const heroIs = sex => { if (LOOKS[sex] && !q.has('me')) hero = sex; return hero; };
 export async function createHero(turn = null) {
   const by = q.get('by') === 'code' ? 'code' : 'blend';
-  return (await makePerson(by, by === 'code' ? { sex: hero, outfit: 'patient', seed: 5, age: 0.08, hair: 'brown', quality: 'high' } : { ...LOOKS[hero], outfit: wear, quality: 'high', turn })).person;
+  const { person } = await makePerson(by, by === 'code' ? { sex: hero, outfit: 'patient', seed: 5, age: 0.08, hair: 'brown', quality: 'high' } : { ...LOOKS[hero], outfit: wear, quality: 'high', turn });
+  return by === 'code' ? person : (await import('./move/hands.js')).looseHands(person);
 }

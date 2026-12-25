@@ -6,8 +6,8 @@ import { quat } from '../people/blend/rig.js';
 const { clamp } = THREE.MathUtils, gauss = (d, r) => Math.exp(-d * d / (r * r));
 // smile, inner = inner ends of the brows up, brow = whole brow up, lid = lids lower (+) or wider (-)
 export const MOODS = {
-  rest:     { smile: 0.16, inner: 0.1, brow: 0, lid: 0.14 },
-  soft:     { smile: 0.55, inner: 0.35, brow: 0.3, lid: 0.22 },
+  rest:     { smile: 0.18, inner: 0.16, brow: 0.06, lid: 0.03 },
+  soft:     { smile: 0.55, inner: 0.35, brow: 0.3, lid: 0.13 },
   smile:    { smile: 0.9, inner: 0.24, brow: 0.45, lid: 0.26 },
   worry:    { smile: -0.35, inner: 1.15, brow: 0.1, lid: 0.1 },
   sad:      { smile: -0.15, inner: 0.9, brow: -0.2, lid: 0.32 },
@@ -51,7 +51,13 @@ export async function faceOf(person) {
   const api = {
     mood: 'rest', feel(name, k = 1) { held = 0; const m = MOODS[name] || MOODS.rest, r = MOODS.rest; api.mood = name; for (const c in to) to[c] = r[c] + (m[c] - r[c]) * k; },
     // wrinkles and softness of the head only: k 0..1. Not at the back under the hair, which would let it through. near: how far round the eyes nothing moves
-    async age(k, near = 0.024) { const scalp = G.attributes.kind, d = P.a[`m_${sex}_old`], low = eye[1] - 0.13; for (let i = 0; i < from.length; i++) { const v = from[i], w = clamp((Y(v) - low) / 0.05, 0, 1) * k * (1 - gauss(Math.hypot(Math.abs(X(v)) - eye[0], Y(v) - eye[1]), near)); if (w && P.a.kind[v * 4 + 1] < 128 && (scalp.getW(i) < 0.5 || Z(v) > eye[2] - 0.085)) for (let j = 0; j < 3; j++) pos.array[i * 3 + j] += d[v * 3 + j] * w; } pos.needsUpdate = true; await learn(); },
+    async age(k, near = 0.024) {
+      const scalp = G.attributes.kind, d = P.a[`m_${sex}_old`], low = eye[1] - 0.13, how = v => { const x = X(v), y = Y(v), z = Z(v), i = at[v], w = i < 0 || P.a.kind[v * 4 + 1] > 127 ? 0 : clamp((y - low) / 0.05, 0, 1) * k * (1 - gauss(Math.hypot(Math.abs(x) - eye[0], y - eye[1]), near)), b = i < 0 ? 1 : clamp((z - eye[2] + 0.125) / 0.065, 0, 1); return i >= 0 && scalp.getW(i) < 0.5 ? w : w * b * b * (3 - 2 * b); };
+      for (let i = 0; i < from.length; i++) { const v = from[i], w = how(v); if (w) for (let j = 0; j < 3; j++) pos.array[i * 3 + j] += d[v * 3 + j] * w; }
+      // the hair goes with the skin it grows on
+      const hair = person.meshes[1].geometry.attributes.position, on = person.roots; if (on) { for (let i = 0; i < on.length; i++) { const v = on[i], w = how(v); if (w) for (let j = 0; j < 3; j++) hair.array[i * 3 + j] += d[v * 3 + j] * w; } hair.needsUpdate = true; }
+      pos.needsUpdate = true; await learn();
+    },
     apply(dt) {
       // a smile comes and goes; the eyes keep it a little longer
       held += dt; const fade = to.smile > 0 ? 0.6 + 0.4 * Math.exp(-Math.max(0, held - 1.4) / 1.6) : 1; let move = 0; for (const c in now) now[c] += (to[c] * (c === 'smile' ? fade : 1) - now[c]) * (1 - Math.exp(-dt * (c === 'smile' ? 2.4 : 3.4))); for (const c of CH) move = Math.max(move, Math.abs(now[c] - drawn[c]));

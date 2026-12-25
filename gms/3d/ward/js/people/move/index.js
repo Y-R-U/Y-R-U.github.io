@@ -10,6 +10,7 @@ import { HANDS, RESTS, GESTURES } from './poses.js';
 import { PLAN } from './lines.js';
 import { readLine } from './speech.js';
 import { moreFingers, FINGERS } from './fingers.js';
+import { createHands } from './hands.js';
 import { createMouth } from './mouth.js';
 import { know, track } from './words.js';
 import { createSteps } from './step.js';
@@ -19,7 +20,6 @@ import { createTouch } from './touch.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, exp, atan2, hypot, sqrt } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); };                      // least jerk
 const E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
-const MADE = [0.90, 0.95, 1.05, 1.19], FAN = [0.35, 0, -0.3, -0.6];      // how far the fingers of the mesh are bent, index to little; how they spread
 const ARM = ['clavicle', 'upperarm', 'lowerarm', 'hand'], LAG = [-0.05, 0, 0.045, 0.10], FLAG = [0.17, 0.155, 0.14, 0.125, 0.11];           // shoulder, elbow, wrist, fingers: one after the other
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
 
@@ -30,11 +30,7 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   const names = []; for (const s of ['l', 'r']) { const l = ARM.map(n => B[`${n}_${s}`]); for (const f of FINGERS) for (const k of [1, 2, 3]) l.push(B[`${f}_0${k}_${s}`]); names.push(l); }
 
   // ---- arm shapes are worked out once, seen from the chest ----
-  const basis = (d, f) => new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, f, new V().crossVectors(d, f))), axes = sides.map(([s, g]) => { const d = B['middle_01_' + s].position.clone().normalize(), a = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position), f = new V().crossVectors(d, a).normalize(); if (f.x * g > 0) f.negate(); f.addScaledVector(d, -f.dot(d)).normalize(); return basis(d, f).invert(); });
-  const fan = sides.map(([s]) => { const a = FINGERS.map(f => { const p = B[`${f}_02_${s}`].position; return atan2(p.z, -p.y); }); return a.map(x => x - a[1]); });      // the body was made with its fingers spread
-  function fingers(q, shape, g) { const h = HANDS[shape], fa = fan[g > 0 ? 0 : 1]; h.f.forEach((c, i) => c.forEach((a, k) => eq(q[4 + i * 3 + k], k ? 0 : fa[i] * (h.close ?? 0.7), 0, -g * a))); eq(q[16], 0.10, -g * h.t[0], -g * h.t[0] * 0.5); if (h.at) { const i = g > 0 ? 0 : 1, s = sides[i][0], m = axes[i].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), f = new V(0, 1, 0).applyQuaternion(m), e = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position); e.addScaledVector(d, -e.dot(d)).addScaledVector(f, -e.dot(f)).normalize(); q[16].setFromUnitVectors(B['thumb_02_' + s].position.clone().normalize(), d.clone().multiplyScalar(h.at[0]).addScaledVector(e, h.at[1]).addScaledVector(f, h.at[2]).normalize());
-      // the mesh was made with fingers half bent and not alike on both sides: first say where a finger points, then bend it across the palm
-      const ax = new V().crossVectors(d, f).normalize(), t = new V(); h.f.forEach((c, k) => { const v = B[`${FINGERS[k]}_02_${s}`].position.clone().normalize(), a = MADE[k] + c[0], o = q[4 + k * 3]; t.copy(d).multiplyScalar(Math.cos(a)).addScaledVector(f, Math.sin(a)).addScaledVector(e, FAN[k] * (1 - h.close)).normalize(); o.setFromUnitVectors(v, t); const y = ax.clone().applyQuaternion(o.clone().invert()); q[5 + k * 3].setFromAxisAngle(y, c[1]); q[6 + k * 3].setFromAxisAngle(y, c[2]); }); } eq(q[17], 0, 0, -g * h.t[1]); eq(q[18], 0, 0, -g * h.t[2]); if (h.over) { const m = axes[g > 0 ? 0 : 1].clone().invert(), d = new V(1, 0, 0).applyQuaternion(m), s = sides[g > 0 ? 0 : 1][0], ax = B['index_01_' + s].position.clone().sub(B['pinky_01_' + s].position).cross(d).normalize(); for (const k of [0, 1]) q[17 + k].setFromAxisAngle(ax, h.over[k]); } }
+  const { basis, axes, fingers } = createHands(B);
   function solve(p, side) {
     const [s, g] = sides[side], q = Array.from({ length: 19 }, () => new Q()), m = v => new V(v[0] * g, v[1], v[2]), c = eq(q[0], 0, -g * p.clav[1], g * p.clav[0]);
     const r1 = B['lowerarm_' + s].position, r2 = B['hand_' + s].position, l1 = r1.length(), l2 = r2.length(), d = m(p.at).multiplyScalar(scale), L = clamp(d.length(), abs(l1 - l2) + 0.03, (l1 + l2) * 0.985); d.normalize();
