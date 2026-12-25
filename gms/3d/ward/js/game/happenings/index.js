@@ -11,6 +11,6 @@ export const HAPPENINGS = [queue, grout, lamps, thief, brawl];
 // going on all the time beside them, in this order when several want the button
 export const BESIDE = [lost, band, read];
 export { HOME } from './lines.js';
-export { heroLevel, fit } from '../cast.js';
+export { heroLevel, fit } from '../level.js';
 export { LOOKS } from '../../mobs/data.js';
 export { write } from '../../twin/batch.js';

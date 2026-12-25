@@ -13,7 +13,8 @@ import { createHold } from './hold.js';
 import { createMarks } from './marks.js';
 import { createKeeper } from './keeper.js';
 import { createRival } from './rival.js';
-import { company, heroLevel, learnRate, worth } from './cast.js';
+import { company } from './cast.js';
+import { heroLevel, learnRate, worth } from './level.js';
 import { TUNE } from './tuning.js';
 const { hero: HERO, strike: STRIKE, lock: LOCK, stop: STOP, hop: HOP } = TUNE, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = THREE.MathUtils.clamp;
 const NOBODY = [], HARMLESS = new Set(['light', 'shield', 'heal', 'mend', 'move', 'block']);
@@ -116,7 +117,7 @@ export function createFight({ quality, player, rig, skills, tell, record }) {
     // fixed: { id: 1 } what the hero has put right since the last time
     populate(fixed = {}) {
       mobs.clear(); const all = (stage.place.mobs || []).filter(m => twin.sim.get(m.twin)), id = stage.place.id, P0 = player.pos, room = stage.place.roomAt(P0.x, P0.z), open = r => stage.place.rooms[r]?.open, nav = mobs.brain.nav, last = record.last ||= {}; nav.ready();
-      const same = e => { const r = stage.place.roomAt(e.x, e.z); return r === room || open(r) && open(room) || nav.path(P0.x, P0.z, e.x, e.z, 0.3).reached; };
+      let reach = null; const same = e => { const r = stage.place.roomAt(e.x, e.z); return r === room || open(r) && open(room) || (reach ||= nav.reach(P0.x, P0.z, 0.3))(e.x, e.z); };
       sleepers = all.filter(m => KINDS[m.kind].boss); if (api.crew?.()) { nav.ready(); return; } const list = company({ things: twin.sim.list().filter(e => e.state !== 'away'), mobs: all, at: P0, place: id, beaten: record.places[id] || 0, last: last[id], fixed, hero: heroLevel(skills.level), same, here: e => { const r = stage.place.roomAt(e.x, e.z); return r === room || !!stage.place.rooms[r]?.open && !!stage.place.rooms[room]?.open; } }); if (list.length) last[id] = list.map(m => m.twin); for (const m of list) twin.veil(m.twin, twin.sim.get(m.twin).step < 3); nav.ready();
       for (const m of list) { const e = twin.sim.get(m.twin), o = mobs.spawn(m.kind, m); if (o.up) { o.health = Math.max(1, o.max * e.health / e.max); o.hp = o.health / o.max; } }
       mobs.brain.nav.ready();

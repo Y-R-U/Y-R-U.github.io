@@ -58,6 +58,12 @@ export function createNav({ world, halfW, halfD, cell = 0.2 }) {
     },
     pull(p, R) { const o = [p[0]]; let i = 0; while (i < p.length - 1) { let k = min(p.length - 1, i + 40); while (k > i + 1 && !nav.straight(p[i][0], p[i][1], p[k][0], p[k][1], R)) k--; o.push(p[k]); i = k; } return o; },
     path(x0, z0, x1, z1, R) { const s = nav.search(x0, z0, x1, z1, R); while (!s.done) nav.step(s, 1e9); return s; },
+    // Everywhere one can get to from here, in one go: (x, z) => what path().reached would say. Holds until the furniture moves
+    reach(x0, z0, R) {
+      const a0 = nav.openCell(x0, z0, R * 0.98); if (a0 < 0) return () => false; const been = new Uint8Array(N), st = [a0]; been[a0] = 1;
+      while (st.length) { const c = st.pop(), i = c % W, j = c / W | 0; for (let q = 0; q < 8; q++) { const di = DI[q], dj = DJ[q], a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= D) continue; const o = b * W + a; if (been[o] || space[o] < R || di && dj && (space[c + di] < R || space[c + dj * W] < R)) continue; been[o] = 1; st.push(o); } }
+      return (x, z) => { const b = nav.openCell(x, z, R); return b >= 0 && !!been[b]; };
+    },
     // slides a circle along whatever is there
     move(p, dx, dz, R) {
       const L = hypot(dx, dz), n = max(1, ceil(L / 0.08)); let ok = true;

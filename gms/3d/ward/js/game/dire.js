@@ -1,5 +1,5 @@
 // Creatures far too strong for the hero: who they are, how one can tell from afar, and what the hero says about it. Nobody is ever stopped. No three.js: Node can test it.
-import { fit, heroLevel } from './cast.js';
+import { fit, heroLevel } from './level.js';
 import { TUNE } from './tuning.js';
 // spoken by the hero, as subtitles only
 export const AHEAD = ['Whatever lives round here is a lot tougher than me. Careful now.', 'They look like they\'ve had lunch. I\'d rather not be pudding.', 'I could go over there. I could also go anywhere else.', 'Those are bigger than the last ones. I was only just good at the last ones.'];

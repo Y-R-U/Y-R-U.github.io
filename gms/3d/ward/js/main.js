@@ -145,7 +145,7 @@ async function start() {
         await flesh(s, now); next?.(); await now(true); if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled');
         for (const d of s.place.doors) if (d.to && placeIds.includes(d.to)) { await still(true); await early(d.to, still); } mark('next');
       });
-      if (r !== CANCELLED && stage === s) window.__ready = true;
+      if (r !== CANCELLED && stage === s && !travelling) window.__ready = true;
     })().catch(e => { console.error('ward: not everything could be made ready', e); if (stage === s && !s.twin.open) s.twin.close(); window.__ready = true; });
   }
 
