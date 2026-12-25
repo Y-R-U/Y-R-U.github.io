@@ -4,7 +4,7 @@
 //   lie {surface, back, hinge, pillow}: the object stands at the bed's origin, feet toward +z; back = backrest angle (rad), hinge = its z.
 import * as THREE from 'three';
 import { pack, stats } from './pack.js';
-import { atlas, hairTexture, bodyMaterial, hairMaterial, SKINS, HAIRCOL, EYECOL } from './look.js';
+import { atlas, TEETH, hairTexture, bodyMaterial, hairMaterial, SKINS, HAIRCOL, EYECOL } from './look.js';
 import { createRig, POSES } from './rig.js';
 export { stats, SKINS, HAIRCOL, EYECOL, POSES };
 export const HAIRS = { man: ['short01', 'short02', 'short03', 'short04', 'afro01'], woman: ['ponytail01', 'braid01', 'long01', 'bob02', 'short03'] };
@@ -51,6 +51,8 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   for (let t = 0; t < BI.length / 3; t++) { if (t < nLow && (hide[t >> 3] >> (7 - (t & 7))) & 1) continue; for (let j = 0; j < 3; j++) { const v = BI[t * 3 + j]; if (map[v] < 0) { map[v] = from.length; from.push(v); } idx.push(map[v]); } }
   const n = from.length, m = cp.length / 3, N = n + m, gp = new Float32Array(N * 3), gn = new Float32Array(N * 3), gu = new Float32Array(N * 2), gk = new Uint8Array(N * 4), gj = new Uint8Array(N * 4), gw = new Uint8Array(N * 4), scalp = H.a.scalp;
   for (let i = 0; i < n; i++) { const v = from[i]; for (let j = 0; j < 3; j++) { gp[i * 3 + j] = pos[v * 3 + j]; gn[i * 3 + j] = nor[v * 3 + j]; } gu[i * 2] = P.a.uv[v * 2] * 0.5; gu[i * 2 + 1] = P.a.uv[v * 2 + 1]; for (let j = 0; j < 4; j++) { gk[i * 4 + j] = P.a.kind[v * 4 + j]; gj[i * 4 + j] = P.a.joints[v * 4 + j]; gw[i * 4 + j] = P.a.weights[v * 4 + j]; } if (v < scalp.length) gk[i * 4 + 3] = scalp[v]; }
+  // the two rows of teeth (three times ten points each, before the twenty of the tongue) get a picture of their own
+  for (let i = 0; i < n; i++) { const k = from[i] - nb + 80; if (k < 0 || k > 59) continue; const x = [-1, -0.82, -0.62, -0.42, -0.2, 0.2, 0.42, 0.62, 0.82, 1][k % 10], r = k / 10 | 0; gu[i * 2] = (TEETH[0] + TEETH[2] * (0.5 + 0.48 * x)) / 1024; gu[i * 2 + 1] = (TEETH[1] + TEETH[3] * (1 - [0.04, 0.2, 0.46, 0.54, 0.75, 0.96][r])) / 512; }
   gp.set(cp, n * 3); gn.set(cn, n * 3); gk.set(C.a.kind, n * 4); gj.set(C.a.joints, n * 4); gw.set(C.a.weights, n * 4); for (let i = 0; i < m; i++) { gu[(n + i) * 2] = 0.5 + C.a.uv[i * 2] * 0.5; gu[(n + i) * 2 + 1] = C.a.uv[i * 2 + 1]; }
   for (const v of C.a.index) idx.push(v + n);
   const geo = (p, nn, u, j, w, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true)); g.setIndex(new THREE.BufferAttribute(i, 1)); return g; };
@@ -65,7 +67,7 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   // ---- looks ----
   const colors = outfit === 'nurse' ? { top: '#4d8fcc', leg: '#4d8fcc', name: pick(NAMES[sex]) } : outfit === 'casual' ? { top: '#ffffff', leg: '#ffffff' } : outfit === 'coat' ? { top: top || '#59616b', leg: '#ffffff', hood: 1, shoe: shoes || '#8a6a58' } : outfit === 'visitor' ? { top: top && top[0] === '#' ? top : pick(TOPS), leg: pick(['#ffffff', '#b9bfcc', '#d9d2c6']) } : { top: pick(['#d3e4ef', '#dcebe6', '#e2e4f0']), leg: '' }; if (!colors.leg) colors.leg = colors.top; if (legs) colors.uniform = legs;
   if (outfit === 'nurse' && r() < 0.35) colors.top = colors.leg = '#4fb0aa';
-  const fade = { value: 1 }, tex = await atlas({ sex, outfit, file, P, C, eyeCol: ec, hairCol: new THREE.Color(hc).multiplyScalar(0.62), skin, brow: Math.floor(r() * 3), stubble: sex === 'man' ? [0, 0.05, 0.11, 0.18][Math.floor(r() * 4)] : 0, aged: old, colors, lod: quality });
+  const fade = { value: 1 }, tex = await atlas({ sex, outfit, file, P, C, eyeCol: ec, hairCol: new THREE.Color(hc).multiplyScalar(0.62), skin, brow: Math.floor(r() * 3), stubble: sex === 'man' ? [0, 0.05, 0.11, 0.18][Math.floor(r() * 4)] : 0, aged: old, colors, lod: quality, turn });
   const mat = bodyMaterial({ ...tex, fade, hair: hc, eyeRect: P.rects.eye }), hmap = await hairTexture(style), hmat = hairMaterial({ map: hmap, fade });
 
   await turn?.();

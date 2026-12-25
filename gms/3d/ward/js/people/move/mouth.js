@@ -35,12 +35,12 @@ export function createMouth(person, jawAngle) {
   const v = new Float32Array(5), to = new Float32Array(5), home = B.jaw.position.clone(), X = new THREE.Vector3(1, 0, 0), brow = [0, 0], off = new Float32Array(6), goal = new Float32Array(6); let wait = 0, first0 = 0, was = null;
   return {
     seam, cx,
-    // track: shapes of the line or null; now: seconds into it; level: loudness; lift: brows 0..1, uneven: difference between them; R: the person's dice
-    apply(dt, track, now, level, lift, uneven, R) {
+    // track: shapes of the line or null; now: seconds into it; level: loudness; lift: brows 0..1, uneven: difference between them; knit: drawn together 0..1; R: the person's dice
+    apply(dt, track, now, level, lift, uneven, R, knit = 0) {
       to.fill(0); if (track !== was) { was = track; first0 = 0; }
       if (track) {
-        const T = track.times, t = now + 0.035; let sum = 0.0001; while (first0 < T.length && T[first0] < t - 0.3) first0++;
-        for (let i = first0; i < T.length && T[i] < t + 0.3; i++) { const S = SHAPES[track.shapes[i]], d = (T[i] - t) / S[1][1], w = S[1][0] * exp(-0.5 * d * d); sum += w; for (let c = 0; c < 5; c++) to[c] += S[0][c] * w; }
+        const T = track.times, t = now + 0.035; let sum = 0.0001; while (first0 < T.length && T[first0] < t - 0.25) first0++;
+        for (let i = first0; i < T.length && T[i] < t + 0.25; i++) { const S = SHAPES[track.shapes[i]], d = (T[i] - t) / S[1][1]; if (d * d > 9) continue; const w = S[1][0] * exp(-0.5 * d * d); sum += w; for (let c = 0; c < 5; c++) to[c] += S[0][c] * w; }
         const loud = 0.72 + 0.45 * min(1, level); for (let c = 0; c < 5; c++) to[c] /= max(sum, 0.02); to[0] *= loud;
       } else if (level > 0.02) { to[0] = 0.15 * level; to[1] = 0.5 * level; to[3] = 0.4 * level; }
       const k = 1 - exp(-dt * 34); for (let c = 0; c < 5; c++) v[c] += (to[c] - v[c]) * k;
@@ -49,8 +49,8 @@ export function createMouth(person, jawAngle) {
       B.jaw.quaternion.setFromAxisAngle(X, jawAngle * v[0]); const mm = 0.001;
       B.lip_up.position.set(home.x, home.y + (v[1] + off[0] * 0.4) * mm, home.z + v[4] * mm); B.lip_low.position.set(home.x, home.y + (v[2] + off[1] * 0.4) * mm, home.z + (v[4] * 0.85) * mm); B.lip_low.quaternion.setFromAxisAngle(X, jawAngle * v[0] * 0.79);
       // the corners a little lower than the body was made, or every line is said through a smile
-      B.corner_l.position.set(home.x + v[3] * mm, home.y + (off[2] - 0.7) * mm, home.z + v[4] * 0.45 * mm); B.corner_r.position.set(home.x - v[3] * mm, home.y + (off[3] - 0.7) * mm, home.z + v[4] * 0.45 * mm); B.corner_l.quaternion.setFromAxisAngle(X, jawAngle * v[0] * 0.42); B.corner_r.quaternion.copy(B.corner_l.quaternion);
-      const kb = 1 - exp(-dt * 13); brow[0] += (lift * (1 + uneven) - brow[0]) * kb; brow[1] += (lift * (1 - uneven) - brow[1]) * kb; B.brow_l.position.set(home.x, home.y + (brow[0] * 3 + off[4]) * mm, home.z); B.brow_r.position.set(home.x, home.y + (brow[1] * 3 + off[5]) * mm, home.z);
+      B.corner_l.position.set(home.x + v[3] * mm, home.y + (off[2] - (track ? 1.3 : 0.7)) * mm, home.z + v[4] * 0.45 * mm); B.corner_r.position.set(home.x - v[3] * mm, home.y + (off[3] - (track ? 1.3 : 0.7)) * mm, home.z + v[4] * 0.45 * mm); B.corner_l.quaternion.setFromAxisAngle(X, jawAngle * v[0] * 0.42); B.corner_r.quaternion.copy(B.corner_l.quaternion);
+      const kb = 1 - exp(-dt * 13); brow[0] += (lift * (1 + uneven) - brow[0]) * kb; brow[1] += (lift * (1 - uneven) - brow[1]) * kb; B.brow_l.position.set(home.x - knit * 1.3 * mm, home.y + (brow[0] * 3.4 + off[4] - knit * 0.9) * mm, home.z); B.brow_r.position.set(home.x + knit * 1.3 * mm, home.y + (brow[1] * 3.4 + off[5] - knit * 0.9) * mm, home.z);
     },
   };
 }

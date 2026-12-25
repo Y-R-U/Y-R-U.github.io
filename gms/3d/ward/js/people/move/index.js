@@ -21,6 +21,8 @@ const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, exp, atan2, hypo
 const ease = u => { u = clamp(u, 0, 1); return u * u * u * (10 + u * (6 * u - 15)); };                      // least jerk
 const E = new THREE.Euler(), eq = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
 const ARM = ['clavicle', 'upperarm', 'lowerarm', 'hand'], LAG = [-0.05, 0, 0.045, 0.10], FLAG = [0.17, 0.155, 0.14, 0.125, 0.11];           // shoulder, elbow, wrist, fingers: one after the other
+// who is being listened to: one voice at a time. Whoever looks at somebody near by and is quiet listens
+const VOICE = { line: null, by: null }, NOT = /^(no|not|never|nothing|nobody|none|don['’]t|can['’]t|won['’]t|didn['’]t|isn['’]t|wasn['’]t)$/i, SETS = /^(unit_[a-z]+|gardener|sergeant|constable)_/;
 const rng = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
 
 export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
@@ -51,16 +53,19 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
 
   // ---- layers: each eases in over the one below and out again; the joints follow one another ----
   const layer = () => ({ q: null, from: 1e9, take: 1, till: 1e9, leave: 1, more: 0 }), arms = [0, 1].map(() => Array.from({ length: 9 }, layer)), body = Array.from({ length: 4 }, () => ({ v: null, g: 1, from: 1e9, take: 1, till: 1e9, leave: 1 }));
-  const seed = (person.info?.seed || 1) * 7919, spring = () => ({ x: 0, v: 0 }), push = (s, dt, w, z = 0.9) => { s.v += (-w * w * s.x - 2 * z * w * s.v) * dt; s.x += s.v * dt; };
-  const nod = spring(), chest = spring(), beat = [spring(), spring()], tilt = [0, 1, 2].map(() => ({ a: 0, b: 0, t: 9, d: 1, x: 0 })), glance = { x: 0, y: 0, till: 0 }, muse = { x: 0, y: 0.1, t: 2 }, look = { hx: 0, hy: 0, vx: 0, vy: 0, ex: 0, ey: 0, mx: 0, my: 0, next: 0.6 };
+  const seed = (person.info?.seed || 1) * 7919, spring = () => ({ x: 0, v: 0 }), push = (s, dt, w, z = 0.9) => { const n = Math.ceil(dt * 40), h = dt / n; for (let i = 0; i < n; i++) { s.v += (-w * w * s.x - 2 * z * w * s.v) * h; s.x += s.v * h; } };      // small steps: at ten pictures a second one big step throws the head about
+  const nod = spring(), chest = spring(), beat = [spring(), spring()], tilt = [0, 1, 2].map(() => ({ a: 0, b: 0, t: 9, d: 1, x: 0 })), shake = spring(), ear = { line: null, i: 0, at: 1e9, n: 0, next: 0, two: 1e9 }, glance = { x: 0, y: 0, till: 0, lag: 1 }, muse = { x: 0, y: 0.1, t: 2 }, look = { hx: 0, hy: 0, vx: 0, vy: 0, ex: 0, ey: 0, mx: 0, my: 0, next: 0.6 };
   // hanging hands: open or in a loose fist, each side for itself, how often depends on the person
   const hang = [0, 1].map(() => ({ a: 0, b: 0, t: 9, d: 1, next: 0, arm: 0 })), Rh = rng(seed + 11), fisty = 0.12 + Rh() * 0.5, stiff = Rh() * 0.16; let went = false; for (const h of hang) { h.a = h.b = Rh() < fisty ? 0.8 + Rh() * 0.2 : stiff; h.next = 5 + Rh() * 14; }
   function hands(h, late = 0) { h.a = h.b; h.b = Rh() < fisty ? 0.75 + Rh() * 0.25 : stiff + Rh() * 0.10; h.t = -late; h.d = 0.9 + Rh() * 0.7; h.next = 9 + Rh() * 16; }
   const p0 = person.setPose, seat = createSeat(person, { steps, quiet, R: rng(seed + 3), setPose: p0, slow: slow ?? (age === 'old' ? 1.15 : 1) });
-  let R = rng(seed), clock = 0, on = 1, still = 1, line = null, iBeat = 0, iPhrase = 0, iEnd = 0, blink = 0, target = null, rest = 'sides', idle = 2.5, slot = 0, last = '', pose = 'stand', lidAngle = 0.5, wait = 0, mouth = null, step = 0, lift = 0, liftTill = 0, uneven = 0, wide = 0, wideTo = 0, wideNext = 1;
+  let R = rng(seed), clock = 0, on = 1, still = 1, line = null, iBeat = 0, iPhrase = 0, iEnd = 0, blink = 0, target = null, rest = 'sides', idle = 2.5, slot = 0, last = '', pose = 'stand', lidAngle = 0.5, wait = 0, mouth = null, step = 0, lift = 0, liftTill = 0, uneven = 0, wide = 0, wideTo = 0, wideNext = 1, seen = false, knit = 0, knitTo = 0, blinked = 0, wants = 0;
   import('../blend/pack.js').then(m => m.pack('body')).then(P => { lidAngle = P.lidAngle; if (person.mouth) mouth = createMouth(person, P.jawAngle); }).catch(e => console.error('ward: mouth', e)); know('opening');
   const w1 = (o, t) => t <= o.from ? 0 : ease((t - o.from) / o.take) * (t <= o.till ? 1 : 1 - ease((t - o.till) / o.leave));
   const set = (o, q, from, take, till, leave) => { o.q = q; o.from = from; o.take = take; o.till = till; o.leave = leave; };
+  // eyes go off for a moment, the head hardly with them; a blink covers the way there or back
+  function away(x, y, d) { glance.x = x; glance.y = y; glance.from = clock; glance.till = clock + d; glance.lag = 0.35; shut(0.55); }
+  function shut(p, gap = 0.9) { if (!blink && clock - blinked > gap && R() < p) { blink = 1e-3; blinked = clock; } }
   function turnTo(i, x, d) { const o = tilt[i]; o.a = o.x; o.b = x; o.t = 0; o.d = d; }
   function posture(k = 1) { turnTo(0, (R() - 0.45) * 0.07 * k, 0.7 + R() * 0.4); turnTo(1, (R() - 0.5) * 0.10 * k, 0.8 + R() * 0.4); turnTo(2, (R() - 0.5) * 0.11 * k, 0.8 + R() * 0.5); }
 
@@ -69,18 +74,18 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   function gesture(name, when, hand, until = 1e9) {
     const G = GESTURES[name]; if (!G) return; const late = clamp((when - clock) / (G.time[0] + G.time[1] * 0.85), 0.62, 1), p = G.time[0] * late, s = G.time[1] * (0.4 + 0.6 * late), start = max(clock, when - p - s * 0.85), mid = max(start + p * 0.8, when - s * 0.85), end = mid + s, till = min(max(end + G.keep, end + 0.2), max(until, end + 0.25)), back = 0.75 + R() * 0.2, base = 2 + slot * 3; slot = (slot + 1) % 2; last = name;
     for (const i of [0, 1]) { if (G.hands === 1 && i !== hand) continue; const o = arms[i], q = lib[name][i], d = G.hands === 2 && i !== hand ? 0.06 : 0; set(o[base], q[0], start + d, p + 0.10, end + 0.35, 0.1); set(o[base + 1], q[1], mid + d, s, till + d, back + d); set(o[base + 2], q[2], end + 0.02 + d, 0.55, till + d, back + d); }
-    const b = body[slot]; b.v = G.body; b.g = hand === 0 ? 1 : -1; b.from = mid - 0.16; b.take = s + 0.26; b.till = till; b.leave = back + 0.2; if (G.glance) { glance.x = b.g * 0.75; glance.y = 0.02; glance.from = mid - 0.25; glance.till = end + 0.30; }
+    const b = body[slot]; b.v = G.body; b.g = hand === 0 ? 1 : -1; b.from = mid - 0.16; b.take = s + 0.26; b.till = till; b.leave = back + 0.2; if (G.glance) { glance.x = b.g * 0.75; glance.y = 0.02; glance.lag = 1; glance.from = mid - 0.25; glance.till = end + 0.30; }
   }
 
   function say({ id = '', text = '', env = null, rate = 50, time, plan = PLAN[id] } = {}) {
-    hush(true); const from = clock, known = track(id), L = env ? readLine(env, rate, text, known) : { phrases: [[0, text.length / 15]], beats: [], words: [], at: () => null, seconds: text.length / 15 }; R = rng(seed + hash(id || text));
-    line = { L, time: time || (() => clock - from), t: 0 }; iBeat = iPhrase = iEnd = 0; line.track = known; line.ask = /\?\s*$/.test(text); if (plan?.rest) setRest(plan.rest);
+    hush(true); const from = clock, set = SETS.exec(id)?.[1], known = track(id), L = env ? readLine(env, rate, text, known) : { phrases: [[0, text.length / 15]], beats: [], words: [], at: () => null, seconds: text.length / 15 }; R = rng(seed + hash(id || text));
+    line = { L, time: time || (() => clock - from), t: 0, now: 0 }; VOICE.line = line; VOICE.by = person; wants = 0; if (set && !known) { const l = line; know(set).then(() => { l.track = track(id); }); } iBeat = iPhrase = iEnd = 0; line.track = known; line.ask = /\?\s*$/.test(text); for (const w of L.words) if (NOT.test(w.w)) (line.no ||= []).push(w.t); line.iNo = 0; if (plan?.rest) setRest(plan.rest);
     const zero = clock - line.time(); line.zero = zero; let marks = plan?.do;
     if (!marks) { marks = []; const long = L.phrases.filter(p => p[1] - p[0] > 1.1); if (long.length && R() < 0.6) { const pick = ['palm', 'calm', 'palm', 'chest'].filter(n => n !== last), p = long[Math.floor(R() * long.length)], b = L.beats.filter(q => q[0] >= p[0] && q[0] <= p[1]).sort((a, c) => c[1] - a[1])[0]; if (b) marks.push([pick[Math.floor(R() * pick.length)], b[0]]); } }
     marks.forEach(([name, word, hand], i) => { const t = typeof word === 'number' ? word : L.at(word); if (t === null) return; const n = marks[i + 1], nt = n ? (typeof n[1] === 'number' ? n[1] : L.at(n[1])) : null; line.do ||= []; line.do.push({ name, t, hand: hand === 'l' ? 0 : hand === 'r' ? 1 : R() < 0.6 ? 1 : 0, until: nt === null ? 1e9 : nt - 0.95 }); });
     return L;
   }
-  function hush(soft) { line = null; idle = 1.2 + R(); if (!soft) for (const a of arms) for (let i = 2; i < a.length; i++) { const o = a[i]; if (o.from < 1e8 && o.till > clock) { if (o.from > clock) o.from = 1e9; else o.till = max(clock, o.from + o.take * 0.7); } } }
+  function hush(soft) { if (line) { if (VOICE.line === line) VOICE.line = null; wants = line.ask ? 2 : 1; ear.next = clock + (line.ask ? 0.5 : 1.4) + R(); ear.n = 0; knitTo = 0; } line = null; idle = 1.2 + R(); if (!soft) for (const a of arms) for (let i = 2; i < a.length; i++) { const o = a[i]; if (o.from < 1e8 && o.till > clock) { if (o.from > clock) o.from = 1e9; else o.till = max(clock, o.from + o.take * 0.7); } } }
 
   // ---- once a frame ----
   const X = new V(), Yv = new V(), qa = new Q(), qb = new Q(), F = new V();
@@ -89,15 +94,32 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
     clock += dt; const awake = 1 - lie; on = 1 - sit - lie; still += ((speed > 0.05 ? 0 : 1) - still) * (1 - exp(-dt * 6)); const t = clock;
     if (line) {
       const L = line.L, now = line.time(), z = t - now; line.now = now;
-      while (iPhrase < L.phrases.length && now > L.phrases[iPhrase][0] - 0.18) { const p = L.phrases[iPhrase], long = p[1] - p[0]; posture(long > 0.7 ? 1 : 0.6); if (iPhrase && long > 1.3 && R() < 0.45 && t > glance.till) { glance.x = (R() < 0.5 ? -1 : 1) * (0.14 + R() * 0.14); glance.y = 0.10 + R() * 0.08; glance.from = t; glance.till = t + 0.35 + R() * 0.35; } iPhrase++; }
-      while (iEnd < L.phrases.length && now > L.phrases[iEnd][1] - 0.05) { if (R() < 0.75 && !blink) blink = 1e-3; iEnd++; }
+      while (iPhrase < L.phrases.length && now > L.phrases[iPhrase][0] - 0.18) {
+        const p = L.phrases[iPhrase], long = p[1] - p[0], gap = iPhrase ? p[0] - L.phrases[iPhrase - 1][1] : 0, end = iPhrase === L.phrases.length - 1; posture(long > 0.7 ? 1 : 0.6); shut(iPhrase ? 0.35 : 0.6);
+        // looking for the words: off to one side and back before the phrase is over; the last thing said is said to somebody
+        if (t > glance.till + 1 && (long > 1.1 && !end || long > 2.6) && R() < (gap > 0.3 ? 0.7 : 0.4)) away((R() < 0.5 ? -1 : 1) * (0.13 + R() * 0.13), R() < 0.35 ? -0.06 - R() * 0.06 : 0.07 + R() * 0.09, 0.45 + R() * 0.45);
+        knitTo = long > 1.2 && R() < 0.35 ? 0.5 + R() * 0.5 : 0; iPhrase++;
+      }
+      while (iEnd < L.phrases.length && now > L.phrases[iEnd][1] - 0.05) { shut(0.75, 0.6); knitTo = 0; iEnd++; }
       // brows: up on the strongest word of a phrase, and through a question
-      if (iBeat < L.beats.length && now > L.beats[iBeat][0] - 0.16 && t > liftTill + 0.5 && L.beats[iBeat][1] > 0.72) { lift = 0.35 + R() * 0.4; uneven = (R() - 0.5) * 0.5; liftTill = t + 0.26 + R() * 0.25; }
-      if (line.ask && iPhrase === L.phrases.length && now < L.phrases[iPhrase - 1][1] && now > L.phrases[iPhrase - 1][0]) { lift = max(lift, 0.55); liftTill = t + 0.2; }
+      if (iBeat < L.beats.length && now > L.beats[iBeat][0] - 0.16 && t > liftTill + 0.5 && L.beats[iBeat][1] > 0.66) { lift = 0.40 + R() * 0.45; uneven = (R() - 0.5) * 0.6; liftTill = t + 0.28 + R() * 0.25; }
+      if (line.ask && iPhrase === L.phrases.length && now < L.phrases[iPhrase - 1][1] + 0.35 && now > L.phrases[iPhrase - 1][0]) { const p = L.phrases[iPhrase - 1]; lift = max(lift, 0.3 + 0.45 * clamp((now - p[0]) / (p[1] - p[0]), 0, 1)); liftTill = t + 0.2; }
+      if (line.no && line.iNo < line.no.length && now > line.no[line.iNo] - 0.10) { line.iNo++; if (R() < 0.6) shake.v += (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.3); }
       // a nod is lowest on the syllable, so it begins a little before
       while (iBeat < L.beats.length && now > L.beats[iBeat][0] - 0.13) { const k = L.beats[iBeat][1], one = 0.55 + R() * 0.6, neg = R() < 0.18 ? -0.6 : 1; nod.v += 0.92 * k * one * neg; chest.v += 0.24 * k * one; beat[0].v += 1.5 * k * one; beat[1].v += 1.5 * k * one; iBeat++; }
       if (line.do) for (const g of line.do) if (!g.done && now > g.t - GESTURES[g.name].time[0] - GESTURES[g.name].time[1]) { g.done = true; gesture(g.name, g.t + z, g.hand, g.until + z); }
-    } else if ((idle -= dt) < 0) { idle = 3.5 + R() * 4; posture(0.7); }
+    } else {
+      if ((idle -= dt) < 0) { idle = 3.5 + R() * 4; posture(0.7); } knitTo = 0; const v = VOICE.line;
+      if (v && seen && VOICE.by !== person) {
+        if (ear.line !== v) { ear.line = v; ear.i = 0; wants = 0; ear.at = 1e9; const a = VOICE.by.object.position, b = person.object.position; ear.near = hypot(a.x - b.x, a.z - b.z) < 5; }
+        // taking in what was said: a little after the end of a phrase
+        const P = v.L.phrases; while (ear.near && ear.i < P.length && v.now > P[ear.i][1]) { if (P[ear.i][1] - P[ear.i][0] > 0.7 && R() < (ear.i === P.length - 1 ? 0.75 : 0.45)) ear.at = t + 0.12 + R() * 0.3; ear.i++; if (v.ask && ear.i === P.length) { lift = 0.5; liftTill = t + 0.5; } }
+      } else if (wants && seen && t > ear.next) {      // it is the other one's turn: a raised brow after a question, now and then a nod
+        ear.next = t + 2.2 + R() * 2.6; if (++ear.n > 5) wants = 0; if (wants === 2) { wants = 1; lift = 0.55; uneven = (R() - 0.5) * 0.7; liftTill = t + 0.7; } else if (R() < 0.6) ear.at = t; else { lift = 0.35; liftTill = t + 0.35; }
+      }
+      if (t > ear.at) { ear.at = 1e9; nod.v += 1.5 + R() * 0.7; if (R() < 0.35) ear.two = t + 0.42; shut(0.4); } if (t > ear.two) { ear.two = 1e9; nod.v += 1.0; }
+    }
+    knit += (knitTo - knit) * (1 - exp(-dt * 5)); push(shake, dt, 8);
     if (t > liftTill) lift = 0; step = dt; push(nod, dt, 9.5); push(chest, dt, 7.5); push(beat[0], dt, 10); push(beat[1], dt, 10); for (const o of tilt) { o.t += dt; o.x = o.a + (o.b - o.a) * ease(o.t / o.d); }
 
     // body: breath, posture, and what the gestures ask of it
@@ -113,7 +135,7 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
     // arms
     { const go = steps.amp > 0.3; if (go !== went) { went = go; for (const h of hang) if (Rh() < 0.5) hands(h, Rh() * 0.5); } for (const h of hang) { h.t += dt; if ((h.next -= dt) < 0) hands(h); } }
     const alive = on * still, acts = (on + sit) * still; for (let i = 0; i < 2; i++) {
-      const l = names[i], a = arms[i], h = hang[i], open = shapes.loose[i], shut = shapes.fist[i]; let busy = 0;
+      const l = names[i], a = arms[i], h = hang[i], open = shapes.loose[i], shut = shapes.fist[i]; let busy = 0; for (const o of a) if (o.q && t > o.till + o.leave + 0.3) o.q = null;      // over: no longer asked nineteen times
       // the hand comes a little after the arm
       if (on > 0) { const now = 2 * (l[1].quaternion.x + l[2].quaternion.x); h.arm += (now - h.arm) * (1 - exp(-dt * 8)); l[3].quaternion.premultiply(eq(qa, clamp((h.arm - now) * 0.6, -0.22, 0.22) * on, 0, 0)); l[1].quaternion.premultiply(eq(qa, 0, 0, (i ? -1 : 1) * 0.085 * steps.amp * on)); }
       for (let j = 0; j < 19; j++) {
@@ -129,15 +151,15 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
     let gx = 0, gy = 0, see = 0; if (target) { const p = target.isObject3D ? target.getWorldPosition(X) : X.copy(target); B.spine_03.updateWorldMatrix(true, true); B.head.getWorldPosition(Yv); Yv.y += 0.06; p.sub(Yv); B.spine_03.getWorldQuaternion(qb).invert(); p.applyQuaternion(qb); gx = atan2(p.x, p.z); gy = atan2(-p.y, hypot(p.x, p.z)); if (abs(gx) < 1.9) see = 1; else gx = gy = 0; }
     // nobody to look at: into the turn while turning; sitting and lying, now at the hands, now into the room
     if (!see) { gx = clamp(steps.lead - steps.twist, -1.1, 1.1) * on; if (on < 1) { if ((muse.t -= dt) < 0) { muse.t = 3.5 + R() * 6; muse.x = (R() - 0.5) * 0.9; muse.y = sit > 0.5 ? R() * 0.45 : (R() - 0.3) * 0.2; } gx += muse.x * (1 - on); gy += muse.y * (1 - on); } }
-    if (t > (glance.from ?? 1e9) && t < glance.till) { gx = clamp(gx + glance.x, -1.2, 1.2); gy += glance.y; }
+    seen = !!see; const off = t > (glance.from ?? 1e9) && t < glance.till, hx = off ? gx + glance.x * glance.lag : gx, hy1 = off ? gy + glance.y * glance.lag : gy; if (off) { gx = clamp(gx + glance.x, -1.2, 1.2); gy += glance.y; }
     if ((look.next -= dt) < 0) { look.next = 0.7 + R() * 1.6; const r = see ? 0.028 : 0.09; look.mx = (R() - 0.5) * 2 * r; look.my = (R() - 0.5) * r; } const ke = 1 - exp(-dt * 32); look.ex += (gx + look.mx - look.ex) * ke; look.ey += (gy + look.my - look.ey) * ke;
-    const wx = clamp(gx * 0.78, -1 + 0.3 * lie, 1 - 0.3 * lie), wy = clamp(gy * 0.72 - (see ? 0 : seat.lean * 0.75), -0.6, 0.55) * awake, wh = 5.2; look.vx += ((wx - look.hx) * wh * wh - 2 * wh * look.vx) * dt; look.hx += look.vx * dt; look.vy += ((wy - look.hy) * wh * wh - 2 * wh * look.vy) * dt; look.hy += look.vy * dt;
+    const wx = clamp(hx * 0.78, -1 + 0.3 * lie, 1 - 0.3 * lie), wy = clamp(hy1 * 0.72 - (see ? 0 : seat.lean * 0.75), -0.6, 0.55) * awake, wh = 5.2; look.vx += ((wx - look.hx) * wh * wh - 2 * wh * look.vx) * dt; look.hx += look.vx * dt; look.vy += ((wy - look.hy) * wh * wh - 2 * wh * look.vy) * dt; look.hy += look.vy * dt;
     // on a pillow the head only rolls: no nodding, no tilting
-    const tp = look.hy + ((tilt[0].x + hp) * still + nod.x) * awake + 0.016 * lie, ty = look.hx + (tilt[1].x * 0.8 + hy * 0.4) * still * awake, tr = (tilt[2].x + hr) * still * awake; B.neck_01.quaternion.premultiply(eq(qa, tp * 0.42, ty * 0.42, tr * 0.4)); B.head.quaternion.premultiply(eq(qa, tp * 0.58, ty * 0.58, tr * 0.6));
+    const tp = look.hy + ((tilt[0].x + hp) * still + nod.x) * awake + 0.016 * lie, ty = look.hx + shake.x * awake + (tilt[1].x * 0.8 + hy * 0.4) * still * awake, tr = (tilt[2].x + hr) * still * awake; B.neck_01.quaternion.premultiply(eq(qa, tp * 0.42, ty * 0.42, tr * 0.4)); B.head.quaternion.premultiply(eq(qa, tp * 0.58, ty * 0.58, tr * 0.6));
     F.set(0, 0, 1).applyQuaternion(B.head.quaternion).applyQuaternion(B.neck_01.quaternion); const ax = clamp(look.ex - atan2(F.x, F.z), -0.55, 0.55), ay = clamp(look.ey - atan2(-F.y, hypot(F.x, F.z)), -0.34, 0.36);
     eq(B.eye_l.quaternion, ay + 0.02, ax - 0.015, 0); eq(B.eye_r.quaternion, ay + 0.02, ax + 0.015, 0);
     if ((wideNext -= dt) < 0) { wideNext = 0.8 + R() * 2; wideTo = (R() - 0.4) * 0.12; } wide += (wideTo - lift * 0.10 - wide) * (1 - exp(-dt * 6)); let lid = 0; if (blink) { blink += dt / 0.26; lid = blink < 0.35 ? ease(blink / 0.35) : 1 - ease((blink - 0.42) / 0.58); if (blink >= 1) blink = 0; }
-    { const was = 2 * Math.asin(clamp(B.lid_l.quaternion.x, -1, 1)), full = lidAngle * 1.04, open = min(full, was + lidAngle * clamp(ay, -0.25, 0.4) * 0.45), a = open + (full - open) * lid + lidAngle * wide * (1 - lid); eq(qa, a, 0, 0); B.lid_l.quaternion.copy(qa); B.lid_r.quaternion.copy(qa); }
+    { const was = 2 * Math.asin(clamp(B.lid_l.quaternion.x, -1, 1)), full = lidAngle * 1.04; if (was > lidAngle * 0.8) blinked = t; const open = min(full, was + lidAngle * clamp(ay, -0.25, 0.4) * 0.45), a = open + (full - open) * lid + lidAngle * wide * (1 - lid); eq(qa, a, 0, 0); B.lid_l.quaternion.copy(qa); B.lid_r.quaternion.copy(qa); }
   }
 
   const u0 = person.update, l0 = person.look, scaleOf = person.meshes[0].parent.scale.x; let cost = 0, whole = 0;
@@ -153,6 +175,6 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
     const c = performance.now(); u0(dt, v); const e = performance.now(); if (k >= 1) seat.settle(poseOn); else if (k > 0) steps.pose(k); apply(d, v, s / sum, b / sum); const f = performance.now(); cost += (f - e + c - a - cost) * 0.05; whole += (f - a - whole) * 0.05;
   };
   // the story sets the mouth after update(): it hands over the loudness, the shapes come from here
-  const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice); }; const dice = rng(seed + 5);
+  const m0 = person.mouth; if (m0) person.mouth = k => { m0(k); mouth?.apply(step, line?.track || null, line ? line.time() : 0, k, lift, uneven, dice, knit); }; const dice = rng(seed + 5);
   return person.move = { hang, touch, say, hush, rest: setRest, gesture: (n, hand = 1) => gesture(n, clock + GESTURES[n].time[0] + GESTURES[n].time[1], hand), quiet, steps, get x() { return steps.x; }, get z() { return steps.z; }, get yaw() { return steps.yaw; }, seat, get busy() { return steps.busy || seat.on; }, get pull() { return seat.on && pose !== 'sit' ? 0 : steps.pull; }, get rising() { return seat.on && pose !== 'sit'; }, snap() { if (seat.on) person.setPose(pose, undefined, true); steps.snap(); }, ground: steps.ground, get ms() { return cost; }, get all() { return whole; }, get line() { return line; }, get asked() { return pose; }, off() { person.update = u0; person.look = l0; person.setPose = p0; person.mouth = m0; person.move = null; } };
 }

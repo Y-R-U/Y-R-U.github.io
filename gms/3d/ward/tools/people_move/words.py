@@ -28,11 +28,17 @@ def sounds(w):
         if l and l[-1][0] == s: l[-1][1] += .4; continue
         l.append([s, 1.5 if v else .85])
     return l or [['E', 1]], stress if stress is not None else next((i for i, x in enumerate(l) if x[0] in VOWEL), 0)
-M = json.load(open(DIR + '/manifest.json')); D = json.load(open(OUT)) if os.path.exists(OUT) else {}; m = WhisperModel('small.en', device='cpu', compute_type='int8'); norm = lambda w: re.sub(r"[^a-z0-9]", '', w.lower())
+M = json.load(open(DIR + '/manifest.json')); FILE = {}
+if M and 'key' not in next(iter(M.values())):      # remarks: groups of numbered lines, known in the game as set_group_number
+    N = {}
+    for g, l in M.items():
+        for i, e in l.items(): N[f'{SET}_{g}_{i}'] = e; FILE[f'{SET}_{g}_{i}'] = e['file']; TEXT[f'{SET}_{g}_{i}'] = e['text']
+    M = N
+D = json.load(open(OUT)) if os.path.exists(OUT) else {}; m = WhisperModel('small.en', device='cpu', compute_type='int8'); norm = lambda w: re.sub(r"[^a-z0-9]", '', w.lower())
 for k, e in M.items():
     text = TEXT.get(k) or TEXT.get(re.sub('_(man|woman)$', '', k))
     if e.get('voice', '').startswith('hero') or not text or ONLY and k not in ONLY or not ONLY and k in D and D[k][0] == e['key']: continue
-    pcm = np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f'{DIR}/{k}.mp3', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); end = len(pcm) / 16000
+    pcm = np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f'{DIR}/{FILE.get(k, k + ".mp3")}', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); end = len(pcm) / 16000
     env = np.array([np.sqrt((pcm[i:i + 320] ** 2).mean()) for i in range(0, max(1, len(pcm) - 320), 160)]); low = env.max() * .07; loud = lambda t: env[min(len(env) - 1, max(0, int(t * 100)))] > low
     want = re.findall(r"[^\W_]+(?:['’][^\W_]+)*", text); got = [w for s in m.transcribe(pcm, beam_size=5, language='en', word_timestamps=True, initial_prompt=text)[0] for w in s.words]
     T = [None] * len(want); sm = difflib.SequenceMatcher(None, [norm(w) for w in want], [norm(w.word) for w in got], autojunk=False)
