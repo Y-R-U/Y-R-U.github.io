@@ -130,7 +130,7 @@ export async function createNights(K) {
       t += dt; if (!stage) return; cast?.update(dt); pose(dt); if (!ready || (tick += dt) < 0.3) return; tick = 0; if (!calm()) return;
       if (want && folk()) { const s = want; want = false; begin(s === true ? choose() : s); return; }
       if (at() === 'home' && !story().own && K.home().rec.done.walk && family()?.of('mum').here && t - since > 7 && D.clock - (K.home().rec.at || 0) > 9 && K.home().quietNow !== false && clothing()) { begin('clothes'); return; }
-      if (at() === 'ward' && rec.joan) { const j = who('visitor'); if (j && far(hero(), j.def.x, j.def.z) < 2.3 && player.speed < 1) { const id = rec.joan; delete rec.joan; j.stare = 6; K.fetch([id]).then(() => ops.say(id, { view: false })); } }
+      if (at() === 'ward' && rec.joan && !game.after.crowd?.busy) { const j = who('visitor'); if (j && far(hero(), j.def.x, j.def.z) < 2.3 && player.speed < 1) { const id = rec.joan; delete rec.joan; j.stare = 6; K.fetch([id]).then(() => ops.say(id, { view: false })); } }
     },
   };
   return api;

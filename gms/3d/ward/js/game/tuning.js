@@ -105,6 +105,15 @@ export const TUNE = {
     // instead of the station: after a wrecked ward, or when `trips` journeys within `lately` seconds went both to the ward and the station. days: good ones, one more from `heavy` on, never past `most`
     unit: { trips: 3, lately: 5400, days: 3, heavy: 30, most: 7, things: 3, least: 45, slow: 330, broke: 4, pause: 14, hurry: 40 },
   },
+  // people who have seen or heard an episode (js/game/react.js, crowd.js). base: for being there at all; mess: more by what was wrecked; often: more when it comes again within so many seconds; nobody: what counts when no one was about; relief: of the mess that is put right
+  // half: seconds of play until half forgotten; share: how much of the feeling in a place everybody has; worried, angry, call: from when on; paid: what is left after a call; apart: seconds between two journeys
+  // fair: seconds between the words and the journey, longer by `tidy` for each thing put right, up to `most`; hard: the same after a night that would have led there at once; mercy: seconds until somebody can be talked round again; heard: metres
+  react: {
+    half: 1500, base: 0.62, mess: { per: 16, most: 0.7 }, often: { each: 0.06, most: 0.3, within: 600 }, nobody: 0.12, relief: 0.3, share: 0.7,
+    worried: 1.7, angry: 5.2, call: { home: 9, ward: 10.2, park: 9.6, road: 9.6 }, paid: 0.35, apart: 900,
+    temper: { mum: 1.1, dad: 0.95, nurse: 0.95, doctor: 0.8, frank: 1.15, visitor: 1.05, priya: 1.1, gardener: 0.9, kel: 1, jo: 1 },
+    fair: 34, tidy: 4, most: 70, hard: 12, mercy: 2700, see: 13, heard: 26, hold: [0, 11, 22, 34],
+  },
   // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time; miss: until one that is on somewhere else, and that nobody knows of, gives way to one where the hero is; heard: the same when somebody at home has only spoken of it
   happen: { first: 240, pause: [360, 540], wait: 1500, keep: 600, miss: 240, heard: 600 },
   // small things to find after a fight (js/game/happenings/lost.js), seconds of play: before the first; from one to the next; until one left lying turns up somewhere else

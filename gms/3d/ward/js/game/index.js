@@ -22,6 +22,7 @@ import { createLair } from './lair.js';
 import { createHappen } from './happen.js';
 import { step, second, tells, known } from './figures.js';
 import { nextLine } from './next.js';
+import { waysFrom } from './ways.js';
 const MISSED = ['Missed!', 'Nope!', 'Rude!', 'Over there!', 'So close!'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // a way out without words of its own
@@ -54,7 +55,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   const episode = createEpisode({ fight: () => fight, rig, player, tell: e => sound(e), fixed: () => thin.fixed, out: () => game.faint.on, stay: () => game.happen.stay(), plain: () => will.plain, early: () => !will.haze, grip: () => will.grip }), thin = createThin({ save, player, rig, fight: () => fight, episode, audio: () => audio, story, quiet, pull: () => will.pull, known: () => will.haze });
   const dire = createDire({ save, skills, player, fight: () => fight, say: (...a) => game.remark(...a), free: () => !ui.under && !story() && !game.talking?.() && !fight.keeper?.awake });
   const cast = i => unlocks.button(i) && fight.cast(i);
-  const ui = createControls({ hud, look: (x, y) => input().addLook(x, y), on: { attack: () => fight.attack(), cast, will: x => x === 'tap' ? will.tap() : will.press(x), hold: grip, use: () => out(), aside: () => out(side), learnt: () => SPELLS.filter(d => skills.can(d) && unlocks.spell(d.id)).map(d => d.id), slot: (i, id) => { tips.told.slot = 1; fight.setSlot(i, id); ui.slots(fight.slots); } } });
+  const ui = createControls({ hud, look: (x, y) => input().addLook(x, y), on: { attack: () => fight.attack(), cast, will: x => x === 'tap' ? will.tap() : will.press(x), hold: grip, use: () => out(), aside: () => out(side), more: () => elsewhere(), learnt: () => SPELLS.filter(d => skills.can(d) && unlocks.spell(d.id)).map(d => d.id), slot: (i, id) => { tips.told.slot = 1; fight.setSlot(i, id); ui.slots(fight.slots); } } });
   const will = createWill({ save, skills, episode, thin, player, fight: () => fight, ui, story, sound, book: () => book, talking: () => !!game.talking?.(), waiting: () => game.after.waiting });
   const lair = createLair({ data: D, hud, fight: () => fight, player });
   const bag = createBag(D.hero?.bag, skills); let paused = false;
@@ -65,10 +66,15 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
 
   function magic(yes) { ui.magic(yes); book?.show(yes && unlocks.has('book')); ui.offer(null); ui.aside(null); offer = side = null; tidy = null; holding = false; player.pace = yes ? TUNE.pace : 1; pops.clear(); if (yes) { dire.visit(stage.place.id); fight.plain = !unlocks.has('tool'); fight.start(); extras = 0; if (!story()) unlocks.visit(); } else fight.stop(); if (yes) zoom = rig.zoom > TUNE.zoom ? { back: rig.zoom, to: TUNE.zoom, at: rig.zoom, tilt: TUNE.tilt, lean: rig.tilt } : null; else if (zoom) { zoom.to = zoom.back; zoom.tilt = zoom.lean; zoom.free = false; } }
   // one way out, or several to choose from
-  function out(from = offer) { const l = from?.doors; if (!l) return; if (l.length < 2) return leave(l[0]); ui.ways(l.map(d => d.way || d.text), i => leave(l[i])); }
-  async function leave(door) { if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
+  function out(from = offer) { const l = from?.doors; if (!l) return; if (l.length < 2) return leave(l[0]); if (from.more) return elsewhere(from); ui.ways(l.map(d => d.way || d.text), i => leave(l[i])); }
+  // and to every place he knows; not from the other world, nor while somebody keeps him
+  function elsewhere(from = offer?.doors ? offer : side) { if (!from?.more) return; const l = waysFrom(D, stage.place.id, from.doors); ui.ways(l, i => leave(l[i])); }
+  const more = (real, doors) => real && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
+  async function leave(door) { if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
 
   // ---- putting things right by hand, in reality only
+  // asked every frame at a door, worked out once
+  let atDoor = '', beyond = false; const farther = (real, doors) => { const k = `${stage.place.id}${doors[0].id}${doors.length}${real}${game.after.kept}`; if (k !== atDoor) { atDoor = k; beyond = more(real, doors); } return beyond; };
   // two rooms with a wall between them; regions of open land have none
   const apart = (a, b) => a !== b && !(stage.place.rooms[a]?.open && stage.place.rooms[b]?.open);
   // what lies there and can be put right from (x, z). Things on a wall between two rooms count for both
@@ -106,7 +112,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     }
     // what a happening asks for comes before mess lying next to it; a thumb that is already at work goes on
     const ask = fight.engaged || fight.down || holding && !offer?.first && !offer?.low ? null : game.happen.offer(p), first = ask?.low ? null : ask;
-    waking = 0; const way = doors.length && !fight.engaged ? { text: doors.length > 1 ? 'Go out' : doors[0].text || doors[0].way || LEADS[doors[0].to] || 'Leave', door: doors[0], doors } : null;
+    waking = 0; const way = doors.length && !fight.engaged ? { text: doors.length > 1 ? 'Go out' : doors[0].text || doors[0].way || LEADS[doors[0].to] || 'Leave', door: doors[0], doors, more: farther(real, doors) } : null;
     // a door waits a moment after the last thing was put right: the thumb may still be tapping
     offer = e ? { text: 'Tidy up', hold: true, id: e.id } : way && tidied > TUNE.tidy.door ? way : null; side = e ? way : null; ui.aside(side);
     // something of the place itself to do: js/places/unit/folk.js
@@ -165,7 +171,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     tidyFrom: (id, x, z) => within(twin.sim.get(id), x, z) !== null,
     on(e, f) { (subs[e] ||= []).push(f); return () => { subs[e].splice(subs[e].indexOf(f), 1); }; }, go: (to, at) => leave({ to, at }), tapUsed: e => tapped === e,
     // somebody of a place says something: a subtitle, and `say` for a voice
-    say(who, text, group, index) { if (who === 'gardener' && (twin?.world === 'magic' || group !== 'happen' && group !== 'lost' && ui.speaking)) return; ui.line({ gardener: D.story?.walks?.done?.merv ? 'Merv' : 'Gardener', sergeant: 'Sergeant', constable: 'Constable', desmond: 'Desmond', wren: 'Wren', walter: 'Walter', kit: 'Kit', ines: 'Ines' }[who] || who, text, Math.max(2.6, 1.4 + text.length * 0.06)); tell('say', { who, group, index, text }); },
+    say(who, text, group, index) { if (who === 'gardener' && (twin?.world === 'magic' || group !== 'happen' && group !== 'lost' && ui.speaking)) return; ui.line({ gardener: D.story?.walks?.done?.merv ? 'Merv' : 'Gardener', sergeant: 'Sergeant', constable: 'Constable', desmond: 'Desmond', wren: 'Wren', walter: 'Walter', You: 'You', kit: 'Kit', ines: 'Ines' }[who] || who, text, Math.max(2.6, 1.4 + text.length * 0.06)); tell('say', { who, group, index, text }); },
     // the hero to himself: a subtitle, no voice
     remark(text, group, index) { ui.line('You', text, Math.max(3, 1.6 + text.length * 0.06)); tell('say', { who: 'hero', group, index, text }); },
     // something found that nobody had to be beaten for. There is only one of it: with full pockets it is there as soon as there is room
@@ -195,6 +201,6 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     update(dt, camera, real, w, h) { size.w = w; size.h = h; audio?.update(real); fight.update(dt, camera, real); lair.update(dt, camera, w, h); if (paused) { /* the book is open */ } else if (!twin.switching && !busy && !game.faint.on) { chores(real); news(real); company(real); others(); } else if (offer || side) { offer = side = null; ui.offer(null); ui.aside(null); } if (!paused) dire.update(real, !fight.down && !story()); if (!paused) will.update(real, busy || game.faint.on || game.after.busy || paused, holding || !!tidy || thin.hold > 0); if (!paused) guide(real, w, h); if (!paused) thin.update(real, busy || game.faint.on || holding || !!offer?.wake && holding || game.after.busy); ui.update(real, fight, camera, w, h); game.faint.update(real, camera); if (!paused) game.happen.late(real); if (record.owed?.length && !paused && !twin.switching && (owing += real) > 1) { owing = 0; const id = record.owed.shift(); if (!game.found(id)) record.owed.unshift(record.owed.pop()); } },
   };
   ui.tells = m => tells(skills.level, m.kind, known(skills.level, m.kind, record.kinds, record.seen || {})); wakeUp(D); game.faint = createFaint({ save, game, player, rig, story, sound, npcs: () => npcs, ahead, go: async (to, at) => { busy = true; try { return await go(to, at); } finally { busy = false; } } });
-  game.after = createAfter({ save, game, harm, player, story, force: always }); game.happen = createHappen({ save, game, player, rig, story, force: today });
+  game.after = createAfter({ save, game, harm, player, story, npcs: () => npcs, force: always }); game.happen = createHappen({ save, game, player, rig, story, force: today });
   return game;
 }

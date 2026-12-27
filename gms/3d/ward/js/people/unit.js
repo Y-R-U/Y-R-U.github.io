@@ -97,3 +97,16 @@ export const LINES = {
 };
 // heard while a day goes by with the eyes shut
 export const EVENINGS = [['walter', "Supper's in. Sit anywhere. Not there."], ['kit', 'Night, everyone. Night, Desmond. Night, fridge.'], ['wren', "Leave the brushes. They'll still be sticky tomorrow."], ['desmond', "Lights are down. I'm just along the hall, with the crossword and no pen."], ['ines', "Sleep well. I shan't touch the board. I shan't."]];
+
+// said once each time he is here again, by how often he has been: js/places/unit/folk.js. Subtitles only, not recorded
+export const AGAIN = {
+  desmond: ["Hello again. I never rubbed your name out. I'd only have had to write it back.", "You know where everything is. Tell me, because I don't.", "Same room, new curtains. Well. Washed curtains."],
+  wren: ["Your painting's still up. Somebody asked who did it. I said, a regular.", "I've got a new green. I've been saving it. I don't know who for. You, apparently.", "We're doing potato prints. Desmond's hidden the potatoes."],
+  walter: ["The beans you watered are up to my elbow. I told them you'd be through again.", "You've missed the radishes. There'll be another lot along in a minute.", "Other Brenda's laid an egg. Express has taken the credit."],
+  kit: ["I finished that one with the hole in it. I've put the hole back.", "New string. Same tune. I got a clap from the laundry man.", "I slept, you know. Four hours. I've written it down. It's going to be a song."],
+  ines: ["Ah. You owe me a game. You also owe me the last one.", "I kept your chair cold. People will sit anywhere.", "I've promoted a grape. Don't eat him."],
+};
+export const BOARD = ["The board says: today is calm. Under that: says who?", "It says: supper, six. Bring a spoon. Don't ask why.", "Somebody's drawn a hen. Somebody else has signed it: Brenda.", "It says: jigsaw, nine hundred and ninety-nine pieces, free to a good home."];
+export const CALLER = ["Hello! Come in, the kettle's on. You don't need to sign anything. I've lost the thing you sign.", "A visitor. We'd have tidied. We wouldn't, but we'd have talked about it."];
+// at the front door while he stays there
+export const DOOR = ["It opens after a few good days. A good day's breakfast, something with your hands, and a chat. That's the whole system.", "Not today. Today's for toast and the garden. I'll tell you the minute it's your day, and I'll carry the bag."];

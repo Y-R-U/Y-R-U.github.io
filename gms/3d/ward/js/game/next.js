@@ -2,6 +2,8 @@
 // D: save.data.   here: id of the place.   Returns { text, to } (to: the place whose door leads on, or null) or null
 const WAY = { bush: 'through the garden gate', park: 'by the front door', road: 'by the front door', ward: 'by the front door' };
 const go = (here, to, name, more) => ({ to, text: here === to ? `You are there. ${more}` : here === 'home' ? `${name}, ${WAY[to]}. ${more}` : to === 'home' ? `Home. ${more}` : `${name}, from home, ${WAY[to]}. ${more}` });
+// the place the next step is in, or null if there is none or it is here
+export function nextTo(D, here) { const n = nextLine(D, here); return n?.to && n.to !== here ? n.to : null; }
 export function nextLine(D, here) {
   const S = D.story, h = S?.home?.done || {}, w = S?.walks?.done || {}, been = p => !!D.places?.[p]; if (!S?.done) return null;
   if (!h.leave) return { to: null, text: 'Nowhere yet. Tidy up, talk to people. Dr Bello has a word for you in a minute' };

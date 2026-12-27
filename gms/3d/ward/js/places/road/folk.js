@@ -13,6 +13,6 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
   const crew = await createFamily({ cast: CREW, scene: group, camera, surface, world, player, quality, labels, turn, prepare: null, adopt: o => { twin.paintPerson(o, true); lighting.adopt(o); } }); await turn(true); await prepare(group); crew.busy = busy;
   const [a, b] = crew.list, v = new THREE.Vector3(), at = n => () => v.set(n.def.x, n.o.position.y + 1.62, n.def.z); let t = 0;
   return { group, crew, get quiet() { return crew.quiet; }, set quiet(q) { crew.quiet = q; }, bodies: () => crew.bodies(),
-    update(dt) { t += dt; const near = Math.hypot(player.pos.x - a.def.x, player.pos.z - a.def.z) < 3.2; for (const [n, o, p] of [[a, b, 0], [b, a, 5]]) { n.carry = (t + p) % 13 < 9; n.gaze = near && n.stare <= 0 && (t + p) % 9 < 4 ? () => v.copy(camera.position) : at(o); } crew.update(dt); },
+    update(dt) { t += dt; const near = Math.hypot(player.pos.x - a.def.x, player.pos.z - a.def.z) < 3.2; for (const [n, o, p] of [[a, b, 0], [b, a, 5]]) { if (n.taken) continue; n.carry = (t + p) % 13 < 9; n.gaze = near && n.stare <= 0 && (t + p) % 9 < 4 ? () => v.copy(camera.position) : at(o); } crew.update(dt); },
     dispose() { crew.dispose(); group.removeFromParent(); } };
 }

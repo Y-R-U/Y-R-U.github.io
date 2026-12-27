@@ -1,7 +1,8 @@
 // Who is about in the station: the Sergeant and the Constable, their night, and the cell door. Same shape as js/places/park/folk.js.
 import * as THREE from 'three';
 import { createFamily } from '../../people/family.js';
-import { OFFICERS, SPOTS, ROUND, LINES } from '../../people/officers.js';
+import { OFFICERS, SPOTS, ROUND, LINES, VISITS, CALLER, GATE } from '../../people/officers.js';
+import { REACT } from '../../game/crowd_lines.js';
 import { turnOf } from '../../game/turns.js';
 const far = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 // custody: js/game/after.js, may be missing { held, first, count, talked(), }    say(text, kind, index, who)
@@ -11,6 +12,18 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
   door.join(world); door.set(!custody?.held, true); const [sarge, tim] = crew.list, view = new THREE.Vector3(), eyes = () => view.copy(camera.position), last = {}; let t = 0, quiet = 0, opened = !custody?.held, welcomed = false, bye = false, calls = [];
   const inCell = () => player.pos.x > 2.6 && player.pos.z > 2.5, near = n => far(player.pos, n.def.x, n.def.z);
   function speak(n, kind, force = false) { const l = LINES[n.id][kind]; if (!l || api.quiet || !force && quiet > 0) return false; const m = l.length - (l === LINES.sergeant.wake && (custody?.count || 0) < 2 ? 1 : 0); const i = turnOf(n.id + kind, m, { force, random }); if (i < 0) return false; quiet = 5 + l[i].length * 0.05; n.talk = 1.2 + l[i].length * 0.05; n.gaze = eyes; n.mouth = () => n.talk > 0.3 ? Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.2 * Math.sin(t * 21)) : 0; crew.stare(n); say(l[i], kind, i, n.id); return true; }
+  // words that are not in LINES: which one is up is for whoever calls
+  function tell(n, text, group) { if (api.quiet) return false; quiet = 5 + text.length * 0.05; if (!n) { say(text, group, 0, 'You'); return true; } n.talk = 1.2 + text.length * 0.05; n.gaze = eyes; const from = t; n.mouth = () => t - from < text.length / 15 ? Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3)) : 0; crew.stare(n); say(text, group, 0, n.label); return true; }
+  // small things to do here, each with other words every time he comes; once per visit
+  const did = {}, turn1 = l => l[((custody?.visits || 1) - 1) % l.length], thing = (id, r, p) => { const e = twin.sim.get(id); return e && !e.step && far(p, e.x, e.z) < r; };
+  const DO = [
+    { id: 'wall', text: 'Read the wall', icon: 'read', need: 1.6, when: p => p.x > 4.9 && p.z > 2.5 && p.z < 5.4 },
+    { id: 'food', text: 'Have a sandwich', icon: 'cup', need: 1.4, when: () => near(tim) < 2.6 && (tim.spot === 'bars' || tim.carry) },
+    { id: 'crossword', text: 'Try the crossword', icon: 'brush', need: 2.2, when: p => far(p, -2.8, 4.25) < 2 && near(sarge) < 3.4 },
+    { id: 'tea', text: 'Make some tea', icon: 'cup', need: 1.8, when: p => far(p, -0.45, 1.35) < 1.3 },
+    { id: 'notices', text: 'Read the notices', icon: 'read', need: 1.6, when: p => far(p, 2.0, 7.2) < 1.3 },
+  ];
+  function deed(d) { did[d.id] = true; const [w, text] = turn1(VISITS[d.id]), n = w === 'hero' ? null : crew.of(w); quiet = 0; tell(n, text, 'visit'); if (custody?.held && n) { custody.talked(n.id); last.fed = 1; } }
   const rise = n => { if (n.still) crew.pose(n, 'stand'); };
   function send(n, spot, pace = 0.95) { const s = SPOTS[spot]; rise(n); n.bend = 0; n.job = null; n.spot = spot; n.gaze = null; n.carry = n === tim && (spot === 'bars' && custody?.held || spot === 'kettle'); if (!crew.walk(n, s[0], s[1], { yaw: s[2], pace })) n.spot = null; n.next = t + 14 + random() * 14; }
   // the chair is where it belongs and upright: she sits down to her crossword
@@ -21,14 +34,18 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
     if (ev.type === 'repair' && ev.by === 'player') { const n = near(tim) < 6 ? tim : sarge; quiet = 0; speak(n, 'helped'); }
   });
   crew.busy = busy; crew.onTap = n => { if (speak(n, n === tim && n.carry && !last.fed ? 'food' : 'talk', !(n.talk > 0.8) && t - (last.tap ?? -9) > 2.5)) { last.tap = t; if (n.carry) last.fed = 1; custody?.talked(n.id); n.next = Math.max(n.next || 0, t + 12); } };
+  let greet = 0, atGate = 0, told = -99, gates = 0;
   const api = {
-    group, crew, door, get quiet() { return crew.quiet; }, set quiet(v) { crew.quiet = v; }, bodies: () => crew.bodies(), sergeant: sarge, constable: tim, get opened() { return opened; },
+    group, crew, door, offer(p) { if (api.quiet || quiet > 0) return null; const d = DO.find(q => !did[q.id] && q.when(p)); return d ? { text: d.text, icon: d.icon, need: d.need, done: () => deed(d) } : null; }, get quiet() { return crew.quiet; }, set quiet(v) { crew.quiet = v; }, bodies: () => crew.bodies(), sergeant: sarge, constable: tim, get opened() { return opened; },
     // for the story: she comes and opens; resolves when it stands open
     open() { if (opened) return; opened = true; if (tim.spot === 'bars' || tim.spot === 'gate') send(tim, 'phone', 1.1); send(sarge, 'gate', 1.05); sarge.key = true; }, send, speak,
     update(dt) {
       t += dt; quiet -= dt; door.update(dt); for (const n of crew.list) if (n.talk > 0 && (n.talk -= dt) <= 0) n.gaze = n.mouth = null;
       if (custody?.free && !opened) api.open(); if (sarge.key && !sarge.path.length) { sarge.key = false; door.set(true); quiet = 0; speak(sarge, 'open', true); sarge.next = t + 9; }
       if (!welcomed && t > 2.5 && !api.quiet && custody?.held) { welcomed = true; send(tim, 'bars', 1.2); speak(sarge, 'wake', true); }
+      // why he is here, or that he came by himself
+      if (!greet && !api.quiet && t > 8 && quiet < 1.5 && near(sarge) < 8 && custody) { greet = 1; const y = custody.held && custody.why; if (y) { custody.said(); const l = REACT.sergeant[y.from === 'ward' ? 'why' : y.from === 'home' ? 'whyhome' : 'whypark']; tell(sarge, turn1(l), 'react'); } else if (!custody.held && !custody.state?.held) { bye = true; const n = custody.visits % 2 ? sarge : tim; if (n === tim) send(tim, 'board'); tell(n, turn1(CALLER[n.id]), 'visit'); } }
+      if (custody?.held && !opened && !api.quiet && inCell() && far(player.pos, 2.9, 3.6) < 0.9) { if ((atGate += dt) > 2.5 && quiet < 0 && t - told > 40) { told = t; tell(sarge, GATE[gates++ % GATE.length], 'visit'); } } else atGate = 0;
       if (opened && !bye && player.pos.z > 8.6 && custody?.count) { bye = true; speak(random() < 0.5 ? sarge : tim, 'bye', true); }
       if (calls.length && quiet < 2) { const n = calls.pop(); calls = []; if (!n.key && n.spot !== 'bars' && n.spot !== 'gate') send(n, n === sarge ? 'gate' : 'bars', 1.3); }
       for (const n of crew.list) {

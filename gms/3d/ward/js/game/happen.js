@@ -76,10 +76,10 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
     enter(s) { stage = s; still = 0; asked = 0; look = 1; off = [s.twin.on(ev => { run?.event?.(ev); for (const q of side) q.run.event?.(ev); }), game.on('sound', e => { run?.heard?.(e); for (const q of side) q.run.heard?.(e); })]; },
     leave() { wait.length = 0; shut(); shutSide(); set && [...set.HAPPENINGS, ...set.BESIDE].forEach(h => h.gone?.()); off.forEach(f => f()); off = []; stage = null; },
     // whatever belongs to it is made behind the loading, never in front of the hero
-    async grow(forge, turn) { const s = stage; if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
+    async grow(forge, turn) { const s = stage; await game.after.grow(forge); if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
     crew() { if (set && over() && !run) open(); for (const q of side) if (q.run.crew?.()) return true; return !!run?.crew?.(); }, stay: () => !!run?.stay?.() || side.some(q => q.run.stay?.()), peace: () => side.some(q => q.run.peace?.()), spared: id => !!run?.spared?.(id), offer(p) { let o = run?.offer?.(p) || null, low = null; for (const q of side) { if (o) break; const x = q.run.offer?.(p); if (x?.low) low = x; else o = x; } return o || low; },
     // after everybody has moved
-    late(dt) { run?.late?.(dt); for (const q of side) q.run.late?.(dt); },
+    late(dt) { game.after.late(dt); run?.late?.(dt); for (const q of side) q.run.late?.(dt); },
     update(dt) {
       if (!stage || game.paused) return; t += dt; late(); if (!over()) { if (run) shut(); if (side.length) shutSide(); return; } if (!set) { load(); return; } run?.update(dt); for (const q of side) q.run.update(dt);
       // somebody at home has heard about it; once more in case nobody was near

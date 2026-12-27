@@ -19,6 +19,7 @@ export async function createHome(K) {
   const { rec, D, game, player, rig, ops, sound } = K, F = new THREE.Vector3(), L = await fetch(new URL('./lines.json', import.meta.url)).then(r => r.json()); K.learn(L, 'home'); K.learn({ speakers: {}, scenes: { today: Object.fromEntries(TODAY.map(l => [l.id, l])) } }, 'home');
   const daily = [...['mum', 'dad'].flatMap(k => Object.entries(L.scenes[k]).map(([id, l]) => ({ id, ...l }))), ...TODAY], life = createLife(daily, rec.said ||= {});
   let stage = null, family = null, gnome = null, omens = null, offs = [], t = 0, tick = 0, soon = 0, walked = 0, last = null, talked = 0, turned = 0, foe = null, pot = null, ready = false, building = null, praise = 0;
+  game.family = () => family;
   const done = rec.done, lift = { cast: null, making: null, drive: null }, sim = () => stage.twin.sim, clock = () => D.clock, mum = () => family?.of('mum'), dad = () => (family || lift.cast)?.of('dad'), hero = () => player.pos, room = (x = hero().x, z = hero().z) => stage.place.roomAt(x, z), at = () => stage?.place.id;
   // what is on today, js/game/happen.js
   game.on('today', what => { life.happened(what, clock()); soon = Math.min(soon, t + 1.2); });
@@ -87,7 +88,7 @@ export async function createHome(K) {
   // from inside, the way to the gnome leads through the doors first
   const lead = () => { if (!gnome) return null; const p = hero(), w = family?.way(p.x, p.z, gnome.object.position.x, gnome.object.position.z).path; if (!w || w.length < 3) return gnome.at; const q = w.find(c => far(p, c[0], c[1]) > 1.2) || w.at(-1); return F.set(q[0], 1.3, q[1]); };
   // the one who heard it comes to see
-  const heard = () => { const p = hero(), h = inside(), n = family.list.filter(q => !q.job && far(p, q.def.x, q.def.z) < 14).sort((a, b) => ((room(a.def.x, a.def.z) === 'yard') === h) - ((room(b.def.x, b.def.z) === 'yard') === h) || far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n) { come(n, 2.3, 1.35); n.next = t + 14; n.quietTill = 0; soon = Math.max(t + 1.2, Math.min(soon, t + 2)); } };
+  const heard = () => { const p = hero(), h = inside(), n = family.list.filter(q => !q.job && !q.taken && far(p, q.def.x, q.def.z) < 14).sort((a, b) => ((room(a.def.x, a.def.z) === 'yard') === h) - ((room(b.def.x, b.def.z) === 'yard') === h) || far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n) { come(n, 2.3, 1.35); n.next = t + 14; n.quietTill = 0; soon = Math.max(t + 1.2, Math.min(soon, t + 2)); } };
   // on a tall screen the picture leans towards the other one, so that nobody is cut in half
   const both = (id, other) => () => { const a = K.head(id), n = K.who(id), o = K.who(other), b = rig.camera.aspect < 0.8 && n?.here && o?.here && far(n.def, o.def.x, o.def.z) < 1.5 && K.head(other); if (!a || !b) return a; const c = rig.camera.position, off = Math.abs(wrap(Math.atan2(a.x - c.x, a.z - c.z) - Math.atan2(b.x - c.x, b.z - c.z))); return F.copy(a).lerp(b, Math.min(0.24, 0.05 / Math.max(0.05, off))); };      // never so far that the one who speaks is cut in half
   // the worst of the living room that can be seen from here: the telly and the armchair if nothing leans across, otherwise what else lies there. Chosen once, when the hero has stopped
@@ -107,6 +108,7 @@ export async function createHome(K) {
   async function speak(n, tapped = false) { const id = life.pick({ who: n.id, clock: clock(), tags: tags(n), holds, tapped }); if (!id) return false; n.quietTill = t + 16; n.gaze = watch; family.stare(n); await K.fetch([id]); if (calm()) await ops.say(id, { view: false }); n.gaze = null; return true; }
   // indoors they keep finding something to do near by; outdoors they get on with things
   function errand(n) {
+    if (game.after.grave && Math.random() < 0.7) { come(n, 3.2, 0.9); n.carry = false; n.next = t + 12 + Math.random() * 8; feel(n, 'worry'); return; }
     const h = inside(), p = hero(), list = DAY[n.id][h ? 'in' : Math.random() < (n.id === 'mum' ? 0.45 : 0.8) ? 'yard' : 'in'].filter(s => s !== n.spot && far(p, SPOTS[s][0], SPOTS[s][1]) > 1.1 && family.list.every(o => o === n || o.spot !== s)); if (!list.length) return; const same = h ? list.filter(s => room(SPOTS[s][0], SPOTS[s][1]) === room()) : []; go(n, same.length && Math.random() < 0.7 ? same[Math.random() * same.length | 0] : list[Math.random() * list.length | 0]);
     n.carry = n.id === 'mum' && Math.random() < 0.4; n.next = t + (h ? 14 : 26) + Math.random() * 16; feel(n, h ? hurt() : 'soft');
   }
@@ -119,13 +121,14 @@ export async function createHome(K) {
   function day(dt) {
     const p = hero();
     for (const n of family.list) {
+      if (n.taken) continue;
       if (n.job) { const e = sim().get(n.job.id); if (!e?.step) { n.job = null; n.bend = 0; n.next = t + 6; } else if (!n.path.length) { n.bend = 1; n.job.t += dt; if (n.job.t > 3) { stage.twin.repair(e.id, 'parent'); n.bend = 0; n.job = null; n.next = t + 9; if (far(p, n.def.x, n.def.z) < 6) life.happened('mended', clock()); rec.chore = clock(); } } continue; }
       if (n.path.length) continue; const d = far(p, n.def.x, n.def.z); if (d < 2.2 && !n.gaze && inside()) { n.gaze = watch; n.glance = t + 3 + Math.random() * 3; } else if (n.gaze === watch && n.glance && t > n.glance) { n.gaze = null; n.glance = 0; }
       if (t > (n.next ??= t + 8 + Math.random() * 10) && n.stare <= 0 && !K.talking()) { if (clock() - (rec.chore || 0) > 45 && next() !== 'living' && next() !== 'kitchen' && chore(n)) continue; errand(n); }
     }
     // nobody came close enough to say anything about it: somebody tries again
     const last = life.news.at(-1); if (/^(broke|street|today|over)/.test(last?.what[0]) && clock() - last.clock < 34 && !Object.keys(last.heard).length && t > again && calm() && !family.list.some(n => n.path.length && n.quietTill === 0)) { again = t + 5; heard(); }
-    if (t > soon && calm()) { const news = life.news.at(-1), hot = news && clock() - news.clock < 40, n = family.list.filter(q => !q.path.length && !q.job && t > (q.quietTill || 0) && far(p, q.def.x, q.def.z) < (hot ? 4.5 : 3.4) && (room(q.def.x, q.def.z) === room() || hot && clear(q.def.x, q.def.z))).sort((a, b) => far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n && (hot && !news.heard[n.id] || player.speed < 0.4)) { soon = t + (hot ? 9 : 19); speak(n).then(ok => { if (!ok) soon = t + 6; }); } }
+    if (t > soon && calm()) { const news = life.news.at(-1), hot = news && clock() - news.clock < 40, n = family.list.filter(q => !q.taken && (hot || !game.after.grave) && !q.path.length && !q.job && t > (q.quietTill || 0) && far(p, q.def.x, q.def.z) < (hot ? 4.5 : 3.4) && (room(q.def.x, q.def.z) === room() || hot && clear(q.def.x, q.def.z))).sort((a, b) => far(p, a.def.x, a.def.z) - far(p, b.def.x, b.def.z))[0]; if (n && (hot && !news.heard[n.id] || player.speed < 0.4)) { soon = t + (hot ? 9 : 19); speak(n).then(ok => { if (!ok) soon = t + 6; }); } }
   }
 
   // ---- which scene, and when
@@ -153,7 +156,7 @@ export async function createHome(K) {
     // the parents of a place under the loading picture if the hero is about to meet them, otherwise when there is time
     async enter(s, { covered }) {
       if (lift.drive) { lift.drive.dispose(); lift.drive = null; K.riding(false); } stage = s; ready = false; offs.forEach(f => f()); offs = [s.twin.on(ev => {
-        if (at() !== 'home') return; if (ev.type === 'switch') { if (ev.phase === 'start' && ev.to === 'magic' && !K.running()) aside(); if (ev.phase === 'end' && ev.to === 'real' && !K.running()) { rec.broke = room() !== 'yard' ? clock() : rec.broke; const m = life.news.at(-1); if (!m || clock() - m.clock > 20) life.happened('episode', clock()); soon = t + 3; for (const n of family?.list || []) { feel(n, 'soft'); n.next = t + 1; } } return; }
+        if (at() !== 'home') return; if (ev.type === 'switch') { if (ev.phase === 'start' && ev.to === 'magic' && !K.running()) aside(); if (ev.phase === 'end' && ev.to === 'real' && !K.running()) { rec.broke = room() !== 'yard' ? clock() : rec.broke; const m = life.news.at(-1); if (!m || clock() - m.clock > 20) life.happened('episode', clock()); soon = t + 3; for (const n of family?.list || []) if (!n.taken) { feel(n, 'soft'); n.next = t + 1; } } return; }
         const e = ev.entity; if (!e || ev.entry?.by === 'story') return; if (ev.type === 'hit' && ev.changed) { life.happened(e.place === 'yard' ? 'broke:yard' : 'broke:in', clock()); if (calm()) heard(); } if (ev.type === 'repair' && ev.by === 'player') { rec.tidied = (rec.tidied || 0) + 1; if (t < praise && e.id !== 'gnome1') return; praise = t + 28; life.happened([`tidied:${e.id}`, `tidied:${room(e.home.x, e.home.z)}`, 'tidied'], clock()); soon = Math.min(soon, t + 1.2); }
       })];
       if (s.place.id !== 'home') return; done.leave ||= 1; done.ride ||= 1; rec.home ||= clock(); omens = createOmens(s, (x, z) => { const q = family.free(x, z, 0.1); return Math.hypot(q.x - x, q.z - z) < 0.08; }); s.lighting.adopt?.(omens.group); building = covered ? make(s) : null; await building;
@@ -162,7 +165,7 @@ export async function createHome(K) {
     async grown(s) { if (s.place.id !== 'home') return; await api.make(); if (stage !== s) return; const { createGnome } = await import('./gnome.js'); if (stage === s) gnome = createGnome(s); },
     async way(x, z) { const p = hero(); return family ? family.way(p.x, p.z, x, z).path : (await K.nav()).path(p.x, p.z, x, z, 0.25).path; },
     begin() { if (ready) return; ready = true; settle(); if (rec.scene) begin(rec.scene); },
-    tap(n) { if (at() === 'ward') { talked++; return false; } if (calm()) speak(n, true); return true; },
+    tap(n) { if (at() === 'ward') { talked++; return false; } if (calm() && !game.after.reply(n)) speak(n, true); return true; },
     leave() { offs.forEach(f => f()); offs = []; lift.cast?.dispose(); lift.cast = lift.making = null; family?.dispose(); gnome?.dispose(); omens?.dispose(); family = gnome = omens = stage = building = null; ready = false; },
     beast: id => id === 'gnome' ? gnome : null, bodies: () => (family || lift.cast)?.bodies() || [],
     shutDoor() { if (turned && t - turned < 25) return; turned = t; const n = K.who('nurse'); say(n && far(hero(), n.def.x, n.def.z) < 4.5 ? (rec.turned = (rec.turned || 0) + 1) % 2 ? 'l_wait_n' : 'l_wait_n2' : 'a_door'); },

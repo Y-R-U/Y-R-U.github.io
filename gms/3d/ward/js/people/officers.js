@@ -48,3 +48,15 @@ export const LINES = {
     bye: ["Bye! Take a sausage roll. Take four.", "Nice to meet you. Is that a thing we say? Nice to meet you."],
   },
 };
+// Something else each time he is here, by how often he has been: `visit` in js/places/station/folk.js. Subtitles only, not recorded
+export const VISITS = {
+  crossword: [['sergeant', "Go on, then. Eleven letters, begins with a B. I've put biscuit-tins. It's not biscuit-tins."], ['sergeant', "You've filled in nine down. It's wrong. It's nicer than the right one, though. Leave it."], ['sergeant', "Tim got one last night. All by himself. We had cake."], ['sergeant', "My sister does it in pen. That's all you need to know about my sister."]],
+  tea: [['constable', "That's my mug. No, have it. I like the chipped one. I do now."], ['constable', "Two sugars? I put two in everything. I put two in soup once."], ['sergeant', "That kettle was evidence. Nineteen ninety-one. Nobody came back for it."], ['constable', "Sarge says I make it like a puddle. You make it like a road."]],
+  notices: [['hero', "Lost: one tortoise. Last seen going quite fast."], ['hero', "Lost tortoise, found. Would the owner of the other tortoise please ring."], ['hero', "Wanted: volunteer for the choir. Somebody's written, not Tim."], ['hero', "Police cricket team. Eleven names. Nine of them are Tim's nan."]],
+  wall: [['hero', "Somebody's scratched into the wall: good blanket."], ['hero', "There's a new one. It says: ask for the egg ones."], ['hero', "Noughts and crosses. Somebody was playing against himself. He lost."], ['hero', "It says: nobody shouted at me. That's all it says."]],
+  food: [['constable', "Cheese and pickle. I cut the crusts off. Then I ate the crusts. So it's a team effort."], ['constable', "My nan's asked about you. I said, I can't say. She's made you a pie."], ['constable', "I've written egg on the egg ones this time. There was an incident."], ['constable', "It's soup today. I did think about the bars. I've brought a straw."]],
+};
+// he looks in, and nobody has brought him
+export const CALLER = { sergeant: ["Well, look at that. In by the front door. Sit down, love, I'll find the good mugs.", "Visiting hours. We haven't got any. So you're right on time."], constable: ["You came back! On purpose! Sarge, look who came on purpose!", "Hello! Have you lost something? Do you want to look through the box? There's a good umbrella."] };
+// at the bars, looking out
+export const GATE = ["It opens when we've all calmed down, love. Me included. Have a word with Tim. He's dying for somebody to have a word with.", "Nearly. Fold that blanket, eat something, sit a minute. I've never yet kept anybody who could sit a minute.", "I've got the key in my hand, look. I'm only waiting for your shoulders to come down."];

@@ -18,6 +18,7 @@ export function createSound(voice) {
     chime: (t, p) => { for (const [f, d] of [[659, 0], [622, 0.16]]) tone(f, t + d, 0.7, 0.05, { pan: p }); },
     scratch: (t, p) => { for (let i = 0; i < 6; i++) hiss(t + i * 0.07 + Math.random() * 0.03, 0.05, 0.5, { f: 3200, q: 2, pan: p }); },
     door: (t, p) => { hiss(t, 0.5, 0.5, { f: 500, q: 0.7, pan: p }); tone(95, t + 0.02, 0.18, 0.14, { to: 60, pan: p }); hiss(t + 0.9, 0.3, 0.6, { f: 260, pan: p }); },
+    dial: (t, p) => { [[697, 1209], [770, 1336], [852, 1477], [697, 1336], [941, 1336], [770, 1209]].forEach((l, i) => { for (const f of l) tone(f, t + i * 0.17, 0.1, 0.03, { pan: p }); }); for (const d of [1.35, 2.35]) for (const f of [440, 480]) tone(f, t + d, 0.55, 0.018, { pan: p, attack: 0.03 }); },
     step: (t, p) => { hiss(t, 0.09, 0.55, { f: 340, q: 0.9, pan: p }); tone(120, t, 0.06, 0.04, { to: 70, pan: p }); },
     sparkle: (t, p) => { for (let i = 0; i < 5; i++) tone(900 * 1.26 ** i, t + i * 0.055, 0.35, 0.03, { pan: p }); },
     whistle: (t, p) => { for (const [f, v] of [[1980, 0.022], [2480, 0.012]]) { tone(f * 0.72, t, 5, v, { to: f, pan: p, attack: 1.6 }); } hiss(t, 4.4, 0.10, { f: 3600, q: 1.4, pan: p }); },
