@@ -1,10 +1,11 @@
 // The ward's shading idea for a place of any plan: baked planar maps for floors and walls, one irradiance volume for the rest, one real key light
 // (the sun) with a shadow map over the whole place, box-projected reflections indoors and the sky outdoors.
+import { shared } from '../../engine/shared.js';
 import * as THREE from 'three';
 
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
 const V4 = () => ({ value: new THREE.Vector4() }), V3 = (...a) => ({ value: new THREE.Vector3(...a) });
-export const U = {
+export const U = shared({
   pVolA: { value: null }, pVolB: { value: null }, pFloorLM: { value: null }, pWallLM: { value: null },
   pMin: V3(), pSize: V3(1, 1, 1),
   pSunMap: { value: white }, pSunM: { value: new THREE.Matrix4() }, pSunDir: V3(0, 1, 0), pSunCol: { value: new THREE.Color(0, 0, 0) }, pSunPx: { value: 1 / 2048 },
@@ -12,7 +13,7 @@ export const U = {
   pSet: { value: new THREE.Vector4(1, 1, 2, 0) },          // ao, reflections, shadow quality 0..2, third person
   pIn: V4(), pBoxA: V3(), pBoxB: V3(), pEnvC: V3(),         // indoors = inside this rectangle; box and centre of the indoor reflection
   pEnvOut: { value: null }, pTime: { value: 0 },
-};
+});
 
 const PARS = /* glsl */`
 uniform highp sampler3D pVolA; uniform highp sampler3D pVolB; uniform sampler2D pFloorLM; uniform sampler2D pWallLM; uniform highp sampler2D pSunMap; uniform highp sampler2D pPlMap; uniform sampler2D pEnvOut;

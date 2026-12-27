@@ -66,15 +66,20 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   // A story leaves the whole place changed, so the light is baked afresh (about a second on a phone; do it behind a dark screen).
   async function setState(name, light = true) { sim.repairAll('story'); const s = place.states[name]; if (s.length) applyState(sim, s); else sim.log.length = 0; twin.settle(); touched.clear(); if (light) await lighting.finalize(); return name; }
   // Gives back every byte on the graphics card. `keep`: objects that travel with the player.
-  function dispose(keep = []) { links.off(); skin?.leave?.(); undo.forEach(f => f()); built.dispose?.(); lighting.dispose?.(); return ledger.free(keep); }
+  function dispose(keep = [], done) { links.off(); skin?.leave?.(); undo.forEach(f => f()); built.dispose?.(); lighting.dispose?.(); return ledger.free(keep, done); }
+  // Left standing for later: js/places/kept.js. mark(): the place itself stands; guests who come later do not stay.
+  function mark() { twin.mark(); world.mark(); ledger.building(false); }
+  // stay: other objects that belong to it, skip: those that travel with the player. Answers the materials of the guests
+  function sleep(stay, skip) { undo.splice(0).forEach(f => f()); twin.sleep(); world.trim(); return ledger.sleep(stay, skip); }
+  function back(o) { land.set(place.groundAt); ledger.wake(); twin.resume(o); settle(); }
   // the place as it was left. Only the ward was not told before its light was baked
   const wake = () => twin.wake(own ? { first, ...state } : null);
   // The other world: fetched, shaped, and dressed over the building. dress(scene): lets others into the new materials before their shaders are built. False if there is none.
   async function grow(turn = coveredTurn, dress = null) {
     if (!place.skin) { twin.close(); return false; }
     await paint(); try { [skin] = await Promise.all([place.skin(), loadForms()]); } catch (e) { console.warn('part of', place.id, 'did not load', e); twin.close(); return false; }
-    await turn(true); useLook(skin); undo = Object.entries(skin?.forms || {}).map(([k, f]) => register(k, f)); skin?.enter?.({ scene, built, place, quality });
-    await twin.grow(turn, { air: skin?.air || built.air, scene }); await turn(true); dress?.(scene); lighting.include(scene); (cutaway.forget || cutaway.refresh).call(cutaway); return true;
+    await turn(true); ledger.building(true); useLook(skin); undo = Object.entries(skin?.forms || {}).map(([k, f]) => register(k, f)); skin?.enter?.({ scene, built, place, quality });
+    await twin.grow(turn, { air: skin?.air || built.air, scene }); await turn(true); dress?.(scene); lighting.include(scene); (cutaway.forget || cutaway.refresh).call(cutaway); ledger.building(false); return true;
   }
-  return { get skin() { return skin; }, wake, grow, place, built, twin, sim, scene, world, lighting, cutaway, props, registry, links, update, settle, nudge, setState, dispose, seen };
+  return { get skin() { return skin; }, mark, sleep, back, weigh: skip => ledger.weigh(skip), wake, grow, place, built, twin, sim, scene, world, lighting, cutaway, props, registry, links, update, settle, nudge, setState, dispose, seen };
 }

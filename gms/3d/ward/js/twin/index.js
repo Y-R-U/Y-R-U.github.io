@@ -14,7 +14,7 @@ const LEAST = 13, NO_RELIGHT = { shadows() {}, floorMap() {}, wallMap() {}, warm
 export function createTwin({ room, place = 'ward', store = null }) {
   const placed = [], hosts = new Map(), skins = { real: new Map(), magic: new Map() }, handles = { real: new Map(), magic: new Map() }, groups = { real: [], magic: [] };
   const later = [], active = new Set(), listeners = [], slots = new Map(), blow = new Map(), onWall = new Map(), box = new THREE.Box3(), v = new THREE.Vector3(), veiled = new Map();
-  let sim = null, ctx = null, world = 'real', relight = null, stale = false, sw = null, unease = null, glowAt = 0, waves = [], lamps = [], leaning = 0, saveAt = 0, air = null, high = 800, state = 'closed', opened = null, wanted = false; const splits = [], whenOpen = new Promise(r => { opened = r; });
+  let sim = null, ctx = null, world = 'real', relight = null, stale = false, sw = null, unease = null, glowAt = 0, waves = [], lamps = [], leaning = 0, saveAt = 0, air = null, high = 800, state = 'closed', opened = null, wanted = false, base = 0; const splits = [], whenOpen = new Promise(r => { opened = r; });
   const floorFree = id => (x, z, r) => {
     if (Math.abs(x) > room.w / 2 - r || Math.abs(z) > room.d / 2 - r) return false;
     for (const e of sim.entities.values()) for (const q of e.id === id ? [] : sim.rectsOf(e, true)) { const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.c - dz * q.s) < q.hw + r && Math.abs(dx * q.s + dz * q.c) < q.hd + r) return false; }
@@ -84,8 +84,12 @@ export function createTwin({ room, place = 'ward', store = null }) {
     restore({ world: start = null, away = 0, first = null } = {}) {
       const saved = store?.read(); if (!(saved && sim.load(saved))) first?.(sim);
       for (let i = 0; i < Math.min(3600, away); i++) sim.tick(1); if (start && sim.world !== start) sim.setWorld(start);
-      later.sort((a, b) => a.e.step - b.e.step); while (later.length) work(); for (const a of [...active]) { a.s.update(9); a.s.update(9); write(a.h); active.delete(a); }
+      rest();
     },
+    // The place is left standing and comes back later. In between, helpers went on tidying for `away` seconds.
+    mark() { base = listeners.length; sim.mark(); },
+    sleep() { listeners.length = Math.min(listeners.length, base); sim.trim(); unease = null; leaning = 0; wanted = false; for (const id of [...veiled.keys()]) { const own = skins.magic.has(id); (own ? skins.magic : skins.real).get(id).object.scale.setScalar(1); write((own ? handles.magic : handles.real).get(id)); veiled.delete(id); collide(sim.get(id)); } T.twMix.value.w = 0; },
+    resume({ world: start, away = 0 }) { for (let i = 0; i < Math.min(3600, away); i++) sim.tick(1); if (sim.world !== start) sim.setWorld(start); rest(); world = sim.world; glowAt = 0; show(); refreshLight(); },
     // The place as it was left, and the world it was left in; that one has to be grown first if it is the other one.
     wake(state) {
       if (state) twin.restore(state); refreshLight();
@@ -175,6 +179,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
     }
   }
   // something now lies where the player stood: step aside
+  function rest() { later.sort((a, b) => a.e.step - b.e.step); while (later.length) work(); for (const a of [...active]) { a.s.update(9); a.s.update(9); write(a.h); active.delete(a); } }
   function free() { if (!ctx) return; const p = ctx.player.pos; if (ctx.physics.open(p.x, p.z, 0.002)) return; const q = ctx.physics.nearestFree(p.x, p.z); p.x = q.x; p.z = q.z; }
   // the look you cannot see right now follows when there is time, one object a frame
   function work() { const { e, w } = later.shift(), s = skins[w].get(e.id); s.setStep(e.step, { dir: blow.get(e.id), animate: false }); s.update(0); write(handles[w].get(e.id)); stale = true; }

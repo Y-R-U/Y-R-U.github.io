@@ -5,6 +5,7 @@ import { attach } from '../people/move/index.js';
 import { measure } from '../people/move/touch.js';
 import { createBlobShadow } from './blob.js';
 import { createSparing } from './sparing.js';
+import { pool } from './pool.js';
 
 import { work, turn as pauseTurn, CANCELLED } from './turn.js';
 
@@ -20,14 +21,14 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
   const triangles = root => { let t = 0; root.traverseVisible(o => { if (o.isMesh) { const g = o.geometry; t += Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3; } }); return Math.round(t); };
 
   async function add(def) {
-    const { person, label } = await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
-    if (off.signal.aborted) { person.dispose?.(); return; } await turn?.(true); if (def.by === 'blend') { await measure(person, turn); attach(person, { ground: land.at, age: def.who.age }); await turn?.(true); }
-    const o = person.object, shadow = createBlobShadow();
+    const key = pool.key('npc', def.id, def.by, def.who, def.dress, quality), had = pool.take(key), { person, label } = had || await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
+    if (had) pool.fresh(person); else { if (off.signal.aborted) { person.dispose?.(); return; } await turn?.(true); if (def.by === 'blend') { await measure(person, turn); attach(person, { ground: land.at, age: def.who.age }); await turn?.(true); } }
+    const o = person.object, shadow = had?.shadow || createBlobShadow(); shadow.visible = true;
     o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc';
     shadow.position.set(def.x, land.at(def.x, def.z) + 0.012, def.z);
-    lighting.adopt?.(o); await prepare?.(o); await prepare?.(shadow); if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
+    lighting.adopt?.(o); if (had) person.move?.snap(); else { await prepare?.(o); await prepare?.(shadow); } if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = label; tag.hidden = true; labels.append(tag);
-    const n = { id: def.id, def, person, o, shadow, tag, come: work.covered ? 1 : 0, label: contest ? label : def.label, stare: 0, solid: false, rect: null, path: [], pace: 1.05, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false };
+    const n = { kin: key, by: label, id: def.id, def, person, o, shadow, tag, come: work.covered ? 1 : 0, label: contest ? label : def.label, stare: 0, solid: false, rect: null, path: [], pace: 1.05, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false };
     if (def.pose) { person.setPose(def.pose, def.opts, true); n.still = true; shadow.visible = false; }
     list.push(n); return n;
   }
@@ -67,7 +68,7 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
     show(n, on) { if (on && !n.here) n.person.move?.snap(); n.here = on; n.o.visible = on; n.shadow.visible = on && !n.still; n.person.setOpacity(on ? 1 : 0); if (!on) { if (n.rect) n.rect.x = n.rect.z = 999; n.stare = 0; n.tag.hidden = true; } n.solid = false; },
     pose(n, name, opts, now) { n.still = name === 'sit' || name === 'lie'; n.person.setPose(name, opts, now); n.shadow.visible = n.here && !n.still; n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; },
     busy: null,       // set by the game: true if a tap has already meant something else
-    dispose() { off.abort(); for (const n of list) n.tag.remove(); },
+    dispose() { off.abort(); for (const n of list) { n.tag.remove(); n.o.removeFromParent(); n.shadow.removeFromParent(); if (n.rect) world.remove(n.rect); pool.put(n.kin, { person: n.person, shadow: n.shadow, label: n.by }, () => { n.shadow.geometry.dispose(); n.shadow.material.map?.dispose(); n.shadow.material.dispose(); n.person.dispose?.(); }); } list.length = 0; },
     update(dt) {
       sparing.begin(); for (const n of list) {
         if (!n.here) continue; if (n.come < 1) { n.come = Math.min(1, n.come + dt * 2.2); n.person.setOpacity(n.come); }      // somebody who was not here yet when the picture opened

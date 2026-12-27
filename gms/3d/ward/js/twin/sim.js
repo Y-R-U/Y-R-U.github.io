@@ -42,7 +42,7 @@ export function lowOf(e, r, i) {
 
 // items: [{ id, kind, place, x, z, rot, rects?, facts?, animal home? }]   fixed: rects that never move   avoid(): [{ x, z, r }] = living things nothing may land on
 export function createSim({ items, bounds = null, fixed = [], seed = 1, avoid = () => [], world = 'real' }) {
-  const map = new Map(), mobs = new Map(), subs = [], log = [];
+  const map = new Map(), mobs = new Map(), subs = [], log = []; let base = 0;
   const S = { t: 0, seed, n: 0, world, free: {} };        // free[place]: when that place's helper is available again
   const rnd = () => { let t = S.seed = (S.seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const emit = ev => subs.forEach(f => f(ev));
@@ -172,6 +172,8 @@ export function createSim({ items, bounds = null, fixed = [], seed = 1, avoid = 
     entities: map, get: id => map.get(id), list: () => [...map.values()],
     get t() { return S.t; }, get world() { return S.world; },
     setWorld(w) { S.world = w; emit({ type: 'world', world: w }); },
+    // others may listen for a while: trim() forgets whoever came after mark()
+    mark() { base = subs.length; }, trim() { subs.length = Math.min(subs.length, base); },
     on(f) { subs.push(f); return () => subs.splice(subs.indexOf(f), 1); },
     // twin: id of the thing or animal this mob is in the other view
     addMob(m) { if (!map.has(m.twin)) throw new Error('mob without a twin: ' + m.id); const o = { boss: false, up: true, ...m }; mobs.set(o.id, o); return o; },

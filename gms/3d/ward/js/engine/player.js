@@ -19,9 +19,12 @@ export function createPlayer() {
     get character() { return character; }, get heading() { return heading; }, get speed() { return speed; }, get world() { return world; },
     // at: { x, z, yaw }. Returns the body so that light and skins can be told about it.
     enter(scene, w, at) {
-      character?.dispose?.(); character = createStandIn(); shadow = createBlobShadow(); scene.add(character.object, shadow); world = w;
-      const p = world.free(at.x, at.z) ? at : world.nearestFree(at.x, at.z); this.teleport(p.x, p.z); this.face(at.yaw ?? 0); this.autorun = false; return character;
+      character?.dispose?.(); character = createStandIn(); shadow = createBlobShadow(); scene.add(character.object, shadow); return this.stand(w, at);
     },
+    // the body stays with a place that is kept, and is there again when the player comes back
+    leave() { const b = { character, shadow }; character = null; return b; },
+    back(b, w, at) { ({ character, shadow } = b); character.setPose?.('stand', undefined, true); return this.stand(w, at); },
+    stand(w, at) { world = w; const p = world.free(at.x, at.z) ? at : world.nearestFree(at.x, at.z); this.teleport(p.x, p.z); this.face(at.yaw ?? 0); this.autorun = false; return character; },
     // The real body takes over. prepare(object): light, looks and shaders, before anybody can see it. Null if the player has left meanwhile.
     async embody(scene, prepare = null, turn = null) {
       const old = character, body = await createHero(turn); await prepare?.(body.object); if (character !== old) { body.dispose?.(); return null; }

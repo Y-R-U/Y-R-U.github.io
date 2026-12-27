@@ -1,7 +1,8 @@
 // Builds shader programs ahead of time, one at a time, while the game goes on. What is on the screen keeps its present program until the new one is ready.
 import * as THREE from 'three';
 import { asWhole, complete, allComplete } from '../twin/look.js';
-import { afterFrame } from './turn.js';
+import { afterFrame, work } from './turn.js';
+const nap = () => work.covered ? new Promise(r => setTimeout(r, 3)) : afterFrame();
 
 export function createForge(renderer, camera) {
   const props = renderer.properties, holder = new THREE.Scene(), dot = new THREE.Vector4(), cut = new THREE.Vector4(); holder.matrixWorldAutoUpdate = false; const off = new THREE.WebGLRenderTarget(4, 4);
@@ -16,13 +17,25 @@ export function createForge(renderer, camera) {
     try { renderer.render(holder, camera); } finally { none.forEach(g => { g.instanceCount = 0; }); full.forEach(([g]) => { g.drawRange.count = 0; }); renderer.autoClear = auto; renderer.setViewport(dot); renderer.setScissor(cut); renderer.setScissorTest(test); holder.children = []; }
   }
   // lets go of every shader made for the place that is left, except those of the objects that travel along
-  const made = new Set(); function leave(keep = []) { held = null; const stay = new Set(); for (const r of keep) r.traverse(o => [].concat(o.material || []).forEach(m => stay.add(m))); for (const m of made) if (!stay.has(m)) { m.dispose(); made.delete(m); } }
+  let made = new Set(); function leave(keep = [], from = made) { if (from === made) held = null; const stay = new Set(); for (const r of keep) r.traverse(o => [].concat(o.material || []).forEach(m => stay.add(m))); for (const m of from) if (!stay.has(m)) { shelve(m); from.delete(m); } }
+  // The shaders of places that are gone wait here, up to a number: coming back then builds none. A program lives as long as somebody counts as its user (three's usedTimes).
+  const shelf = new Map(); shelf.most = 420; const programs = renderer.info.programs;
+  // A ShaderMaterial's program is of no use later: three numbers its source afresh once the material is gone.
+  const share = (l, m) => { const p = !m.isShaderMaterial && props.get(m).programs; if (p) for (const [k, q] of p) if (!l.has(k)) { q.usedTimes++; l.set(k, q); } };
+  const release = q => { if (--q.usedTimes) return; const i = programs.indexOf(q); if (i >= 0) { programs[i] = programs.at(-1); programs.pop(); } q.destroy(); };
+  function trim() { for (const [k, q] of shelf) { if (programs.length <= shelf.most) break; shelf.delete(k); release(q); } }
+  function shelve(m) { share(shelf, m); m.dispose(); }
+  // For a place that is kept. gone: materials nobody uses any more. held: their shaders, for when the same things are made again there.
+  function pack(gone, kinds = new Map()) { held = null; for (const m of gone) { made.delete(m); share(kinds, m); m.dispose(); } const p = { made, kinds }; made = new Set(); return p; }
+  const drop = p => { for (const [k, q] of p.kinds) if (shelf.has(k)) release(q); else shelf.set(k, q); p.kinds.clear(); trim(); };
+  const unpack = p => { made = p.made; };
   // target: for drawing into this instead of the screen, which takes programs of its own; true = any.   items: [{ o: object, m: material }]. whole: with everything the other world needs, whatever the material uses at present. wait: until each one is ready to draw
   async function build(scene, items, turn, { whole = true, draw = true, target = null, wait = true } = {}) {
     if (target === true) target = off;
     const seen = new Set(), list = [], run = whole ? asWhole : f => f();
     for (const { o, m } of items) { const key = m.uuid + (m.isShaderMaterial ? o.geometry?.uuid : '') + (o.isSkinnedMesh ? 's' : o.isInstancedMesh ? 'i' : '') + (o.geometry?.attributes.color?.itemSize || ''); if (seen.has(key)) continue; seen.add(key); made.add(m); await turn(); const q = stand(o, m); const was = renderer.getRenderTarget(); if (target) renderer.setRenderTarget(target); try { run(() => renderer.compile(q, camera, scene)); } finally { if (target) renderer.setRenderTarget(was); } list.push(q); }
-    if (wait) for (const q of list) { const p = props.get(q.material).currentProgram; for (let i = 0; !p.isReady() && i < 600; i++) { await afterFrame(); await turn(true); } await turn(); p.getUniforms(); p.getAttributes(); if (draw) { await turn(); run(() => touch(scene, [q])); } }
+    if (wait) for (const q of list) { const p = props.get(q.material).currentProgram; for (let i = 0; !p.isReady() && i < 600; i++) { await nap(); await turn(true); } await turn(); p.getUniforms(); p.getAttributes(); if (draw && !work.covered) { await turn(); run(() => touch(scene, [q])); } }
+    if (wait && draw && work.covered) for (let i = 0; i < list.length; i += 6) { await turn(); run(() => touch(scene, list.slice(i, i + 6))); }
     return list;
   }
   // own: also materials that bring shaders of their own, which know no plain version
@@ -38,6 +51,8 @@ export function createForge(renderer, camera) {
   }
   // Everything in the scene goes over to its complete shaders. more: materials that are not on anything at the moment. target: also those for drawing into this
   async function finish(scene, turn, more = [], target = null) {
+    // nothing is drawn meanwhile: straight over to the complete ones, all at once
+    if (work.covered) { const all = meshes(scene); all.forEach(({ m }) => { if (!m.isShaderMaterial) complete(m); }); more.forEach(complete); allComplete(); held = null; if (target) await build(scene, all, turn, { draw: false, target, wait: false }); await build(scene, all, turn, { draw: false }); return build(scene, all.filter(q => q.m.isShaderMaterial), turn); }
     const list = meshes(scene, false), copies = new Map(), items = [];
     for (const { o, m } of list) { if (!copies.has(m)) { const c = m.clone(); c.userData = m.userData; c.defines = m.defines && { ...m.defines }; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, c); } items.push({ o, m: copies.get(m) }); }
     await build(scene, items, turn, { draw: false }); if (target) await build(scene, items, turn, { draw: false, target });
@@ -45,5 +60,5 @@ export function createForge(renderer, camera) {
     for (const { o, m } of list) { await turn(); complete(m); held?.was.delete(m); const q = stand(o, m); other(q); renderer.compile(q, camera, scene); } more.forEach(complete); allComplete(); held = null;
     await build(scene, meshes(scene).filter(q => q.m.isShaderMaterial), turn); await turn(true); copies.forEach(c => c.dispose());
   }
-  return { leave, build, finish, hold, drawn, touch, meshes, stand };
+  return { shelf, shelve, trim, drop, leave, pack, unpack, build, finish, hold, drawn, touch, meshes, stand };
 }

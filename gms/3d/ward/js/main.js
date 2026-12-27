@@ -1,5 +1,6 @@
 // What happens at the start, in this order: the picture in index.html, the place in reality, the picture opens, the body and the people, and then, in the
 // gaps between frames, all that is not needed yet (settle).
+// Later journeys (go): the picture of the place, its real view standing still under a bar until everything is ready (ripen), then it comes alive. A place that was left a short time ago is still there (js/places/kept.js).
 import * as THREE from 'three';
 import { EYE_HEIGHT, PLAYER_RADIUS } from './layout.js';
 import { createSettings, createResolution } from './engine/settings.js';
@@ -10,12 +11,16 @@ import { createWalk } from './engine/walk.js';
 import { createHud } from './engine/hud.js';
 import { createForge } from './engine/forge.js';
 import { work, turn, turnWhile, CANCELLED } from './engine/turn.js';
-import { startPlain } from './twin/look.js';
+import { startPlain, packLook, unpackLook } from './twin/look.js';
+import { pack, unpack } from './engine/shared.js';
+import { createBar } from './engine/bar.js';
+import { createKept, limitFor } from './places/kept.js';
+import { pool } from './engine/pool.js';
 import { loadPlace, early, placeIds } from './places/index.js';
 import { mountPlace } from './places/stage.js';
 import { createSave } from './game/save.js';
 import { createGame } from './game/index.js';
-import { heroIs } from './people/index.js';
+import { heroIs, heroNow } from './people/index.js';
 import { context } from './audio/context.js';
 
 const boot = window.__boot, query = new URLSearchParams(location.search), $ = s => document.querySelector(s), mark = n => performance.mark('ward:' + n);
@@ -26,7 +31,7 @@ async function start() {
   mark('modules'); boot.step('Unlocking the door', 0.08); context();
   const surface = $('#view'), canvas = $('#c'), hudRoot = $('#hud');
   let lost = false;
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (window.__seen) save.write(); $('#lost').hidden = false; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; kept.clear(true); if (window.__seen) save.write(); $('#lost').hidden = false; });
   // The baked light exists only on the GPU, so a restored context needs a fresh start; once a minute at most.
   canvas.addEventListener('webglcontextrestored', () => {
     let t = Date.now(); try { t = +sessionStorage.getItem('ward.lost') || 0; sessionStorage.setItem('ward.lost', Date.now()); } catch { /* no memory of earlier losses: leave it to the button */ }
@@ -78,26 +83,25 @@ async function start() {
 
   // Builds a place round the player, in reality, behind the picture. say(step, k 0..1, words): what the picture shows. asked: who the hero is, if somebody is still asking
   async function enter(place, at, say, asked = null) {
-    const words = WORDS[place.id] || WORDS.ward, was = stage ? stage.twin.world : null;
-    if (stage) { stage.twin.save(); game.leave(); story?.leave(); npcs?.dispose(); mirror?.dispose(); wild?.dispose(); wild = null; const old = stage; stage = null; old.dispose(game.keep()); forge.leave(game.keep()); }
-    scene = new THREE.Scene(); mirror = npcs = null; bodily = false; startPlain(true); await say(0.12, words.rooms); const here = scene;
-    const worldNow = () => !place.skin || crowd === 'off' && !save.data.places[place.id] ? 'real' : was || save.data.world;
+    const words = WORDS[place.id] || WORDS.ward, was = left(place.id);
+    scene = new THREE.Scene(); mirror = npcs = null; bodily = false; ripe = null; startPlain(true); await say(0.12, words.rooms); const here = scene;
+    const worldNow = () => worldOf(place, was);
     const state = { get world() { return worldNow(); }, away: save.away(place.id) };
     const s = await mountPlace({ place, scene, renderer, quality, radius: PLAYER_RADIUS, store: save.store(place.id), state, compile: async ({ target = null, layer = null } = {}) => { if (layer === null) mark('compile'); if (work.covered && layer === null) { renderer.compile(here, camera); return; }
         const on = new THREE.Layers(), list = forge.meshes(here); if (layer !== null) on.set(layer); await forge.build(here, layer === null ? list : list.filter(q => q.o.layers.test(on)), turn, { whole: false, draw: false, target, wait: layer !== null }); },
       progress: async (step, k, part) => { say(k, words[step] + (part === undefined ? '' : ` ${Math.round(part * 100)}%`)); if (part === undefined) { mark(step); await breathe(); } } });
     if (asked) { mark('waiting'); heroIs(await asked); mark('asked'); work.covered = true; if (save.data.place && known(save.data.place) !== place.id) { s.dispose(); stage = null; return enter(await loadPlace(save.data.place), 'start', say); } }
-    const { twin, lighting, cutaway } = s, saved = at === 'saved' && save.data.place === place.id && save.data.at, spot = saved || (at?.x !== undefined ? at : place.spawns[at] || place.spawns.start), body = player.enter(scene, s.world, spot);
+    const { twin, lighting, cutaway } = s, saved = at === 'saved' && save.data.place === place.id && save.data.at, spot = saved || spotOf(place, at), body = player.enter(scene, s.world, spot);
     rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; const adopt = lighting.adopt; lighting.adopt = (o, opts) => { twin.paintPerson(o); return adopt(o, opts); };
     lighting.setPlayer(body.object);
     // nothing that falls over may land on anyone
     const people = () => [{ x: player.pos.x, z: player.pos.z, r: PLAYER_RADIUS + 0.03 }, ...(npcs?.list || []).filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })), ...game.bodies(), ...(story?.bodies() || []), ...(wild?.bodies?.() || [])];
-    folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
+    s.people = people; folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
     // whoever was met over there stands here for a moment, and runs for home
-    let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } });
+    let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw); fright = null; } } }); s.mark(); s.home = place;
     await game.enter(s, body); await story?.enter(s);
     const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes && !game.faint.eyes;
-    if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
+    if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); if (travels && !all && !story?.active && !story?.needs) await clothe(s, turn); else await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
     s.wake(); await say(0.92, words.ready); size.w = 0; resize(true); applyFx(); if (third) setView('third'); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
     mark('shaders'); await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); await say(0.98, words.ready); step(0); draw1(); mark('seen');
     return s;
@@ -106,36 +110,70 @@ async function start() {
   const dressed = (s, here, turn) => player.embody(here, async o => { s.twin.paintPerson(o, true); s.lighting.setPlayer(o); await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); }, turn);
   // the hero puts on something else (heroWears) where he stands
   async function redress() { const s = stage, old = player.character; if (!s || bodily !== s) return; const body = await dressed(s, scene, turn); if (!body) return; old.dispose?.(); game.body(body); game.fight.hold?.enter(body); }
+  const spotOf = (place, at) => at?.x !== undefined ? at : place.spawns[at] || place.spawns.start, worldOf = (place, was) => !place.skin || crowd === 'off' && !save.data.places[place.id] ? 'real' : was || save.data.world;
+  // The hero leaves. The place stays standing if it is finished and there is memory for it. Answers the world he is in.
+  let ripe = null, travels = false; const kept = createKept({ limit: limitFor(quality), quality, free: throwAway });
+  function left(next) {
+    if (!stage) return null; const s = stage, id = s.place.id, was = s.twin.world, keep = ripe === s && !lost && !s.twin.switching && !story?.active && bodily === s && kept.fits(id, next);
+    s.twin.save(); game.leave(); story?.leave(); story?.ui.telling(false); npcs?.dispose(); if (wild && !(keep && wild.stays)) { wild.dispose(); wild = null; } stage = npcs = null; s.folk = null; const travel = game.keep();
+    if (!keep) { mirror?.dispose(); wild = null; mirror = null; pool.empty(); s.dispose(travel, forge.shelve); forge.leave(travel); forge.trim(); kept.room(next); return was; }
+    const body = player.leave(), own = [body.character.object, body.shadow, ...pool.all.flatMap(i => [i.person.object, i.shadow]), ...(wild ? [wild.group] : []), ...(mirror ? [mirror.quad] : [])], gone = s.sleep(own, travel);
+    const h = { id, s, scene, body, looks: heroNow(), mirror, wild, people: pool.pack(), made: forge.pack(gone, s.kinds ||= new Map()), look: packLook(), uniforms: pack() }; if (mirror) { mirror.enabled = false; rig.camera.userData.glass = false; } wild = mirror = null; kept.put(h, s.weigh(travel)); kept.room(next); return was;
+  }
+  // lets go of a place that was kept, while another one or none is on the screen
+  function throwAway(h) {
+    const now = pack(), look = packLook(), travel = game.keep(); unpack(h.uniforms); unpackLook(h.look); h.mirror?.dispose(); h.wild?.dispose(); pool.empty(h.people); h.body.character.dispose?.(); h.s.dispose(travel, forge.shelve); forge.leave(travel, h.made.made); forge.drop(h.made); unpack(now); unpackLook(look);
+  }
+  // Back in a place that was kept. Whoever is about there is new, as on any arrival; everything heavy is still there.
+  // Its stage gets a new name: whatever was still going on when it was left compares the stage, and ends.
+  async function back(h, at) {
+    const place = h.s.home, was = left(place.id), s = h.s = Object.defineProperties({}, Object.getOwnPropertyDescriptors(h.s)); ripe = null; ({ scene, mirror, wild } = h); unpack(h.uniforms); unpackLook(h.look); pool.unpack(h.people); forge.unpack(h.made); s.place = place;
+    s.back({ world: worldOf(place, was), away: save.away(place.id) }); const spot = spotOf(place, at), body = player.back(h.body, s.world, spot), here = scene; stage = s; bodily = s; folkNow = () => s.people().slice(1);
+    rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; await game.enter(s, body); await story?.enter(s); if (h.looks !== heroNow()) await redress();
+    await folk(s, here, turn); mark('people'); await game.arm(turn); mark('armed'); if (s.twin.open) { await story?.grown?.(s); mark('grown'); await game.warm(forge, turn, mirror?.target); mark('open'); } await game.settle(turn); await story?.settle?.(turn);
+    size.w = 0; resize(true); applyFx(); rig.setView(rig.view); s.lighting.setView?.(rig.view); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
+    await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); mark('seen'); ripe = s; return s;
+  }
+
   // The body and the people. They come in quietly: their shaders are built before they are shown.
-  async function flesh(s, turn) {
-    if (bodily === s) return; const here = scene, adopt = s.lighting.adopt;
+  async function flesh(s, turn) { const here = scene; await clothe(s, turn); if (s.peopled) return; s.peopled = true; await folk(s, here, turn); mark('people'); }
+  async function clothe(s, turn) {
+    if (bodily === s) return; const here = scene;
     const body = await dressed(s, here, turn); if (!body) throw CANCELLED; game.body(body); await turn(true);
     if (s.place.mirror) { const { createMirror } = await import('./engine/mirror.js'); await turn(); const m = createMirror({ renderer, scene, player, rig, quality }, s.place.mirror); await forge.build(here, forge.meshes(here), turn, { whole: false, draw: false, target: m.target }); mirror = m; mirror.enabled = settings.fx().reflections !== false; }
     if (s.lighting.caster) await forge.build(here, forge.meshes(body.object).map(({ o }) => ({ o, m: s.lighting.caster })), turn, { whole: false, draw: false, target: true });
     if (s.cutaway.variants) { await forge.build(here, s.cutaway.variants(), turn, { whole: false }); await turn(true); if (s.lighting.backdrop) forge.touch(here, [], s.lighting.backdrop); } bodily = s; if (viewSoon) { const v = viewSoon; viewSoon = null; setView(v); }
+  }
+  async function folk(s, here, turn) {
+    const adopt = s.lighting.adopt;
     if (s.place.people && crowd !== 'off' && crowd !== 'mobs') {
       const { createNpcs } = await import('./engine/npcs.js'); await turn(); npcs = createNpcs({ scene, camera, surface, world: s.world, player, lighting: { adopt }, quality, labels: hudRoot, contest: crowd === 'contest', turn, prepare: async o => { await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); if (mirror) await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false, target: mirror.target }); } }); game.people(npcs);
       await npcs.load();
     }
     // the animals of the place live in reality only
-    if (s.place.animals && crowd !== 'off') {
+    if (s.place.animals && crowd !== 'off' && !wild) {
       const { createWildlife } = await import('./wildlife/index.js'); await turn(true); const nest = new THREE.Group(); nest.userData.dynamic = true; const w = await createWildlife({ turn, scene: nest, place: s.place, lighting: { adopt, addBody: s.lighting.addBody }, paint: o => s.twin.paintPerson(o, true) }); await turn(true);
-      await forge.build(here, forge.meshes(nest), turn, { whole: false }); if (scene !== here) return; here.add(nest); wild = { group: nest, bear: w.bear, update: (...a) => w.update(...a), dispose() { w.dispose(); nest.removeFromParent(); } };
+      await forge.build(here, forge.meshes(nest), turn, { whole: false }); if (scene !== here) return; here.add(nest); wild = { stays: true, group: nest, bear: w.bear, update: (...a) => w.update(...a), dispose() { w.dispose(); nest.removeFromParent(); } };
     }
     if (s.place.folk && crowd !== 'off') {
       const f = await s.place.folk({ camera, surface, world: s.world, player, twin: s.twin, lighting: { adopt, addBody: s.lighting.addBody }, quality, labels: hudRoot, warm: save.data.folk?.gardener || 0, turn, busy: game.tapUsed, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false }), say: (text, kind, index, who = 'gardener') => game.say(who, text, kind, index), door: s.built.door, custody: game.after, sound: (n, d) => game.sound(n, d), seen: () => s.seen });
       if (scene !== here) { f.dispose(); return; } here.add(f.group); wild = s.folk = f; for (const n of f.gardener?.list || []) if (save.data.story?.walks?.done?.merv) { n.def.label = n.label = 'Merv'; n.tag.textContent = 'Merv'; }
     }
-    mark('people');
   }
   // The other world of this place and everything a fight takes, down to the last shader. Only then may the world change.
-  async function other(s, turn) {
+  async function other(s, turn, bar = null) {
     if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn); forge.hold(here);
     if (await s.grow(turn, game.shine)) {
-      mark('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : [], mirror?.target); mark('finished');
+      mark('grown'); bar?.reach('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : [], mirror?.target); mark('finished'); bar?.reach('finished');
       if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves');
       await game.warm(forge, turn, mirror?.target); await turn(true); s.twin.setOpen(); mark('open');
     }
+  }
+  // All the work that is left, while the place stands still
+  async function ripen(s, bar) {
+    const now = turnWhile(() => stage === s && !lost);
+    try { await flesh(s, now); bar.reach('people'); await other(s, now, bar); bar.reach('open'); await s.twin.pieces(now); await game.settle(now); await story?.settle?.(now); await renderer.compileAsync(scene, camera); ripe = s; mark('settled'); bar.reach('settled'); }
+    catch (e) { if (e !== CANCELLED) console.error('ward: not everything could be made ready', e); if (stage === s && !s.twin.open) s.twin.close(); }
   }
   // What can wait, in the order in which it may be wanted.
   function settle(s, next) {
@@ -143,7 +181,7 @@ async function start() {
     const now = turnWhile(() => stage === s && !lost), still = async force => { while (story?.telling && !s.twin.wanted && stage === s) await new Promise(r => setTimeout(r, 250)); await now(force); }, step = async f => { try { return await f(); } catch (e) { if (e !== CANCELLED) throw e; return CANCELLED; } };
     return settled = (async () => {
       const r = await step(async () => {
-        await flesh(s, now); next?.(); await now(true); if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled');
+        await flesh(s, now); next?.(); await now(true); if (ripe !== s) { if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled'); ripe = s; }
         for (const d of s.place.doors) if (d.to && placeIds.includes(d.to)) { await still(true); await early(d.to, still); } mark('next');
       });
       if (r !== CANCELLED && stage === s && !travelling) window.__ready = true;
@@ -153,9 +191,18 @@ async function start() {
   // Through a door: the picture of the other place, then the place.
   async function go(id, at) {
     if (travelling) return false; travelling = true; window.__ready = false; walk.stop(); input.releaseAll(); player.autorun = false; hud.setAutorun(false);
-    await boot.cover(id); work.covered = true; const place = await loadPlace(id); const s = await enter(place, at, async (k, text) => { boot.step(text, k); await breathe(); });
-    resolution.skip(); last = 0; travelling = false; work.covered = false; boot.open(); run(); settle(s, () => story?.begin()); return true;
+    const h = kept.has(id) && kept.take(id); let s; travels = true;
+    if (h) { step(0); draw1(); boot.still(canvas, true); boot.step((WORDS[id] || WORDS.ward).ready, 0.02, 1); await shown1(); boot.step((WORDS[id] || WORDS.ward).ready, 0.9, 900); work.covered = true; work.slice = 60; try { s = await back(h, at); } catch (e) { console.error('ward: made anew', id, e); npcs?.dispose(); npcs = stage = null; wild = mirror = null; pool.empty(); h.s.dispose(game.keep(), forge.shelve); forge.leave(game.keep()); } }
+    if (!s) {
+      const t0 = performance.now(), bar = createBar(boot), soon = loadPlace(id); await boot.cover(id); bar.start(id); work.covered = true; work.slice = 60; const place = await soon; bar.reach('leave');
+      s = await enter(place, at, async (k, text) => { bar.say(text); const n = { [WORDS[place.id]?.rooms]: 'leave' }[text] || (k === 0.25 ? 'rooms' : k === 0.42 ? 'things' : k === 0.5 ? 'light' : k === 0.82 ? 'ready' : ''); if (n) bar.reach(n); await breathe(); }); bar.reach('seen');
+      // the picture must be over the game before the canvas changes under it; and what the hero does not see yet, because his eyes are shut, is not shown
+      const lids = document.querySelector('#lids'), hidden = game.faint.on || lids && !lids.hidden; await new Promise(r => setTimeout(r, Math.max(0, 380 - performance.now() + t0))); if (!hidden) { draw1(); boot.still(canvas); }
+      await ripen(s, bar); if (stage === s && !lost) { snap = true; step(0); draw1(); } bar.end();
+    }
+    travels = false; await shown1(); resolution.skip(); last = 0; travelling = false; work.covered = false; work.slice = 28; boot.open(); run(); settle(s, () => story?.begin()); return true;
   }
+  const shown1 = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
 
   function resize(force) {
     const w = surface.clientWidth, h = surface.clientHeight;
@@ -210,7 +257,7 @@ async function start() {
   resolution.restart(); work.covered = !told; work.ms = told ? 8 : 3;      // the choice screen is drawn while the ward is built
   first = await first; await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => { boot.step(text, k); await breathe(); }, asked);
 
-  window.__ward = { story, forge, get settled() { return settled; },
+  window.__ward = { story, forge, get settled() { return settled; }, get kept() { return kept; },
     get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView: choose, act, stats, go, draw: draw1,
     get stage() { return stage; }, get world() { return stage.world; }, get cutaway() { return stage.cutaway; }, get lighting() { return stage.lighting; }, get mirror() { return mirror; }, get wild() { return wild; }, get npcs() { return npcs; }, get twin() { return stage.twin; }, get registry() { return stage.registry; },
     pose({ x, z, yaw, pitch, zoom, view, tilt } = {}) {

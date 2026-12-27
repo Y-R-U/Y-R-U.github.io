@@ -32,6 +32,7 @@ export const LOOKS = { man: { sex: 'man', outfit: 'patient', seed: 9, skin: 'fai
 const q = new URLSearchParams(location.search); let hero = q.get('me') === 'woman' ? 'woman' : 'man';
 // what the hero has on: 'patient' (the ward's pyjamas) or 'casual' (jeans, trainers, a red hoodie or knit). Takes effect with the next body, see `redress` in js/main.js
 let wear = ['patient', 'casual', 'coat'].includes(q.get('wear')) ? q.get('wear') : 'patient'; export const heroWears = outfit => { if (outfit && !q.has('wear')) wear = outfit; return wear; };
+export const heroNow = () => hero + ' ' + wear;
 export const heroIs = sex => { if (LOOKS[sex] && !q.has('me')) hero = sex; return hero; };
 export async function createHero(turn = null) {
   const by = q.get('by') === 'code' ? 'code' : 'blend';

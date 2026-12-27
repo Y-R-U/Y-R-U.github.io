@@ -1,16 +1,17 @@
 // Forest light for every material: one sun with a shadow map over the whole walk, sky light held back by the canopy, light through leaves, and warm haze.
 // Heights and openness of the land travel in one small texture (bLand: height, sky openness, bare ground, damp), so nothing needs a baked light map.
+import { shared } from '../../engine/shared.js';
 import * as THREE from 'three';
 import { GRID, SUN } from './plan.js';
 export const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
-export const U = {
+export const U = shared({
   bLand: { value: white }, bArea: { value: new THREE.Vector4(GRID.x0, GRID.z0, 1 / (GRID.nx * GRID.c), 1 / (GRID.nz * GRID.c)) },
   bSunMap: { value: white }, bSunM: { value: new THREE.Matrix4() }, bSunPx: { value: 1 / 2048 }, bSunDir: { value: new THREE.Vector3(...SUN.dir).normalize() }, bSunCol: { value: new THREE.Color(...SUN.color) },
   bPlMap: { value: white }, bPlM: { value: new THREE.Matrix4() }, bPl: { value: new THREE.Vector4(0, -99, 0, 0) },
   bSet: { value: new THREE.Vector4(1, 1, 2, 0) },       // contact shade, reflections, shadow quality 0..2, third person 0..1
   bEye: { value: new THREE.Vector4(0, 1, 0, 0) },       // the player's chest: what stands between it and a third-person camera is dissolved
   bTime: { value: 0 }, bHaze: { value: new THREE.Vector4(0.0110, 0.62, 0.9, 0) },
-};
+});
 export const SKY = /* glsl */`
 vec3 bSky(vec3 d) {
   float u = max(d.y, 0.0), s = max(dot(d, bSunDir), 0.0);

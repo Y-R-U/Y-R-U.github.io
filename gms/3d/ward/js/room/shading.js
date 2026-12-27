@@ -2,13 +2,14 @@
 //  - planar light maps for floor, walls and ceiling; an irradiance volume for everything else
 //  - box-projected room reflection with occlusion taken from the volume
 //  - one analytic key light with a static shadow map plus a small dynamic one for the player
+import { shared } from '../engine/shared.js';
 import * as THREE from 'three';
 import { W, D, H } from './spec.js';
 
 const f = (n) => n.toFixed(4);
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
 
-export const U = {
+export const U = shared({
   wVolA: { value: null }, wVolB: { value: null }, wFloorLM: { value: null }, wWallLM: { value: null },
   wKeyMap: { value: white }, wKeyM: { value: new THREE.Matrix4() }, wKeyDir: { value: new THREE.Vector3(0, 1, 0) }, wKeyCol: { value: new THREE.Color(0, 0, 0) },
   wKeyPx: { value: 1 / 2048 },
@@ -17,7 +18,7 @@ export const U = {
   wThird: { value: 0 },
   wEnvC: { value: new THREE.Vector3(0, 1.9, 0) },
   wMirror: { value: white }, wMirrorM: { value: new THREE.Matrix4() },
-};
+});
 
 const PARS = /* glsl */`
 uniform highp sampler3D wVolA; uniform highp sampler3D wVolB;

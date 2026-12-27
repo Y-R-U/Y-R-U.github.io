@@ -8,6 +8,7 @@ import { clothOf } from './cling.js';
 import { createBlobShadow } from '../engine/blob.js';
 import { createSparing } from '../engine/sparing.js';
 import { land } from '../engine/land.js';
+import { pool } from '../engine/pool.js';
 import { createNav, boundsOf } from '../mobs/nav.js';
 const S = Math.PI / 2, R = 0.21, HALF = 0.17, STARE = 6, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Helen and Graham, both in their fifties
@@ -45,10 +46,10 @@ function cloth(person, map, made) {
 export async function createFamily({ cast = FAMILY, scene, camera, surface, world, player, adopt, quality, labels, turn, prepare }) {
   const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); let nav = null, near = null;
   for (const d of cast) {
-    const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); await measure(person, turn); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); const def = { ...d }, o = person.object, shadow = createBlobShadow(), own = d.wear ? d.wear(person) : belongings(d.id, person);
-    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
+    const key = pool.key('family', d.id, d.who, d.young, quality), had = pool.take(key), { person } = had || await makePerson('blend', { ...d.who, quality, turn }, false); if (had) pool.fresh(person); else { await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); await measure(person, turn); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); } const def = { ...d }, o = person.object, shadow = had?.shadow || createBlobShadow(), own = had?.own || (d.wear ? d.wear(person) : belongings(d.id, person)); if (own.mug) own.mug.visible = false; if (own.tub) own.tub.visible = false;
+    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (had) { person.move.snap(); shadow.visible = true; } else if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = d.label; tag.hidden = true; labels.append(tag);
-    list.push({ id: d.id, def, person, o, shadow, own, tag, label: d.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false, bend: 0, bent: 0, carry: false, held: 0, floor: false, low: 0, come: prepare ? 0 : 1 });
+    list.push({ kin: key, id: d.id, def, person, o, shadow, own, tag, label: d.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false, bend: 0, bent: 0, carry: false, held: 0, floor: false, low: 0, come: prepare ? 0 : 1 });
   }
   const clear = n => { n.solid = false; if (n.rect) n.rect.x = n.rect.z = 999; }, settle = n => { if (n.still || !n.here) return; if (Math.hypot(player.pos.x - n.def.x, player.pos.z - n.def.z) > HALF * 1.5 + world.radius) { n.rect ||= world.add({ x: 999, z: 999, hw: HALF, hd: HALF, s: 0, c: 1, tag: 'npc' }); n.rect.x = n.def.x; n.rect.z = n.def.z; n.solid = true; } };
   function pick(x, y) { const r = surface.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2); ray.setFromCamera(ndc, camera); let best = null, d0 = 9; for (const n of list) { if (!n.here) continue; const y0 = n.o.position.y; box.min.set(n.def.x - 0.34, y0, n.def.z - 0.34); box.max.set(n.def.x + 0.34, y0 + (n.still ? 1.2 : 1.85), n.def.z + 0.34); const d = ray.ray.intersectBox(box, hit) ? hit.distanceTo(ray.ray.origin) : Infinity; if (d < d0) { d0 = d; best = n; } } return best; }
@@ -68,7 +69,7 @@ export async function createFamily({ cast = FAMILY, scene, camera, surface, worl
     show(n, on) { if (on && !n.here) n.person.move.snap(); n.here = on; n.o.visible = on; n.shadow.visible = on && !n.still; n.come = on ? 1 : 0; n.person.setOpacity(on ? 1 : 0); if (!on) n.tag.hidden = true; clear(n); },
     pose(n, name, opts, now) { n.still = name === 'sit' || name === 'lie'; n.floor = !!opts?.floor; if (n.own.tub && !n.still) n.own.tub.visible = false; if (opts) { opts = { ...opts }; delete opts.floor; } n.person.setPose(name, opts, now); n.shadow.visible = n.here && !n.still; clear(n); },
     bodies: () => list.filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })),
-    dispose() { off.abort(); for (const n of list) { n.tag.remove(); n.o.removeFromParent(); n.shadow.removeFromParent(); if (n.rect) world.remove(n.rect); n.own.dispose(); n.shadow.material.map?.dispose(); n.shadow.material.dispose(); n.shadow.geometry.dispose(); n.person.dispose(); } list.length = 0; },
+    dispose() { off.abort(); for (const n of list) { n.tag.remove(); n.o.removeFromParent(); n.shadow.removeFromParent(); if (n.rect) world.remove(n.rect); pool.put(n.kin, { person: n.person, shadow: n.shadow, own: n.own }, () => { n.own.dispose(); n.shadow.material.map?.dispose(); n.shadow.material.dispose(); n.shadow.geometry.dispose(); n.person.dispose(); }); } list.length = 0; },
     update(dt) {
       sparing.begin(); for (const n of list) {
         if (!n.here) continue; if (n.come < 1) { n.come = Math.min(1, n.come + dt * 1.8); n.person.setOpacity(n.come); }

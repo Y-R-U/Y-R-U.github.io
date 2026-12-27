@@ -97,6 +97,9 @@ export const complete = m => { whole.add(m); m.needsUpdate = true; };
 export const allComplete = () => { plain = false; };
 // a copy of a material as it was before any place put its light and looks into it
 export function fresh(m) { const r = raw.get(m) || m, c = m.clone(); c.userData = { ...m.userData }; c.defines = m.defines && { ...m.defines }; c.onBeforeCompile = r.onBeforeCompile; c.customProgramCacheKey = r.customProgramCacheKey; return c; }
+// what belongs to the place on the screen, for a place that is kept
+export const packLook = () => ({ LOOK, plain, whole });
+export const unpackLook = k => { ({ LOOK, plain, whole } = k); };
 // kind: '' ordinary, 'flora' = made for the magical world, 'sap' = the same but wet, 'spirit' = people, 'plain' = keep readable (the player),
 // 'shell' = parts of the building; vertices with twGone = 1 exist only in reality
 export function hook(m, kind = '', look = LOOK) {

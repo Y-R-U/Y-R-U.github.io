@@ -1,6 +1,6 @@
 // A page in the test Chrome, driven over its debugging port. const p = await openPage(9244); await p.go('index.html?fresh=1'); await p.ev('1 + 1')
 import fs from 'node:fs';
-const BASE = `http://127.0.0.1:${process.env.PORT || 8815}/gms/3d/ward/`, sleep = ms => new Promise(r => setTimeout(r, ms));
+const BASE = `http://127.0.0.1:${process.env.PORT || 8815}/gms/3d/${process.env.DIR || 'ward'}/`, sleep = ms => new Promise(r => setTimeout(r, ms));
 export { sleep, BASE };
 export async function openPage(port, { w = 384, h = 692, dpr = 2, context = false } = {}) {
   const B = `http://127.0.0.1:${port}`, wait = new Map(), log = [], net = [], url = {}, on = {}; let id = 0;

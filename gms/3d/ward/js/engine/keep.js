@@ -1,6 +1,6 @@
 // Small results that take long to work out and always come out the same, kept between visits. A copy is only used if everything it was made from is unchanged;
 // storage that is missing, full or damaged only means that the work is done again.
-const KEY = 'ward.light', MOST = 24; let all = null, late = 0;
+const KEY = 'ward.light', MOST = 90; let all = null, late = 0;
 const hash = s => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 const pack = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 const unpack = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Uint16Array(u.buffer); };

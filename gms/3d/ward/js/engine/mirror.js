@@ -25,7 +25,7 @@ export function createMirror({ renderer, scene, player, rig, quality }, { x, y, 
     player.character.setOpacity(0); body.rotation.y = turn;
   }
   return {
-    enabled: true, target: rt, dispose() { rig.camera.userData.glass = false; rt.dispose(); geo.dispose(); quad.material.dispose(); quad.removeFromParent(); },
+    enabled: true, target: rt, quad, dispose() { rig.camera.userData.glass = false; rt.dispose(); geo.dispose(); quad.material.dispose(); quad.removeFromParent(); },
     update(camera) {
       quad.visible = camera.userData.glass = false;
       if (!this.enabled || rig.blend > 0) return;

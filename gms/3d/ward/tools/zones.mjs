@@ -1,0 +1,17 @@
+// PORT=8838 node tools/zones.mjs [chrome port] [ward,home,ward,...] [slow] [file]   A journey through these places: ms until the new place is seen, until one can walk there, until all is ready, and the longest frames from then on (2 s, looking round).
+// STORY=1: with the story at the point where every place is open. STAY: ms to look round. Each place first in a fresh browser. Compare medians of several runs on a quiet machine.
+import fs from 'node:fs';
+import { openPage, sleep } from './lib_cdp.mjs';
+const [port = '9271', route = 'home,ward,home,ward,bush,home,park,road,station,unit,ward', slow = '1', file = ''] = process.argv.slice(2), list = route.split(','), p = await openPage(+port), out = [];
+await p.before(`window.__f=[];(()=>{let l=0;const f=n=>{if(l)__f.push([n,n-l]);l=n;if(window.__spin&&window.__ward)__ward.rig.yaw+=__spin/60;requestAnimationFrame(f)};requestAnimationFrame(f)})();`);
+await p.slow(1); await p.go('about:blank'); await p.wipe(); await p.go(process.env.STORY ? `index.html?scene=air&me=man` : `index.html?story=off&fresh=1&place=${list[0]}`); if (!await p.until('window.__ready', 120000)) console.log('NOT READY', p.log);
+if (process.env.STORY) { await p.until("!document.querySelector('#bSkip').hidden", 40000); for (let i = 0; i < 40 && !await p.ev("__ward.story.walks?.rec.done.air&&!__ward.story.running"); i++) { await p.ev("document.querySelector('#bSkip').hidden||(()=>{const b=document.querySelector('#bSkip');for(const t of ['pointerdown','pointerup','click'])b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:5}))})()"); await sleep(500); } console.log('story', await p.ev('__ward.story.running+" "+__ward.stats().place')); } await p.ev('__ward.game.episode.auto=false;__ward.game.thin.enabled=false;1'); if (process.env.EVAL) await p.ev(process.env.EVAL); await sleep(500); await p.slow(+slow);
+const been = { [list[0]]: 1 };
+for (const id of list.slice(1)) {
+  await p.ev(`window.__spin=0;window.__went=0;window.__rd=0;window.__t0=performance.now();__f.length=0;__ward.go('${id}','start').then(()=>{__went=performance.now();window.__spin=.8});(function l(){if(__went&&window.__ready)__rd=performance.now();else setTimeout(l,20)})();0`);
+  if (!await p.until('window.__rd', 120000)) console.log('NOT READY', p.log); await sleep(+(process.env.STAY || 2200));
+  const r = JSON.parse(await p.ev(`JSON.stringify({seen:performance.getEntriesByName('ward:seen').at(-1).startTime-__t0,alive:__went-__t0,ready:__rd-__t0,worst:__f.filter(f=>f[0]-f[1]>__went+30).map(f=>Math.round(f[1])).sort((a,b)=>b-a).slice(0,3),over:__f.filter(f=>f[0]-f[1]>__went+30&&f[1]>50).map(f=>Math.round(f[0]-__went)).slice(0,8),marks:performance.getEntriesByType('mark').filter(m=>m.startTime>__t0&&/^ward:/.test(m.name)).map(m=>m.name.slice(5)+' '+Math.round(m.startTime-__t0)).join(' ')})`));
+  been[id] = (been[id] || 0) + 1; for (const k of ['seen', 'alive', 'ready']) r[k] = Math.round(r[k]); out.push({ id, n: been[id], ...r });
+  console.log(`${id.padEnd(8)} ${been[id] > 1 ? 'again' : 'first'}  seen ${String(r.seen).padStart(5)}  walk ${String(r.alive).padStart(5)}  ready ${String(r.ready).padStart(5)}  worst ${r.worst.join(' ')}${r.over.length ? '  over 50 at ' + r.over.join(' ') : ''}${process.env.MARKS ? '\n     ' + r.marks : ''}`);
+}
+if (p.log.length) console.log(p.log.slice(0, 5).join('\n')); if (file) fs.writeFileSync(file, JSON.stringify(out)); await p.slow(1); await p.close(); process.exit();

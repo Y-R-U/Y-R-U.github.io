@@ -30,6 +30,7 @@ export function createWorld(rects, halfW, halfD, radius) {
   // r.low: how high a thing is that one steps over. It stops nobody who walks, but it is still in the way of whatever wants to stand there (depth, free)
   const EDGE = 0.24, over = { h: 0, d: 9, nx: 0, nz: 0 };
   const solid = (x, z, tol = 1e-5) => { if (Math.max(Math.abs(x) - bx, Math.abs(z) - bz) > tol) return false; for (let i = 0; i < rects.length; i++) { const r = rects[i]; if (r.low || Math.abs(x - r.x) > reach[i] || Math.abs(z - r.z) > reach[i]) continue; if (R - probe(r, x, z).d > tol) return false; } return true; };
+  let base = 0;
   const world = {
     // what lies under the feet at (x, z): h eased from its edge inwards, d to its edge, n the way out
     under(x, z) { over.h = 0; over.d = 9; for (let i = 0; i < rects.length; i++) { const r = rects[i]; if (!r.low || Math.abs(x - r.x) > reach[i] + EDGE || Math.abs(z - r.z) > reach[i] + EDGE) continue; const q = probe(r, x, z), k = Math.min(1, Math.max(0, 1 - q.d / EDGE)), h = r.low * k * k * (3 - 2 * k); if (h > over.h) { over.h = h; over.d = q.d; over.nx = q.nx; over.nz = q.nz; } } return over; },
@@ -37,6 +38,8 @@ export function createWorld(rects, halfW, halfD, radius) {
     // reach is fixed here: add a rect at its largest, then move or shrink it freely
     add(r) { rects.push(r); reach.push(Math.hypot(r.hw, r.hd) + R); return r; },
     remove(r) { const i = rects.indexOf(r); if (i >= 0) { rects.splice(i, 1); reach.splice(i, 1); } },
+    // trim(): away with everything added after mark()
+    mark() { base = rects.length; }, trim() { rects.length = reach.length = Math.min(rects.length, base); },
     // > 0 means the player overlaps something
     depth(x, z) {
       let worst = Math.max(Math.abs(x) - bx, Math.abs(z) - bz);
