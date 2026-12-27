@@ -1,9 +1,10 @@
 // The fourth chapter, as data: clothes, being fetched from the station, the way home, the morning after, back on the ward. Steps as in ../opening.js, ../home/scenes.js and ../walks/scenes.js
+import { CAR } from '../home/scenes.js';
 const say = (...l) => l.map(id => ({ say: id })), START = [{ mark: 'start' }, { scene: true }, { hold: true }], END = [{ view: null }, { wait: 0.3 }], quietly = (...l) => l.map(id => ({ say: id, view: false }));
 const ask = (p, tones = ['honest', 'joke', 'scared', 'silent']) => ({ ask: tones.map(t => ({ tone: t, ...(t === 'silent' ? {} : { say: `${p}_h_${t}` }), reply: [`${p}_r_${t}`] })) });
 // the door opens, the hero walks out by himself; `waiting` stands or comes in the lobby
 const out = [{ do: 'door' }, { wait: 1.4 }], way = [{ view: null }, { scene: false }, { hold: false }, { until: 'inLobby', nag: ['fa_nag'], every: 13, help: 7, stop: true }, { mark: 'lobby' }, { scene: true }, { hold: true }];
-const drive = (...steps) => [{ view: null }, { do: 'driveOn' }, { wait: 2.6 }, ...steps, { wait: 2 }, { do: 'driveOff' }, { wait: 1.8 }];
+const drive = (...steps) => CAR ? [{ view: null }, { do: 'driveOn' }, { wait: 2.6 }, ...steps, { wait: 2 }, { do: 'driveOff' }, { wait: 1.8 }] : [{ view: null }, { lids: [0, 0.9] }, { wait: 0.6 }];
 const night = (waiting, before, after, home) => ({ at: 'station', waiting, enter: ['real', 'night'], steps: [...START, { do: 'keyCome' }, { view: 'sergeant' }, { arrive: 'sergeant' }, ...before, ...out, ...way, { do: 'meet' }, { view: waiting[0] }, { arrive: waiting[0] }, ...after, { do: 'leave' }, ...drive(...home)] });
 const morning = (...steps) => ({ at: 'home', wakes: true, enter: ['real', 'inBed'], steps: [{ mark: 'start' }, { scene: true }, { hold: true }, { lids: [0, 0] }, { wait: 1.2 }, ...steps, ...END] });
 const ward = steps => ({ at: 'ward', wakes: true, enter: ['real', 'bed', 'byBed'], steps });
