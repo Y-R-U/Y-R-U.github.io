@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WORLD, WAVE_GLSL, LAMPS_GLSL, LAMP_UNIFORMS } from '../material.js';
 import { T } from '../../twin/look.js';
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
-const SHADE = { bgSun: { value: white }, bgSunM: { value: new THREE.Matrix4() }, bgSunOn: { value: 0 } };
+export const SHADE = { bgSun: { value: white }, bgSunM: { value: new THREE.Matrix4() }, bgSunOn: { value: 0 } };
 // s = { map: { value }, m: { value } } or null
 export function setShade(s) { SHADE.src = s; if (s) { SHADE.bgSunM.value = s.m.value; SHADE.bgSunOn.value = 1; } else { SHADE.bgSun.value = white; SHADE.bgSunOn.value = 0; } }
 export const syncShade = () => { if (SHADE.src) { SHADE.bgSun.value = SHADE.src.map.value || white; SHADE.bgSunM.value = SHADE.src.m.value; } };

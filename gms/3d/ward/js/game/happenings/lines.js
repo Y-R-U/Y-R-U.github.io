@@ -17,5 +17,10 @@ export const HOME = [
   { id: 'hp_grout2_dad', who: 'dad', on: 'today:grout2', text: "Gnome's gone. I'm not worried. He's got a system." },
   { id: 'hp_grout2_mum', who: 'mum', on: 'today:grout2', text: "Mrs Pruitt saw a very small man at the street works. She said he wasn't doing anything. I said, that'll be the council." },
   { id: 'hp_lost_dad', who: 'dad', on: 'today:lost', text: "Merv's got his lost property crate out again. He puts it on the bandstand every year. I think he just likes the sign." },
+  // the swan. over: it has gone off again
+  { id: 'hp_swan_mum', who: 'mum', on: 'today:swan', text: "Mrs Pruitt says there's a swan in the park. It looked at her. She's been telling people which way." },
+  { id: 'hp_swan_dad', who: 'dad', on: 'today:swan', text: "A swan can break a man's arm, you know. Everybody says so. I've never met the man." },
+  { id: 'hp_swan1_mum', who: 'mum', on: 'over:swan', text: "That swan's gone back to its own side, Mrs Pruitt says. She's taking the credit." },
+  { id: 'hp_swan1_dad', who: 'dad', on: 'over:swan', text: "Merv rang. He wanted to know if we'd lost any bread. I said, how much bread." },
   { id: 'hp_lost_mum', who: 'mum', on: 'today:lost', text: "Is that yours? No. Well, somebody'll be missing it. Merv has a crate, on the bandstand, bless him." },
 ];

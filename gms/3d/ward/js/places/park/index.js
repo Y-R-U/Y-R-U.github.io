@@ -16,6 +16,8 @@ import { buildStreet } from './street.js';
 import { setupParkLight } from './light.js';
 import { PROPS, freeShapes } from './props.js';
 import { signs } from './signs.js';
+import { nearer, tonight, known } from './tonight.js';
+import { write } from '../../twin/batch.js';
 
 const SHOW = { low: 26, medium: 32, high: 36, ultra: 70 }, PI = Math.PI;
 addMaterial('pleaf', () => { const m = new THREE.MeshLambertMaterial({ map: atlas(), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.01, alphaToCoverage: true }); m.userData.bush = { leaf: true, card: true, sway: 0.7, cut: true, key: 'pl' }; return m; });
@@ -32,8 +34,16 @@ export default {
   skin: async () => (await import('../../skins/magic/park/index.js')).skin,
   // the Bin Chicken Emperor: a real fight (js/game/rival.js), only when he is challenged
   rival: true,
-  async keeper(o) { const [{ createEmperor }, { skin, SHADE }] = await Promise.all([import('../../mobs/ibis/index.js'), import('../../skins/magic/park/index.js')]); await grown(() => import('../../mobs/ibis/model.js').then(m => m.emperor)); return createEmperor({ ...o, groundAt, ...skin.emperor, light: skin.mobLight, shade: SHADE }); },
+  // or, on some evenings, somebody else: tonight.js says who, and only one of them is ever built
+  tonight, lair: { id: 'swan', lamp: 'flowertub6', leaves: 'swanmess1', over: ['parkchair2', 'parkchair3', 'parkchair4'], on: known, candle: async () => (await import('../../mobs/candle.js')).createCandle({ x: 2.22, y: groundAt(2.22, -14.6) + 0.47, z: -14.6 }) },
+  async keeper(o) {
+    const { skin, SHADE } = await import('../../skins/magic/park/index.js'), who = o.who === 'swan', opts = { ...o, groundAt, light: skin.mobLight, shade: SHADE };
+    if (who) { const [{ createNightSwan }, m, old] = await Promise.all([import('../../mobs/swan/index.js'), import('../../mobs/swan/model.js'), import('../../mobs/ibis/model.js')]); old.forget(); await grown(async () => m.swan); return createNightSwan({ ...opts, home: { x: 0.5, z: -13.7, yaw: 0 } }); }
+    if (o.was) (await import('../../mobs/swan/model.js')).forget(); const { createEmperor } = await import('../../mobs/ibis/index.js'); await grown(() => import('../../mobs/ibis/model.js').then(m => m.emperor)); return createEmperor({ ...opts, ...skin.emperor });
+  },
   mobs: [{ kind: 'rat', twin: 'litterbin1', level: 3 }, { kind: 'thorn', twin: 'rose4', level: 3 }, { kind: 'mouse', twin: 'parkbench2', level: 4 }, { kind: 'rat', twin: 'litterbin5', level: 5 }, { kind: 'thorn', twin: 'rose14', level: 5 }, { kind: 'rat', twin: 'litterbin4', level: 6 }],
+  // before the hero sees anything: is there a swan, and so a rope
+  arrive({ sim, skins, handles }, data) { const e = sim.get('swansign1'), on = nearer(data) !== null; if (!e) return; if (on && e.state === 'away') e.back = 0; if (!on && e.state === 'here') sim.send(e.id, 1e9); for (const w of ['real', 'magic']) { const h = handles[w].get(e.id); if (h) { skins[w].get(e.id).object.scale.setScalar(on ? 1 : 1e-4); write(h); } } },
   folk: async o => (await import('./folk.js')).createFolk(o),
   build({ renderer, quality = 'high' } = {}) {
     if (renderer) renderer.domElement.style.background = '#000';      // leaf edges write partial alpha: nothing may shine through the canvas

@@ -1,15 +1,17 @@
 // Things with writing on them. Hold the button and the hero reads it out. Over there the same board says something else, and nobody has ever remarked on it.
 // [thing, reality, over there]; a function gets { deeds, n: players in the band, played }
+import { swanHere, known } from '../../places/park/tonight.js';
 const GWEN = 'parkbench', BENCH = i => ['"In memory of Gwen, who loved this view."', ['"For Gwen, who sat here first."', '"For Gwen. Please do not bite the bench."', '"For Gwen, who could never decide."', '"Reserved. She knows."'][i % 4]];
 const TEXT = {
   park: {
-    parksign1: ['"Jubilee Park. You are here." Somebody has added: "Still?"', q => q.played ? '"The Lost Property. Every night now. Bring your own chair."' : q.n > 4 ? '"TONIGHT. The Lost Property. At the bandstand. Bring your own chair."' : q.n ? `"Wanted for the bandstand: ${['nobody', 'four', 'three', 'two', 'one'][q.n]} more. Must have own noise."` : '"Wanted for the bandstand: anybody. Must have own noise."'],
+    parksign1: ['"Jubilee Park. You are here." Somebody has added: "Still?"', q => q.swan ? '"The Lost Property. Not tonight. Please do not ask her why."' : q.played ? '"The Lost Property. Every night now. Bring your own chair."' : q.n > 4 ? '"TONIGHT. The Lost Property. At the bandstand. Bring your own chair."' : q.n ? `"Wanted for the bandstand: ${['nobody', 'four', 'three', 'two', 'one'][q.n]} more. Must have own noise."` : '"Wanted for the bandstand: anybody. Must have own noise."'],
     parksign2: ['"Mulga Creek Bush Walk, through this gate." There is an arrow. There is also a different arrow.', '"The woods, through this gate. The woods have been told about you."'],
     parksign3: ['"Keep off the roses. They bite. The Gardener."', '"Keep off the gardener. He was a rose."'],
-    parksign4: ['"Duck pond. Depth: knee. Mud: also knee."', '"Pond. Depth: we lowered a rat. The rat says fine."'],
+    parksign4: [q => '"Duck pond. Depth: knee. Mud: also knee."' + (q.known ? ' Somebody has added: "Swan: do not."' : ''), q => q.swan ? '"Pond. Depth: she has it back." The bit about the rat has been crossed out.' : '"Pond. Depth: we lowered a rat. The rat says fine."'],
     parksign5: ['"Playground. Grown-ups must take turns too."', '"Playground. Take turns. Take somebody else\'s if you are quick."'],
-    parksign6: ['"Please do not feed the ibis. They have enough already."', '"Please do not feed His Majesty by hand. Hands are not on the menu. Today."'],
+    parksign6: ['"Please do not feed the ibis. They have enough already."', q => q.swan ? '"The Emperor is not hiding. He is resting behind something."' : '"Please do not feed His Majesty by hand. Hands are not on the menu. Today."'],
     parksign7: ['"Hedge maze. The middle is worth it."', '"Hedge maze. The middle has moved."'],
+    swansign1: ['"Swan. It is not ours. Please do not introduce yourself. The Gardener."', q => q.won && !q.swan ? '"Quiet, please. Except the waltz. She did not say please about the waltz."' : '"Quiet, please. She has asked nicely. That was the nicely."'],
     lifering1: ['"For emergencies." Somebody has written underneath: "define emergencies".', '"For throwing. Not for giving back."'],
     drinkfountain1: ['"Drinking water." It says so three times. That is twice more than I needed.', '"Not wine. We have all checked."'],
   },
@@ -40,12 +42,12 @@ const TEXT = {
   },
 };
 // written on one side only
-const FRONT = /^(parksign|roadsign|infoboard|mapboard)/;
+const FRONT = /^(parksign|swansign|roadsign|infoboard|mapboard)/;
 export default {
   id: 'read', places: Object.keys(TEXT),
   create(C, s) {
     if (!TEXT[C.here]) return null; const T = { ...TEXT[C.here] }; if (C.here === 'park') for (let i = 1; i <= 16; i++) T[GWEN + i] = BENCH(i); s.seen ||= {}; const list = Object.keys(T).filter(id => C.sim.get(id)); let look = 0, now = null, busy = 0; const p = C.player.pos;
-    const text = id => { const q = T[id][C.real ? 0 : 1], b = C.state('band'); return typeof q === 'function' ? q({ deeds: C.deeds, n: (C.state('lost').in || []).length, played: !!b.played }) : q; }, benches = () => Object.keys(s.seen).filter(k => k.startsWith('r:' + GWEN)).length;
+    const text = id => { const q = T[id][C.real ? 0 : 1], b = C.state('band'); return typeof q === 'function' ? q({ deeds: C.deeds, n: (C.state('lost').in || []).length, played: !!b.played, swan: swanHere(C.game.save.data), known: known(C.game.save.data), won: C.game.save.data.lairs?.swan?.won || 0 }) : q; }, benches = () => Object.keys(s.seen).filter(k => k.startsWith('r:' + GWEN)).length;
     return {
       offer() { return now && busy <= 0 && C.free() && !C.fight.engaged ? { text: 'Read it', icon: 'read', need: 0.35, low: true, at: now, done() { const id = now.id, l = text(id), k = (C.real ? 'r:' : 'm:') + id; C.game.remark(l, 'read', 0); busy = 3; if (s.seen[k]) return; s.seen[k] = 1; C.save(); C.game.tell('read', { id, real: C.real }); if (C.real && id.startsWith(GWEN)) s.bench = (s.bench || 0) + 1; } } : null; },
       update(dt) {

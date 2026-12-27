@@ -1,9 +1,10 @@
 // Lamps out: in the park all the lamps that burn lean the same way. Over there none of them burns, nor does anything else, and only a spell gives light.
 // Belongs to the park and is fetched there, not at home.
+import { complaint, swanHere } from '../../places/park/tonight.js';
 let DARK = null, setStill = null, LAMPS = null;
 const IDS = [1, 4, 6, 8, 10, 11, 13, 14].map(i => 'parklamp' + i), ENOUGH = 4, REACH = 5.2, EMBER = 0.10, TILT = 0.13;
 export default {
-  id: 'lamps', places: ['park'], find: 'wick', xp: { embercraft: 60, will: 40 },
+  id: 'lamps', places: ['park'], not: D => complaint(D).dark > 0 && !D.lairs?.swan?.won || swanHere(D), find: 'wick', xp: { embercraft: 60, will: 40 },
   async grow() { const [w, g, y] = await Promise.all([import('../../skins/magic/park/world.js'), import('../../skins/magic/park/glow.js'), import('../../skins/magic/park/scenery.js')]); DARK = w.DARK; setStill = g.setStill; LAMPS = y.LAMPS; },
   create(C, s) {
     if (!DARK) return null;

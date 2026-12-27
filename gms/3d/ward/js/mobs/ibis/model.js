@@ -15,9 +15,9 @@ const C3 = new THREE.Color();
 const AGED = { [M.feather]: [0.70, 0.52], [M.skin]: [0.80, 0.55], [M.bag]: [0.8, 0.8], [M.glow]: [0.75, 0.55], [M.eye]: [1, 1], [M.tin]: [0.34, 0.42], [M.cloth]: [0.42, 0.36] };
 const age = kind => { const [s, l] = AGED[kind], g = 0.30 * C3.r + 0.58 * C3.g + 0.12 * C3.b; C3.setRGB((g + (C3.r - g) * s) * l * 1.04, (g + (C3.g - g) * s) * l, (g + (C3.b - g) * s) * l * 0.95); };
 // fn(u, v) -> [x, y, z], exactly nu by nv patches, so that pleats can count on it
-function surf(fn, nu, nv) { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b + 1, a, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
+export function surf(fn, nu, nv) { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...fn(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b + 1, a, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 // collects shapes for one skinned mesh. fx4 = kind, flutter (or eye y), occlusion, flat feather (or eye x)
-class Skin {
+export class Skin {
   constructor(bones) { this.id = Object.fromEntries(bones.map((b, i) => [b[0], i])); this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.ix = []; this.fx = []; }
   add(g, colour, bone, kind, { p, r, s, y = 0, w = 0, w2 = null, k2 = 0.5, shade = null } = {}) {
     if (p || r || s) g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...(p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(r || [0, 0, 0]))), new THREE.Vector3(...(s || [1, 1, 1])))); C3.set(colour); if (!this.fresh) age(kind); const o = this.pos.length / 3, P = g.attributes.position, N = g.attributes.normal, f = (v, x, q, z) => typeof v === 'function' ? v(x, q, z) : v;
@@ -28,11 +28,11 @@ class Skin {
   feather(p, d, n, L, W, colour, bone, { y = 0.5, bend = 0.12, seg = 3, dark = 1, w2 = null, k2 = 0 } = {}) { const D = new THREE.Vector3(...d).normalize(), X = new THREE.Vector3(...n).cross(D).normalize(), Q = D.clone().cross(X).normalize(), P = [], I = [], v = new THREE.Vector3(); for (let i = 0; i <= seg; i++) { const t = i / seg, w = W * [0.45, 1, 0.92, 0.12][Math.round(t * 3)] / 2; for (const s of [-1, 1]) { v.set(...p).addScaledVector(D, L * t).addScaledVector(X, s * w).addScaledVector(Q, -bend * L * t * t); P.push(v.x, v.y, v.z); } if (i < seg) { const o = i * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const at = (x, q, z) => min(1, hypot(x - p[0], q - p[1], z - p[2]) / L); return this.add(g, colour, bone, M.feather, { y: (...a) => y * at(...a), w: 1, w2, k2, shade: (...a) => 1 + (dark - 1) * at(...a) }); }
   done(radius) { const g = new THREE.BufferGeometry(), F = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); F('position', this.pos, 3); F('normal', this.nor, 3); F('color', this.col, 3); F('fx4', this.fx, 4); F('skinWeight', this.sw, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setIndex(this.ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), radius); g.userData.triangles = this.ix.length / 3; return g; }
 }
-const eyeAt = (S, x, y, z, r, bone, s) => S.add(ball(r, r, r * 0.9, r > 0.03 ? 11 : 6), '#2a1810', bone, M.eye, { p: [x, y, z], r: [0, s * 0.62, 0], ...EYE(x, y, z, r, s) });
+export const eyeAt = (S, x, y, z, r, bone, s) => S.add(ball(r, r, r * 0.9, r > 0.03 ? 11 : 6), '#2a1810', bone, M.eye, { p: [x, y, z], r: [0, s * 0.62, 0], ...EYE(x, y, z, r, s) });
 const EYE = (cx, cy, cz, r, s) => { const c = cos(s * 0.62), n = sin(s * 0.62); return { y: (x, y) => (y - cy) / r, w: (x, y, z) => ((x - cx) * c - (z - cz) * n) / r + 2 + (s > 0 ? 10 : 0) }; };
 const cap = (r, h) => surf((u, v) => { const a = u * TAU, k = Math.round(v * 2), q = [0, 0.92, 1.08][k] * r; return [sin(a) * q, [h, h, 0][k], cos(a) * q]; }, 12, 2);
 const CAPS = ['#d8324a', '#2f86c8', '#e8a21e', '#3a9a5c', '#e9e2d0', '#8a4ab8'];
-let made = null;
+let made = null; export const forget = () => { made?.dispose(); made = null; };
 export function emperor() {
   if (made) return made; const F = new Flesh(BONES), S = new Skin(BONES), R = rng(31);
   F.ell([0, 0.80, -0.06], [0.265, 0.270, 0.370], 'hips', 0.10, 0.18).ell([0, 0.90, 0.13], [0.235, 0.235, 0.215], 'chest', 0.10).cap([0, 0.80, -0.32], [0, 0.74, -0.50], 0.13, 0.05, 'tail', 0.09)

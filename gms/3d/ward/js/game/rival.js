@@ -2,7 +2,7 @@
 // boss: what createEmperor in js/mobs/ibis or createForeman in js/mobs/foreman returned; boss.as = what is different about him, see AS.   tell(event, data): every event of his brain, plus the results of what is done to him
 import * as THREE from 'three';
 import { TUNE } from './tuning.js';
-const A = new THREE.Vector3(), SAFE = { x: 0, z: 0, r: 0.24, safe: false }, AWAY = new Set(['bare', 'flee', 'fled']);
+const A = new THREE.Vector3(), SAFE = { x: 0, z: 0, r: 0.24, safe: false }, AWAY = new Set(['bare', 'flee', 'fled', 'seat', 'sit']);
 // kind: the name events and sounds go by.   offer: the words on the button.   solo: small creatures leave when he gets up.   room: how far back the hero steps then; back, apart: how far the eyes draw back on a tall screen, and from which distance (at rest, in the fight); inside: never nearer to him than this
 const AS = { kind: 'emperor', offer: 'Challenge him', solo: false, room: 5, back: [2.8, 1.7], apart: [5.2, 4.3], inside: 2.4, lump: 0 };
 export function createRival({ boss, player, ring = () => {}, tell }) {
@@ -13,7 +13,7 @@ export function createRival({ boss, player, ring = () => {}, tell }) {
   };
   const strike = (amount, dir, who) => { const was = b.dignity, r = boss.hit(amount, dir, who); return r.courtier !== undefined ? null : { mob, dealt: Math.max(0, was - b.dignity), dir, broken: !!r.lost, defeated: r.beaten }; };
   const api = {
-    mob, boss, rival: true, offer: X.offer, solo: X.solo, get met() { return met; }, get awake() { return b.up; }, get asleep() { return b.state === 'court'; }, get gone() { return AWAY.has(b.state); },
+    mob, boss, rival: true, offer: X.offer, solo: X.solo, guests: X.guests, get met() { return met; }, get awake() { return b.up; }, get asleep() { return b.state === 'court'; }, get gone() { return AWAY.has(b.state); },
     near: p => boss.near(p), wake() { if (b.state !== 'court') return false; met = true; rose = 0; return boss.begin(); },
     on(e) { if (e.type === 'wake') ring(1); if (e.type === 'sleep' || e.type === 'fled') ring(0); tell(e.type, { ...e, at: mob }); },
     // everybody of his whom a blow meets; what comes back is what it did to him

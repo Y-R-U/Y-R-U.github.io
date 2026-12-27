@@ -6,7 +6,7 @@ export const AHEAD = ['Whatever lives round here is a lot tougher than me. Caref
 export const AFTER = ['That lot were far too strong for me. I need to be careful round there.', 'I had a plan. They hadn\'t read it.', 'Note to self. Not those ones. Not yet.', 'I remember thinking, that\'s a big one. Then it stood up.'];
 // m: { kind, level, x, z }   list: everybody who is about   hero: overall level
 export function tooStrong(m, list, hero, T = TUNE.dire) {
-  if (m.def?.boss || T.boss[m.kind]) return hero < (T.boss[m.kind] || 0);
+  if (m.def?.boss || T.boss[m.kind]) return hero < (T.boss[m.kind] || 0) || m.level - fit(hero) >= T.over[0];
   const n = list.filter(q => q !== m && q.up !== false && Math.hypot(q.x - m.x, q.z - m.z) < T.near).length; return m.level - fit(hero) >= T.over[Math.min(n, T.over.length - 1)];
 }
 const camp = (place, m) => (TUNE.camps[place] || []).map(c => [c.id, Math.hypot(c.x - m.x, c.z - m.z)]).filter(c => c[1] < TUNE.camps.near).sort((a, b) => a[1] - b[1])[0]?.[0] || 'about';

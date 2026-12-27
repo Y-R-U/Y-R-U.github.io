@@ -7,9 +7,11 @@ import brawl from './brawl.js';
 import lost from './lost.js';
 import band from './band.js';
 import read from './read.js';
+import complaint from './complaint.js';
+import swan from './swan.js';
 export const HAPPENINGS = [queue, grout, lamps, thief, brawl];
 // going on all the time beside them, in this order when several want the button
-export const BESIDE = [lost, band, read];
+export const BESIDE = [lost, band, complaint, swan, read];
 export { HOME } from './lines.js';
 export { heroLevel, fit } from '../level.js';
 export { LOOKS } from '../../mobs/data.js';

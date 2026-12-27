@@ -24,6 +24,8 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
   const C = {
     // what the hero has done in the happenings before this one: { queue: 'washed', ... }, and how often each has been on
     deeds, times: id => R.times?.[id] || 0, state: part, beside: id => side.find(q => q.id === id)?.run || null,
+    // what is on at the moment: is it in this place, has the hero noticed it
+    about: () => R.now ? { id: R.now.id, here: !!run, seen: Object.keys(R.now.s.said || {}).length > 0 } : null,
     game, player, rig, get stage() { return stage; }, get twin() { return stage.twin; }, get sim() { return stage.twin.sim; }, get fight() { return game.fight; }, get mobs() { return game.fight.mobs; }, get clock() { return clock(); }, get here() { return stage.place.id; },
     get real() { return real(); }, get magic() { return !real() && !twin().switching; }, far, free, calm, land, wrap,
     // the level that suits the hero, give or take
@@ -73,10 +75,10 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
   const api = {
     get now() { return R.now || null; }, get run() { return run; }, state: R, get enabled() { return over(); }, set enabled(v) { enabled = v; }, C,
     start(id) { const h = set && where(of(id)); if (!h || !stage) return false; if (R.now) end(); begin({ id, place: h.places.includes(stage.place.id) ? stage.place.id : h.places.find(known) || h.places[0] }); return R.now.place; },
-    enter(s) { stage = s; still = 0; asked = 0; look = 1; off = [s.twin.on(ev => { run?.event?.(ev); for (const q of side) q.run.event?.(ev); }), game.on('sound', e => { run?.heard?.(e); for (const q of side) q.run.heard?.(e); })]; },
+    enter(s) { stage = s; s.place.arrive?.(s.twin, D); still = 0; asked = 0; look = 1; off = [s.twin.on(ev => { run?.event?.(ev); for (const q of side) q.run.event?.(ev); }), game.on('sound', e => { run?.heard?.(e); for (const q of side) q.run.heard?.(e); })]; },
     leave() { wait.length = 0; shut(); shutSide(); set && [...set.HAPPENINGS, ...set.BESIDE].forEach(h => h.gone?.()); off.forEach(f => f()); off = []; stage = null; },
     // whatever belongs to it is made behind the loading, never in front of the hero
-    async grow(forge, turn) { const s = stage; await game.after.grow(forge); if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
+    async grow(forge, turn) { const s = stage; s.place.arrive?.(s.twin, D); await game.after.grow(forge); if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
     crew() { if (set && over() && !run) open(); for (const q of side) if (q.run.crew?.()) return true; return !!run?.crew?.(); }, stay: () => !!run?.stay?.() || side.some(q => q.run.stay?.()), peace: () => side.some(q => q.run.peace?.()), spared: id => !!run?.spared?.(id), offer(p) { let o = run?.offer?.(p) || null, low = null; for (const q of side) { if (o) break; const x = q.run.offer?.(p); if (x?.low) low = x; else o = x; } return o || low; },
     // after everybody has moved
     late(dt) { game.after.late(dt); run?.late?.(dt); for (const q of side) q.run.late?.(dt); },
@@ -88,7 +90,7 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
       if (n) { if (!run && twin().open) open(); if (clock() - n.at > T.wait && calm() && (!run || (run.unseen?.() ?? true))) end([60, 180]); else if (missed(n) && calm() && set.HAPPENINGS.some(h => h.id !== n.id && where(h).places.includes(stage.place.id) && level() >= (h.level || 0))) end([20, 40]); return; }
       if (still < 4) return; if (forced) { const id = forced; forced = null; api.start(id); return; }
       if (R.next === undefined) { R.next = clock() + T.first; return; } if (clock() < R.next) return;
-      const pick = choose({ list: set.HAPPENINGS.map(where), seen: R.seen, last: R.last, at: stage.place.id, known, level: level() }); if (pick) begin(pick); else R.next = clock() + 120;
+      const pick = choose({ list: set.HAPPENINGS.filter(h => !h.not?.(D)).map(where), seen: R.seen, last: R.last, at: stage.place.id, known, level: level() }); if (pick) begin(pick); else R.next = clock() + 120;
     },
   };
   return api;

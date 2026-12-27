@@ -12,7 +12,7 @@ const start = async (id, place, view = 'first') => { await load(`fresh=1&${Q}&pl
 const over = to => ev(`__ward.twin.switchWorld('${to}',{reason:'episode'}).then(()=>1)`), done = id => until(`!${H}.now&&${H}.state.last==='${id}'`, 30000);
 const clean = async (id, note = '') => { ok(`${id}: over, and what it leaves is in the pocket${note}`, await done(id) && await ev(`T.has('${FIND[id]}')`), await ev(`JSON.stringify([${H}.now,${H}.state.last,__ward.game.bag.slots])`)); };
 // everything that was moved is home again after a while, without anybody's help
-const tidy = async id => { await ev(`(()=>{const s=__ward.twin.sim;for(let i=0;i<900;i++)s.tick(1);})()`); await sleep(400); const l = await ev(`JSON.stringify({lost:T.lost(),away:__ward.twin.sim.list().filter(e=>e.state==='away').map(e=>e.id),own:__ward.game.fight.mobs?.list.filter(m=>m.own||m.foe).length})`); ok(`${id}: nothing left lying about`, l === '{"lost":[],"away":[],"own":0}', l); };
+const tidy = async id => { await ev(`(()=>{const s=__ward.twin.sim;for(let i=0;i<900;i++)s.tick(1);})()`); await sleep(400); const l = await ev(`JSON.stringify({lost:T.lost(),away:__ward.twin.sim.list().filter(e=>e.state==='away'&&e.id!=='swansign1').map(e=>e.id),own:__ward.game.fight.mobs?.list.filter(m=>m.own||m.foe).length})`); ok(`${id}: nothing left lying about`, l === '{"lost":[],"away":[],"own":0}', l); };
 const hold = (ms = 2400) => press('#bUse, #use, .use', ms);
 
 for (const view of ['first', 'third']) {

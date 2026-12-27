@@ -8,6 +8,7 @@ export const ITEMS = {
   leaf: { name: 'Offended Leaf', from: 'thorn', blurb: 'Rustles whenever you say "salad".', use: 'Crush it: every spell is ready again' },
   coal: { name: 'Royal Briquette', from: 'king', blurb: 'By appointment to His Majesty, who would like a word.', use: 'Rub it on the tool: the next blows hit harder' },
   hat: { name: 'Hard Hat', from: 'foreman', blurb: 'One careful owner. Smells of Mondays.', use: 'Put it on: the next six blows count half' },
+  quill: { name: 'Black Quill', from: 'swan', blurb: 'It has already started the letter. "Dear Sir. Again."', use: 'Write a complaint: the next five blows hurt whoever deals them as well' },
   // from what is on after the story, js/game/happenings
   soap: { name: "Somebody's Soap", from: 'queue', blurb: 'There is a hair on it. It is not your hair.', use: 'Lather up: the next two blows slide off' },
   card: { name: 'Postcard', from: 'grout', blurb: 'From the gnome, to the gnome. "Weather fine. Stood still. Wish you were here."', use: 'Read it again: you feel completely better' },

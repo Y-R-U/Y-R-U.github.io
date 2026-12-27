@@ -28,6 +28,9 @@ export const KINDS_PARK = {
   bandrail:    { hp: 60,  mode: 'fixed',  rects: none },
   hooprail:    { hp: 24,  mode: 'fixed',  light: true, rects: () => box(1.5, 0.08) },
   mulchbag:    { hp: 24,  mode: 'fixed',  light: true, shove: 0.12, turn: 0.4, rects: () => box(0.62, 0.4) },
+  parkchair:   { hp: 26,  mode: 'topple', h: 0.8, shove: 0.2, turn: 0.4, light: true, falls: [1, 3, 0], rects: () => box(0.46, 0.44) },
+  swansign:    { hp: 60,  mode: 'fixed',  rects: none },      // away until there is something to put a rope up for: arrive() in index.js
+  swanmess:    { hp: 8,   mode: 'fixed',  rects: none },      // nothing at all until somebody leaves it: js/game/lair.js
   seedtrays:   { hp: 28,  mode: 'topple', h: 0.8, ...small, falls: [1], rects: () => box(1.1, 0.5) },
 };
 // also used here, made for the garden at home

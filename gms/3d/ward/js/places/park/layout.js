@@ -30,7 +30,9 @@ for (let i = 1; i < 8; i++) { const t = i * PI / 4; put('bandrail', BAND.x + sin
 for (const s of [-1, 1]) put('flowertub', BAND.x + s * 1.72, BAND.z + 4.0, s, 2);
 for (let i = 0; i < 9; i++) { const t = (62 + i * 29.5) * D; put(i % 3 === 1 ? 'lavender' : 'annuals', BAND.x + sin(t) * 5.05, BAND.z + cos(t) * 5.05, t, 1 + i % 3); }
 put('parkbench', 8.9, -23.9, -2.5); put('litterbin', 12.1, -13.9, 0.2);
+for (const [x, z, r] of [[-2.7, -12.35, 0.24], [-1.95, -12.5, 0.12], [2.85, -12.5, -0.14], [3.6, -12.3, -0.26]]) put('parkchair', x, z, PI + r, 1 + Math.round(abs(x)) % 3);
 // ---- pond ----
+put('swansign', -17.5, -10.9, 1.15); put('swanmess', -3.6, -13.6, 0.7);
 for (let i = 0; i < 4; i++) put('deckboards', JETTY.x0 - 0.95 - i * 1.62, JETTY.z, 0, 1 + i % 2);
 put('lifering', -18.0, -6.35, E); put('parksign', -17.7, -2.7, E, 4); put('litterbin', -18.6, -8.9, 0.3); put('parkbench', -20.1, 9.95, PI + 0.35); put('parkbench', -20.9, -15.9, 0.45 - E + 0.5);
 for (const d of [-44, -31, 24, 37, 50, 64, 78, 95, 262, 283, 305]) { const [x, z] = shore(d * D), l = hypot(x + 27, z + 4); put('reeds', x + (x + 27) / l * 0.12, z + (z + 4) / l * 0.12, d, 1 + (abs(d) % 3)); }

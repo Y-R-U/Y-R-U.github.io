@@ -41,4 +41,10 @@ const swings = form('swings', { draw(k) { const Y = 2.35, bar = (a, b, r) => k.a
     k.add(shade(rbox(0.52, 0.045, 0.20, 0.012, 1, [4, 1, 2]), (a, b, c) => 0.75 + 0.4 * noise(a * 6, c * 20)), WOOD, { ...(i ? { grain: 0.9 } : { ...o, val: () => (Y - 0.455) * g }), p: [x, 0.455, 0] }); }); },
   poses: s => ({ seatA: s ? { r: [[0, 0.12, 0.05, -0.16][s], [0, 0.3, 1.2, 2.2][s], [0, 0.03, 0.10, 0.18][s]] } : {}, seatB: s === 1 ? { r: [0, 0.2, 0.03] } : s === 2 ? { r: [0, 0.4, 0.30], p: [0.12, 0.1, 0] } : {} }) });
 
-export const THINGS = { parklamp, litterbin, parksign, swings };
+// ---- the rope ---- somebody has hung it with small bones, so that it can be heard
+const swansign = form('swansign', { draw(k) {
+  k.part('post', root0); [-2.1, 0, 2.1].forEach((x, i) => post(k, x, 0.03 * sin(i * 3), 1.02 + 0.10 * sin(i * 2), 0.085, i * 7)); for (const s of [-1, 1]) { const at = t => [s * 2.1 * t, 0.84 - 0.62 * t * (1 - t) * 1.6, 0.035]; k.add(shade(tube(Array.from({ length: 9 }, (_, j) => at(j / 8)), 0.013, { radial: 5 }), (x, y) => 0.8 + 0.4 * noise(x * 30, y * 9)), '#5c5140', { grain: 0.9 }); for (let i = 1; i < 6; i++) { const [x, y, z] = at(i / 6), l = 0.07 + 0.05 * Math.abs(sin(i * 3 + s)); k.add(tube([[x, y, z], [x, y - 0.05, z + 0.01], [x + 0.008, y - 0.05 - l, z + 0.01]], t => t < 0.4 ? 0.003 : 0.009 + 0.006 * Math.abs(2 * t - 1.4), { radial: 5 }), BONE, { grain: 0.5 }); } }
+  k.part('board', { loose: 3, lie: 'x', size: 0.03, pivot: [0, 1.0, 0.05] }); for (let i = 0; i < 2; i++) board(k, 0.66 - 0.05 * i, 0.165, 0.034, [0.012 * i, 1.02 + i * 0.175, 0.066], [0, 0, 0.02 * (i ? 1 : -1)], i + 31); for (const s of [-1, 1]) nail(k, 0, 1.10 + s * 0.12, 0.088); for (let i = 0; i < 4; i++) rune(k, (i - 1.5) * 0.135, 1.02, 0.085, 0.17, 50 + i, '#0f0c09', { glow: 0, grain: 0 }); },
+  poses: s => s === 1 ? { board: { r: [0, 0, 0.09] } } : s === 2 ? { board: { r: [0.05, 0, 0.34], p: [0, -0.05, 0.02] } } : {} });
+
+export const THINGS = { swansign, parklamp, litterbin, parksign, swings };

@@ -32,7 +32,7 @@ export const TUNE = {
   faint: { sink: 1.5, lie: [2.4, 0.9], rise: [1.5, 1.1], again: 600, patience: 4.5, words: 2.2 },
   // too strong for the hero (js/game/dire.js): so many levels above what suits him (cast.js, fit) for one alone, for each of two, three, four that keep together within `near` metres. Measured with bots.js: there he mostly loses.
   // boss: below this hero level he does as well. see: from how far the hero remarks on it, metres; every: seconds before the same camp is worth another remark
-  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4, foreman: 13 }, see: 13, every: 900 },
+  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4, foreman: 13, swan: 12 }, see: 13, every: 900 },
   hero: { health: 100, perLevel: 1.2, regenAfter: 6, regen: 4, wake: 0.6, venomRate: 1.6, taken: 0.85, pushed: 0.55, radius: 0.24 },
   pace: 1.2,                          // how much quicker feet are in the other world
   strike: {
@@ -89,7 +89,7 @@ export const TUNE = {
   // somebody who is away for a while after he was beaten (js/game/lair.js): minutes of play until he is back; `soon`: the last of them, when the candle says so; close: from how near one can read it
   lair: { minutes: 20, soon: 3, close: 2.7 },
   tidy: { reach: 1.5, hold: [0, 0.28, 0.42, 0.55], heavy: [45, 90], next: 0.14, door: 0.8, long: 2.9, behind: ['oaksofa2', 'oakchair2', 'houseplant1', 'pianostool1', 'feeder1'] },      // seconds of work by how broken it is, less for small things (up to heavy[0] points), more for big ones; until the next; until a door may take the button; behind: things nobody can walk up to, done from further off
-  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, bill: 10, stub: 0.5, hat: { blows: 6, k: 0.5 }, soap: 2, wick: { casts: 6, k: 1.5 }, flag: 12, spoon: { reach: 7, hold: 2.2 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
+  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, bill: 10, stub: 0.5, hat: { blows: 6, k: 0.5 }, quill: { blows: 5, k: 1.4 }, soap: 2, wick: { casts: 6, k: 1.5 }, flag: 12, spoon: { reach: 7, hold: 2.2 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
   lore: { perLevel: 0.004, numbers: 5 }, will: 0.8,                               // extra damage per level of Beastlore, from when health shows as a number; experience a second for being there
   tiers: [1, 12, 30, 55, 80],         // Shaping level at which the tool gets better
   door: 1.25,
@@ -120,6 +120,8 @@ export const TUNE = {
   lost: { first: 20, pause: [180, 260], gone: 240 },
   // the band: seconds from the last one who joins to the evening itself
   band: { ready: 60 },
+  // the complaint after the concert (js/game/happenings/complaint.js), seconds of play: until the first lantern may go out, from one to the next, and until one goes without being looked at
+  complaint: { first: 180, every: 235, grace: 50 },
   zoom: 0.36,                        // how near the third-person view comes for a fight (0 near, 1 far)
   tilt: -0.10,                       // and how much lower it looks from, in radians
 };
