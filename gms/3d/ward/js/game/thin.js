@@ -9,7 +9,7 @@ import { T } from '../twin/look.js';
 import { TUNE } from './tuning.js';
 const Q = TUNE.thin, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, OTHERS = new Set(['story', 'debug', 'test']);
 
-export function createThin({ save, player, rig, fight, episode, audio, story, quiet = false, pull = () => 0 }) {
+export function createThin({ save, player, rig, fight, episode, audio, story, quiet = false, pull = () => 0, known = () => true }) {
   const D = save.data, all = D.thin ||= {}; let stage = null, twin = null, rec = null, k = 0, hold = 0, armed = false, checked = 0, going = false, hum = null, away = 9, fixed = {};
   const uni = { twTime: T.twTime, uP: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector4() } }, mesh = new THREE.Mesh(shape(), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: FS }));
   mesh.name = 'fx:thin'; mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; mesh.userData.dynamic = mesh.userData.noOcclude = mesh.userData.noMerge = true;
@@ -17,11 +17,13 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
   // never under something that has fallen over
   function clear(x, z) { const w = stage.world, ok = (a, b) => w.free(a, b) && [0, 1.6, 3.1, 4.7].every(t => w.free(a + Math.cos(t) * 0.35, b + Math.sin(t) * 0.35)); for (let r = 0; r < 3; r += 0.25) for (let i = 0; i < (r ? 12 : 1); i++) { const a = x + Math.cos(i / 12 * 6.283) * r, b = z + Math.sin(i / 12 * 6.283) * r; if (ok(a, b) && stage.place.roomAt(a, b) === stage.place.roomAt(x, z)) return { x: a, z: b }; } return { x, z }; }
   const mess = () => twin.sim.list().some(e => e.step && e.state !== 'away' && far(e.x, e.z) < 14);
-  const nearest = (x, z, least = 0) => { const l = spots().filter(s => far(s[0], s[1]) >= least).sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); return l[0] || spots()[0]; };
+  // out of doors or in: not always the same
+  const inside = (x, z) => !stage.place.rooms[stage.place.roomAt(x, z)]?.open, both = () => spots().some(s => inside(s[0], s[1])) && spots().some(s => !inside(s[0], s[1])), other = () => !rec.past?.length || !both() ? null : rec.past.at(-1) ? false : rec.past.length >= Q.turns && !rec.past.includes(true) ? true : null;
+  const nearest = (x, z, least = 0) => { const o = other(), l = spots().filter(s => far(s[0], s[1]) >= least && (o === null || inside(s[0], s[1]) === o)).sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); return l[0] || spots()[0]; };
   // at home the first visit to the other garden is the gnome's; until then his scene is on its way anyway
   const rule = () => !!rec && !quiet && (api.enabled ?? !(stage.place.id === 'home' && D.story?.home && !D.story.home.done?.found)) && !story();
   const api = {
-    enabled: null, mesh, get at() { return rec; }, get open() { return !!rec?.open; }, get strength() { return k; }, get hold() { return hold; }, get allowed() { return rule(); }, get fixed() { return fixed; },
+    enabled: null, mesh, get at() { return rec; }, get open() { return !!rec?.open && known(); }, get strength() { return k; }, get hold() { return hold; }, get allowed() { return rule(); }, get fixed() { return fixed; },
     // what has been put right since the last visit over there, as a share of what it takes
     get work() { return rec ? Math.min(1, rec.work / Q.need) : 0; },
     enter(s) { stage = s; twin = s.twin; k = hold = 0; armed = going = false; fixed = {}; const first = spots()[0]; rec = first ? all[stage.place.id] ||= { x: first[0], z: first[1], open: true, work: 0, shut: 0 } : null; },
@@ -36,12 +38,12 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
     },
     onSwitch(ev) {
       if (!rec) return; hold = 0; armed = false;
-      if (ev.phase === 'start' && ev.to === 'magic') { rec.open = false; if (far(rec.x, rec.z) > 14) put(nearest(player.pos.x, player.pos.z)); }
+      if (ev.phase === 'start' && ev.to === 'magic') { rec.open = false; rec.past = [...(rec.past || []), inside(player.pos.x, player.pos.z)].slice(-Q.turns); if (far(rec.x, rec.z) > 14) put(nearest(player.pos.x, player.pos.z)); }
       if (ev.phase === 'end') { going = false; if (ev.to === 'real') Object.assign(rec, { open: false, work: 0, shut: D.clock }); else fixed = {}; }
     },
     // busy: the hands are full, or somebody else decides at the moment
     update(dt, busy) {
-      if (!rec) return; const real = twin.world === 'real', may = twin.open && !twin.switching && rule(), f = fight(); let want = 0;
+      if (!rec) return; const real = twin.world === 'real', may = twin.open && !twin.switching && known() && rule(), f = fight(); let want = 0;
       if (real && !rec.open && D.clock - rec.shut > (rec.work || mess() ? Q.quiet : Q.tidy)) { rec.open = true; if (!rec.work) put(nearest(player.pos.x, player.pos.z, 3)); }
       const d = away = far(rec.x, rec.z), in1 = d < Q.radius; if ((checked -= dt) < 0) { checked = 1; if (d > 2.5 && !stage.world.free(rec.x, rec.z)) put([rec.x, rec.z]); }
       const calm = !f.engaged && !f.down && f.calm > Q.calm; if (real) want = may ? rec.open ? 1 : 0.4 * api.work : 0; else want = !may || f.down ? 0 : f.engaged ? 0.25 : 1; k += (want - k) * (1 - Math.exp(-dt * 1.6)); if (k < 0.003) k = 0;

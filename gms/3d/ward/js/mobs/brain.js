@@ -51,7 +51,7 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
 
   // ---- senses
   function perceive(m, p) {
-    if (!p || p.hidden) return 0; const d = D(m, p), def = m.def; if (d > def.sight * (m.aware ? 1.5 : 1)) return 0; if (d < def.hearing * (p.speed > 1.8 ? 1.4 : p.speed > 0.1 ? 1 : 0.8)) return nav.sees(m.x, m.z, p.x, p.z, low) ? 1 : 0.4;
+    if (!p || p.hidden) return 0; const d = D(m, p), def = m.def, q = m.aware ? 1 : p.quiet ?? 1; if (d > def.sight * (m.aware ? 1.5 : q)) return 0; if (d < def.hearing * q * (p.speed > 1.8 ? 1.4 : p.speed > 0.1 ? 1 : 0.8)) return nav.sees(m.x, m.z, p.x, p.z, low) ? 1 : 0.4;
     if (!m.aware && abs(wrap(atan2(p.x - m.x, p.z - m.z) - m.yaw)) > def.cone) return 0; return nav.sees(m.x, m.z, p.x, p.z, low) ? 1 : 0;
   }
   function alarm(m) { for (const o of mobs) if (o !== m && o.up && !o.aware && !BUSY.has(o.state) && D(o, m) < BRAIN.alert) { o.aware = 1; o.lost = 0; o.cool = 0.8 + o.rnd(); notice(o); } }
@@ -96,7 +96,7 @@ export function createBrain({ world, sim = null, out = {}, seed = 1, idles = {},
     if (!BUSY.has(m.state)) { const see = perceive(m, p); if (see) { m.lost = 0; m.seen = { x: p.x, z: p.z }; if (!m.aware && m.state !== 'return') { m.wary = (m.wary || 0) + dt * see * (d < m.def.hearing ? 4 : 2); if (m.wary > 0.45) { notice(m); alarm(m); return; } } } else { m.wary = max(0, (m.wary || 0) - dt); if (m.aware) m.lost += dt; } }
     if (m.own && !BUSY.has(m.state)) { m.aware = 0; m.wary = 0; m.token = false; m.state = 'idle'; m.own(m, dt, p, hands); m.speed = hypot(m.vx, m.vz); return; }
     const far = p ? hypot(p.x - m.home.x, p.z - m.home.z) : 99; if (m.aware && !BUSY.has(m.state) && m.state !== 'return' && (!p || m.lost > BRAIN.forget || far > m.def.leash + 1 && hypot(m.x - m.home.x, m.z - m.home.z) > m.def.leash * 0.75)) { m.aware = 0; m.token = false; act(m, 'return', 'move'); emit('giveup', m); }
-    m.face = p && m.aware ? max(-0.9, min(0.9, wrap(atan2(p.x - m.x, p.z - m.z) - m.yaw))) : 0; const walk = m.def.walk && val(m, 'walk') * m.stats.speed, run = val(m, 'run') * m.stats.speed;
+    m.face = p && m.aware ? max(-0.9, min(0.9, wrap(atan2(p.x - m.x, p.z - m.z) - m.yaw))) : 0; const pace = m.stats.speed * (m.slow > 0 ? 1 - m.slowBy : 1), walk = m.def.walk && val(m, 'walk') * pace, run = val(m, 'run') * pace; if (m.slow > 0) m.slow -= dt;
     switch (m.state) {
       case 'idle': if (m.aware) act(m, 'chase', 'move'); else idle(m, dt, walk); break;
       case 'notice': slow(m, dt); if (p) turnTo(m, dt, p, 0.7); if (m.t >= m.dur) { act(m, 'chase', 'move'); m.cool = max(m.cool, t + m.rnd() * 0.6); } break;

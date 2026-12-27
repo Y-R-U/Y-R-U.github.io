@@ -1,4 +1,5 @@
 // The nine skills. Experience comes from use; all share one curve, levels 1 to 99. No three.js, no page: Node can test it.
+import { power } from './figures.js';
 export const SKILLS = [
   { id: 'shaping', name: 'Shaping' }, { id: 'striking', name: 'Striking' }, { id: 'warding', name: 'Warding' }, { id: 'embercraft', name: 'Embercraft' }, { id: 'frostcraft', name: 'Frostcraft' },
   { id: 'mending', name: 'Mending' }, { id: 'gathering', name: 'Gathering' }, { id: 'beastlore', name: 'Beastlore' }, { id: 'will', name: 'Will' },
@@ -18,7 +19,7 @@ export function createSkills(saved = null, onLevel = () => {}) {
     gain(id, n) { if (!(n > 0)) return; const from = api.level(id); xp[id] = Math.min(2e8, xp[id] + n); const to = api.level(id); if (to > from) onLevel(SKILLS.find(s => s.id === id), to, from); },
     set(id, level) { xp[known(id)] = TABLE[Math.max(1, Math.min(MAX, Math.round(level)))]; },
     // 0..1: how strong something learnt at `from` has become
-    power: (id, from = 1) => Math.max(0, Math.min(1, 0.12 + (api.level(id) - from) / 45)),
+    power: (id, from = 1) => power(api.level(id), from),
     can: def => api.level(def.skill) >= def.level, tier: tiers => tiers.filter(l => api.level('shaping') >= l).length - 1,
     toJSON: () => ({ ...xp }),
   };

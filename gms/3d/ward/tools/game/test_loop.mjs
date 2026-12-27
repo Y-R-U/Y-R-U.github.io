@@ -1,7 +1,7 @@
 // node tools/game/test_loop.mjs [port] [rounds] [out] [place]: the loop with real touches: make right, find the thin place, stand on it, fight, walk back onto it. Only the walking between is shortened
 import { player, sleep } from './lib.mjs';
 const [port = '9244', rounds = '10', out = '.', place = 'home'] = process.argv.slice(2), N = +rounds, g = await player({ port, out, query: `fresh=1&story=off&npc=mobs&locks=1&quality=low&place=${place}` }), { ok, ev, press, until } = g;
-await until('window.__ready===true&&__ward.twin.open', 45000); await ev(`__ward.game.episode.auto=false;window.__born=[];1`);
+await until('window.__ready===true&&__ward.twin.open', 45000); await ev(`__ward.game.episode.auto=false;__ward.game.will.met();window.__born=[];1`);
 await ev(`(()=>{const h=document.querySelector('#hud');new MutationObserver(l=>{for(const m of l)if(m.target.classList?.contains('born')&&!String(m.oldValue).includes('born'))__born.push(m.target.id)}).observe(document,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true})})()`);
 const seen = () => ev(`JSON.stringify([['#bHit','sword'],['#bSp0','spark'],['#bSp1','ice'],['#bSp2','bubble'],['#bSp3','heart'],['#bBook','book']].filter(([s])=>{const e=document.querySelector(s);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}).map(q=>q[1]))`).then(JSON.parse);
 const table = [], news = []; let before = [], twice = 0, lastSet = '', bad = 0, most = 0;

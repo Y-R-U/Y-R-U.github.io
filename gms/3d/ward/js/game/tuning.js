@@ -10,9 +10,24 @@ export const TUNE = {
     fallen: 1.5,                      // on the ground before waking up, in the few scenes that go on where the hero fell; everywhere else js/game/faint.js
     seconds: 2.1, turn: 1.5,          // the switch itself; turning to face what happened
   },
-  // a say in it, by level of Will (js/game/will.js). far: the little moon shows from so many seconds before a change, here and over there; hold: offered from `from` seconds before it comes, lasts `most`,
-  // buys `least` and `give` for each second held, then comes back with less notice (`warn`) and stronger, and is spent for `cool`; press: seconds on the button; call.cool: rest after coming back; leave.calm: seconds without a blow
-  ladder: { read: { level: 5, far: [100, 45] }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 14, press: 0.9, cool: 45 }, leave: { level: 18, press: 0.9, calm: 2.5 } },
+  // a say in it (js/game/will.js), by level of Will, but the first two by how often the world has changed: near: from the change after so many on it can be felt coming; haze: thin places show after so many (3 to 5), and until then changes come by themselves after `early` seconds of quiet.
+  // read.far: the little moon shows from so many seconds before a change, here and over there; stay: over there it lasts `base` seconds longer, `per` more for each level, at most `most`; whoever walks on `on` metres after `calm` seconds of peace finds others
+  // hold: offered from `from` seconds before it comes, lasts `most`, buys `least` and `give` for each second held, then comes back with less notice (`warn`) and stronger, and is spent for `cool`; press: seconds on the button; call.cool: rest after coming back; leave.calm: seconds without a blow
+  // sense: an arrow towards what is worth knowing, `far` metres off at least, after `idle` seconds with nothing else to do; map: metres it shows, indoors and out; firm: hold lasts `most` times as long, rest before going over `cool`
+  ladder: { near: 2, haze: 4, early: [75, 110], read: { level: 3, far: [100, 45] }, stay: { level: 5, base: 90, per: 12, most: 480, on: 6, calm: 6 }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 12, press: 0.9, cool: 45 }, leave: { press: 0.9, calm: 2.5 },
+    sense: { level: 15, far: 5, idle: 2.5, known: 9 }, map: { level: 20, far: [8, 15] }, who: { level: 25 }, firm: { level: 30, most: 2, cool: 15 } },
+  // what a skill brings at certain levels, beside what grows all the time: [level, value], the last one reached counts (js/game/figures.js works them out, the book reads them from there)
+  steps: {
+    shaping: { reach: [[5, 0.1], [20, 0.2]], edge: [[12, 0.04], [30, 0.08], [55, 0.12], [80, 0.16]], stack: [[15, 6]] },
+    striking: { wait: [[5, 1.3]], third: [[10, 0.1], [20, 0.2], [30, 0.3]], daze: [[15, 0.6]], breath: [[25, 0.2]] },
+    warding: { pushed: [[5, 0.4]], venom: [[15, 0.5]], hop: [[20, 0.75]], bubble: [[25, 7]], taken: [[30, 0.9]] },
+    embercraft: { burn: [[10, 1.5], [25, 2]], ready: [[20, 0.85]], more: [[30, 0.08]] },
+    frostcraft: { slow: [[5, 0.25]], ready: [[15, 0.85]], long: [[20, 1.5]], brittle: [[25, 0.1]], more: [[30, 0.08]] },
+    mending: { hands: [[5, 0.85], [30, 0.7]], clean: [[10, 1]], after: [[15, 4.5]], heart: [[20, 6.5]], regen: [[25, 6]] },
+    gathering: { second: 5, chance: 0.015, most: 0.6, finds: [[10, 1.25], [20, 1.5]], good: [[15, 4], [25, 8]], crown: [[30, 1]] },
+    beastlore: { vague: 3, figures: 10, strangers: 15, notice: [[20, 0.8]], weak: [[25, 0.05], [30, 0.1]] },
+  },
+  chill: { shard: 1.6, ring: 2.2, ring_slow: 0.3 },      // seconds the cold stays in somebody's legs, and how much the ring takes off their speed
   // a lost fight (js/game/faint.js), seconds: sink until it is dark, lie in bed and rise from it the first time and every other time within `again`; dark at least `words` when somebody is heard, longer than `patience` shows the picture of the hospital
   faint: { sink: 1.5, lie: [2.4, 0.9], rise: [1.5, 1.1], again: 600, patience: 4.5, words: 2.2 },
   // too strong for the hero (js/game/dire.js): so many levels above what suits him (cast.js, fit) for one alone, for each of two, three, four that keep together within `near` metres. Measured with bots.js: there he mostly loses.
@@ -33,11 +48,11 @@ export const TUNE = {
   lock: { far: 8, keep: 10, first: 1.0, third: 1.5, tap: 64, aside: 0.45, start: 0.8, swing: 1.05, beside: 0.3 },      // tap: how near on screen, in pixels, a finger may be. from outside, radians: aside: how far the view may stand off the line to it, start: when it begins to come round, swing: how fast at most, per second, beside: nearer the line than this the hero would cover it
   spells: { slots: ['spark_bolt', 'ice_shard', 'bubble_shield', 'heal_swirl'], things: 0.8, cool: { heal_swirl: 8, bubble_shield: 9 } },     // cool: seconds, where the spell book is too generous
   // Where reality is thin (js/game/thin.js): the first spot of each place is there from the start, later ones open near what was put right.
-  // radius, metres; stand: seconds on it before the world changes; back: the same on the way home, after `calm` seconds without a blow; need: things put right, or all within `round` metres; quiet: seconds until one opens by itself; tidy: the same when nothing lies broken anywhere near
+  // radius, metres; stand: seconds on it before the world changes; back: the same on the way home, after `calm` seconds without a blow; need: things put right, or all within `round` metres; quiet: seconds until one opens by itself; tidy: the same when nothing lies broken anywhere near; turns: after so many visits begun outside the next one begins in the house, and the one after that outside again
   thin: {
-    radius: 0.95, stand: 3, back: 1.6, calm: 2.5, need: 3, round: 4.5, quiet: 75, tidy: 22,
+    radius: 0.95, stand: 3, back: 1.6, calm: 2.5, need: 3, round: 4.5, quiet: 75, tidy: 22, turns: 2,
     at: {
-      home: [[-0.7, 6.6], [2.0, 4.6], [4.1, 7.2], [-2.1, 8.0], [-4.9, 7.0], [-4.6, 2.6]],
+      home: [[-0.7, 6.6], [2.0, 4.6], [4.1, 7.2], [-2.1, 8.0], [-4.9, 7.0], [-4.6, 2.6], [5.2, -4.8], [-1.7, -2.3], [-3.7, -8.4]],
       bush: [[-9.9, -9.6], [-3.9, -4.8], [-25.4, 18.6], [-8.2, 18.6], [4.8, -16.0], [14.5, -14.4], [25.3, -18.4], [22.6, 14.0], [-20.9, -14.0], [0.2, 9.6]],
       road: [[-26.4, -6.0], [-14.6, -11.4], [-3.6, -10.8], [13.4, -5.6], [11.0, 8.6], [27.0, -8.6], [-23.4, -0.6]],
       park: [[2.6, 3.2], [-6.0, 1.5], [1.5, 20.0], [-17.2, -7.8], [-27.5, 14.0], [18.5, 8.5], [26.0, -3.0], [8.0, -18.0], [-10.0, 14.0]],

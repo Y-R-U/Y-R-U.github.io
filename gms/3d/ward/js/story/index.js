@@ -75,7 +75,7 @@ export function createStory({ save, game, rig, player, input, surface, hud, npcs
       while (!f() && !(giveUp && t - from > giveUp) && !skip) { await until(() => f() || extra.length || nag.length && t > next || help && t - from > help && !focus || giveUp && t - from > giveUp); if (help && t - from > help && aim) { focus = spot(aim); person = false; } if (f()) break; if (extra.length) { await say(extra.shift(), { view: false, cut: f }); next = Math.max(next, t + 5); } else if (nag.length && t > next && name === 'beaten' && hits !== had) { had = hits; next = t + every; } else if (nag.length && t > next) { await say(nag[i++ % nag.length], { view: false, cut: f }); next = t + every * (1 + i * 0.5); } }
       focus = null;
     },
-    async switch(to, { warn = 0 }) { if (stage.twin.world === to) return; if (to === 'magic') { held = true; player.autorun = false; input().releaseAll(); voice.hear(1500, warn); held = false; } sound.world(null, 2); await game.episode.call(to, { warn, reason: 'story' }); sound.world(to, 2); },
+    async switch(to, { warn = 0 }) { if (stage.twin.world === to) return; if (to === 'magic') { held = true; player.autorun = false; input().releaseAll(); if (!game.episode.plain) voice.hear(1500, warn); held = false; } sound.world(null, 2); await game.episode.call(to, { warn, reason: 'story' }); sound.world(to, 2); },
   };
   const ids = steps => steps.flatMap(s => s.when ? ids([...(s.yes || []), ...(s.no || [])]) : s.ask ? ids(s.ask) : s.together ? ids(s.together) : [...(s.say ? [s.say] : []), ...(s.reply || []).flatMap(r => typeof r === 'string' ? [r] : ids([r])), ...(s.then ? ids([s.then]) : []), ...(s.nag || [])]), soon = steps => ids(steps).map(file), file = id => all[id].who === 'hero' ? `${id}_${story.hero}` : id;
 

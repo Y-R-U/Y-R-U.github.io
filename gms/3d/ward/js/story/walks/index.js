@@ -136,7 +136,7 @@ export async function createWalks(K) {
 
   // ---- which scene, and when
   // the first afternoon at home is the hero's own: Thursday comes after a walk in the bush, some visits to the other garden, or a good while
-  const evening = here => { if (clock() - (D.story?.nights?.used?.clothes ?? -99) < 45) return false; const free = clock() - (K.home().rec.at || 0); return done.bridge ? here > 25 : free > 420 || free > 200 && (rec.trips || 0) >= 3; };
+  const evening = here => { if (clock() - (D.story?.nights?.used?.clothes ?? -99) < 45) return false; const free = clock() - (K.home().rec.at || 0); return done.bridge ? here > 25 : free > 270 || free > 150 && (rec.trips || 0) >= 2; };
   function due() {
     const s = next(); if (!s || SCENES[s].at !== at() || !calm() || player.hold || !ready) return null; const p = hero(), since = clock() - (rec.at || 0), here = t - rec0;
     if (s === 'bridge') { if (p.z < 1.5) { done.bridge = 1; return null; } return (far(p, -0.1, 8.2) < 2.3 || Math.abs(p.x - 16.1) < 2.4 && p.z < 8.4) && bear() ? s : null; }      // the bridge, or the stepping stones

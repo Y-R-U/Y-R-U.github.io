@@ -5,6 +5,8 @@ import { SPELLS, SPELL } from '../spells/defs.js';
 import { ITEMS } from '../game/bag.js';
 import { SKILL_ICON, BOOK, icon } from './icons.js';
 import { GUIDE, unlocks } from './guide.js';
+import { now, known, tells, suits } from '../game/figures.js';
+import { NAMES } from '../mobs/names.js';
 const p = d => `<path d="${d}"/>`, ART = {
   hat: p('M3 17h18M5 17c0-6 2.500-10 7-10s7 4 7 10M10 7.500V5h4v2.500M10 7.500V13M14 7.500V13'),
   acorn: p('M5 10.500c0-4 3.500-6 7-6s7 2 7 6zM12 4.500V2.500M6.500 10.500c0 5 2.500 8.500 5.500 11 3-2.500 5.500-6 5.500-11') + p('M9 7.500h.01M12 7h.01M15 7.500h.01'),
@@ -18,15 +20,22 @@ const num = n => Math.floor(n).toLocaleString('en-GB'), PLACE = { pocketL: 'Left
 export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const b = document.createElement('button'), root = document.createElement('section'); b.type = 'button'; b.id = 'bBook'; b.innerHTML = `${icon(BOOK)}<i></i>`; b.setAttribute('aria-label', 'Your book: skills, spells, pockets'); b.hidden = true;
   root.id = 'book'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Your book'); hud.append(b, root);
-  let tab = 'skills', skill = null, slot = 0, held = null, news = new Set();
+  let tab = 'skills', skill = null, slot = 0, held = null, news = game.save.data.news ||= {};      // skills with something in them that has not been looked at yet
   const { skills, bag } = game, missing = id => id === 'ice_shard' && skills.level('embercraft') < TUNE.unlock.ice ? `Embercraft ${TUNE.unlock.ice}` : 'Comes by itself', learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
 
-  const grid = () => `<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news.has(s.id) ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}"><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>`;
+  const seen = id => { if (!news[id]) return; delete news[id]; dot(); game.save.write(); }, dot = () => b.classList.toggle('new', SKILLS.some(s => news[s.id]));
+  const grid = () => `${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>`;
+  // what it is worth now, in figures, what the next level adds, and what comes after that
+  function worth(id, l, list) {
+    const own = SPELLS.filter(d => d.skill === id && skills.can(d) && game.spellKnown(d.id)), w = game.will, o = { spells: own, will: { stay: w.has('stay'), hold: w.has('hold'), call: w.has('call'), firm: w.has('firm') }, met: game.record.kinds }, a = now(skills.level, id, o), z = l < MAX ? now(q => q === id ? l + 1 : skills.level(q), id, o) : a;
+    const next = list.find(u => u.level > l && !u.stuck), R = game.record, s = suits(skills.level, id, NAMES, R.kinds, R.seen || {}), beasts = id === 'beastlore' ? Object.keys(NAMES).map(k => [NAMES[k], tells(skills.level, k, known(skills.level, k, R.kinds, R.seen || {}))]).filter(q => q[1]) : [];
+    return `<dl class="now"><h4>Now</h4>${a.map(([t, v], i) => `<div><dt>${t}</dt><dd>${v}${z[i]?.[1] !== v ? ` <i>→ ${z[i][1]}</i>` : ''}</dd></div>`).join('')}${s ? `<p>${s.good.length ? `Good against: <b>${s.good.join(', ')}</b>. ` : ''}${s.bad.length ? `Wasted on: ${s.bad.join(', ')}` : ''}</p>` : ''}${beasts.map(([n, t]) => `<p><b>${n}</b>: ${t}</p>`).join('')}${a.some(([, v], i) => z[i]?.[1] !== v) ? `<p>In green: at level ${l + 1}</p>` : ''}${next ? `<p>Next, at ${next.level}: <b>${next.text}</b></p>` : id === 'will' && list.some(u => u.level > l) ? `<p>Next, at ${list.find(u => u.level > l).level}: <b>something new</b></p>` : ''}</dl>`;
+  }
   function page(id) {
-    const s = SKILLS.find(q => q.id === id), g = GUIDE[id], l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0;
+    const s = SKILLS.find(q => q.id === id), g = GUIDE[id], l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0, list = [...unlocks(id), ...(id === 'will' ? game.will.pages() : [])].sort((a, b) => a.level - b.level);
     return `<article class="page ${id}"><header><button type="button" class="back" data-back aria-label="Back to all skills">${icon(ART.back)}</button><span class="big">${icon(SKILL_ICON[id])}</span><div><h3>${s.name}</h3><p>${g.line}</p></div><strong>${l}</strong></header>
-      <div class="bar"><i style="transform:scaleX(${skills.progress(id).toFixed(3)})"></i><span>${next ? `${num(Math.ceil(next))} to level ${l + 1}` : 'There is no more. Go outside'}</span></div><p class="does">${g.does} <small>${g.grows}</small></p>
-      <ol>${[...unlocks(id), ...(id === 'will' ? game.will.pages() : [])].sort((a, b) => a.level - b.level).map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.text}${u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span></div></li>`).join('')}</ol></article>`;
+      <div class="bar"><i style="transform:scaleX(${skills.progress(id).toFixed(3)})"></i><span>${next ? `${num(Math.ceil(next))} to level ${l + 1}` : 'There is no more. Go outside'}</span></div><p class="does">${g.does} <small>${g.grows}</small></p>${worth(id, l, list)}
+      <ol>${list.map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.text}${u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span>${u.id === 'sense' || u.id === 'map' ? `<button type="button" class="put" data-put="${u.id}" aria-pressed="${game.will.shows(u.id)}">${game.will.shows(u.id) ? 'Put away' : 'Bring out'}</button>` : ''}</div></li>`).join('')}</ol></article>`;
   }
   const intro = `<article class="page idle"><p class="does">Nine things you are getting better at, whether you like it or not. Tap one.</p></article>`;
   const spells = () => { const now = SPELL[game.fight.slots[slot]]; return `<div class="slots" role="group" aria-label="Spells at your thumb">${game.fight.slots.map((id, i) => !game.slotKnown(i) ? '' : `<button type="button" class="sl ${SPELL[id].skill}${i === slot ? ' on' : ''}" data-slot="${i}" aria-label="Button ${i + 1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i + 1}</b></button>`).join('')}</div><p class="does"><b>${now.name}</b> <small>${now.blurb}</small></p><p class="total">Pick a button above, then what it should do</p>
@@ -34,20 +43,21 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const cell = (k, label, art) => { const s = bag.slots[k]; return `<button type="button" class="cell${held === k ? ' on' : ''}${s ? '' : ' empty'}" data-cell="${k}" aria-label="${label}: ${s ? `${ITEMS[s.id].name}, ${s.n}` : 'empty'}">${icon(s ? ART[s.id] : art)}${s ? `<b>${s.n}</b>` : ''}<em>${label}</em></button>`; };
   const pockets = () => { const s = held && bag.slots[held], it = s && ITEMS[s.id], n = bag.nextPack; return `<div class="hands"><div class="cell tool">${icon(ART.lump)}<em>The tool</em></div>${cell('hand', PLACE.hand, ART.hand)}${cell('pocketL', PLACE.pocketL, ART.pocket)}${cell('pocketR', PLACE.pocketR, ART.pocket)}</div>
     ${bag.pack ? `<div class="pack">${Array.from({ length: bag.pack }, (_, i) => cell('pack' + i, 'Pack', ART.pack)).join('')}</div>` : ''}${n ? `<p class="total">${bag.pack ? 'More room' : 'A backpack'} at Shaping ${n[0]}. ${bag.pack ? '' : 'Until then: two hands, two pockets, no complaints'}</p>` : ''}
-    <div class="thing">${it ? `<p class="does"><b>${it.name}</b> <small>${it.blurb}</small></p><div class="acts">${it.use ? `<button type="button" data-use>${it.use}</button><button type="button" class="dim" data-drop>Leave it here</button>` : ''}</div><p class="total">Tap another place to move it</p>` : `<p class="does">${Object.keys(bag.slots).length ? 'Tap something you are carrying.' : 'Nothing but lint, and the lint is yours. Creatures leave things behind when they go.'}</p>`}</div>`; };
+    <div class="thing">${it ? `<p class="does"><b>${it.name}</b> <small>${it.blurb}</small></p><div class="acts">${it.use ? `<button type="button" data-use>${it.use}${bag.good > 1 ? '. And then some' : ''}</button><button type="button" class="dim" data-drop>Leave it here</button>` : ''}</div><p class="total">Tap another place to move it</p>` : `<p class="does">${Object.keys(bag.slots).length ? 'Tap something you are carrying.' : 'Nothing but lint, and the lint is yours. Creatures leave things behind when they go.'}</p>`}</div>`; };
   function draw(keep = false) {
+    if (tab === 'skills' && skill) seen(skill);
     const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro}</div></div>` : tab === 'spells' ? spells() : pockets();
     root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Pockets']].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
   }
   const api = {
     get isOpen() { return !root.hidden; }, button: b,
     open(t = null, s = null) { if (b.hidden) return false; if (t) tab = t; skill = s; held = null; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
-    close(quietly = false) { if (root.hidden) return; root.hidden = true; news.clear(); b.classList.remove('new'); onOpen(false); if (!quietly) sound('book:close'); },
-    show(yes) { b.hidden = !yes; if (!yes) api.close(true); }, news(id) { news.add(id); b.classList.add('new'); }, refresh() { if (api.isOpen) draw(true); },
+    close(quietly = false) { if (root.hidden) return; root.hidden = true; onOpen(false); if (!quietly) sound('book:close'); },
+    show(yes) { b.hidden = !yes; dot(); if (!yes) api.close(true); }, news(id) { news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
   };
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';
-    if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = held = null; } else if (d.skill) { skill = d.skill; news.delete(skill); } else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
+    if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = held = null; } else if (d.skill) { skill = d.skill; } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
     else if (d.spell) { if (skills.can(SPELL[d.spell]) && game.spellKnown(d.spell)) { game.setSlot(slot, d.spell); s = 'set'; } else s = 'no'; }
     else if (d.cell) { if (held && held !== d.cell && bag.slots[held]) { bag.move(held, d.cell); held = null; s = 'set'; } else held = held === d.cell || !bag.slots[d.cell] ? null : d.cell; } else if ('use' in d) { s = game.useItem(held) ? 'use' : 'no'; if (!bag.slots[held]) held = null; } else if ('drop' in d) { bag.drop(held); held = null; }
     sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
