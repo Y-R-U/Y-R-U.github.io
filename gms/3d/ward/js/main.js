@@ -14,7 +14,7 @@ import { work, turn, turnWhile, CANCELLED } from './engine/turn.js';
 import { startPlain, packLook, unpackLook } from './twin/look.js';
 import { pack, unpack } from './engine/shared.js';
 import { createBar } from './engine/bar.js';
-import { createKept, limitFor } from './places/kept.js';
+import { createKept, cacheBudget } from './places/kept.js';
 import { pool } from './engine/pool.js';
 import { loadPlace, early, placeIds } from './places/index.js';
 import { mountPlace } from './places/stage.js';
@@ -83,7 +83,7 @@ async function start() {
 
   // Builds a place round the player, in reality, behind the picture. say(step, k 0..1, words): what the picture shows. asked: who the hero is, if somebody is still asking
   async function enter(place, at, say, asked = null) {
-    const words = WORDS[place.id] || WORDS.ward, was = left(place.id);
+    const words = WORDS[place.id] || WORDS.ward, was = left(place);
     scene = new THREE.Scene(); mirror = npcs = null; bodily = false; ripe = null; startPlain(true); await say(0.12, words.rooms); const here = scene;
     const worldNow = () => worldOf(place, was);
     const state = { get world() { return worldNow(); }, away: save.away(place.id) };
@@ -112,8 +112,10 @@ async function start() {
   async function redress() { const s = stage, old = player.character; if (!s || bodily !== s) return; const body = await dressed(s, scene, turn); if (!body) return; old.dispose?.(); game.body(body); game.fight.hold?.enter(body); }
   const spotOf = (place, at) => at?.x !== undefined ? at : place.spawns[at] || place.spawns.start, worldOf = (place, was) => !place.skin || crowd === 'off' && !save.data.places[place.id] ? 'real' : was || save.data.world;
   // The hero leaves. The place stays standing if it is finished and there is memory for it. Answers the world he is in.
-  let ripe = null, travels = false; const kept = createKept({ limit: limitFor(quality), quality, free: throwAway });
-  function left(next) {
+  let ripe = null, travels = false; const kept = createKept({ limit: cacheBudget(quality, query.get('cacheMiB')), quality, free: throwAway });
+  function left(destination) {
+    kept.arriving(destination);
+    const next = destination.id;
     if (!stage) return null; const s = stage, id = s.place.id, was = s.twin.world, keep = ripe === s && !lost && !s.twin.switching && !story?.active && bodily === s && kept.fits(id, next);
     s.twin.save(); game.leave(); story?.leave(); story?.ui.telling(false); npcs?.dispose(); if (wild && !(keep && wild.stays)) { wild.dispose(); wild = null; } stage = npcs = null; s.folk = null; const travel = game.keep();
     if (!keep) { mirror?.dispose(); wild = null; mirror = null; pool.empty(); s.dispose(travel, forge.shelve); forge.leave(travel); forge.trim(); kept.room(next); return was; }
@@ -128,7 +130,7 @@ async function start() {
   // Back in a place that was kept. Whoever is about there is new, as on any arrival; everything heavy is still there.
   // Its stage gets a new name: whatever was still going on when it was left compares the stage, and ends.
   async function back(h, at) {
-    const place = h.s.home, was = left(place.id), s = h.s = Object.defineProperties({}, Object.getOwnPropertyDescriptors(h.s)); ripe = null; ({ scene, mirror, wild } = h); unpack(h.uniforms); unpackLook(h.look); pool.unpack(h.people); forge.unpack(h.made); s.place = place;
+    const place = h.s.home, was = left(place), s = h.s = Object.defineProperties({}, Object.getOwnPropertyDescriptors(h.s)); ripe = null; ({ scene, mirror, wild } = h); unpack(h.uniforms); unpackLook(h.look); pool.unpack(h.people); forge.unpack(h.made); s.place = place;
     s.back({ world: worldOf(place, was), away: save.away(place.id) }); const spot = spotOf(place, at), body = player.back(h.body, s.world, spot), here = scene; stage = s; bodily = s; folkNow = () => s.people().slice(1);
     rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; await game.enter(s, body); await story?.enter(s); if (h.looks !== heroNow()) await redress();
     await folk(s, here, turn); mark('people'); await game.arm(turn); mark('armed'); if (s.twin.open) { await story?.grown?.(s); mark('grown'); await game.warm(forge, turn, mirror?.target); mark('open'); } await game.settle(turn); await story?.settle?.(turn);
