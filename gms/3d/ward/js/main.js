@@ -102,7 +102,15 @@ async function start() {
     let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw, kind: k.mob.kind } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw, fright.kind); fright = null; } } }); s.mark(); s.home = place;
     await game.enter(s, body); await story?.enter(s);
     const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes && !game.faint.eyes;
-    if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); if (travels && !all && !story?.active && !story?.needs) await clothe(s, turn); else await flesh(s, turn); if (all) { await say(0.88, words.ready); await other(s, turn); } }
+    if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); if (travels && !all && !story?.active && !story?.needs) await clothe(s, turn); else await flesh(s, turn); if (all) {
+        // Restoring magic builds both worlds here, before the normal ripen bar exists.
+        await say(0.88, 'Preparing the other world');
+        const phases = { grown: [0.72, 'Preparing the lighting'], finished: [0.84, 'Preparing transitions'], waves: [0.91, 'Preparing effects'] };
+        await other(s, turn, travels ? null : { reach(name) {
+          const [fraction, text] = phases[name];
+          boot.step(text, restoringMagic ? fraction : 0.88 + (fraction - 0.6) * 0.1, 1400);
+        } });
+      } }
     s.wake(); await say(0.92, words.ready); size.w = 0; resize(true); applyFx(); if (third) setView('third'); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
     mark('shaders'); await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); await say(0.98, words.ready); step(0); draw1(); mark('seen');
     return s;
@@ -169,7 +177,7 @@ async function start() {
     if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn); forge.hold(here);
     if (await s.grow(turn, game.shine)) {
       mark('grown'); bar?.reach('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : [], mirror?.target); mark('finished'); bar?.reach('finished');
-      if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves');
+      if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves'); if (!travels) bar?.reach('waves');
       await game.warm(forge, turn, mirror?.target); await turn(true); s.twin.setOpen(); mark('open');
     }
   }
@@ -261,19 +269,21 @@ async function start() {
   resolution.restart(); work.covered = !told; work.ms = told ? 8 : 3;      // the choice screen is drawn while the ward is built
   first = await first;
   const warmHome = first.id === 'home' && query.get('startup') !== 'early';
+  const restoringMagic = warmHome && save.data.world === 'magic';
   await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => {
-    boot.step(text, warmHome ? k * 0.65 : k); await breathe();
+    boot.step(text, restoringMagic && k >= 0.92 ? k : warmHome ? k * 0.65 : k); await breathe();
   }, asked);
   if (warmHome && stage.place.id === 'home' && !story?.active && !story?.telling) {
     // Shader work can block the first few turns after a refresh on mobile.
     // Use the travel path so compilation runs in batches while the cover is up.
     const progress = {
       people: [0.76, 'Preparing the house'], grown: [0.84, 'Preparing the lighting'],
-      finished: [0.93, 'Preparing effects'], open: [0.98, 'Finishing up'], settled: [1, 'Ready'],
+      finished: [0.9, 'Preparing transitions'], waves: [0.95, 'Preparing effects'], open: [0.98, 'Finishing up'], settled: [1, 'Ready'],
     };
     work.covered = true;
-    boot.step('Getting everyone ready', 0.7, 700);
+    if (!restoringMagic) boot.step('Getting everyone ready', 0.7, 700);
     await ripen(stage, { reach(name) {
+      if (restoringMagic && name !== 'settled') return;
       const [fraction, text] = progress[name];
       boot.step(text, fraction, 800);
     } });

@@ -70,7 +70,14 @@ export function createForge(renderer, camera) {
   // Everything in the scene goes over to its complete shaders. more: materials that are not on anything at the moment. target: also those for drawing into this
   async function finish(scene, turn, more = [], target = null) {
     // nothing is drawn meanwhile: straight over to the complete ones, all at once
-    if (work.covered) { const all = meshes(scene); all.forEach(({ m }) => { if (!m.isShaderMaterial) complete(m); }); more.forEach(complete); allComplete(); held = null; if (target) await build(scene, all, turn, { draw: false, target, wait: false }); await build(scene, all, turn, { draw: false }); return build(scene, all.filter(q => q.m.isShaderMaterial), turn); }
+    if (work.covered) { const all = meshes(scene); all.forEach(({ m }) => { if (!m.isShaderMaterial) complete(m); }); more.forEach(complete); allComplete(); held = null; if (target) await build(scene, all, turn, { draw: false, target, wait: false }); const compiled = await build(scene, all, turn, { draw: false });
+      // Warm the compiled shader meshes without compiling the same list a second time.
+      const shaders = compiled.filter(q => q.material.isShaderMaterial);
+      for (let i = 0; i < shaders.length; i += 6) {
+        await turn(); asWhole(() => touch(scene, shaders.slice(i, i + 6)));
+      }
+      return shaders;
+    }
     const list = meshes(scene, false), copies = new Map(), items = [];
     for (const { o, m } of list) { if (!copies.has(m)) { const c = m.clone(); c.userData = m.userData; c.defines = m.defines && { ...m.defines }; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, c); } items.push({ o, m: copies.get(m) }); }
     await build(scene, items, turn, { draw: false }); if (target) await build(scene, items, turn, { draw: false, target });
