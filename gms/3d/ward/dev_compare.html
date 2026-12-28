@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ward · Prop comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3ef;color:#153c39;font:14px system-ui;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header,footer{display:flex;justify-content:center;gap:6px;background:#fafbf8;padding:10px;align-items:center}
+select,button{border:1px solid #cbdad6;border-radius:8px;padding:8px 12px;font:inherit;background:#fff;color:inherit;cursor:pointer}
+button[aria-pressed=true],select{background:#144d49;color:white}
+main{position:relative;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+main:after{position:absolute;content:'';top:0;bottom:0;left:50%;border-left:1px solid #cad8d3;pointer-events:none}
+aside{position:absolute;display:flex;width:100%;top:8px;text-align:center;pointer-events:none}
+aside div{width:50%}b{font-size:1.28em}small{color:#087354;font-weight:650}
+@media(max-width:490px){header,footer{padding:7px 3px;gap:4px}button,select{padding:8px;font-size:13px}select{max-width:47vw}}
+@media(max-height:450px){header,footer{padding-block:4px}aside{font-size:12px}aside br{display:none}}
+</style>
+<header>
+<button id="prev" aria-label="Previous prop">‹</button><select aria-label="Ward prop" id="props"></select><button id="next" aria-label="Next prop">›</button>
+<button id="reset">Reset</button><button id="full" aria-label="Fullscreen">⛶</button>
+</header>
+<main><canvas></canvas><aside><div></div><div></div></aside></main>
+<footer><button>Intact</button><button>Hit</button><button>Damaged</button><button>Wrecked</button><button id="wire">Wire</button></footer>
+<script type="importmap">{"imports":{"three":"../../lib/three/0.160.0/three.module.js","three/addons/":"../../lib/three/0.160.0/addons/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { PLACEMENTS, ROOM } from './js/layout.js';
+import { buildProp } from './js/props/index.js';
+import { createSim, itemsFrom } from './js/twin/sim.js';
+import { buildReal } from './js/twin/real.js';
+import { mergeTracked, write } from './js/twin/batch.js';
+
+const $=s=>document.querySelector(s), select=$('#props'), canvas=$('canvas');
+const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=.69;
+const env=new RoomEnvironment(renderer), pm=new T.PMREMGenerator(renderer);
+const studio=pm.fromScene(env,.04).texture;
+env.dispose();pm.dispose();
+const camera=new T.OrthographicCamera(-1,1,1,-1,.01,80);
+const controls=new OrbitControls(camera,canvas);
+controls.maxZoom=14;controls.minZoom=.3;
+const wire=new T.MeshBasicMaterial({color:0x155656,wireframe:true});
+const steps=[...document.querySelectorAll('footer button:not(#wire)')];
+const labels={headwall:'Bedside wall panel',ivstand:'IV stand',obs_trolley:'Obs trolley',overbed:'Overbed table',sidetable:'Side table',glovebox:'Glove dispenser',tv:'TV'};
+for(const p of PLACEMENTS){
+  const name=labels[p.type]||p.type[0].toUpperCase()+p.type.slice(1);
+  select.add(new Option(name+(p.bay?' · '+p.bay:''),p.type+(p.bay||'')));
+}
+select.value=location.hash.slice(1);
+if(select.selectedIndex<0)select.value='bed3';
+let pair=[], stage=0, wired=false, radius=1;
+function make(p,original) {
+  const {object}=buildProp(p.type,{variant:p.variant,original});
+  let count=0;
+  object.traverse(o=>{if(o.isMesh)count+=o.geometry.index.count/3});
+  const scene=new T.Scene(), root=new T.Group();
+  scene.environment=studio;
+  const sun=new T.DirectionalLight(0xfff6eb,1.4);
+  sun.position.set(-3,5,3);
+  scene.add(root,sun,new T.HemisphereLight(0xf6fbff,0xd9d9cf,.6));
+  const track=object.getObjectByName('track');
+  if(track)scene.add(track);
+  root.add(object);
+  // Same damage code as the game, isolated so there is room to fall.
+  const sim=createSim({items:itemsFrom([{...p,x:0,z:0,rot:0}]),bounds:ROOM,seed:7});
+  const e=sim.list()[0], real=buildReal(e,object,{floorFree:()=>true});
+  const h=mergeTracked(root,new Map([[e.id,object]])).get(e.id);
+  real.attach(h);
+  for(let i=1;i<=stage;i++){
+    sim.hit(e.id,Math.ceil(e.health/(4-i)),{x:1,z:0});
+    real.setStep(i,{animate:false});
+    real.update(1);
+  }
+  write(h);
+  const bounds=new T.Box3();
+  // Cracks, puddles and other hidden effects collapse to a point at the origin.
+  const hidden=new Set();
+  for(const chunk of h.chunks)for(const group of chunk.groups){
+    if(group.node.scale.x<.001)hidden.add(group.node);
+  }
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    o.frustumCulled=false;
+    if(wired)o.material=wire;
+    const a=o.geometry.attributes.position, v=new T.Vector3();
+    const chunks=h.chunks.filter(c=>c.mesh===o);
+    if(!chunks.length)bounds.expandByObject(o);
+    for(const chunk of chunks)for(const group of chunk.groups){
+      if(hidden.has(group.node))continue;
+      for(let i=0;i<(group.idx?.length??chunk.count);i++)bounds.expandByPoint(v.fromBufferAttribute(a,chunk.start+(group.idx?.[i]??i)));
+    }
+  });
+  return {scene,root,bounds,count};
+}
+function draw(){
+  if(!pair.length)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  renderer.setScissorTest(true);
+  pair.forEach(({scene},i)=>{
+    const x=i*Math.floor(w/2),width=i?w-x:Math.floor(w/2);
+    renderer.setScissor(x,0,width,h);renderer.setViewport(x,0,width,h);
+    renderer.render(scene,camera);
+  });
+}
+function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  renderer.setSize(w,h,false);
+  const aspect=w/(2*h), r=radius*1.15/Math.min(1,aspect);
+  Object.assign(camera,{left:-r*aspect,right:r*aspect,top:r,bottom:-r});
+  camera.updateProjectionMatrix();draw();
+}
+function reset(){
+  controls.target.set(0,0,0);camera.position.set(-3,2.3,5);
+  camera.zoom=1;controls.update();resize();
+}
+function show(keep=false){
+  for(const old of pair)old.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
+  const p=PLACEMENTS[select.selectedIndex];
+  history.replaceState(null,'','#'+select.value);
+  pair=[make(p,true),make(p,false)];
+  const bounds=pair[0].bounds.clone().union(pair[1].bounds);
+  radius=bounds.getBoundingSphere(new T.Sphere()).radius;
+  const centre=bounds.getCenter(new T.Vector3());
+  pair.forEach(({scene,count},i)=>{
+    scene.position.copy(centre).negate();
+    const saving=(100-100*count/pair[0].count).toFixed(1);
+    $('aside').children[i].innerHTML=(i?'Compact':'Original')+' <br><b>'+count.toLocaleString('en')+'</b> tris '+(i?'<small>−'+saving+'%</small>':'');
+  });
+  steps.forEach((b,i)=>b.setAttribute('aria-pressed',i===stage));
+  $('#wire').setAttribute('aria-pressed',wired);
+  if(keep)resize();else reset();
+}
+select.onchange=()=>show();
+for(const [id,dir] of [['prev',-1],['next',1]])$('#'+id).onclick=()=>{
+  select.selectedIndex=(select.selectedIndex+dir+select.length)%select.length;show();
+};
+steps.forEach((b,i)=>b.onclick=()=>{stage=i;show(true)});
+$('#wire').onclick=()=>{wired=!wired;show(true)};
+$('#reset').onclick=reset;
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+if(!document.fullscreenEnabled)$('#full').hidden=true;
+controls.addEventListener('change',draw);
+new ResizeObserver(resize).observe($('main'));
+show();
+window.__ready=true;
+</script>
+</html>

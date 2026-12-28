@@ -9,6 +9,9 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return 
 let Q = 1;
 export const setDetail = q => { Q = q; };
 export const detail = () => Q;
+// The compact profile has its own cache key below the legacy low setting (0.5).
+export const COMPACT_DETAIL = 0.32;
+export const compact = () => Q === COMPACT_DETAIL;
 const seg_ = (n, lo = Q < 0.6 ? 3 : 4) => n <= lo ? n : max(lo, Math.round(n * Q));
 
 const h2 = (x, y) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5453; return s - floor(s); };
@@ -30,6 +33,18 @@ export function geom(pos, nor, uv, idx) {
 
 // Rounded box centred on origin. div = [nx,ny,nz] flat subdivisions (needed when it is bent afterwards).
 export function rbox(w, h, d, r = 0.01, s = 1, div = [1, 1, 1]) {
+  if (compact()) {
+    if (r > .025 || (r >= .014 && min(w,h,d) > .035 && max(w,h,d) > .3))
+      return chamfer(w,h,d,min(r,w*.48,h*.48,d*.48));
+    const g = box(w,h,d);
+    // Match the metre-based wood grain on the original bevelled faces.
+    const uv = g.attributes.uv;
+    for (let i=0; i<uv.count; i++) {
+      const axis = floor(i/8);
+      uv.setXY(i, (uv.getX(i)-.5)*(axis===0?d:w), (uv.getY(i)-.5)*(axis===1?d:h));
+    }
+    return g;
+  }
   r = min(r, w / 2, h / 2, d / 2); if (s > 1 && Q <= 1 && max(w, h, d) < 0.14) s = 1;
   if (s === 1 && Q <= 1 && div[0] * div[1] * div[2] === 1) return chamfer(w, h, d, r);
   const H = [w / 2 - r, h / 2 - r, d / 2 - r], pos = [], nor = [], uv = [], idx = [];
@@ -76,6 +91,10 @@ export function box(w, h, d) {
 
 // Polygon with filleted corners -> dense outline. pts: [x,y,(radius)]
 export function roundPoly(pts, r = 0.02, seg = 4) {
+  if (compact()) {
+    if (r < .014) return pts.map(([x,y]) => [x,y]);
+    seg = 1;
+  }
   const out = [], n = pts.length;
   for (let i = 0; i < n; i++) {
     const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], R = p[2] ?? r;
@@ -98,7 +117,7 @@ const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; retur
 
 // Outline in xy extruded along z (centred) with a rolled edge of radius r and optional rounded holes.
 export function plate(outline, depth, r = 0.004, { holes = [], s = 1 } = {}) {
-  r = min(r, depth / 2);
+  r = compact() ? 0 : min(r, depth / 2);
   const pos = [], nor = [], uv = [], idx = [];
   const loops = [area(outline) > 0 ? outline : [...outline].reverse(), ...holes.map(h => area(h) < 0 ? h : [...h].reverse())];
   const cap = [];
@@ -111,6 +130,7 @@ export function plate(outline, depth, r = 0.004, { holes = [], s = 1 } = {}) {
     const rings = [];
     for (let k = 0; k <= s; k++) rings.push([-(depth / 2 - r), -PI / 2 * (1 - k / s)]);
     for (let k = 0; k <= s; k++) rings.push([depth / 2 - r, PI / 2 * k / s]);
+    if (!r) rings.splice(0, rings.length, [-depth/2, 0], [depth/2, 0]);
     const o = pos.length / 3;
     for (const [z, a] of rings) for (let i = 0; i <= n; i++) {
       const p = L[i % n], q = N[i % n], k = r * (1 - cos(a));
@@ -137,6 +157,8 @@ export function plate(outline, depth, r = 0.004, { holes = [], s = 1 } = {}) {
 
 // Straight runs joined by arcs of radius R: cheap in triangles, clean bends.
 export function bends(pts, R = 0.05, seg = 4) {
+  if (compact() && R < .07) return pts.map(p => new THREE.Vector3(...p));
+  if (compact()) seg = R > .2 ? 3 : 1;
   const P = pts.map(p => new THREE.Vector3(...p)), out = [P[0]];
   for (let i = 1; i < P.length - 1; i++) {
     const p = P[i], a = P[i - 1].clone().sub(p), b = P[i + 1].clone().sub(p), la = a.length(), lb = b.length();
@@ -149,8 +171,9 @@ export function bends(pts, R = 0.05, seg = 4) {
   }
   out.push(P[P.length - 1]); return out;
 }
-export const spline = (pts, n = 16, closed = false) => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed, 'centripetal').getPoints(n);
+export const spline = (pts, n = 16, closed = false) => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed, 'centripetal').getPoints(compact() ? max(pts.length - 1, Math.round(n * .3)) : n);
 export function coil(a, b, turns, r, seg = 7) {
+  if (compact()) { turns = min(turns,3); seg = 3; }
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), t = d.clone().normalize();
   const u = new THREE.Vector3(abs(t.x) > 0.8 ? 0 : 1, 0, abs(t.x) > 0.8 ? 1 : 0).cross(t).normalize(), v = t.clone().cross(u), o = [], n = turns * seg;
   for (let i = 0; i <= n; i++) { const w = i / seg * 2 * PI, q = r * min(1, i / 4, (n - i) / 4); o.push(A.clone().addScaledVector(d, i / n).addScaledVector(u, cos(w) * q).addScaledVector(v, sin(w) * q)); }
@@ -159,6 +182,7 @@ export function coil(a, b, turns, r, seg = 7) {
 
 // Swept tube. section = closed [[x,y]..] in the (side, up) plane for rails and tracks.
 export function tube(path, r, { radial = 8, cap = true, closed = false, section = null, up = null } = {}) {
+  if (compact() && (typeof r === 'function' || r < .016)) cap = false;
   radial = seg_(radial); if (Q <= 1 && typeof r === 'number') radial = min(radial, r < 0.0045 ? 4 : r < 0.0075 ? 5 : r < 0.0105 ? 6 : r < 0.013 ? 7 : 99);
   const P = path[0].isVector3 ? path : path.map(p => new THREE.Vector3(...p)), n = P.length;
   const T = P.map((p, i) => { const a = P[closed ? (i + n - 2) % (n - 1) : max(0, i - 1)], b = P[closed ? (i + 1) % (n - 1) : min(n - 1, i + 1)]; return b.clone().sub(a).normalize(); });
@@ -183,7 +207,7 @@ export function tube(path, r, { radial = 8, cap = true, closed = false, section 
     const t = T[i], k = R(i); if (i) len += P[i].distanceTo(P[i - 1]);
     if (up) N = new THREE.Vector3(...up);
     N.addScaledVector(t, -N.dot(t)).normalize(); const S = t.clone().cross(N);
-    const big = k > 0.007;
+    const big = !compact() && k > 0.007;
     if (!i && caps) { ring(P[0].clone().addScaledVector(t, -k * 0.5), S, k * 1e-3, -PI / 2, t); if (big) ring(P[0].clone().addScaledVector(t, -k * 0.35), S, k * 0.72, -PI / 4, t); }
     ring(P[i], S, k, 0, t);
     if (i === n - 1 && caps) { if (big) ring(P[i].clone().addScaledVector(t, k * 0.35), S, k * 0.72, PI / 4, t); ring(P[i].clone().addScaledVector(t, k * 0.5), S, k * 1e-3, PI / 2, t); }
@@ -204,8 +228,20 @@ export function orient(g) {
 const flip = g => { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } return g; };
 
 // Profile [[r,y]...] from bottom centre, outward, up, back in. Length-weighted normals keep caps flat and bevels lit.
-export function lathe(pr, seg = 16, { crease = 55, arc = 2 * PI, start = 0 } = {}) {
-  seg = seg_(seg); if (Q <= 1 && crease < 180) { const R = max(...pr.map(p => p[0])); seg = min(seg, R < 0.01 ? 7 : R < 0.018 ? 9 : R < 0.03 ? 12 : 99); }
+export function lathe(pr, seg = 16, { crease = 55, arc = 2 * PI, start = 0, fixed = false } = {}) {
+  if (compact()) {
+    const radius = max(...pr.map(p=>p[0]));
+    // Some callers choose the segment count before scaling the profile.
+    if (!fixed) seg = radius > .14 ? 20 : radius > .065 ? 10 : radius > .03 ? 8 : 4;
+    // For small turned fittings remove redundant bevel rings, retaining the open ends.
+    if (radius < .08 && pr.length >= 5 && crease < 180) {
+      const points = pr.filter(([r])=>r>0);
+      if (points.length && points.every(([r,y],i) => r > radius*.6 && (!i || y >= points[i-1][1])) && points.at(-1)[1] > points[0][1]) {
+        pr = [...(pr[0][0] ? [] : [pr[0]]), [radius,points[0][1]], [radius,points.at(-1)[1]], ...(pr.at(-1)[0] ? [] : [pr.at(-1)])];
+      }
+    }
+  } else seg = seg_(seg);
+  if (!fixed && Q <= 1 && crease < 180) { const R = max(...pr.map(p => p[0])); seg = min(seg, R < 0.01 ? 7 : R < 0.018 ? 9 : R < 0.03 ? 12 : 99); }
   const pos = [], nor = [], uv = [], idx = [], segs = [];
   for (let i = 0; i < pr.length - 1; i++) { const dx = pr[i + 1][0] - pr[i][0], dy = pr[i + 1][1] - pr[i][1], l = hypot(dx, dy) || 1e-9; segs.push([dy / l, -dx / l, l]); }
   const lim = cos(crease * PI / 180); let len = 0;
@@ -229,10 +265,11 @@ export function lathe(pr, seg = 16, { crease = 55, arc = 2 * PI, start = 0 } = {
   }
   return geom(pos, nor, uv, idx);
 }
-export const cyl = (r, h, b = 0.002, seg = 14) => lathe(r < 0.0125 && Q <= 1 ? [[0, 0], [r, 0], [r, h], [0, h]] : [[0, 0], [r - b, 0], [r, b], [r, h - b], [r - b, h], [0, h]], seg);
+export const cyl = (r, h, b = 0.002, seg = 14) => lathe(compact() || r < 0.0125 && Q <= 1 ? [[0, 0], [r, 0], [r, h], [0, h]] : [[0, 0], [r - b, 0], [r, b], [r, h - b], [r - b, h], [0, h]], seg);
 export const ball = (rx, ry = rx, rz = rx, seg = 12) => {
+  if (compact()) seg = max(rx,ry,rz) > .032 ? 8 : 4;
   const p = []; for (let i = 0; i <= seg / 2; i++) { const a = -PI / 2 + PI * i / (seg / 2); p.push([max(0, cos(a)), sin(a)]); }
-  return xf(lathe(p, seg, { crease: 180 }), [0, 0, 0], [0, 0, 0], [rx, ry, rz]);
+  return xf(lathe(p, seg, { crease: 180, fixed: true }), [0, 0, 0], [0, 0, 0], [rx, ry, rz]);
 };
 
 // fn(u,v) -> [x,y,z]; normals by finite difference so coarse grids still shade smoothly.
@@ -241,6 +278,10 @@ export function surf(fn, nu, nv, { uv = null, flip: fl = false, grid = null } = 
   const pos = [], nor = [], uvs = [], idx = [], e = 1e-3;
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const u = grid?.u ? grid.u[i] : i / nu, v = grid?.v ? grid.v[j] : j / nv, p = fn(u, v), a = fn(u - e, v), b = fn(u + e, v), c = fn(u, v - e), d = fn(u, v + e);
+    // Some cloth profiles are only defined on [0,1]. Use a one-sided derivative at a singular rim.
+    if (compact() && (i === 0 || i === nu || j === 0 || j === nv)) {
+      for (const q of [a,b,c,d]) if (!q.every(Number.isFinite)) for (let k=0;k<3;k++) q[k]=p[k];
+    }
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - c[0], y2 = d[1] - c[1], z2 = d[2] - c[2];
     let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; const l = (hypot(nx, ny, nz) || 1) * (fl ? -1 : 1);
     pos.push(...p); nor.push(nx / l, ny / l, nz / l); uvs.push(...(uv ? uv(u, v, p) : [u, v]));

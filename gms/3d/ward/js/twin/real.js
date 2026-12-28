@@ -85,7 +85,8 @@ const REAL = {
     poses: step => step ? { wheelL: { r: [step * 0.7, 0, [0, 0.05, 0.16, 0.34][step]] }, wheelR: { r: [step * -0.5, 0, [0, 0, -0.13, 0][step]] } } : {} },
   plant: {
     extras(a) { const g = a.extra('soil', { loose: 2, flat: true, size: 0.001, at: 'along' }); const p = wobble(lathe([[0, 0.05], [0.08, 0.04], [0.17, 0.012], [0.22, 0.001]], 22, { crease: 180 }), 5); for (let i = 0; i < p.attributes.position.count; i++) p.attributes.position.setY(i, p.attributes.position.getY(i) * (1 + 0.5 * noise(p.attributes.position.getX(i) * 40, p.attributes.position.getZ(i) * 40))); p.computeVertexNormals(); g.add(mesh('matte', p, '#4a372a')); },
-    split(l, a) { l.filter(i => i.mat === 'leaf' && i.verts.length > 20).forEach((i, n) => { if (n % 3 === 0) a.loose('leaf' + n, { items: [i], min: i.min, max: i.max }, n % 2 ? 2 : 3, true); }); },
+    // Each leaf is a separate island in both meshes, independent of its vertex count.
+    split(l, a) { l.filter(i => i.mat === 'leaf').forEach((i, n) => { if (n % 3 === 0) a.loose('leaf' + n, { items: [i], min: i.min, max: i.max }, n % 2 ? 2 : 3, true); }); },
   },
   sidetable: { split(l, a) { things(l.filter(i => i.min[1] > 0.55 && i.max[0] - i.min[0] < 0.4), 0.006).forEach((t, i) => a.loose('item' + i, t, 2)); } },
   monitor: { wall: true, pivot: [0, 1.46, 0.02], screen: true },

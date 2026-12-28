@@ -1,4 +1,4 @@
-import { rbox, box, plate, roundPoly, rect, tube, bends, spline, coil, lathe, cyl, ball, surf, quad, wrap, shade, noise, smooth, clamp, lerp, geom } from './geo.js';
+import { compact, rbox, box, plate, roundPoly, rect, tube, bends, spline, coil, lathe, cyl, ball, surf, quad, wrap, shade, noise, smooth, clamp, lerp, geom } from './geo.js';
 import { once } from './kit.js';
 import { region } from './textures.js';
 import { C, castor, panel, handleBar } from './parts.js';
@@ -15,11 +15,17 @@ function disc(r, R, seg = 32) {
 }
 // Closed loft through superellipse rings [halfW, halfD, y, centreZ].
 function basin(rings, seg = 28, pow = 3.2) {
+  if (compact()) { seg = pow > 4 ? 8 : 12; if(rings.length>8) rings = rings.filter((_,i)=>i%2===0 || i===7 || i===rings.length-1); }
   const n = rings.length - 1, f = (u, w) => {
     const q = clamp(w, 0, 1) * n, i = Math.min(n - 1, Math.floor(q)), t = q - i, R = rings[i].map((a, j) => lerp(a, rings[i + 1][j], t)), a = u * 2 * PI, c = cos(a), s = sin(a), e = 2 / pow;
     return [Math.sign(c) * abs(c) ** e * R[0], R[2], R[3] - Math.sign(s) * abs(s) ** e * R[1]];
   };
-  return surf(f, seg, n, { grid: { u: Array.from({ length: seg + 1 }, (_, i) => i / seg), v: rings.map((_, i) => i / n) } });
+  const g = surf(f, seg, n, { grid: { u: Array.from({ length: seg + 1 }, (_, i) => i / seg), v: rings.map((_, i) => i / n) } });
+  if (compact() && rings[n][0] === 0) {
+    // A closed lid has a single pole with an upward normal.
+    for (let i=n*(seg+1); i<g.attributes.normal.count; i++) g.attributes.normal.setXYZ(i,0,1,0);
+  }
+  return g;
 }
 
 function sink(k) {
@@ -56,7 +62,7 @@ function bins(k) {
     const o = (s, w, d) => rect(w, d, 0.045, 4);
     k.add('gloss', shade(basin([[0.12, 0.1, 0.03, 0], [0.158, 0.148, 0.03, 0], [0.164, 0.154, 0.04, 0], [0.172, 0.162, 0.6, 0], [0.174, 0.164, 0.615, 0], [0.12, 0.12, 0.618, 0]], 32, 6), (X, y) => 0.82 + 0.18 * smooth(0.03, 0.25, y)), body);
     k.add('plastic', plate(rect(0.35, 0.33, 0.045, 4), 0.02, 0.008), '#cfd5d5', [0, 0.62, 0], X90);
-    k.at([0, 0.633, 0], [-0.02, 0, 0], () => { k.add('plastic', surf((u, w) => { const a = u * 2 * PI, c = cos(a), s = sin(a), e = 0.33, r = Math.sin(w * PI / 2), h = cos(w * PI / 2) ** 0.7; return [Math.sign(c) * abs(c) ** e * 0.17 * r, 0.004 + 0.045 * h, -Math.sign(s) * abs(s) ** e * 0.16 * r]; }, 28, 7, { flip: true }), lid); k.add('plastic', plate(rect(0.352, 0.332, 0.045, 4), 0.014, 0.006), lid, [0, 0.004, 0], X90); k.add('plastic', rbox(0.1, 0.012, 0.02, 0.005), lid, [0, 0.004, 0.17]); });
+    k.at([0, 0.633, 0], [-0.02, 0, 0], () => { k.add('plastic', compact() ? basin([[.17,.16,.004,0],[.153,.143,.039,0],[0,0,.049,0]],12,6) : surf((u, w) => { const a = u * 2 * PI, c = cos(a), s = sin(a), e = 0.33, r = Math.sin(w * PI / 2), h = cos(w * PI / 2) ** 0.7; return [Math.sign(c) * abs(c) ** e * 0.17 * r, 0.004 + 0.045 * h, -Math.sign(s) * abs(s) ** e * 0.16 * r]; }, 28, 7, { flip: true }), lid); k.add('plastic', plate(rect(0.352, 0.332, 0.045, 4), 0.014, 0.006), lid, [0, 0.004, 0], X90); k.add('plastic', rbox(0.1, 0.012, 0.02, 0.005), lid, [0, 0.004, 0.17]); });
     k.add('print', quad(0.22, 0.077, pr(lab)), '#fff', [0, 0.5, 0.1712], [0.014, 0, 0]);
     k.add('steel', tube(bends([[-0.05, 0.028, 0.13], [-0.05, 0.028, 0.2], [0.05, 0.028, 0.2], [0.05, 0.028, 0.13]], 0.012, 3), 0.006, { radial: 7 }), C.steel); k.add('matte', rbox(0.105, 0.012, 0.035, 0.005), '#2b3134', [0, 0.03, 0.2]);
     k.add('matte', plate(rect(0.31, 0.29, 0.04, 3), 0.03, 0.004), '#3b4245', [0, 0.016, 0], X90); k.add('steel', rbox(0.2, 0.02, 0.012, 0.004), C.steel, [0, 0.625, -0.168]);
@@ -111,10 +117,15 @@ function trolley(k) {
 function wheelchair(k) {
   const F = '#5d6f7c', S = '#2e3b45';
   const wheel = once('wcwheel', q => { // axle along x
+    if (compact()) {
+      q.add('matte',lathe([[.268,-.01],[.303,-.01],[.303,.01],[.268,.01],[.268,-.01]],32),'#3f4548',null,[0,0,PI/2]);
+    } else {
     q.add('matte', lathe([[0.281, -0.012], [0.294, -0.013], [0.303, -0.004], [0.303, 0.004], [0.294, 0.013], [0.281, 0.012]], 32), '#3f4548', null, [0, 0, PI / 2]); q.add('steel', lathe([[0.268, 0.009], [0.268, -0.009], [0.282, -0.011], [0.282, 0.011], [0.268, 0.009]], 32), C.steel, null, [0, 0, PI / 2]);
-    for (let i = 0; i < 20; i++) { const a = i * PI / 10, b = a + (i % 2 ? 0.45 : -0.45); q.add('steel', tube([[i % 4 < 2 ? 0.018 : -0.018, sin(b) * 0.026, cos(b) * 0.026], [0, sin(a) * 0.27, cos(a) * 0.27]], 0.0013, { radial: 3, cap: false }), '#dfe4e5'); }
+    }
+    const spokes = compact() ? 12 : 20;
+    for (let i = 0; i < spokes; i++) { const a = i * 2 * PI / spokes, b = a + (i % 2 ? 0.45 : -0.45); q.add('steel', tube([[i % 4 < 2 ? 0.018 : -0.018, sin(b) * 0.026, cos(b) * 0.026], [0, sin(a) * 0.27, cos(a) * 0.27]], 0.0013, { radial: 3, cap: false }), '#dfe4e5'); }
     q.add('steel', cyl(0.028, 0.012, 0.003, 14), C.steel, [0.02, 0, 0], [0, 0, PI / 2]); q.add('steel', cyl(0.02, 0.05, 0.003, 12), C.steel, [0.025, 0, 0], [0, 0, PI / 2]); });
-  const hoop = lathe([[0.246, 0], [0.252, 0.006], [0.258, 0], [0.252, -0.006], [0.246, 0]].reverse(), 28, { crease: 120 });
+  const hoop = lathe(compact() ? [[.246,0],[.252,-.006],[.258,0],[.246,0]] : [[0.246, 0], [0.252, 0.006], [0.258, 0], [0.252, -0.006], [0.246, 0]].reverse(), 28, { crease: 120 });
   for (const s of [-1, 1]) {
     const X = s * 0.268, x = s * 0.215;
     for (const [m, g] of wheel) { const c = g.clone(); k.at([X, 0.303, -0.14], [0, s < 0 ? PI : 0, 0], () => { const col = c.attributes.color; k.add(m, c); const l = k.parts[m]; l[l.length - 1].setAttribute('color', col); }); }
@@ -130,7 +141,7 @@ function wheelchair(k) {
   }
   for (const s of [-1, 1]) k.add('gloss', tube([[s * 0.2, 0.19, -0.02 + s * 0.012], [-s * 0.2, 0.46, -0.02 + s * 0.012]], 0.0095, { radial: 8 }), F);
   const sling = (f, nu, nv) => surf(f, nu, nv, { uv: (u, v) => [u * 0.4, v * 0.4] });
-  k.add('vinyl', rbox(0.41, 0.045, 0.42, 0.018, 3), S, [0, 0.505, -0.02]); k.add('vinyl', tube([...rect(0.405, 0.415, 0.03, 3), rect(0.405, 0.415, 0.03, 3)[0]].map(p => [p[0], 0.52, p[1] - 0.02]), 0.004, { radial: 5, closed: true }), '#4b5f6d');
+  k.add('vinyl', rbox(0.41, 0.045, 0.42, 0.018, 3), S, [0, 0.505, -0.02]); if (!compact()) k.add('vinyl', tube([...rect(0.405, 0.415, 0.03, 3), rect(0.405, 0.415, 0.03, 3)[0]].map(p => [p[0], 0.52, p[1] - 0.02]), 0.004, { radial: 5, closed: true }), '#4b5f6d');
   for (const o of [0, 0.012]) k.add('vinyl', sling((u, v) => [(o ? -1 : 1) * (u - 0.5) * 0.42, 0.5 + v * 0.38, -0.27 - o - 0.03 * sin(PI * u)], 10, 4), S);
   k.add('vinyl', tube(spline([[-0.21, 0.88, -0.276], [-0.1, 0.88, -0.3], [0, 0.88, -0.306], [0.1, 0.88, -0.3], [0.21, 0.88, -0.276]], 10), 0.0085, { radial: 6 }), '#4b5f6d'); for (const y of [0.6, 0.74]) k.add('vinyl', tube(spline([[-0.2, y, -0.272], [-0.1, y, -0.292], [0, y, -0.2985], [0.1, y, -0.292], [0.2, y, -0.272]], 10), 0.0022, { radial: 4 }), '#4b5f6d');
 }
@@ -147,16 +158,22 @@ function tv(k) {
 
 function clock(k) {
   const y = 2.6;
-  k.add('plastic', lathe([[0, 0], [0.165, 0], [0.175, 0.008], [0.175, 0.028], [0.168, 0.038], [0.158, 0.038], [0.155, 0.03], [0, 0.03]], 40), '#e6e9e8', [0, y, 0.002], X90); k.add('board', disc(0.154, brd('clock'), 40), '#fff', [0, y, 0.0328]);
-  const h = (a, l, w, z, c, t = 0.03) => k.at([0, y, z], [0, 0, -a], () => k.add('plastic', rbox(w, l + t, 0.0022, 0.0008), c, [0, (l - t) / 2, 0])); h((10 + 9 / 60) * PI / 6, 0.078, 0.009, 0.0355, '#1c2326'); h(9 * PI / 30, 0.12, 0.006, 0.0382, '#1c2326'); h(32 * PI / 30, 0.125, 0.0022, 0.0405, '#c8342a', 0.035);
+  k.add('plastic', lathe(compact() ? [[0,0],[.175,0],[.175,.038],[.15,.038]] : [[0, 0], [0.165, 0], [0.175, 0.008], [0.175, 0.028], [0.168, 0.038], [0.158, 0.038], [0.155, 0.03], [0, 0.03]], 40), '#e6e9e8', [0, y, 0.002], X90); k.add('board', disc(0.154, brd('clock'), compact() ? 20 : 40), '#fff', [0, y, 0.0328]);
+  const h = (a, l, w, z, c, t = 0.03) => k.at([0, y, z], [0, 0, -a], () => k.add('plastic', compact() ? quad(w,l+t) : rbox(w, l + t, 0.0022, 0.0008), c, [0, (l - t) / 2, 0])); h((10 + 9 / 60) * PI / 6, 0.078, 0.009, 0.0355, '#1c2326'); h(9 * PI / 30, 0.12, 0.006, 0.0382, '#1c2326'); h(32 * PI / 30, 0.125, 0.0022, 0.0405, '#c8342a', 0.035);
   k.add('plastic', cyl(0.007, 0.009, 0.002, 12), '#c8342a', [0, y, 0.0335], X90);
 }
 
 function radiator(k) {
   const L = 3.2, y0 = 0.17, H = 0.56, n = 58;
+  if (compact()) {
+    // Vertex colours describe the ridges on the broad front panel.
+    k.add('gloss', shade(surf((u,v)=>[(u-.5)*(L-.06),y0+v*H,.108],2*n,1,{grid:{}}),
+      x=>.87+.13*cos((x/(L-.06)+.5)*n*2*PI)), '#f3f5f4');
+  } else {
   const g = []; for (let i = 0; i <= n; i++) for (const [q, z] of [[0.0, 0], [0.18, 0], [0.3, 1], [0.7, 1], [0.82, 0]]) if (i < n || !q) g.push([(i + q) / n, z]);
   const prof = u => { u = clamp(u); let lo = 0; const N = g.length - 1; lo = Math.min(N - 1, Math.max(0, Math.floor(u * N) - 6)); while (lo < N - 1 && g[lo + 1][0] < u) lo++; const a = g[lo], b = g[lo + 1]; return lerp(a[1], b[1], (u - a[0]) / (b[0] - a[0] || 1)); };
   k.add('gloss', shade(surf((u, v) => { const e = smooth(0, 0.07, v) * smooth(1, 0.93, v); return [(u - 0.5) * (L - 0.06), y0 + v * H, 0.104 + 0.009 * prof(u) * e]; }, g.length - 1, 4, { grid: { u: g.map(a => a[0]), v: [0, 0.07, 0.5, 0.93, 1] } }), (x, y, z) => 0.8 + 0.2 * smooth(0.103, 0.111, z)), '#f3f5f4');
+  }
   k.add('gloss', rbox(L - 0.03, H - 0.01, 0.012, 0.004), '#e6e9e8', [0, y0 + H / 2, 0.036]); k.add('matte', rbox(L - 0.1, H - 0.04, 0.03, 0.002), '#7b8588', [0, y0 + H / 2, 0.07]);
   for (const s of [-1, 1]) k.add('gloss', plate(rect(0.086, H + 0.02, 0.012, 3), 0.02, 0.006), '#f3f5f4', [s * (L / 2 - 0.02), y0 + H / 2, 0.073], [0, PI / 2, 0]);
   k.add('gloss', rbox(L - 0.03, 0.014, 0.082, 0.005), '#f3f5f4', [0, y0 + H + 0.004, 0.073]); for (let i = 0; i < 74; i++) k.add('matte', quad(0.03, 0.05), '#4b5558', [(i - 36.5) * 0.042, y0 + H + 0.0116, 0.073], FLAT);
@@ -166,12 +183,25 @@ function radiator(k) {
 }
 
 function plant(k) {
-  k.add('plastic', shade(lathe([[0, 0], [0.12, 0], [0.13, 0.008], [0.165, 0.3], [0.172, 0.305], [0.172, 0.325], [0.16, 0.328], [0.152, 0.32], [0.148, 0.28], [0, 0.28]], 28), (x, y, z, nx, ny) => y < 0.29 && ny > 0.5 ? 0.6 : 0.85 + 0.15 * smooth(0, 0.12, y)), '#e4e0d6');
+  k.add('plastic', shade(lathe(compact() ? [[0,0],[.13,0],[.172,.325],[.15,.325],[.148,.28]] : [[0, 0], [0.12, 0], [0.13, 0.008], [0.165, 0.3], [0.172, 0.305], [0.172, 0.325], [0.16, 0.328], [0.152, 0.32], [0.148, 0.28], [0, 0.28]], 28), (x, y, z, nx, ny) => y < 0.29 && ny > 0.5 ? 0.6 : 0.85 + 0.15 * smooth(0, 0.12, y)), '#e4e0d6');
   k.add('matte', shade(surf((u, v) => { const a = u * 2 * PI, r = v * 0.15; return [cos(a) * r, 0.292 + 0.012 * noise(cos(a) * r * 40, sin(a) * r * 40), sin(a) * r]; }, 16, 4), (x, y, z) => 0.8 + 0.3 * noise(x * 90, z * 90)), '#4a382b');
-  const leaf = (p, az, el, L, W, c, s) => k.at(p, [0, az, 0], () => k.at([0, 0, 0], [-el, 0, 0], () => k.add('leaf', shade(surf((u, v) => { const x = u * 2 - 1, w = W * sin(PI * clamp(v) ** 0.8) ** 0.75 * (1 + 0.05 * sin(v * 22)), b = -0.5 * v * v * L; return [x * w, 0.02 * Math.abs(x) * 1.2 * w / W + b * 0.7 + 0.006 * sin(v * 16 + s) * abs(x), 0.03 + v * L * (1 - 0.12 * v)]; }, 4, 6), (x, y, z) => 0.8 + 0.2 * smooth(0, 0.012, abs(x)) + 0.12 * noise(z * 20, s)), c)));
+  // A folded strip with pointed ends, instead of the rectangular surface grid.
+  const blade = (L,W) => {
+    const pos=[0,0,.03], idx=[], uv=[.5,0];
+    for(const t of [.32,.67])for(const side of [-1,0,1]){
+      pos.push(side*W*sin(PI*t)**.75,.018*abs(side)-.35*t*t*L,.03+t*L*(1-.12*t));
+      uv.push(.5+side*.5,t);
+    }
+    pos.push(0,-.35*L,.03+.88*L); uv.push(.5,1);
+    idx.push(0,2,1,0,3,2,1,2,5,1,5,4,2,3,6,2,6,5,4,5,7,5,6,7);
+    const g=geom(pos,pos.map(()=>0),uv,idx);
+    g.computeVertexNormals();
+    return g;
+  };
+  const leaf = (p, az, el, L, W, c, s) => k.at(p, [0, az, 0], () => k.at([0, 0, 0], [-el, 0, 0], () => k.add('leaf', shade(compact() ? blade(L,W) : surf((u, v) => { const x = u * 2 - 1, w = W * sin(PI * clamp(v) ** 0.8) ** 0.75 * (1 + 0.05 * sin(v * 22)), b = -0.5 * v * v * L; return [x * w, 0.02 * Math.abs(x) * 1.2 * w / W + b * 0.7 + 0.006 * sin(v * 16 + s) * abs(x), 0.03 + v * L * (1 - 0.12 * v)]; }, 4, 6), (x, y, z) => 0.8 + 0.2 * smooth(0, 0.012, abs(x)) + 0.12 * noise(z * 20, s)), c)));
   [[0.02, 0.0, 1.32, 0.12], [-0.05, 0.03, 1.02, 2.4], [0.04, -0.05, 0.82, 4.3]].forEach(([x, z, h, a0], j) => {
     const top = [x * 1.6, h, z * 1.6], pts = spline([[x, 0.27, z], [x * 1.5 + 0.02, h * 0.55, z * 1.4 - 0.015], top], 8); k.add('matte', tube(pts, t => 0.012 - 0.006 * t, { radial: 6 }), '#7b6148');
-    const n = [16, 11, 8][j]; for (let i = 0; i < n; i++) { const t = 0.38 + 0.62 * (i + 0.5) / n, q = pts[Math.round(t * 8)], a = a0 + i * 2.4, up = 0.1 + 0.9 * t * t, L = (0.24 - 0.07 * t) * (0.9 + 0.2 * abs(noise(i, j))); leaf([q.x, lerp(0.27, h, t), q.z], a, up, L, L * 0.32, ['#3f7a45', '#4c8a4b', '#336b3f', '#5c9a54'][(i + j) % 4], i); }
+    const n = [16, 11, 8][j]; for (let i = 0; i < n; i++) { const t = 0.38 + 0.62 * (i + 0.5) / n, q = pts[Math.round(t * (pts.length-1))], a = a0 + i * 2.4, up = 0.1 + 0.9 * t * t, L = (0.24 - 0.07 * t) * (0.9 + 0.2 * abs(noise(i, j))); leaf([q.x, lerp(0.27, h, t), q.z], a, up, L, L * 0.32, ['#3f7a45', '#4c8a4b', '#336b3f', '#5c9a54'][(i + j) % 4], i); }
     leaf(top, a0, 1.35, 0.13, 0.03, '#79b565', 3);
   });
 }

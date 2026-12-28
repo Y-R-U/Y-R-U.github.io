@@ -140,9 +140,10 @@ const V = {
   4: { back: 0.74, seed: 11, rails: [1, 1] },
 };
 
-function soft(k, n) {
+function soft(k, n, compact = false) {
   const v = V[n], P = makePath(v.back), side = n % 2 ? -1 : 1, D = detail(), q = a => max(6, Math.round(a * D));
   const put = (m, g, c) => k.add(m, P.bend(g), c);
+  if (!compact) {
   // platform sections
   for (const [a, b] of [[0.0, 0.42], [0.435, 0.72], [0.735, 0.97], [1.02, 1.95]]) {
     const len = b - a; put('plastic', rbox(0.84, 0.026, len, 0.01, 1, [1, 1, b > 1 ? 8 : 1]).translate(0, -0.014, Z0 - (a + b) / 2), '#aeb9bd');
@@ -152,6 +153,7 @@ function soft(k, n) {
   put('vinyl', rbox(HW * 2 - 0.014, MH - 0.024, L - 0.012, 0.028, 1, [1, 1, 18]).translate(0, MH / 2 - 0.012, Z0 - L / 2), '#4f7d9f');
   const pipe = []; for (const [x, z0, z1] of [[HW, Z0 - 0.02, Z0 - L + 0.02], [-HW, Z0 - L + 0.02, Z0 - 0.02]]) for (let i = 0; i <= 22; i++) pipe.push([x, 0.03, lerp(z0, z1, i / 22)]);
   pipe.push(pipe[0]); k.add('vinyl', tube(pipe.map(p => P.pt(...p)), 0.0045, { radial: 5, closed: true }), '#3c6484');
+  }
   // fitted sheet
   const slept = n === 3 || n === 2, dent = slept ? (x, t) => -0.012 * exp(-((x / 0.2) ** 2 + ((t - 1.15) / 0.35) ** 2)) : null;
   const sh = draper({ wr: slept ? 0.006 : 0.0025, seed: v.seed + 20, wave: 0.0015, freq: 9, head: true, lump: dent });
@@ -159,14 +161,18 @@ function soft(k, n) {
   const nearPillow = (x, z) => { const a = max(abs(x - px) - 0.33, 0), b = max(abs(Z0 - z - pz) - 0.21, 0); return 1 - 0.34 * exp(-(a * a + b * b) / 0.0016); };
   const cover = A => n === 1 ? 1.2 : n === 4 ? -1 : n === 3 ? 0.86 : 1.02 - 0.34 * smooth(0.15, 1.05, side > 0 ? (A / (HW + 0.2) + 1) / 2 : 1 - (A / (HW + 0.2) + 1) / 2);
   const SW = HW + 0.09, sg = latGrid(0.09, 0.09, n === 1 ? 6 : 12).map(x => (x / SW + 1) / 2), tg = [-0.07, -0.02, 0, 0.015, 0.03, 0.05]; const t0 = n === 4 ? 0.05 : n === 1 ? 1.0 : 0.6; if (n !== 4) tg.push(0.3, t0); for (let i = 1, m = q(n === 4 ? 26 : n === 1 ? 9 : 18); i <= m; i++) tg.push(lerp(t0, L - 0.05, i / m)); tg.push(L - 0.03, L - 0.015, L, L + 0.02, L + 0.07);
-  put('linen', shade(surf((a, b) => { const t = lerp(-0.07, L + 0.07, b), A = (a * 2 - 1) * SW; return sh(A * (1 + (abs(a - 0.5) > 0.49 ? 0.014 * sin(b * 19 + n) : 0)), t, 0.003 - 0.011 * smooth(cover(A), cover(A) - 0.06, t)); }, sg.length - 1, tg.length - 1, { uv: (a, b) => [a * 1.2, b * 2.1], grid: { u: sg, v: tg.map(t => (t + 0.07) / (L + 0.14)) } }), (x, y, z) => nearPillow(x, z) * (y < 0.1 ? 0.93 : 1)), '#f3f5f4');
+  if (compact) {
+    sg.splice(0, sg.length, ...[-SW,-.448,-.415,-.22,0,.22,.415,.448,SW].map(x => (x/SW+1)/2));
+    tg.splice(0, tg.length, -.07,.04,.86,1.06,1.24,1.9,1.96,2.035);
+  }
+  put('linen', shade(surf((a, b) => { const t = lerp(-0.07, L + 0.07, b), A = (a * 2 - 1) * SW; return sh(A * (1 + (abs(a - 0.5) > 0.49 ? 0.014 * sin(b * 19 + n) : 0)), t, 0.003 - (compact ? 0.017 : 0.011) * smooth(cover(A), cover(A) - 0.06, t)); }, sg.length - 1, tg.length - 1, { uv: (a, b) => [a * 1.2, b * 2.1], grid: { u: sg, v: tg.map(t => (t + 0.07) / (L + 0.14)) } }), (x, y, z) => nearPillow(x, z) * (y < 0.1 ? 0.93 : 1)), '#f3f5f4');
   // pillows
   const pil = (w, h, d, x, y, t, ry, o, tilt = 0) => {
-    const g = pillow(w, h, d, { nu: o.under ? 26 : 18, nv: o.under ? 20 : 14, ...o }), s = pillowSeam(w, h, d, o);
+    const g = pillow(w, h, d, { nu: compact ? 6 : o.under ? 26 : 18, nv: compact ? 5 : o.under ? 20 : 14, ...o }), s = !compact && pillowSeam(w, h, d, o);
     if (o.under) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, max(min(p.getY(i), 0.012), p.getY(i) - o.under(p.getX(i), p.getZ(i)))); g.computeVertexNormals(); }
     const M = a => { const c = cos(ry), f = sin(ry), ct = cos(tilt), st = sin(tilt); const Y = a[1] * ct - a[2] * st, Z = a[1] * st + a[2] * ct; return [a[0] * c + Z * f + x, Y + y, -a[0] * f + Z * c + Z0 - t]; };
     g.rotateX(tilt).rotateY(ry).translate(x, y, Z0 - t); put('linen', shade(g, (X, Y, Z, nx, ny) => ny < -0.1 ? 0.72 : 1), C.linen);
-    k.add('linen', tube(s.map(a => P.pt(...M(a))), 0.0034, { radial: 4, closed: true }), '#e6eae9');
+    if (!compact) k.add('linen', tube(s.map(a => P.pt(...M(a))), 0.0034, { radial: 4, closed: true }), '#e6eae9');
   };
   if (n === 1) { // somebody lies here: a hollow for the head, a groove for the neck, and the near edge pressed down by the shoulders
     const under = (x, z) => 0.062 * exp(-((x / 0.125) ** 2 + ((z + 0.03) / 0.13) ** 2)) + 0.03 * exp(-((x / 0.1) ** 2 + ((z - 0.13) / 0.08) ** 2)) + 0.07 * exp(-((x / 0.26) ** 4)) * smooth(0.09, 0.2, z);
@@ -181,9 +187,17 @@ function soft(k, n) {
     const wob = (a, b) => 0.006 * noise(b * 9 + n, a > 0.5 ? 3 : 7);
     const f = (a, b, off = 0.012) => { const A = lat(a) + (a < 0.02 || a > 0.98 ? wob(a, b) : 0); return dr(A, lerp(-0.09, t1(a), b), off); };
     const ug = latGrid(hangL, hangR, flat).map(x => x < 0 ? (x / (HW + hangL) + 1) / 2 : 0.5 + x / (HW + hangR) / 2), m = q(nv), vg = [0, 0.028, 0.05, 0.063, 0.075, 0.09]; for (let i = 1; i <= m; i++) vg.push(lerp(0.09, 1, i / m));
+    if (compact) {
+      ug.splice(0, ug.length, ...[-HW-hangL,-.46,-.413,-.25,-.1,0,.12,.28,.413,.46,HW+hangR].map(x => .5+x/(2*(HW+(x<0?hangL:hangR)))));
+      const rows = n === 3 ? [0,.06,.092,.14,.21,.32,.43,.54,.65,.75,.84,.92,1]
+        : [0,.05,.08,.13,.3,.52,.7,.78,.86,1];
+      vg.splice(0, vg.length, ...rows);
+    }
     put('blanket', shade(surf((a, b) => f(clamp(a, -0.01, 1.01), b), ug.length - 1, vg.length - 1, { uv: (a, b) => [lat(a), lerp(0, t1(a), b)], grid: { u: ug, v: vg } }), (x, y) => 1 - 0.3 * smooth(MH - 0.02, MH - 0.2, y)), c);
+    if (!compact) {
     const hem = []; for (let i = 0; i <= 26; i++) hem.push(f(0, i / 26, 0.009)); for (const a of ug.slice(1)) hem.push(f(a, 1, 0.009)); for (let i = 1; i <= 26; i++) hem.push(f(1, 1 - i / 26, 0.009));
     k.add('blanket', tube(hem.map(p => P.pt(...p)), 0.0062, { radial: 5 }), c);
+    }
     if (!foldW) return;
     // top sheet folded back over the blanket: down-turned lap, bullnose, return underneath
     const len = foldW + PI * foldR + 0.05, ga = 1.03;
@@ -193,8 +207,10 @@ function soft(k, n) {
       return dr(A, t + 0.006 * noise(A * 6, n + 2) * (1 - 0.6 * smooth(foldW * 0.7, foldW, s)), off + 0.0025 * noise(A * 9 + n, t * 14));
     };
     const bg = [0, 0.1, 0.25, 0.5, 0.75, 0.93].map(x => x * foldW / len); for (let i = 0; i <= 5; i++) bg.push((foldW + PI * foldR * i / 5) / len); bg.push(1);
+    if (compact) bg.splice(0,bg.length,0,.12*foldW/len,foldW/len,(foldW+PI*foldR*.55)/len,1);
     const g = surf(F, ug.length - 1, bg.length - 1, { uv: (a, b) => [lat(a) * 0.8 + 0.3, b * len], grid: { u: ug, v: bg } });
     put('linen', shade(g, (x, y) => 1 - 0.2 * smooth(MH - 0.02, MH - 0.2, y)), '#fbfcfb');
+    if (compact) return;
     const e = ug.map(a => P.pt(...F(a, 0))); k.add('linen', tube(e, 0.0036, { radial: 5 }), '#e3e8e8');
   };
   if (n === 1) blanket(draper({ lift: 0.7, wr: 0.0028, seed: 1, wave: 0.006, freq: 11 }), 0.2, 0.2, () => 1.36, C.blanket);
@@ -208,11 +224,12 @@ function soft(k, n) {
   if (n === 4) { // blanket folded in layers across the foot
     const dr = draper({ wr: 0.003, seed: 11 });
     for (let i = 0; i < 3; i++) {
-      const w = 0.76 - i * 0.006, d = 0.36 - i * 0.006, h = 0.026, g = rbox(w, h, d, 0.0125, 2, [8, 1, 4]), p = g.attributes.position;
+      const w = 0.76 - i * 0.006, d = 0.36 - i * 0.006, h = 0.026, g = compact ? rbox(w,h,d,.012) : rbox(w, h, d, 0.0125, 2, [8, 1, 4]), p = g.attributes.position;
       for (let j = 0; j < p.count; j++) { const X = p.getX(j), Z = p.getZ(j); p.setXYZ(j, X + 0.004 * noise(Z * 12, i * 3), p.getY(j) + 0.005 * noise(X * 5 + i, Z * 6) + 0.0035 * ridge(X * 3 + i * 2, Z * 4), Z + 0.005 * noise(X * 7, i * 5 + 2)); }
       k.add('blanket', shade(g, (x, y, z, nx, ny) => abs(ny) < 0.6 ? 0.86 : 1), i % 2 ? '#8ab1c5' : C.blanket, [0.0 + i * 0.002, PT + MH + 0.018 + i * 0.0245, 0.72], [0, 0.015 * (i - 1.5), 0]);
     }
   }
+  if (compact) return;
   [-1, 1].forEach((s, i) => { rail(k, s, 'head', v.rails[i], v.back); rail(k, s, 'foot', 0); });
   const up = [-1, 1].find((s, i) => v.rails[i]);
   if (up) { const a = v.back, y = 0.86 - PT, z = -0.24 - (Z0 - HINGE); handset(k, up * 0.506, PT + y * cos(a) - z * sin(a) - 0.09, Z0 - HINGE + y * sin(a) + z * cos(a), up); } else handset(k, side * 0.505, 0.4, -0.3, side);
@@ -222,3 +239,5 @@ export const bed = v => {
   const n = V[v] ? v : 1;
   return { baked: [...once('bedbase', base), ...once('bedsoft' + n, k => soft(k, n))], colliders: [{ x: 0, z: 0, w: 1.02, d: 2.15 }], interactive: 'bed' };
 };
+
+export { soft, makePath, V, PT, HINGE, Z0 };
