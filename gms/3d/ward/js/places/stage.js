@@ -70,7 +70,7 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   // Left standing for later: js/places/kept.js. mark(): the place itself stands; guests who come later do not stay.
   function mark() { twin.mark(); world.mark(); ledger.building(false); }
   // stay: other objects that belong to it, skip: those that travel with the player. Answers the materials of the guests
-  function sleep(stay, skip) { undo.splice(0).forEach(f => f()); twin.sleep(); world.trim(); return ledger.sleep(stay, skip); }
+  function sleep(stay, skip) { undo.splice(0).forEach(f => f()); twin.sleep(); built.sleep?.(); world.trim(); return ledger.sleep(stay, skip); }
   function back(o) { land.set(place.groundAt); ledger.wake(); twin.resume(o); settle(); }
   // the place as it was left. Only the ward was not told before its light was baked
   const wake = () => twin.wake(own ? { first, ...state } : null);

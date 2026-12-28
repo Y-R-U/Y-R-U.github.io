@@ -4,6 +4,11 @@ import { ahead, early } from '../engine/paint.js';
 import { PAINTED, surface } from './pixels.js';
 
 const HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS","Coming Soon",cursive', SANS = 'Arial,Helvetica,sans-serif';
+// Fixed modes are useful for comparisons. The normal game starts at Lite.
+const requested = new URLSearchParams(globalThis.location?.search).get('propTextures');
+export const textureMode = ['original', 'lite', 'fine'].includes(requested) ? requested : 'auto';
+const LITE = .5, FINE = .75;
+const sizes = { wood: [128, 64], linenN: [128, 128], grainN: [64, 64], waffle: [64, 64], waffleN: [64, 64], curtain: [256, 512] };
 let sharp = 1;
 export const setSharpness = s => { sharp = s; };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -124,9 +129,10 @@ const SCREEN = {
 };
 const ATLAS = { print: [PRINT, 1024, 1024], board: [BOARD, 1024, 1024], screen: [SCREEN, 1024, 512] };
 const built = {};
-function atlas(name) {
-  if (built[name]) return built[name];
-  const [cells, W, H] = ATLAS[name], cv = canvas(W * sharp, H * sharp), c = cv.getContext('2d'), R = {}; c.scale(sharp, sharp);
+function atlas(name, scale = textureMode === 'original' ? sharp : textureMode === 'fine' ? FINE : LITE) {
+  const key = name + '@' + scale;
+  if (built[key]) return built[key];
+  const [cells, W, H] = ATLAS[name], cv = canvas(W * scale, H * scale), c = cv.getContext('2d'), R = {}; c.scale(scale, scale);
   let x = 4, y = 4, h = 0; const ks = Object.keys(cells); if (name === 'print') ks.sort((a, b) => cells[b][1] - cells[a][1]);
   for (const k of ks) {
     const [w, ch, draw] = cells[k]; if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; }
@@ -134,13 +140,13 @@ function atlas(name) {
     c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); draw(c); c.restore();
     R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch);
   }
-  return built[name] = { cv, R };
+  return built[key] = { cv, R };
 }
 export const region = (name, cell) => { const r = atlas(name).R[cell]; if (!r) throw new Error('no region ' + name + '/' + cell); return r; };
 
 // ---------- tileable surfaces ----------
 const pixels = k => { const d = early(k) || surface(k), n = Math.sqrt(d.length / 4), c = canvas(n, n); c.getContext('2d').putImageData(new ImageData(d, n, n), 0, 0); return c; };
-export const prepareSurfaces = () => Promise.all(PAINTED.map(k => tex[k] ? null : ahead(k, '../props/pixels.js', 'surface', k)));
+export const prepareSurfaces = () => Promise.all(PAINTED.map(k => tex[propKey(k)] ? null : ahead(k, '../props/pixels.js', 'surface', k)));
 const SURF = {
   linenN: [() => pixels('linenN'), 0.55],
   waffleN: [() => pixels('waffleN'), 0.1],
@@ -159,10 +165,39 @@ const SURF = {
   }, [0.5, 1], true],
 };
 const tex = {};
-export function texture(k) {
-  if (tex[k]) return tex[k];
+// Other places use the full linen normal via texture(). Keep their cache independent.
+const propKey = k => textureMode !== 'original' && sizes[k] ? 'lite/' + k : k;
+export const propTexture = k => texture(k, propKey(k));
+function reduce(source, [w, h]) {
+  const out = canvas(w, h), ctx = out.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, w, h);
+  return out;
+}
+export function texture(k, key = k) {
+  if (tex[key]) return tex[key];
   let t;
   if (ATLAS[k]) { t = new THREE.CanvasTexture(atlas(k).cv); t.colorSpace = THREE.SRGBColorSpace; }
-  else { const [mk, s, srgb] = SURF[k]; t = new THREE.CanvasTexture(mk()); t.wrapS = t.wrapT = THREE.RepeatWrapping; const [a, b] = Array.isArray(s) ? s : [s, s]; t.repeat.set(1 / a, 1 / b); if (srgb) t.colorSpace = THREE.SRGBColorSpace; }
-  t.anisotropy = 8; return tex[k] = t;
+  else { const [mk, s, srgb] = SURF[k]; t = new THREE.CanvasTexture(key === k ? mk() : reduce(mk(), sizes[k])); t.wrapS = t.wrapT = THREE.RepeatWrapping; const [a, b] = Array.isArray(s) ? s : [s, s]; t.repeat.set(1 / a, 1 / b); if (srgb) t.colorSpace = THREE.SRGBColorSpace; }
+  t.anisotropy = 8; return tex[key] = t;
+}
+
+// Keep the Texture identity shared by the real, cutaway and transition materials.
+// A size change requires fresh WebGL storage. Release the previous allocation first.
+export function setLabelDetail(name, fine) {
+  const t = tex[name];
+  const scale = fine ? FINE : LITE;
+  if (textureMode !== 'auto' || !t || t.image.width === ATLAS[name][1] * scale) return;
+  const next = atlas(name, scale).cv;
+  t.dispose();
+  t.image = next;
+  t.needsUpdate = true;
+}
+
+export function resetLabels() {
+  if (textureMode !== 'auto') return;
+  for (const name of Object.keys(ATLAS)) {
+    setLabelDetail(name, false);
+    delete built[name + '@' + FINE];
+  }
 }

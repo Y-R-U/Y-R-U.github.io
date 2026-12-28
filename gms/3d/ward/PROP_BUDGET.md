@@ -5,15 +5,25 @@ The target is roughly 90% fewer triangles with little visible loss. The 43 real-
 ## Compare or roll back
 
 - Open `dev_compare.html#bed3` to compare any placement at all four damage stages. Drag and pinch to inspect. The preview gives falling objects an empty floor. Neighbours in the game may block spills. Counts are for the intact meshes.
-- Load the game with `?props=original&quality=high` to use the original builders. The default is compact at every quality. Texture quality still follows the game setting.
+- Load the game with `?props=original&quality=high` to use the original builders. The default is compact at every quality. Use the separate propTextures option below for textures.
 - To revert just one type, remove it from the COMPACT set in `js/props/index.js`. The original source including the preload list is in Git revision `a8902724`. A local archive is in `~/cc/ward-backups/ward-props-a8902724.tar.gz`, with paths relative to Ward. Extract to a scratch directory and compare before restoring specific files.
 - `compact-bed.js` supplies the chassis and rails. `bed.js` supplies the four bedding profiles. Other builders use the compact geometry profile only during construction. Keep cache keys separate. Preserve the material names and spatial separation that `js/twin/real.js` uses to identify movable pieces. Plant damage now selects individual leaf islands independent of vertex count.
+
+## Texture switching
+
+Ward props default to Lite. Wood, fabric, vinyl and curtains stay Lite. In `js/places/ward/labels.js`, each shared atlas (print, board, screen) switches from 512 to 768 pixels wide when a front-facing readable surface in the camera frustum comes within 2 m. The check runs every 100 ms and allows 600 ms outside the view or beyond 2.4 m before returning to Lite. It follows moved geometry and skips solid LED cells. It does not test occlusion by other objects.
+
+Keep the UV layout identical at both scales. `js/props/textures.js` replaces the GPU allocation on the shared texture so existing material clones update together. Ward's sleep hook resets the textures and drops cached Fine canvases.
+
+- Use `?propTextures=debug` to see active Fine sheets, `?propTextures=lite` to lock Lite, or `?propTextures=fine` to force Fine labels. `?propTextures=original` restores the previous texture settings independently of geometry.
+- Before this change, the affected sources were archived at `~/cc/ward-backups/ward-before-label-lod-6ee7370f.tar.gz` from revision `6ee7370f`. Extract to a scratch directory for comparison.
+- Run `node tools/test_ward_labels.mjs 9244` with the disposable browser setup below. On the same High start with compact geometry, estimated WebGL allocations went from 135.41 to 117.27 MiB (textures 106.66 to 88.52 MiB). The bed measured 118.93, monitor 119.77 and board 120.60 MiB. These desktop measurements exclude browser and driver overhead. Travelling to another room can retain additional room assets.
 
 ## Checks from the Ward directory
 
 - `node tools/test_ward_props.mjs` checks all placements against original High, including damage group names, geometry, interactions and collision boxes. Set QUALITY to low, medium or ultra to change the baseline. Node 24.
 - `node tools/test_twin.mjs` runs the simulation. With Ward served on 8815 and a disposable Chrome debug profile on 9244, run `node tools/test_twin.mjs browser 9244 /tmp` for damage, switching, reload and repair. The browser test uses local saves in that profile.
-- `node tools/ward_memory.mjs 9244` compares fresh High starts using the project's WebGL allocation counter at 384 × 692, DPR 2.8125, NPCs on, story off. Desktop Chrome with Metal measured 141.58 → 135.41 MiB. Buffers fell from 25.27 to 19.10 MiB. Textures stayed at 106.66 MiB and renderbuffers at 9.65 MiB. This excludes browser display buffers and driver overhead. The sampled first-person frame drew 287,047 → 97,563 triangles. Frame counts depend on the camera.
+- `node tools/ward_memory.mjs 9244` compares fresh High starts using the project's WebGL allocation counter at 384 × 692, DPR 2.8125, NPCs on, story off. Before adaptive textures, desktop Chrome with Metal measured 141.58 → 135.41 MiB. Buffers fell from 25.27 to 19.10 MiB. Textures stayed at 106.66 MiB and renderbuffers at 9.65 MiB. This excludes browser display buffers and driver overhead. The sampled first-person frame drew 287,047 → 97,563 triangles. Frame counts depend on the camera.
 
 ## Intact meshes on High
 

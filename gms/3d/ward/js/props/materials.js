@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { texture } from './textures.js';
+import { propTexture as texture } from './textures.js';
 
 // The whole prop set shares these; colour lives in vertex colours.
 const S = (o) => () => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });

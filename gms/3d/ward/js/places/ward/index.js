@@ -7,6 +7,7 @@ import { createCutaway } from '../../engine/cutaway.js';
 import { setupWardLight } from './light.js';
 import { prepareRoomTextures } from '../../room/textures.js';
 import { prepareRadiance } from '../../room/bake.js';
+import { readableLabels } from './labels.js';
 import { prepareSurfaces } from '../../props/textures.js';
 
 const W = ROOM.w / 2, D = ROOM.d / 2, HALF = 1.62;
@@ -22,13 +23,17 @@ export default {
   mirror: { x: sink.x, y: HALF, z: D - 0.0225, w: 0.462, h: 0.622 },
   prepare: () => ({ rooms: prepareRoomTextures(), things: prepareSurfaces(), light: prepareRadiance() }),
   build() {
+    const labels = readableLabels();
     const room = buildRoom(), hosts = { main: new THREE.Group() }, tracks = new THREE.Group(); hosts.main.name = 'main'; tracks.name = 'tracks'; const group = new THREE.Group(); group.name = 'ward'; group.add(room.group, tracks);
     return {
       group, hosts, solids: room.colliders || [], buildProp,
       hostOf: p => WALL_MOUNTED.has(p.type) ? room.walls[sideOf(p)] : hosts.main, merge: [...Object.values(room.walls), room.ceiling, hosts.main, tracks],
       // rails stay up when a curtain comes down
       placed(p, object) { const t = p.type === 'curtain' && object.getObjectByName('track'); if (t) tracks.attach(t); },
-      light: o => setupWardLight({ ...o, room }),
+      light(o) { labels.collect(o.scene); return setupWardLight({ ...o, room }); },
+      labels,
+      update({ camera }) { labels.update(camera); },
+      sleep: labels.sleep, dispose: labels.dispose,
       cutaway(props) { const c = createCutaway({ room, dims: ROOM }); c.setFree(props); c.addTrack(tracks); c.refresh(); return c; },
     };
   },
