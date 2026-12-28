@@ -5,7 +5,7 @@ import { quat } from '../people/blend/rig.js';
 
 const up = ([x, y, w, h]) => [512 + x, 512 - y - h, w, h];
 export async function fit(person, { sex, outfit }, dress) {
-  const P = await pack('body'), B = person.rig.B;
+  const P = person.parts || await pack('body'), B = person.rig.B;
   // after update(): k 0..1
   let was = 0; person.mouth = k => { B.jaw.quaternion.copy(quat(P.jawAngle * 0.25 * k, 0, 0)); if (person.face) { const n = performance.now(); person.face.apply(Math.min(0.1, (n - was) / 1000)); was = n; } };
   // smiles and brows take a moment to work out, so only those who act have them: see face.js
@@ -14,7 +14,7 @@ export async function fit(person, { sex, outfit }, dress) {
   // feet relaxed forward, under a bed table
   person.toes = () => { for (const b of [B.foot_l, B.foot_r]) b.quaternion.multiply(quat(0.8, 0, 0)); };
   if (!dress) return;
-  const C = await pack(`outfit_${sex}_${outfit === 'nurse' ? 'scrubs' : 'jumper'}`), map = person.meshes[0].material.map, g = map.image.getContext('2d'), r = Object.fromEntries(Object.entries(C.rects).map(([k, v]) => [k, up(v)]));
+  const C = person.parts || await pack(`outfit_${sex}_${outfit === 'nurse' ? 'scrubs' : 'jumper'}`), map = person.meshes[0].material.map, g = map.image.getContext('2d'), r = Object.fromEntries(Object.entries(C.rects).map(([k, v]) => [k, up(v)]));
   const lany = g.getImageData(...r.lany), badge = g.getImageData(...r.badge);
   if (dress.cloth) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = dress.cloth; for (const k of ['front', 'back', 'sl', 'sr', 'll', 'lr']) if (r[k]) g.fillRect(...r[k]); g.restore(); g.putImageData(lany, r.lany[0], r.lany[1]); g.putImageData(badge, r.badge[0], r.badge[1]); }
   const [x, y, w, h] = r.badge; g.fillStyle = '#f4f7f8'; g.fillRect(x + 1, y + h * 0.66, w - 2, h * 0.33); g.textAlign = 'center'; g.fillStyle = '#27343a'; let px = 13; do g.font = `bold ${px}px Arial`; while (g.measureText(dress.name).width > w - 6 && --px > 6); g.fillText(dress.name, x + w / 2, y + h * 0.79); g.font = '8px Arial'; g.fillText(dress.role, x + w / 2, y + h * 0.9); g.textAlign = 'start';

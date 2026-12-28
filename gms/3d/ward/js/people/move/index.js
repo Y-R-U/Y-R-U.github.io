@@ -61,7 +61,7 @@ export function attach(person, { ground = null, seats, beds, age, slow } = {}) {
   function hands(h, late = 0) { h.a = h.b; h.b = Rh() < fisty ? 0.75 + Rh() * 0.25 : stiff + Rh() * 0.10; h.t = -late; h.d = 0.9 + Rh() * 0.7; h.next = 9 + Rh() * 16; }
   const p0 = person.setPose, seat = createSeat(person, { steps, quiet, R: rng(seed + 3), setPose: p0, slow: slow ?? (age === 'old' ? 1.15 : 1) });
   let R = rng(seed), clock = 0, on = 1, still = 1, line = null, iBeat = 0, iPhrase = 0, iEnd = 0, blink = 0, target = null, rest = 'sides', idle = 2.5, slot = 0, last = '', pose = 'stand', lidAngle = 0.5, wait = 0, mouth = null, step = 0, lift = 0, liftTill = 0, uneven = 0, wide = 0, wideTo = 0, wideNext = 1, seen = false, knit = 0, knitTo = 0, blinked = 0, wants = 0;
-  import('../blend/pack.js').then(m => m.pack('body')).then(P => { lidAngle = P.lidAngle; if (person.mouth) mouth = createMouth(person, P.jawAngle); }).catch(e => console.error('ward: mouth', e)); know('opening');
+  if (person.parts) { lidAngle = person.parts.lidAngle; if (person.mouth) mouth = createMouth(person, person.parts.jawAngle); } know('opening');
   const w1 = (o, t) => t <= o.from ? 0 : ease((t - o.from) / o.take) * (t <= o.till ? 1 : 1 - ease((t - o.till) / o.leave));
   const set = (o, q, from, take, till, leave) => { o.q = q; o.from = from; o.take = take; o.till = till; o.leave = leave; };
   // eyes go off for a moment, the head hardly with them; a blink covers the way there or back

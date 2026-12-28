@@ -1,5 +1,6 @@
 // Merv, who has kept Jubilee Park for longer than the trees will admit. Walks his round, waters, clips and sweeps, and puts right what is broken within his sight.
 // The same calls as js/people/family.js, for one person, plus: say(kind), work(id), state, warm (how he feels about the hero, 0..1, for the save), onLine(text, kind).
+import { wornAsMade } from './lite.js';
 import * as THREE from 'three';
 import { clothOf } from './cling.js';
 import { limitArms } from './limits.js';
@@ -91,7 +92,7 @@ function canvasCloth() { const c = document.createElement('canvas'); c.width = 2
   g.strokeStyle = 'rgba(226,214,170,.55)'; g.lineWidth = 1.6; g.setLineDash([5, 3]); g.strokeRect(5, 5, 246, 246); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(64, 130, 128, 52); g.strokeRect(66, 132, 124, 48); g.beginPath(); g.moveTo(128, 132); g.lineTo(128, 180); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
 // clothes are measured on the body as it was made, then follow its bones
-function dress(person, made) {
+export function dress(person, made) {
   const body = person.meshes[0], sk = body.skeleton, B = person.rig.B, at = b => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(b)]).invert()), P = body.geometry.attributes.position, SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight, names = sk.bones.map(b => Object.keys(B).find(k => B[k] === b) || '');
   const head = at(B.head); let top = -9, x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const m of person.meshes) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > head.y) top = max(top, p.getY(i)); }
   const rim = top - 0.075; for (let i = 0; i < P.count; i++) if (P.getY(i) > rim - 0.01 && P.getY(i) < rim + 0.03) { x0 = min(x0, P.getX(i)); x1 = max(x1, P.getX(i)); z0 = min(z0, P.getZ(i)); z1 = max(z1, P.getZ(i)); }
@@ -118,12 +119,13 @@ function tools(person, made) {
   return G;
 }
 
+export const GARDENER = { id: 'gardener', label: 'Gardener', x: 3.7, z: 15.0, yaw: PI, who: { sex: 'man', outfit: 'visitor', seed: 29, skin: 'fair', hair: 'short01', hairColor: 'white', age: 'old', top: '#8a9db0', build: 0.15 } };
 export async function createGardener({ scene, camera, surface, world, player, adopt, quality, labels, turn, prepare, twin = null, warm = 0, random = Math.random }) {
   const facing = () => typeof def.yaw === 'function' ? def.yaw() : def.yaw;
-  const def = { id: 'gardener', label: 'Gardener', x: 3.7, z: 15.0, yaw: PI, who: { sex: 'man', outfit: 'visitor', seed: 29, skin: 'fair', hair: 'short01', hairColor: 'white', age: 'old', top: '#8a9db0', build: 0.15 } };
+  const def = { ...GARDENER };
   const { person } = await makePerson('blend', { ...def.who, quality, turn }, false); await turn?.(true); await (await person.faced()).age(-0.12); await turn?.(true);
-  await measure(person, turn); await turn?.(true); const o = person.object, shadow = createBlobShadow(), made = [], v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); attach(person, { ground: land.at, age: 'old' }); await turn?.(true); const m = person.move; dress(person, made); await turn?.(true); const T = tools(person, made);
-  o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'gardener'; const nets = [...made].filter(m => m.isPoints), kept = nets.map(m => m.material); adopt(o); nets.forEach((m, i) => { m.material = kept[i]; }); if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
+  await measure(person, turn); await turn?.(true); const o = person.object, shadow = createBlobShadow(), made = [], v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); attach(person, { ground: land.at, age: 'old' }); await turn?.(true); const m = person.move; dress(person, made); wornAsMade(person); await turn?.(true); const T = tools(person, made);
+  o.userData.who = def.id; o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'gardener'; const nets = [...made].filter(m => m.isPoints), kept = nets.map(m => m.material); adopt(o); nets.forEach((m, i) => { m.material = kept[i]; }); if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
   const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = def.label; tag.hidden = true; labels.append(tag);
   const n = { id: 'gardener', def, person, o, shadow, tag, label: def.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, still: false, gaze: null, mouth: null, lids: null, act: null, k: { water: 0, clip: 0, sweep: 0, mend: 0 }, come: prepare ? 0 : 1 };
   let nav = null, t = 0, stop = 3, job = null, rest = 2, said = {}, bubble = 0, quietFor = 0, talk = 0, saw = 0, seen = false, met = -99;
@@ -163,7 +165,7 @@ export async function createGardener({ scene, camera, surface, world, player, ad
       while (n.path.length && left > 0) { const [px, pz] = n.path[0], dx = px - def.x, dz = pz - def.z, d = hypot(dx, dz), k = min(1, left / (d || 1)); if (d > 0.01) n.heading = atan2(dx, dz); def.x += dx * k; def.z += dz * k; n.speed = n.pace; left -= d; if (k === 1) n.path.shift(); }
       const walking = n.speed > 0 || n.path.length > 0 && !n.wait; o.position.set(def.x, land.at(def.x, def.z), def.z); shadow.position.set(def.x, o.position.y + 0.014, def.z); if (!n.solid && !walking) settle(); n.stare = max(0, n.stare - dt);
       const want = m.rising ? o.rotation.y : walking ? n.heading ?? o.rotation.y : busy || n.still ? facing() : n.stare > 0 ? atan2(player.pos.x - def.x, player.pos.z - def.z) : facing(), dy = wrap(want - o.rotation.y); o.rotation.y += sign(dy) * min(abs(dy) * (1 - exp(-dt * 5)), dt * 3);
-      sparing.begin(); const step = sparing.due(n, dt, !walking && !busy && abs(dy) < 0.02 && !m.busy && !n.gaze && !n.mouth && talk <= 0); if (step) {
+      sparing.begin(); const step = sparing.due(n, dt, !walking && !busy && abs(dy) < 0.02 && !m.busy && !n.gaze && !n.mouth && talk <= 0, api.quiet || talk > 0); if (step) {
       const gaze = n.gaze?.(); if (gaze) person.look(gaze); else if (n.stare > 0) person.look(v.copy(camera.position).setY(min(camera.position.y, o.position.y + 1.75))); else person.look(busy && busy !== 'look' ? v.set(job?.look[0] ?? def.x, o.position.y + 0.5, job?.look[1] ?? def.z) : null); person.update(step, n.speed); person.mouth?.(n.mouth?.() || (talk > 0 ? 0.35 + 0.35 * sin(t * 17) * sin(t * 5.1) : 0)); const lids = n.lids?.(); if (lids) person.lids?.(lids);
       hands(step, busy, job); }
       shadow.position.set(m.x, land.at(m.x, m.z) + 0.014, m.z); tag.hidden = api.quiet || !(bubble > 0 || n.stare > 0); bubble -= dt; if (bubble <= 0 && bubble > -9) { tag.textContent = def.label; bubble = -10; } if (!tag.hidden) { v.set(def.x, o.position.y + 2.02, def.z).project(camera); tag.hidden = v.z > 1 || abs(v.x) > 1.1 || dist > 16; tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * surface.clientWidth).toFixed(1)}px,${max(30, (1 - v.y) / 2 * surface.clientHeight).toFixed(1)}px)`; }

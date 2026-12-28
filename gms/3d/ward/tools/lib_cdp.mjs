@@ -14,7 +14,7 @@ export async function openPage(port, { w = 384, h = 692, dpr = 2, context = fals
     send, log, net, on, sleep,
     size: (w, h, dpr = 2) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: true }), slow: rate => send('Emulation.setCPUThrottlingRate', { rate }), cache: on => send('Network.setCacheDisabled', { cacheDisabled: !on }),
     before: source => send('Page.addScriptToEvaluateOnNewDocument', { source }),
-    async go(q) { net.length = 0; log.length = 0; await send('Page.navigate', { url: q.startsWith('http') || q === 'about:blank' ? q : BASE + q }); },
+    async go(q) { if (process.env.MORE && q.includes('.html')) q += (q.includes('?') ? '' : '?') + process.env.MORE; net.length = 0; log.length = 0; await send('Page.navigate', { url: q.startsWith('http') || q === 'about:blank' ? q : BASE + q }); },
     async ev(e) { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.exceptionDetails ? 'ERR ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text) : r.result?.value; },
     async until(e, ms = 45000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await page.ev(`(() => { try { return !!(${e}); } catch { return false; } })()`); if (v === true) return true; await sleep(100); } return false; },
     async shot(file, format = file.endsWith('jpg') ? 'jpeg' : 'png') { const s = await send('Page.captureScreenshot', { format }); fs.writeFileSync(file, Buffer.from(s.data, 'base64')); return file; },

@@ -26,8 +26,8 @@ export function createPlayer() {
     back(b, w, at) { ({ character, shadow } = b); character.setPose?.('stand', undefined, true); return this.stand(w, at); },
     stand(w, at) { world = w; const p = world.free(at.x, at.z) ? at : world.nearestFree(at.x, at.z); this.teleport(p.x, p.z); this.face(at.yaw ?? 0); this.autorun = false; return character; },
     // The real body takes over. prepare(object): light, looks and shaders, before anybody can see it. Null if the player has left meanwhile.
-    async embody(scene, prepare = null, turn = null) {
-      const old = character, body = await createHero(turn); await prepare?.(body.object); if (character !== old) { body.dispose?.(); return null; }
+    async embody(scene, prepare = null, turn = null, quality) {
+      const old = character, body = await createHero(turn, quality); await prepare?.(body.object); if (character !== old) { body.dispose?.(); return null; }
       body.setOpacity(0); body.update(0, 0); body.object.position.copy(old.object.position); body.object.rotation.copy(old.object.rotation); old.object.removeFromParent(); scene.add(body.object); return character = body;
     },
     teleport(x, z) { pos.x = x; pos.z = z; vx = vz = speed = shove.x = shove.z = pos.lift = 0; },

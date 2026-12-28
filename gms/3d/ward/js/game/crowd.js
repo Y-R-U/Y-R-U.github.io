@@ -73,7 +73,7 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   // ---- somebody rings
   function ring(to, load, hard) {
     if (!gather()) return false; const ids = CALLER[id()] || (hard && to === 'station' ? ['dad', 'mum'] : (here().calls % 2 ? ['mum', 'dad'] : ['dad', 'mum'])), n = ids.map(k => crew.of(k)).find(o => o?.here); if (!n) return false; for (const o of list) if (o.taken && o !== n) o.crowd.till = Math.max(o.crowd.till, t + 30); queue = [];
-    call = { phase: 'ring', t: 0, by: n, to, load, hard: !!hard, talks: 0, more: 0, place: id() }; take(n, 400); n.crowd.follow = 0; n.crowd.stage = 3; fold(n, false); feel(n, 'worry'); come(n, 2.5, 1.4); if (!hard || to !== 'station' || id() !== 'home') act(n, 'phone'); game.noise?.('dial', n.def); const p = here(); p.calls++; if (id() === 'ward') fetchCop();
+    call = { phase: 'ring', t: 0, by: n, to, load, hard: !!hard, talks: 0, more: 0, place: id() }; take(n, 400); n.crowd.follow = 0; n.crowd.stage = 3; n.crowd.mood = busy; fold(n, false); feel(n, 'worry'); come(n, 2.5, 1.4); if (!hard || to !== 'station' || id() !== 'home') act(n, 'phone'); game.noise?.('dial', n.def); const p = here(); p.calls++; if (id() === 'ward') fetchCop();
     const told = hard && to === 'station' && n.id === 'dad' ? 'police' : 'told'; const face = () => { act(n, null); feel(n, 'sad'); n.crowd.follow = 2.2; say(n, told, 0.5, () => { if (call) { call.phase = 'fair'; call.t = 0; } }); }; if (told === 'police') face(); else say(n, 'ring', 1.6, face); game.tell('react', { what: 'ring', who: n.id, place: id(), to }); return true;
   }
   const fair = () => call.hard ? T.hard : Math.min(T.most, T.fair + call.more);

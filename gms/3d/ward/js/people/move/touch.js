@@ -1,13 +1,14 @@
 // Hands that meet the body from outside: how thick thighs and hips are is measured once on the finished mesh, clothes and all; a hand is 27 small balls.
 //   frame() once a frame, after the legs | lay(i, at, h, fingers, on, over): how far a palm has to come down (or up) to lie, and the fingers bent until they lie too | clear(): the last word, whatever moved the arm
 import * as THREE from 'three';
-import { FINGERS } from './fingers.js';
+import { FINGERS, note } from './fingers.js';
+import { nearest } from '../lite.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, sqrt, atan2, floor, ceil, hypot, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ROWS = 15, COLS = 20, PRESS = 0.0005, N = 27, PALM = 36, HAND = 96, ALL = 108, LEGS = [0, 1, 4, 5];
 
 // Everything measured on the mesh before a hand can lie: eight tables. ahead of attach(), one at a time: await measure(person, turn)
-export async function measure(person, turn) { const { list, table } = tables(person), out = []; for (const q of list) { await turn?.(); out.push(table(...q)); } person.thick = out; }
+export async function measure(person, turn) { if (person.thick || person.marks?.thick) return; const { list, table } = tables(person), out = []; for (const q of list) { await turn?.(); out.push(table(...q)); } person.thick = out; }
 function tables(person) {
-  const B = person.rig.B, m = person.meshes[0], g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, X = g.index.array, PA = P.array, IA = I.array, WA = W.array, FULL = W.normalized ? 255 : 1, len = (x, y, z) => sqrt(x * x + y * y + z * z), bones = m.skeleton.bones, inv = m.skeleton.boneInverses, id = b => bones.indexOf(b), at0 = b => new V().setFromMatrixPosition(inv[id(b)]).negate();
+  const B = person.rig.B, m = person.meshes[0], g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, X = nearest(g), PA = P.array, IA = I.array, WA = W.array, FULL = W.normalized ? 255 : 1, len = (x, y, z) => sqrt(x * x + y * y + z * z), bones = m.skeleton.bones, inv = m.skeleton.boneInverses, id = b => bones.indexOf(b), at0 = b => new V().setFromMatrixPosition(inv[id(b)]).negate();
   // ---- a table for each part: distance of the cloth from the middle, by height and by direction ----
   function table(own, bone, a0, a1, also = null) {      // also: only where these have a hand in it too; that cloth hangs half way between the two
     const o = at0(bone), pick = l => { const s = new Uint8Array(256); for (const b of l) s[id(b)] = 1; return s; }, ids = pick(own), too = also && pick(also), n = P.count, has = new Uint8Array(n), R = new Float32Array(ROWS * COLS), lo = new Float32Array(ROWS * 2).fill(9), hi = new Float32Array(ROWS * 2).fill(-9), pts = [];
@@ -18,9 +19,13 @@ function tables(person) {
     const mid = (a, k) => { const r = clamp((a - a0) / (a1 - a0) * (ROWS - 1), 0, ROWS - 1.001), i = floor(r), f = r - i; return c[i * 2 + k] * (1 - f) + c[i * 2 + 2 + k] * f; };
     for (let q = 0; q < pts.length; q += 3) { const a = pts[q + 1], x = pts[q] - mid(a, 0), z = pts[q + 2] - mid(a, 1), r = Math.round((a - a0) / (a1 - a0) * (ROWS - 1)), w = (atan2(x, z) / (2 * PI) + 1) % 1 * COLS, i = r * COLS + floor(w) % COLS; R[i] = max(R[i], len(x, 0, z)); }
     for (let r = 0; r < ROWS; r++) for (let turn = 0; turn < COLS; turn++) { let gap = false; for (let w = 0; w < COLS; w++) if (!R[r * COLS + w]) { gap = true; R[r * COLS + w] = max(R[r * COLS + (w + 1) % COLS], R[r * COLS + (w + COLS - 1) % COLS]); } if (!gap) break; }
+    return part(R, c, bone, a0, a1, also);
+  }
+  function part(R, c, bone, a0, a1, also) {
     return { R, c, a0, a1, bone, half: !!also, o: new V(), q: new Q(), m: new Float32Array(9), wide: max(...R) + max(...c.map(abs)) };
   }
   const long = B.calf_l.position.length(), rise = at0(B.neck_01).y - at0(B.spine_02).y, list = [[[B.thigh_l], B.thigh_l, -0.04, long + 0.03], [[B.thigh_r], B.thigh_r, -0.04, long + 0.03], [[B.pelvis, B.spine_01], B.pelvis, -0.14, 0.24], [[B.spine_02, B.spine_03], B.spine_02, 0.02 - rise, 0.04], [[B.thigh_l], B.thigh_l, -0.12, 0.26, [B.pelvis, B.spine_01]], [[B.thigh_r], B.thigh_r, -0.12, 0.26, [B.pelvis, B.spine_01]], [[B.calf_l], B.calf_l, -0.05, 0.25], [[B.calf_r], B.calf_r, -0.05, 0.25]];
+  const T = person.marks?.thick; if (T) person.thick = list.map(([, bone, a0, a1, also], i) => part(T[i].R, T[i].c, bone, a0, a1, also));
   return { B, P, IA, WA, id, at0, list, table };
 }
 export function createTouch(person, axes) {
@@ -35,16 +40,19 @@ export function createTouch(person, axes) {
   }
 
   // ---- the balls of a hand: 0-8 palm, 9-23 three to a finger (thumb last), 24-26 wrist and forearm ----
-  const hand = ['l', 'r'].map((s, i) => {
+  const M = person.marks?.hands, hand = ['l', 'r'].map((s, i) => {
+    const known = M?.[i];
     const h = B['hand_' + s], back = axes[i].clone().invert(), d = new V(1, 0, 0).applyQuaternion(back), f = new V(0, 1, 0).applyQuaternion(back), ax = new V().crossVectors(d, f).normalize(), balls = [], top = new Map(), n = P.count, o = at0(h);
-    for (let k = 0; k < n; k++) { let b = 0; for (let j = 1; j < 4; j++) if (WA[k * 4 + j] > WA[k * 4 + b]) b = j; const q = IA[k * 4 + b]; if (!top.has(q)) top.set(q, []); top.get(q).push(k); }
+    if (!known) for (let k = 0; k < n; k++) { let b = 0; for (let j = 1; j < 4; j++) if (WA[k * 4 + j] > WA[k * 4 + b]) b = j; const q = IA[k * 4 + b]; if (!top.has(q)) top.set(q, []); top.get(q).push(k); }
     const near = (b, share) => { const l = (top.get(id(b)) || []).sort((x, y) => x - y); return share(l); }, pct = (l, k) => { l.sort((x, y) => x - y); return l.length ? l[min(l.length - 1, floor(l.length * k))] : 0.01; };
     // the palm is not flat: the point that stands out most in each of nine fields
-    near(h, l => { const e = new V().crossVectors(d, f), long = B['middle_01_' + s].position.dot(d), q = l.map(k => { w.fromBufferAttribute(P, k).sub(o); return [w.dot(d), w.dot(e), w.dot(f), w.clone()]; }), lo = min(...q.map(x => x[1])), hi = max(...q.map(x => x[1])); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let best = null; for (const x of q) if (min(2, max(0, floor(x[0] / long * 3))) === i && min(2, floor((x[1] - lo) / (hi - lo) * 3)) === j && (!best || x[2] > best[2])) best = x; const p = best ? best[3] : d.clone().multiplyScalar((i + 0.5) / 3 * long); balls.push({ p: p.addScaledVector(f, -0.006), r: 0.006 }); } });
-    const fingers = FINGERS.map((name, k) => { const b = [1, 2, 3].map(j => B[`${name}_0${j}_${s}`]), dir = b[1].position.clone().normalize(), o1 = at0(b[0]), dist = []; let far = 0; for (const x of b) near(x, l => l.forEach(q => { w.fromBufferAttribute(P, q).sub(o1); const a = w.dot(dir); far = max(far, a); if (a > 0.012) dist.push(w.addScaledVector(dir, -a).length()); })); const r = pct(dist, 0.8), l1 = b[1].position.length(), l2 = b[2].position.length(); return { b, r, q: [0, 1, 2].map(j => 10 * 0 + 4 + k * 3 + j), tip: dir.clone().multiplyScalar(max(0.004, far - l1 - l2 - r * 0.9)), lever: [l1, l1 + l2, far - r] }; });
-    const fore = near(B['lowerarm_' + s], l => { const e = h.position.length(), x = h.position.clone().normalize(), o2 = at0(B['lowerarm_' + s]); return pct(l.map(q => { w.fromBufferAttribute(P, q).sub(o2); const a = w.dot(x); return a > e - 0.08 ? w.addScaledVector(x, -a).length() : -1; }).filter(q => q > 0), 0.5); });
+    if (known) for (const p of known.balls) balls.push({ p: new V().fromArray(p), r: 0.006 }); else near(h, l => { const e = new V().crossVectors(d, f), long = B['middle_01_' + s].position.dot(d), q = l.map(k => { w.fromBufferAttribute(P, k).sub(o); return [w.dot(d), w.dot(e), w.dot(f), w.clone()]; }), lo = min(...q.map(x => x[1])), hi = max(...q.map(x => x[1])); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let best = null; for (const x of q) if (min(2, max(0, floor(x[0] / long * 3))) === i && min(2, floor((x[1] - lo) / (hi - lo) * 3)) === j && (!best || x[2] > best[2])) best = x; const p = best ? best[3] : d.clone().multiplyScalar((i + 0.5) / 3 * long); balls.push({ p: p.addScaledVector(f, -0.006), r: 0.006 }); } });
+    const fingers = FINGERS.map((name, k) => { const b = [1, 2, 3].map(j => B[`${name}_0${j}_${s}`]), dir = b[1].position.clone().normalize(), o1 = at0(b[0]), dist = []; let far = 0; for (const x of b) near(x, l => l.forEach(q => { w.fromBufferAttribute(P, q).sub(o1); const a = w.dot(dir); far = max(far, a); if (a > 0.012) dist.push(w.addScaledVector(dir, -a).length()); })); const r = known ? known.fingers[k][0] : pct(dist, 0.8); if (known) far = known.fingers[k][1]; const l1 = b[1].position.length(), l2 = b[2].position.length(); return { b, r, far, q: [0, 1, 2].map(j => 10 * 0 + 4 + k * 3 + j), tip: dir.clone().multiplyScalar(max(0.004, far - l1 - l2 - r * 0.9)), lever: [l1, l1 + l2, far - r] }; });
+    const fore = known ? known.fore : near(B['lowerarm_' + s], l => { const e = h.position.length(), x = h.position.clone().normalize(), o2 = at0(B['lowerarm_' + s]); return pct(l.map(q => { w.fromBufferAttribute(P, q).sub(o2); const a = w.dot(x); return a > e - 0.08 ? w.addScaledVector(x, -a).length() : -1; }).filter(q => q > 0), 0.5); });
     return { s, g: i ? -1 : 1, ax, balls, fingers, fore, col: B['clavicle_' + s], up: B['upperarm_' + s], lo: B['lowerarm_' + s], hand: h, C: new Float32Array(N * 4), at: new V(), h: new Q(), q0: new Q(), q1: new Q(), q2: new Q(), sh: new V(), el: new V(), push: new V(), vel: new V(), quat: fingers.flatMap(x => x.b.map(b => b.quaternion)) };
   });
+
+  if (!M) note(person, 'hands', hand.map(H => ({ balls: H.balls.map(b => b.p.toArray()), fingers: H.fingers.map(F => [F.r, F.far]), fore: H.fore }))); if (!person.marks) note(person, 'thick', knees);
 
   const qr = new Q(), qp = new Q(), qc = new Q(), q = new Q(), q3 = new Q(), pp = new V(), cp = new V(), p = new V(), a = new V(), b = new V(), n = new V(), side = new V(), spine = [B.spine_01, B.spine_02, B.spine_03];
   const turned = ({ m, q: { x, y, z, w } }) => { m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + z * w); m[2] = 2 * (x * z - y * w); m[3] = 2 * (x * y - z * w); m[4] = 1 - 2 * (x * x + z * z); m[5] = 2 * (y * z + x * w); m[6] = 2 * (x * z + y * w); m[7] = 2 * (y * z - x * w); m[8] = 1 - 2 * (x * x + y * y); };

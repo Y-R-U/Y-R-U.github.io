@@ -24,7 +24,7 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
     const key = pool.key('npc', def.id, def.by, def.who, def.dress, quality), had = pool.take(key), { person, label } = had || await makePerson(def.by, { ...def.who, quality, turn }, null, def.dress); def = { ...def };
     if (had) pool.fresh(person); else { if (off.signal.aborted) { person.dispose?.(); return; } await turn?.(true); if (def.by === 'blend') { await measure(person, turn); attach(person, { ground: land.at, age: def.who.age }); await turn?.(true); } }
     const o = person.object, shadow = had?.shadow || createBlobShadow(); shadow.visible = true;
-    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc';
+    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'npc'; o.userData.who = def.id;
     shadow.position.set(def.x, land.at(def.x, def.z) + 0.012, def.z);
     lighting.adopt?.(o); if (had) person.move?.snap(); else { await prepare?.(o); await prepare?.(shadow); } if (off.signal.aborted) { person.dispose?.(); return; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = label; tag.hidden = true; labels.append(tag);
@@ -79,7 +79,7 @@ export function createNpcs({ scene, camera, surface, world, player, lighting, qu
         n.stare = Math.max(0, n.stare - dt);
         const want = m?.rising ? n.o.rotation.y : walking ? n.heading ?? n.def.yaw : n.still ? n.def.yaw : n.stare > 0 ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : n.def.yaw, d = wrap(want - n.o.rotation.y);
         n.o.rotation.y += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 5)), dt * 3.2);
-        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m?.busy && !n.gaze && !n.mouth); if (step) {
+        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m?.busy && !n.gaze && !n.mouth, api.quiet); if (step) {
         const gaze = n.gaze?.(); n.person.look?.(gaze || (n.stare > 0 ? v.set(camera.position.x, Math.min(camera.position.y, 1.75), camera.position.z) : null));
         n.person.update(step, n.speed); const lids = n.lids?.(), mouth = n.mouth?.(); if (n.person.mouth && !contest) n.person.mouth(mouth || 0); if (lids) n.person.lids?.(lids); if (n.def.toes) n.person.toes?.(); }
         if (m) { n.shadow.position.x = m.x; n.shadow.position.z = m.z; if (!land.flat) n.shadow.position.y = land.at(m.x, m.z) + 0.03; }

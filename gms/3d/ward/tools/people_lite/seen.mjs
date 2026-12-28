@@ -1,0 +1,4 @@
+// How much of the present mesh nobody ever sees.   node tools/people_lite/seen.mjs nurse,dad
+import { make } from './cast.mjs'; import { postures, seen } from './shapes.mjs';
+const { attach } = await import('../../js/people/move/index.js');
+for (const id of (process.argv[2] || 'nurse').split(',')) { const p = await make(id), l = await postures(p, attach), t0 = performance.now(), g = p.meshes[0].geometry, I = g.index.array, s = seen(I, l, 0), K = g.attributes.kind, n = [0, 0, 0, 0], a = [0, 0, 0, 0]; for (let t = 0; t < s.length; t++) { const k = K.getY(I[t * 3]) > 0.5 ? 1 : K.getX(I[t * 3]) > 0.5 ? 0 : g.attributes.uv.getX(I[t * 3]) < 0.5 ? 2 : 3; a[k]++; if (!s[t]) n[k]++; } console.log(id, 'never seen: skin', n[0], 'of', a[0], '| eyes', n[1], 'of', a[1], '| mouth', n[2], 'of', a[2], '| cloth and shoes', n[3], 'of', a[3], (performance.now() - t0).toFixed(0) + ' ms'); }

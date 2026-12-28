@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { pack, stats } from './pack.js';
 import { atlas, TEETH, hairTexture, bodyMaterial, hairMaterial, SKINS, HAIRCOL, EYECOL } from './look.js';
 import { createRig, POSES } from './rig.js';
+import { levelFor, light, lighter } from '../lite.js';
 export { stats, SKINS, HAIRCOL, EYECOL, POSES };
 export const HAIRS = { man: ['short01', 'short02', 'short03', 'short04', 'afro01'], woman: ['ponytail01', 'braid01', 'long01', 'bob02', 'short03'] };
 const FACE = ['nosew', 'nosel', 'nosehump', 'eyesp', 'brow', 'jaw', 'chin', 'cheek', 'bones', 'lips', 'mouthw', 'chinout'];
@@ -22,18 +23,11 @@ function normals(P, I) {     // smooth normals welded by position, so uv seams s
   for (let i = 0; i < n; i++) { const q = id[i] * 3, l = Math.hypot(A[q], A[q + 1], A[q + 2]) || 1; out[i * 3] = A[q] / l; out[i * 3 + 1] = A[q + 1] / l; out[i * 3 + 2] = A[q + 2] / l; } return out;
 }
 
-export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'light', hair, hairColor, eyes, seed = 1, quality = 'high', age, top, legs, shoes, build, turn = null } = {}) {
-  sex = sex === 'woman' ? 'woman' : 'man'; const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], dark = ['dark', 'deep', 'brown'].includes(skin);
-  const file = outfit === 'nurse' ? 'scrubs' : ['casual', 'coat'].includes(outfit) ? outfit : outfit === 'visitor' ? (top === 'tee' || (!top && r() < 0.35) ? 'tee' : 'jumper') : 'pyjamas', style = HAIRS[sex].includes(hair) || Object.values(HAIRS).flat().includes(hair) ? hair : pick(sex === 'man' ? (dark ? ['short04', 'afro01', 'short01'] : ['short01', 'short02', 'short04']) : outfit === 'nurse' ? ['ponytail01', 'ponytail01', 'braid01'] : ['long01', 'braid01', 'ponytail01']);
-  const old = age === 'old' || (age === undefined && outfit !== 'nurse' && r() < 0.0), hc = HAIRCOL[hairColor] || hairColor || (old ? HAIRCOL.grey : HAIRCOL[pick(dark || skin === 'medium' || skin === 'tan' ? ['black', 'black', 'darkbrown'] : ['darkbrown', 'brown', 'chestnut', 'blond', 'black', 'auburn'])]);
-  const ec = EYECOL[eyes] || EYECOL[pick(dark || skin === 'medium' || skin === 'tan' ? ['brown', 'dark'] : ['brown', 'hazel', 'blue', 'green', 'grey'])];
-  const [P, C, H] = await Promise.all([pack('body'), pack(`outfit_${sex}_${file}`), pack('hair_' + style)]);
-
+const geo = (p, nn, u, j, w, i, kind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true)); g.setIndex(new THREE.BufferAttribute(i, 1)); if (kind) g.setAttribute('kind', new THREE.BufferAttribute(kind, 4, true)); return g; };
+// the whole body out of the full files: for the tools, for ?lite=0 and 10, and for anybody without a file of his own (tools/people_lite/bake.mjs)
+async function whole({ sex, file, style, mw, macro, turn, mend }) {
+  await mend?.(); const [P, C, H] = await Promise.all([pack('body'), pack(`outfit_${sex}_${file}`), pack('hair_' + style)]);
   await turn?.();
-  // ---- bake this person's shape ----
-  const mw = {}; for (const k of FACE) { const v = (r() + r() - 1) * 0.62; mw[k + (v < 0 ? '-' : '+')] = Math.abs(v); }
-  { const b = (mw['brow+'] || 0) - (mw['brow-'] || 0) * 0.5 + 0.45; delete mw['brow-']; mw['brow+'] = b; mw.smile = 0.10 + r() * 0.12; }
-  const bw = build ?? (r() + r() - 1) * 0.6, macro = { [bw > 0 ? 'heavy' : 'slim']: Math.min(1, Math.abs(bw)) }; if (old) macro.old = 0.62;
   const base = P.a['pos_' + sex], pos = Float32Array.from(base), nb = pos.length / 3;
   for (const k in mw) { const d = P.a[`m_${sex}_${k}`], ix = P.a[`mi_${sex}_${k}`]; for (let i = 0; i < ix.length; i++) for (let j = 0; j < 3; j++) pos[ix[i] * 3 + j] += d[i * 3 + j] * mw[k]; }
   for (const k in macro) { const d = P.a[`m_${sex}_${k}`]; for (let i = 0; i < d.length; i++) pos[i] += d[i] * macro[k]; }
@@ -55,33 +49,43 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   for (let i = 0; i < n; i++) { const k = from[i] - nb + 80; if (k < 0 || k > 59) continue; const x = [-1, -0.82, -0.62, -0.42, -0.2, 0.2, 0.42, 0.62, 0.82, 1][k % 10], r = k / 10 | 0; gu[i * 2] = (TEETH[0] + TEETH[2] * (0.5 + 0.48 * x)) / 1024; gu[i * 2 + 1] = (TEETH[1] + TEETH[3] * (1 - [0.04, 0.2, 0.46, 0.54, 0.75, 0.96][r])) / 512; }
   gp.set(cp, n * 3); gn.set(cn, n * 3); gk.set(C.a.kind, n * 4); gj.set(C.a.joints, n * 4); gw.set(C.a.weights, n * 4); for (let i = 0; i < m; i++) { gu[(n + i) * 2] = 0.5 + C.a.uv[i * 2] * 0.5; gu[(n + i) * 2 + 1] = C.a.uv[i * 2 + 1]; }
   for (const v of C.a.index) idx.push(v + n);
-  const geo = (p, nn, u, j, w, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(j, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4, true)); g.setIndex(new THREE.BufferAttribute(i, 1)); return g; };
-  const g1 = geo(gp, gn, gu, gj, gw, new Uint16Array(idx)); g1.setAttribute('kind', new THREE.BufferAttribute(gk, 4, true));
-  const hp = Float32Array.from(H.a['pos_' + sex]), near = H.a.near, hcol = new Float32Array(hp.length), HC = new THREE.Color(hc), sh = H.a.shade;
-  for (let i = 0; i < hp.length / 3; i++) { const v = near[i]; for (let j = 0; j < 3; j++) { hp[i * 3 + j] += pos[v * 3 + j] - base[v * 3 + j]; hcol[i * 3 + j] = sh[i] ? HC.toArray()[j] * 1.55 * (sh[i] / 255) : 0.016; } }
+  const g1 = geo(gp, gn, gu, gj, gw, new Uint16Array(idx), gk);
+  const hp = Float32Array.from(H.a['pos_' + sex]), near = H.a.near;
+  for (let i = 0; i < hp.length / 3; i++) { const v = near[i]; for (let j = 0; j < 3; j++) { hp[i * 3 + j] += pos[v * 3 + j] - base[v * 3 + j]; } }
   // lashes: the last 2 x 45 points, three rows from the lid outwards; a third shorter and finer at the ends of the eye
   { const n = hp.length / 3; for (let e = 0; e < 2; e++) for (let r = 1; r < 3; r++) for (let i = 0; i < 15; i++) { const o = (n - 90 + e * 45 + i) * 3, q = o + r * 45, k = 0.30 + 0.25 * Math.abs(i / 7 - 1) ** 3; for (let j = 0; j < 3; j++) hp[q + j] += (hp[o + j] - hp[q + j]) * k; } }
-  const g2 = geo(hp, H.a['nor_' + sex], H.a.uv, H.a.joints, H.a.weights, H.a.index); g2.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
+  // ---- measured body facts for the rig ----
+  const at = b => J[b], sole = C.ground, bodyLow = (yc, test) => { let v = -9; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - yc) < 0.05 && test(cp[i * 3], cp[i * 3 + 2])) v = Math.max(v, -cp[i * 3 + 2]); return v; };
+  const back = bodyLow(at('thigh_l')[1], () => true) + at('thigh_l')[2], front = (() => { let v = -9; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - at('spine_02')[1]) < 0.05) v = Math.max(v, cp[i * 3 + 2]); return v - at('thigh_l')[2]; })(), hipw = (() => { let v = 0; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - at('thigh_l')[1]) < 0.06 && Math.abs(cp[i * 3]) < 0.27) v = Math.max(v, Math.abs(cp[i * 3])); return Math.min(v, 0.24); })(), thigh = (() => { let v = 0; const y = (at('thigh_l')[1] + at('calf_l')[1]) / 2 - 0.05; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - y) < 0.04) v = Math.max(v, cp[i * 3 + 2] - (at('thigh_l')[2] + at('calf_l')[2]) / 2); return v; })();
+  return { g1, g2: geo(hp, H.a['nor_' + sex], H.a.uv, H.a.joints, H.a.weights, H.a.index), shade: H.a.shade, J, facts: { sole, back, front, hipw, thigh }, bones: P.bones, from, roots: near, parts: { lidAngle: P.lidAngle, jawAngle: P.jawAngle, brow: P.brow[sex], eye: P.rects.eye, rects: C.rects } };
+}
+export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'light', hair, hairColor, eyes, seed = 1, quality = 'high', age, top, legs, shoes, build, lite, study = false, mend = null, turn = null } = {}) {
+  sex = sex === 'woman' ? 'woman' : 'man'; const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], dark = ['dark', 'deep', 'brown'].includes(skin);
+  const file = outfit === 'nurse' ? 'scrubs' : ['casual', 'coat'].includes(outfit) ? outfit : outfit === 'visitor' ? (top === 'tee' || (!top && r() < 0.35) ? 'tee' : 'jumper') : 'pyjamas', style = HAIRS[sex].includes(hair) || Object.values(HAIRS).flat().includes(hair) ? hair : pick(sex === 'man' ? (dark ? ['short04', 'afro01', 'short01'] : ['short01', 'short02', 'short04']) : outfit === 'nurse' ? ['ponytail01', 'ponytail01', 'braid01'] : ['long01', 'braid01', 'ponytail01']);
+  const old = age === 'old' || (age === undefined && outfit !== 'nurse' && r() < 0.0), hc = HAIRCOL[hairColor] || hairColor || (old ? HAIRCOL.grey : HAIRCOL[pick(dark || skin === 'medium' || skin === 'tan' ? ['black', 'black', 'darkbrown'] : ['darkbrown', 'brown', 'chestnut', 'blond', 'black', 'auburn'])]);
+  const ec = EYECOL[eyes] || EYECOL[pick(dark || skin === 'medium' || skin === 'tan' ? ['brown', 'dark'] : ['brown', 'hazel', 'blue', 'green', 'grey'])];
+  const mw = {}; for (const k of FACE) { const v = (r() + r() - 1) * 0.62; mw[k + (v < 0 ? '-' : '+')] = Math.abs(v); }
+  { const b = (mw['brow+'] || 0) - (mw['brow-'] || 0) * 0.5 + 0.45; delete mw['brow-']; mw['brow+'] = b; mw.smile = 0.10 + r() * 0.12; }
+  const bw = build ?? (r() + r() - 1) * 0.6, macro = { [bw > 0 ? 'heavy' : 'slim']: Math.min(1, Math.abs(bw)) }; if (old) macro.old = 0.62;
+  const level = levelFor(quality, lite), key = { sex, file, style, mw, macro }, made = !study && await light(key, level, geo) || await whole({ ...key, turn, mend }), { g1, g2, J, parts, from, roots } = made, { sole, back, front, hipw, thigh } = made.facts;
+  { const HC = new THREE.Color(hc).toArray(), sh = made.shade, c = new Float32Array(sh.length * 3); for (let i = 0; i < sh.length; i++) for (let j = 0; j < 3; j++) c[i * 3 + j] = sh[i] ? HC[j] * 1.55 * (sh[i] / 255) : 0.016; g2.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
 
   await turn?.();
   // ---- looks ----
   const colors = outfit === 'nurse' ? { top: '#4d8fcc', leg: '#4d8fcc', name: pick(NAMES[sex]) } : outfit === 'casual' ? { top: '#ffffff', leg: '#ffffff' } : outfit === 'coat' ? { top: top || '#59616b', leg: '#ffffff', hood: 1, shoe: shoes || '#8a6a58' } : outfit === 'visitor' ? { top: top && top[0] === '#' ? top : pick(TOPS), leg: pick(['#ffffff', '#b9bfcc', '#d9d2c6']) } : { top: pick(['#d3e4ef', '#dcebe6', '#e2e4f0']), leg: '' }; if (!colors.leg) colors.leg = colors.top; if (legs) colors.uniform = legs;
   if (outfit === 'nurse' && r() < 0.35) colors.top = colors.leg = '#4fb0aa';
-  const fade = { value: 1 }, tex = await atlas({ sex, outfit, file, P, C, eyeCol: ec, hairCol: new THREE.Color(hc).multiplyScalar(0.62), skin, brow: Math.floor(r() * 3), stubble: sex === 'man' ? [0, 0.05, 0.11, 0.18][Math.floor(r() * 4)] : 0, aged: old, colors, lod: quality, turn });
-  const mat = bodyMaterial({ ...tex, fade, hair: hc, eyeRect: P.rects.eye }), hmap = await hairTexture(style), hmat = hairMaterial({ map: hmap, fade });
+  const fade = { value: 1 }, tex = await atlas({ sex, outfit, file, P: { brow: { [sex]: parts.brow }, rects: { eye: parts.eye } }, C: parts, eyeCol: ec, hairCol: new THREE.Color(hc).multiplyScalar(0.62), skin, brow: Math.floor(r() * 3), stubble: sex === 'man' ? [0, 0.05, 0.11, 0.18][Math.floor(r() * 4)] : 0, aged: old, colors, lod: quality, turn });
+  const mat = bodyMaterial({ ...tex, fade, hair: hc, eyeRect: parts.eye }), hmap = await hairTexture(style), hmat = hairMaterial({ map: hmap, fade });
 
   await turn?.();
-  // ---- measured body facts for the rig ----
-  const at = b => J[b], sole = C.ground, bodyLow = (yc, test) => { let v = -9; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - yc) < 0.05 && test(cp[i * 3], cp[i * 3 + 2])) v = Math.max(v, -cp[i * 3 + 2]); return v; };
-  const back = bodyLow(at('thigh_l')[1], () => true) + at('thigh_l')[2], front = (() => { let v = -9; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - at('spine_02')[1]) < 0.05) v = Math.max(v, cp[i * 3 + 2]); return v - at('thigh_l')[2]; })(), hipw = (() => { let v = 0; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - at('thigh_l')[1]) < 0.06 && Math.abs(cp[i * 3]) < 0.27) v = Math.max(v, Math.abs(cp[i * 3])); return Math.min(v, 0.24); })(), thigh = (() => { let v = 0; const y = (at('thigh_l')[1] + at('calf_l')[1]) / 2 - 0.05; for (let i = 0; i < m; i++) if (Math.abs(cp[i * 3 + 1] - y) < 0.04) v = Math.max(v, cp[i * 3 + 2] - (at('thigh_l')[2] + at('calf_l')[2]) / 2); return v; })();
-  const info = { sole, butt: back * 0.93, back, belly: back + front * 0.92, hipw, heel: 0.075, thigh, lidAngle: P.lidAngle, jawAngle: P.jawAngle, lid: (sex === 'man' ? -0.12 : 0.0) + r() * 0.08, gaze: 0.02 };
-  const rig = createRig(P.bones, J, info, r), object = new THREE.Group(), body = new THREE.Group(), skel = new THREE.Skeleton(rig.bones, P.bones.map(b => new THREE.Matrix4().makeTranslation(...J[b]).invert()));
-  const height0 = P.joints[sex].tips.head[1], want = sex === 'man' ? 1.71 + r() * 0.09 : 1.65 + r() * 0.065, scale = want / (sex === 'man' ? 1.74 : 1.61);
+  const info = { sole, butt: back * 0.93, back, belly: back + front * 0.92, hipw, heel: 0.075, thigh, lidAngle: parts.lidAngle, jawAngle: parts.jawAngle, lid: (sex === 'man' ? -0.12 : 0.0) + r() * 0.08, gaze: 0.02 };
+  const rig = createRig(made.bones, J, info, r), object = new THREE.Group(), body = new THREE.Group(), skel = new THREE.Skeleton(rig.bones, made.bones.map(b => new THREE.Matrix4().makeTranslation(...J[b]).invert()));
+  const want = sex === 'man' ? 1.71 + r() * 0.09 : 1.65 + r() * 0.065, scale = want / (sex === 'man' ? 1.74 : 1.61);
   body.scale.setScalar(scale); body.position.y = -sole * scale; body.add(rig.B.Root); object.add(body); object.name = 'person';
   const meshes = [[g1, mat, 'body'], [g2, hmat, 'hair']].map(([g, mm, nme]) => { const s = new THREE.SkinnedMesh(g, mm); s.name = nme; s.frustumCulled = false; s.castShadow = s.receiveShadow = false; s.bind(skel, new THREE.Matrix4()); body.add(s); return s; });
   let target = null, speedV = 0;
   const api = {
-    object, height: want, poses: POSES, meshes, rig, roots: near, info: { sex, outfit, skin, hair: style, seed, tris: (idx.length + H.a.index.length) / 3, drawCalls: 2, texels: tex.px + hmap.image.width * hmap.image.height, morphs: { ...mw, ...macro } },
+    object, height: want, poses: POSES, meshes, rig, roots, parts, marks: made.marks || null, lite: null, info: { sex, outfit, skin, hair: style, seed, tris: (g1.index.count + g2.index.count) / 3, drawCalls: 2, texels: tex.px + hmap.image.width * hmap.image.height, morphs: { ...mw, ...macro } },
     get phase() { return rig.st.phase; }, get pose() { return rig.pose; },
     setOpacity(o) { fade.value = o; object.visible = o > 0.02; },
     setPose(name, opts, snap) { if (POSES.includes(name)) rig.setPose(name, opts && scaleOpts(opts), snap); },
@@ -92,6 +96,7 @@ export async function createPerson({ sex = 'man', outfit = 'patient', skin = 'li
   };
   const scaleOpts = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, ['seat', 'depth', 'surface', 'hinge'].includes(k) ? v / scale : v]));
   for (const k of ['sit', 'lie']) Object.assign(rig.opts[k], scaleOpts(rig.opts[k]));
+  if (made.worn) made.worn(api); else { const { shade, facts, bones } = made; api.whole = { file, shade, J, facts, bones }; } if (level && !made.worn) await lighter(api, { sex, file, style, from, roots, level, turn });
   api.update(0, 0); return api;
 }
 // The shape js/engine/player.js expects.

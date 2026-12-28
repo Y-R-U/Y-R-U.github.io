@@ -8,6 +8,7 @@ import { clothOf } from './cling.js';
 import { createBlobShadow } from '../engine/blob.js';
 import { createSparing } from '../engine/sparing.js';
 import { land } from '../engine/land.js';
+import { wornAsMade } from './lite.js';
 import { pool } from '../engine/pool.js';
 import { createNav, boundsOf } from '../mobs/nav.js';
 const S = Math.PI / 2, R = 0.21, HALF = 0.17, STARE = 6, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -18,7 +19,7 @@ export const FAMILY = [
 ];
 
 // what they always have on them: Dad a roll of tape, worn like a bracelet; Mum a tea towel over her shoulder, and a mug when she carries one
-function belongings(id, person) {
+export function belongings(id, person) {
   const B = person.rig.B, made = [], mesh = (g, color, rough, more) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: rough, ...more })); m.castShadow = m.receiveShadow = false; made.push(m); return m; };
   if (id === 'dad') { const d = B.hand_l.position.clone().normalize(), l = B.hand_l.position.length(), roll = mesh(new THREE.LatheGeometry([[0.040, -0.020], [0.053, -0.021], [0.054, 0], [0.053, 0.021], [0.040, 0.020]].map(p => new THREE.Vector2(...p)), 28), '#8f969b', 0.42, { metalness: 0.2 }), core = mesh(new THREE.CylinderGeometry(0.0405, 0.0405, 0.040, 28, 1, true), '#b08d5e', 0.95, { side: THREE.DoubleSide }); roll.add(core); roll.quaternion.setFromUnitVectors(Y, d); roll.position.copy(d).multiplyScalar(l - 0.03); B.lowerarm_l.add(roll); }
   // the broken half of a big pot, for sitting in: jagged rim, earth, a squashed geranium
@@ -46,8 +47,8 @@ function cloth(person, map, made) {
 export async function createFamily({ cast = FAMILY, scene, camera, surface, world, player, adopt, quality, labels, turn, prepare }) {
   const list = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), a = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), box = new THREE.Box3(), hit = new THREE.Vector3(), off = new AbortController(), taps = new Map(), sparing = createSparing(camera); let nav = null, near = null;
   for (const d of cast) {
-    const key = pool.key('family', d.id, d.who, d.young, quality), had = pool.take(key), { person } = had || await makePerson('blend', { ...d.who, quality, turn }, false); if (had) pool.fresh(person); else { await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); await measure(person, turn); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); } const def = { ...d }, o = person.object, shadow = had?.shadow || createBlobShadow(), own = had?.own || (d.wear ? d.wear(person) : belongings(d.id, person)); if (own.mug) own.mug.visible = false; if (own.tub) own.tub.visible = false;
-    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; adopt(o); if (had) { person.move.snap(); shadow.visible = true; } else if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
+    const key = pool.key('family', d.id, d.who, d.young, quality), had = pool.take(key), { person } = had || await makePerson('blend', { ...d.who, quality, turn }, false); if (had) pool.fresh(person); else { await turn?.(true); await (await person.faced()).age(...(d.who.age === 'old' ? [-d.young] : [-0.22 * d.young, 0.042])); await turn?.(true); await measure(person, turn); await turn?.(true); attach(person, { ground: land.at, age: d.who.age }); await turn?.(true); } const def = { ...d }, o = person.object, shadow = had?.shadow || createBlobShadow(), own = had?.own || (d.wear ? d.wear(person) : belongings(d.id, person)); if (!had) wornAsMade(person); if (own.mug) own.mug.visible = false; if (own.tub) own.tub.visible = false;
+    o.position.set(def.x, land.at(def.x, def.z), def.z); o.rotation.y = def.yaw; o.userData.dynamic = true; o.name = 'family'; o.userData.who = d.id; adopt(o); if (had) { person.move.snap(); shadow.visible = true; } else if (prepare) { o.visible = false; await prepare(o); await prepare(shadow); o.visible = true; } scene.add(o, shadow);
     const tag = document.createElement('div'); tag.className = 'npc-tag'; tag.textContent = d.label; tag.hidden = true; labels.append(tag);
     list.push({ kin: key, id: d.id, def, person, o, shadow, own, tag, label: d.label, stare: 0, solid: false, rect: null, path: [], pace: 1, speed: 0, here: true, gaze: null, mouth: null, lids: null, still: false, bend: 0, bent: 0, carry: false, held: 0, floor: false, low: 0, come: prepare ? 0 : 1 });
   }
@@ -79,7 +80,7 @@ export async function createFamily({ cast = FAMILY, scene, camera, surface, worl
         while (n.path.length && left > 0) { const [px, pz] = n.path[0], dx = px - n.def.x, dz = pz - n.def.z, d = Math.hypot(dx, dz), k = Math.min(1, left / (d || 1)); if (d > 0.01) n.heading = Math.atan2(dx, dz); n.def.x += dx * k; n.def.z += dz * k; n.speed = n.pace; left -= d; if (k === 1) n.path.shift(); }
         const walking = n.speed > 0 || n.path.length > 0 && !n.wait; n.o.position.set(n.def.x, land.at(n.def.x, n.def.z), n.def.z); n.shadow.position.set(n.def.x, n.o.position.y + 0.014, n.def.z); if (!n.solid && !walking) settle(n); n.stare = Math.max(0, n.stare - dt);
         const want = m.rising ? n.o.rotation.y : walking ? n.heading ?? n.o.rotation.y : n.still ? n.def.yaw : n.stare > 0 && !n.bend ? Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z) : typeof n.def.yaw === 'function' ? n.def.yaw() : n.def.yaw, d = wrap(want - n.o.rotation.y); n.o.rotation.y += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-dt * 5)), dt * 3);
-        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m.busy && !n.gaze && !n.mouth); if (step) {
+        const step = sparing.due(n, dt, !walking && Math.abs(d) < 0.02 && !m.busy && !n.gaze && !n.mouth, api.quiet); if (step) {
         const gaze = n.gaze?.(); n.person.look(gaze || (n.stare > 0 ? v.copy(camera.position).setY(Math.min(camera.position.y, n.o.position.y + 1.75)) : null)); n.person.update(step, n.speed); const lids = n.lids?.(); n.person.mouth(n.mouth?.() || 0); if (lids) n.person.lids?.(lids);
         // stooping over something, and an arm that holds a mug
         const B = n.person.rig.B; n.bent += (n.bend - n.bent) * (1 - Math.exp(-step * 4)); n.held += ((n.carry ? 1 : 0) - n.held) * (1 - Math.exp(-step * 5));

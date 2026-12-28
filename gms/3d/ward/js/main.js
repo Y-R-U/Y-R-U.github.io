@@ -107,7 +107,7 @@ async function start() {
     return s;
   }
 
-  const dressed = (s, here, turn) => player.embody(here, async o => { s.twin.paintPerson(o, true); s.lighting.setPlayer(o); await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); }, turn);
+  const dressed = (s, here, turn) => player.embody(here, async o => { s.twin.paintPerson(o, true); s.lighting.setPlayer(o); await forge.build(here, forge.meshes(o), turn, { whole: false, draw: false }); }, turn, quality);
   // the hero puts on something else (heroWears) where he stands
   async function redress() { const s = stage, old = player.character; if (!s || bodily !== s) return; const body = await dressed(s, scene, turn); if (!body) return; old.dispose?.(); game.body(body); game.fight.hold?.enter(body); }
   const spotOf = (place, at) => at?.x !== undefined ? at : place.spawns[at] || place.spawns.start, worldOf = (place, was) => !place.skin || crowd === 'off' && !save.data.places[place.id] ? 'real' : was || save.data.world;

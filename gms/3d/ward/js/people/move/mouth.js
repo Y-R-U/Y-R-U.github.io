@@ -1,6 +1,6 @@
 // The lower face and the brows: six small bones made from the finished mesh, like the fingers. Nothing to download; smiles stay with js/story/face.js, which moves the mesh itself.
 import * as THREE from 'three';
-import { exact } from './fingers.js';
+import { exact, note } from './fingers.js';
 const { min, max, abs, exp, hypot } = Math, NAMES = ['lip_up', 'lip_low', 'corner_l', 'corner_r', 'brow_l', 'brow_r'], gauss = (d, r) => exp(-d * d / (r * r));
 // jaw 0..1, then millimetres: upper lip up, lower lip up, corners out, lips forward; [how much it insists, for how long (s)]
 const SHAPES = {
@@ -20,8 +20,8 @@ export function createMouth(person, jawAngle) {
   const near = [], jw = i => { let w = 0; for (let j = 0; j < 4; j++) if (si.getComponent(i, j) === J) w += sw.getComponent(i, j); return w; }, lids = i => { for (let j = 0; j < 4; j++) if (/^lid/.test(bones[si.getComponent(i, j)].name) && sw.getComponent(i, j) > 0.01) return true; return false; }, H = new Set(['head', 'jaw', 'lid_l', 'lid_r', 'neck_01'].map(n => id.get(n)));
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); if (abs(x) > 0.09 || y < eye.y - 0.13 || y > eye.y + 0.07 || z < eye.z - 0.035) continue; let head = 0; for (let j = 0; j < 4; j++) if (H.has(si.getComponent(i, j))) head += sw.getComponent(i, j); if (head > 0.8) near.push([i, abs(x), y, z, Math.sign(x), jw(i), lids(i)]); }
   // the line between the lips is where the jaw's skin stops
-  let seam = -9, front = -9, cx = 0; for (const [, x, y, z, , w] of near) if (x < 0.003 && w > 0.6 && y > seam && z > eye.z) { seam = y; front = z; }
-  const low = near.filter(v => v[5] > 0.6 && abs(v[2] - seam) < 0.009), up = near.filter(v => v[5] < 0.25 && abs(v[2] - seam) < 0.009); for (const a of low) if (a[1] > cx && up.some(b => b[4] === a[4] && hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.0025)) cx = a[1]; cx = min(0.032, max(0.018, cx));
+  let seam = -9, front = -9, cx = 0; if (person.marks?.mouth) [seam, front, cx] = person.marks.mouth; else { for (const [, x, y, z, , w] of near) if (x < 0.003 && w > 0.6 && y > seam && z > eye.z) { seam = y; front = z; }
+  const low = near.filter(v => v[5] > 0.6 && abs(v[2] - seam) < 0.009), up = near.filter(v => v[5] < 0.25 && abs(v[2] - seam) < 0.009); for (const a of low) if (a[1] > cx && up.some(b => b[4] === a[4] && hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.0025)) cx = a[1]; cx = min(0.032, max(0.018, cx)); note(person, 'mouth', [seam, front, cx]); }
   const first = bones.length; for (const n of NAMES) { const b = new THREE.Bone(); b.name = n; b.position.copy(B.jaw.position); B.head.add(b); B[n] = b; bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(-jaw.x, -jaw.y, -jaw.z)); }
   for (const [i, x, y, z, s, w, lid] of near) {
     const dy = y - seam, a = [0, 0, 0, 0, 0, 0], edge = max(0, 1 - (x / (cx * 1.15)) ** 4);

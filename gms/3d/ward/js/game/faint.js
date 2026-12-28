@@ -71,7 +71,7 @@ export function createFaint({ save, game, player, rig, story, go, sound, npcs, a
     slow = setTimeout(() => { cover.classList.add('thin'); root.classList.add('slow'); }, T.patience * 1000); const heard = q.n === 1 || q.n % 3 === 0 ? pause(T.words) : null; try { await go('ward', 'start'); } finally { clearTimeout(slow); } wordy = heard;
   }
   async function wake() {
-    const q = F(), s = game.stage; state('bed'); await wordy; wordy = null; if (game.stage !== s) return; tapped = false; t = k = 0; tell('wake'); game.fight.fill(); game.ui.dark(0, 0.05); game.ui.hush(); dull(game.audio, 20000, 3);
+    const q = F(), s = game.stage; state('bed'); const spoken = !!wordy; await wordy; wordy = null; if (game.stage !== s) { if (spoken && !game.after.busy) game.ui.dark(0, 0.3); return; } tapped = false; t = k = 0; tell('wake'); game.fight.fill(); game.ui.dark(0, 0.05); game.ui.hush(); dull(game.audio, 20000, 3);
     if (cover.classList.contains('thin')) shut(0, 0); else if (cover.hidden) { /* the picture of the place opens like a pair of eyes */ } else if (!late()) { shut(0, 0.7); await pause(0.55); if (!tapped) { shut(1, 0.22); await pause(0.24); } shut(0, 0.9); } else shut(0, 0.9);
     if (q.high) setTimeout(() => { if (game.stage === s && !story()) { const i = (q.said = (q.said ?? -1) + 1) % AFTER.length; game.remark(AFTER[i], 'after', i); } }, 700); q.high = false;
     tapped = false; await pause(pick(T.lie)); if (game.stage !== s) return; tapped = false; k = 0; if (bed) sound('tidy:move', { id: 'curtain3' }); stand(); state('rise');
