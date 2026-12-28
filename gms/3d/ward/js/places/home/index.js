@@ -10,7 +10,9 @@ import { PROPS } from './props.js';
 import { buildShell } from './shell.js';
 
 const CUTS = [...WALLS.map(w => ({ id: w.id, axis: w.axis, at: (w.line[0] + w.line[1]) / 2 })), { id: 'fw', axis: 'x', at: -7.3 }, { id: 'fe', axis: 'x', at: 7.3 }, { id: 'fs', axis: 'z', at: 11.5 }];
+const buildProp = propBuilder(PROPS, KINDS_HOME);
 export default {
+  buildProp,
   id: 'home', bounds: BOUNDS, rooms: ROOMS, roomAt, walls: WALLS, openings: OPENINGS, portals: PORTALS,
   floorAreas: [...Object.entries(ROOMS).map(([id, r]) => ({ id, rect: r.box, surface: r.surface, open: !!r.open })), { id: 'patio', rect: PATIO, surface: 'stone', open: true }],
   placements: PLACEMENTS, wallMounted: WALL_MOUNTED, states: { tidy: [], aftermath: AFTERMATH },
@@ -32,7 +34,7 @@ export default {
     const s = buildShell({ quality }), hosts = {}; for (const h of ['day', 'night', 'yard']) { const g = new THREE.Group(); g.name = h; g.userData.lightHost = h; hosts[h] = g; }
     const sky = s.root.getObjectByName('sky');
     return {
-      group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp: propBuilder(PROPS, KINDS_HOME),
+      group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp,
       cutWalls: CUTS.map(c => ({ ...c, group: s.groups[c.id] })),
       hostOf: p => p.on ? s.groups[p.on] : hosts[ROOMS[roomAt(p.x, p.z)].host],
       lightWalls: px => s.light.map(r => ({ ...r, px: r.px.map(v => v * px / 1024) })),

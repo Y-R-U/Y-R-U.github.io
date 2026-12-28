@@ -14,6 +14,7 @@ const W = ROOM.w / 2, D = ROOM.d / 2, HALF = 1.62;
 const sideOf = p => W - Math.abs(p.x) < D - Math.abs(p.z) ? (p.x < 0 ? 'w' : 'e') : (p.z < 0 ? 'n' : 's');
 const sink = PLACEMENTS.find(p => p.type === 'sink');
 export default {
+  buildProp,
   id: 'ward', title: 'Hospital room', bounds: ROOM, seed: 1, people: true, relight: true, skin: async () => ({}),
   rooms: { ward: { host: 'main', box: [-W, -D, W, D], cell: [-W, -D, W, D] } }, roomAt: () => 'ward', portals: [],
   placements: PLACEMENTS, wallMounted: WALL_MOUNTED, states: { tidy: [] },

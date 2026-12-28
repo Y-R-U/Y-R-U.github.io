@@ -6,7 +6,7 @@ import { KINDS } from './kinds.js';
 import { skin, hasMagic } from './skins.js';
 import { trackedSteps, putLast, write, apart } from './batch.js';
 import { mergeSteps } from '../engine/merge.js';
-import { hook, hookAll, dressAll, waveMaterial, T, GLOWS } from './look.js';
+import { hook, hookAll, dressAll, waveMaterial, markRing, T, GLOWS } from './look.js';
 import { createRelight } from './relight.js';
 
 const LEAST = 13, NO_RELIGHT = { shadows() {}, floorMap() {}, wallMap() {}, warm() {} };
@@ -62,7 +62,11 @@ export function createTwin({ room, place = 'ward', store = null }) {
       for (const [id, s] of skins.magic) if (s.object && s.object.name === 'magic:ivstand') for (let i = 0; i < 2; i++) lamps.push({ id, at: [0, 1.7, 0.09], node: s.rig.body, color: [0.25, 0.65, 1], steps: [1, 1, 0, 0], size: 0.03, fall: 1.65, phase: i * 0.5, pos: new THREE.Vector3(), power: 1 });
       await turn(true); placeLamps(); air.points.visible = air.edge.visible = false; air.build(lamps); await turn(true); scene.add(air.points, air.edge);
       await dressAll(scene, turn); await turn(); hookAll(scene);
-      for (const w of ['real', 'magic']) for (const g of groups[w]) g.children.forEach(m => m.isMesh && waves.push({ m, side: w === 'real' ? 1 : 2, plain: m.material }));
+      for (const w of ['real', 'magic']) for (const g of groups[w]) for (const m of g.children) {
+        if (!m.isMesh) continue;
+        markRing(m.material);
+        waves.push({ m, side: w === 'real' ? 1 : 2, plain: m.material });
+      }
     },
     // the meshes and materials drawn only while the ring runs, for building their shaders in advance
     waves: () => waves.map(w => ({ o: w.m, m: waveMaterial(w.plain, w.side) })),

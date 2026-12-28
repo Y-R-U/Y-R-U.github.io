@@ -1,9 +1,10 @@
+import { roomLight, readLight } from './radiance.js';
 // Light for a place. Same interface as the ward's setupLighting: finalize(), update(dt), setPlayer(), adopt(), applySettings(), setView(), plus
 // moved(entity) after something was knocked over or put right. Everything it needs to know comes from place.light and the built place.
 import * as THREE from 'three';
 import { fitOrtho, shadowMatrix, depthTarget } from '../../room/bake.js';
 import { backdropTexture } from '../../room/textures.js';
-import { bake, boxRadiance, renderDepth, createFloorPatch } from './bake.js';
+import { bake, renderDepth, createFloorPatch } from './bake.js';
 import { U, patch } from './shading.js';
 
 export const LAYER = { day: 23, night: 24, yard: 25, walls: 26, shell: 27, player: 28, sky: 29 };
@@ -33,23 +34,6 @@ export function setupPlaceLighting({ renderer, scene, place, built, quality = 'h
   const adopt = (root, o = {}) => { root.traverse(m => { if (m.isMesh) for (const x of mats(m.material)) patch(x, o); }); return root; };
   function setPlayer(obj) { player = obj; obj.userData.dynamic = true; adopt(obj, { player: true }); obj.traverse(m => { if (m.isMesh) m.layers.enable(LAYER.player); }); }
 
-  // Which light each room gets: its windows and lamps, the sun patches they let in, and whatever comes through open doors from next door
-  function roomLight() {
-    const out = {}, rooms = Object.entries(place.rooms).filter(([, r]) => !r.open);
-    const face = (room, w) => w.axis === 'z' ? (w.n.includes(room) ? 's' : 'n') : w.n.includes(room) ? 'e' : 'w';
-    let mean = {};
-    for (const pass of [0, 1]) for (const [id, r] of rooms) {
-      const box = [r.box[0], 0, r.box[1], r.box[2], B.h, r.box[3]], em = (L.lamps?.[id] || []).slice(), holes = [];
-      for (const o of place.openings) {
-        const w = place.walls.find(v => v.id === o.wall), k = w.axis === 'z' ? 0 : 1; if (![...w.n, ...w.p].includes(id) || o.at < r.box[k] || o.at > r.box[k + 2]) continue;
-        const q = { face: face(id, w), a0: o.at - o.w / 2, a1: o.at + o.w / 2, b0: o.y0, b1: o.y1 }, other = (w.n.includes(id) ? w.p : w.n).find(n => n !== id && (place.rooms[n].box[k] < o.at && place.rooms[n].box[k + 2] > o.at));
-        if (o.shut) continue;
-        if (other && !place.rooms[other].open) em.push({ ...q, L: mean[other] || [0.2, 0.2, 0.2] }); else { em.push({ ...q, L: L.window }); holes.push(q); }
-      }
-      if (out[id]) out[id].texture.dispose(); out[id] = boxRadiance({ box, albedo: L.albedo[id], emitters: em, sun: { dir: keyDir.toArray(), color: place.sun.color, holes } }); mean[id] = out[id].mean; void pass;
-    }
-    return out;
-  }
   function renderSun() {
     const rt = renderer.getRenderTarget(), vis = []; scene.traverse(o => { if (!o.visible && o.isGroup) { vis.push(o); o.visible = true; } });
     fitOrtho(sunCam, keyDir, sunLo, sunHi); renderer.setRenderTarget(sunRT); renderer.clear(); renderDepth(renderer, scene, sunCam, all, near, far); renderer.setRenderTarget(rt); vis.forEach(o => { o.visible = false; });
@@ -66,7 +50,7 @@ export function setupPlaceLighting({ renderer, scene, place, built, quality = 'h
     if (baked) { for (const t of [baked.floor, baked.wall, baked.volA, baked.volB, sunRT, ...envs]) t?.dispose?.(); floorPatch?.dispose?.(); stale = 0; }
     const t0 = performance.now(), hidden = []; scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isGroup && !o.visible && !o.name.startsWith('only:')) { hidden.push(o); o.visible = true; } });
     include(scene); await compile?.();
-    zones?.forEach(z => z.radiance?.dispose()); const rad = roomLight();
+    zones?.forEach(z => z.radiance?.dispose()); const staticLight = readLight(place), rad = staticLight || roomLight(place);
     zones = Object.entries(place.rooms).map(([id, r]) => r.open
       ? { id, open: true, box: [r.box[0], 0, r.box[1], r.box[2], L.height, r.box[3]], cell: r.cell, layers: [LAYER.yard, LAYER.shell], radiance: null, bounce: L.bounce[id], N: opt.open, depth: opt.openDepth, lo: [r.cell[0], 0.03, r.box[1] - 0.5], hi: [r.cell[2], L.top || 4.4, r.cell[3]] }
       : { id, box: [r.box[0], 0, r.box[1], r.box[2], B.h, r.box[3]], cell: r.cell, layers: [LAYER[r.host], LAYER.walls], radiance: rad[id].texture, bounce: rad[id].mean.map(v => v * 0.2), N: opt.room, depth: opt.depth, lo: [r.box[0] + 0.014, 0.014, r.box[1] + 0.014], hi: [r.box[2] - 0.014, B.h - 0.1, r.box[3] - 0.014] });
@@ -83,7 +67,7 @@ export function setupPlaceLighting({ renderer, scene, place, built, quality = 'h
     envs = [inn, out]; scene.environment = inn.texture; scene.background = bg;
     hidden.forEach(o => { o.visible = false; });
     floorPatch = createFloorPatch({ renderer, scene, baked, min, size, sky: L.sky });
-    api.info = { bakeMs: Math.round(performance.now() - t0), dims: baked.dims, textureMB: +((baked.bytes + opt.sun * opt.sun * 3 + (inn.width * inn.height + out.width * out.height) * 8) / 1048576).toFixed(1) };
+    api.info = { prebaked: !!staticLight, bakeMs: Math.round(performance.now() - t0), dims: baked.dims, textureMB: +((baked.bytes + opt.sun * opt.sun * 3 + (inn.width * inn.height + out.width * out.height) * 8) / 1048576).toFixed(1) };
   }
 
   // Something changed place. The sun shadow is redrawn at once; the soft light on the floor follows over the next frames.

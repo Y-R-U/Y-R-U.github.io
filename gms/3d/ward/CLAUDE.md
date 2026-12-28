@@ -21,3 +21,7 @@ Home refresh in free play now runs ripen under the loading screen. The earlier w
 A saved magic world calls other() inside enter(), before the normal warmup. Keep the loading screen informed at grown, finished and waves. The phone watchdog warns after 15 seconds without a progress update. test_home_start.mjs switches to magic and reloads to check that path. Backup at ~/cc/ward-backups/ward-before-magic-boot-36ab0c0f.tar.gz.
 
 Home and the five other non-hospital zones now use compact props and Lite textures by default. See [PROP_BUDGET.md](PROP_BUDGET.md#other-zones) for the counts, original switches, adaptive print sheets and tests. Keep the four vertices per loose leaf and the independent damage parts. Unit uses per-axis scales in the damage rig.
+
+## Zone performance, 28 December 2026
+
+See [PERFORMANCE.md](PERFORMANCE.md) for measurements, rollback switches and tests. After changing people assets run `node tools/version_people.mjs` to invalidate cached files. Rebuild static room lighting with `node tools/bake_rooms.mjs` after lighting or layout changes. Run `node tools/start_files.mjs PORT` with disposable Chrome after changing the startup import graph. The exit queue builds detached props only. Never mount a second live stage in that queue because the active scene owns shared lighting and simulation state.

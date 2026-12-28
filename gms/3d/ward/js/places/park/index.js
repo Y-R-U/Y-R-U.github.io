@@ -23,7 +23,9 @@ const SHOW = { low: 26, medium: 32, high: 36, ultra: 70 }, PI = Math.PI;
 addMaterial('pleaf', () => { const m = new THREE.MeshLambertMaterial({ map: atlas(), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.01, alphaToCoverage: true }); m.userData.bush = { leaf: true, card: true, sway: 0.7, cut: true, key: 'pl' }; return m; });
 addMaterial('psign', () => new THREE.MeshStandardMaterial({ map: signs(), vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
 const list = PLACEMENTS.filter(p => PROPS[p.type]), have = new Set(list.map(p => p.type + p.bay));
+const buildProp = propBuilder(PROPS, KINDS_ALL);
 export default {
+  buildProp,
   id: 'park', title: 'Jubilee Park', bounds: BOUNDS, seed: 13, relight: false, first: null,
   rooms: Object.fromEntries(Object.entries(SEEDS).map(([k, [x, z]]) => [k, { box: [x - 8, z - 8, x + 8, z + 8], cell: [x - 8, z - 8, x + 8, z + 8], host: k, surface: 'grass', open: true }])),
   roomAt, groundAt, surfaceAt: (x, z) => groundAt(x, z) - plan.landAt(x, z) > 0.05 && z < 26 ? 'boards' : z > 27 || plan.brickD(x, z) < 0 ? 'stone' : plan.gravelD(x, z) < 0 || plan.mazeD(x, z) < 0 ? 'gravel' : plan.playD(x, z) < 0 || plan.soilD(x, z) < 0 ? 'dirt' : 'grass',
@@ -49,10 +51,10 @@ export default {
     if (renderer) renderer.domElement.style.background = '#000';      // leaf edges write partial alpha: nothing may shine through the canvas
     enter(); defineKinds(KINDS_ALL, PROPS);
     const group = new THREE.Group(), hosts = {}; group.name = 'park'; for (const k in SEEDS) { const g = new THREE.Group(); g.name = k; g.userData.region = k; hosts[k] = g; }
-    const view = new THREE.Frustum(), pm = new THREE.Matrix4(), ground = buildGround(), flora = buildFlora({ quality }), works = buildWorks({ quality }), street = buildStreet({ quality }), prop = propBuilder(PROPS, KINDS_ALL), far = SHOW[quality] || 42; group.add(ground.group, flora.group, works.group, street.group);
+    const view = new THREE.Frustum(), pm = new THREE.Matrix4(), ground = buildGround(), flora = buildFlora({ quality }), works = buildWorks({ quality }), street = buildStreet({ quality }), far = SHOW[quality] || 42; group.add(ground.group, flora.group, works.group, street.group);
     const back = PLACEMENTS.reduce((m, p) => { const k = roomAt(p.x, p.z), s = SEEDS[k]; m[k] = Math.max(m[k] || 0, Math.hypot(p.x - s[0], p.z - s[1])); return m; }, {});
     return {
-      group, floor: ground.group, ceiling: new THREE.Group(), hosts, cutWalls: [], solids: SOLIDS, merge: Object.values(hosts), flora, atlas: atlas(), hostOf: p => hosts[roomAt(p.x, p.z)], groundAt, buildProp: prop,
+      group, floor: ground.group, ceiling: new THREE.Group(), hosts, cutWalls: [], solids: SOLIDS, merge: Object.values(hosts), flora, atlas: atlas(), hostOf: p => hosts[roomAt(p.x, p.z)], groundAt, buildProp,
       light: o => setupParkLight({ ...o, built: { flora, atlas: atlas() } }),
       cutaway: () => ({ parts: [], refresh() {}, update() {}, setFree() {}, addTrack: () => ({}), allVariants() {}, whole: f => f(), state: () => ({}) }),
       update({ camera }) { flora.update(camera); view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera.position; for (const k in hosts) { const [x, z] = SEEDS[k]; hosts[k].visible = Math.hypot(x - c.x, z - c.z) - (back[k] || 0) < far; } works.update(camera, view); street.update(camera, view); },

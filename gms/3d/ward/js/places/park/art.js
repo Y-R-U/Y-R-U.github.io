@@ -43,7 +43,7 @@ export function atlas(size = 1024) {
 }
 const tex = (c, wrap = true) => { const t = new THREE.CanvasTexture(c); if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 const tiled = (n, x, y, r, f) => { for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) if (x + a > -r && x + a < n + r && y + b > -r && y + b < n + r) f(x + a, y + b); };
-export function lawn(n = 1024) {       // short mown grass, blade by blade. One tile = 1.8 m
+export function lawn(n = textureMode === 'original' ? 1024 : 768) {       // short mown grass, blade by blade. One tile = 1.8 m
   if (made.lawn) return made.lawn; const c = canvas(n, n), x = c.getContext('2d'), R = rng(12), u = n / 1024; x.fillStyle = '#4b5f24'; x.fillRect(0, 0, n, n); x.lineCap = 'round';
   for (let i = 0; i < 500; i++) { const r = (20 + 70 * R()) * u, px = R() * n, py = R() * n; x.fillStyle = R() < 0.5 ? 'rgba(112,124,48,.12)' : 'rgba(40,62,22,.14)'; tiled(n, px, py, r, (a, b) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); }
   for (let i = 0; i < 15000; i++) { const t = i / 15000, px = R() * n, py = R() * n, a = R() * TAU, L = (9 + 17 * R()) * u, b = 0.55 + 0.62 * t + 0.2 * (R() - 0.5), q = R(), col = q < 0.16 ? [158, 146, 82] : q < 0.6 ? [104, 130, 48] : [126, 146, 58]; x.strokeStyle = mul(col, b); x.lineWidth = (1.3 + 1.5 * R()) * u; tiled(n, px, py, L, (e, f) => { x.beginPath(); x.moveTo(e, f); x.quadraticCurveTo(e + cos(a) * L * 0.6, f + sin(a) * L * 0.6, e + cos(a + 0.4) * L, f + sin(a + 0.4) * L); x.stroke(); }); }

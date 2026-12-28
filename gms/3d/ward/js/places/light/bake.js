@@ -1,3 +1,4 @@
+import { bakeScene } from '../../engine/bake_scene.js';
 // Light baking for a place made of box-shaped rooms and open ground. Same method as js/room/bake.js (N directions, one orthographic depth map
 // each, every receiver gathers what arrives), run once per room with only that room's things in the depth map. Rooms get their light from a small
 // CPU radiosity of the box (windows, lamps, sun patches, neighbours through open doors), open ground from the sky.
@@ -6,7 +7,7 @@ import { turn as coveredTurn } from '../../engine/turn.js';
 import { kept } from '../../engine/keep.js';
 import { fitOrtho, shadowMatrix, depthTarget } from '../../room/bake.js';
 
-const G = 12, LUM = 'vec3(0.2126, 0.7152, 0.0722)';
+export const G = 12, LUM = 'vec3(0.2126, 0.7152, 0.0722)';
 const cross = (f, u, v) => f.o.map((o, k) => o + f.u[k] * u + f.v[k] * v);
 export function boxFaces([x0, y0, z0, x1, y1, z1]) {
   const X = [x1 - x0, 0, 0], Y = [0, y1 - y0, 0], Z = [0, 0, z1 - z0];
@@ -19,7 +20,7 @@ export function boxFaces([x0, y0, z0, x1, y1, z1]) {
 // emitters: [{ face, a0, a1, b0, b1, L }] in world metres along the face's u and v axis. sun: { dir, color, holes: [same shape] }
 const radiance = o => { const { data, more } = kept(JSON.stringify(o) + G + boxFaces + solveBox, G * G * 24, () => solveBox(o)), t = new THREE.DataTexture(data, G * 3, G * 2, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { texture: t, mean: more }; };
 export { radiance as boxRadiance };
-function solveBox({ box, albedo, emitters, sun }) {
+export function solveBox({ box, albedo, emitters, sun }) {
   const F = boxFaces(box), N = 6 * G * G, P = new Float32Array(N * 3), E = new Float32Array(N * 3), A = F.map(f => Math.hypot(...f.u) * Math.hypot(...f.v) / (G * G));
   const lap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), ax = f => f.u.findIndex(v => v), ay = f => f.v.findIndex(v => v);
   F.forEach((f, i) => {
@@ -108,6 +109,7 @@ export async function bake({ renderer, scene, zones, walls, min, size, opt, sky,
 
   const cam = new THREE.OrthographicCamera(), dir = new THREE.Vector3(), GA = Math.PI * (3 - Math.sqrt(5));
   const pause = async () => { renderer.setRenderTarget(save.rt); renderer.autoClear = save.ac; renderer.setClearColor(save.col, save.al); await turn(); renderer.autoClear = false; renderer.setClearColor(0, 0); };
+  const depths = new Map();
   for (const z of zones) {
     const [x0, z0, x1, z1] = z.cell, px = [Math.max(0, Math.round((x0 - min.x) * floorPx)), Math.max(0, Math.round((z0 - min.z) * floorPx)), Math.min(fw, Math.round((x1 - min.x) * floorPx)), Math.min(fh, Math.round((z1 - min.z) * floorPx))];
     const wx = p => min.x + p / floorPx, wz = p => min.z + p / floorPx, I = 0.03, B = z.box, C = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -115,27 +117,33 @@ export async function bake({ renderer, scene, zones, walls, min, size, opt, sky,
     const vi = [Math.max(0, Math.round((x0 - min.x) / voxel)), Math.max(0, Math.round((z0 - min.z) / voxel)), Math.min(nx, Math.round((x1 - min.x) / voxel)), Math.min(nz, Math.round((z1 - min.z) / voxel))], vol = [];
     for (let l = 0; l < ny; l++) { const ox = l % cols * nx, oz = (l / cols | 0) * nz, y = min.y + (l + 0.5) * size.y / ny; vol.push({ px: [ox + vi[0], oz + vi[1], ox + vi[2], oz + vi[3]], o: [min.x + vi[0] * voxel, C(y, 0.04, B[4] - I), min.z + vi[1] * voxel], u: [(vi[2] - vi[0]) * voxel, 0, 0], v: [0, 0, (vi[3] - vi[1]) * voxel], n: [0, 1, 0] }); }
     const volume = receivers(vol, nx * cols, nz * rows);
-    const { N, depth } = z, dRT = depthTarget(depth * 2), lo = new THREE.Vector3(...z.lo), hi = new THREE.Vector3(...z.hi);
+    const { N, depth } = z;
+    if (!depths.has(depth)) depths.set(depth, depthTarget(depth * 2));
+    const dRT = depths.get(depth), lo = new THREE.Vector3(...z.lo), hi = new THREE.Vector3(...z.hi);
+    const casters = bakeScene(scene, z.layers, lo, hi);
     uni.tDepth.value = dRT.depthTexture; uni.tRad.value = z.radiance; uni.uOpen.value = z.open ? 1 : 0; uni.uW.value = 4 * Math.PI / N; uni.uTexel.value = 0.5 / depth; uni.uBounce.value.set(...z.bounce); uni.uA.value.set(B[0], B[1], B[2]); uni.uB.value.set(B[3], B[4], B[5]);
     for (let b = 0; b < N; b += K) {
       uni.uCount.value = Math.min(K, N - b); renderer.setRenderTarget(dRT); renderer.clear(); let range = 1;
       for (let i = 0; i < K && b + i < N; i++) {
         const k = b + i, y = 1 - 2 * (k + 0.5) / N, r = Math.sqrt(1 - y * y), a = GA * k; dir.set(Math.cos(a) * r, y, Math.sin(a) * r); uni.uDir.value[i].copy(dir); range = fitOrtho(cam, dir, lo, hi);
-        dRT.viewport.set((i & 1) * depth, (i >> 1) * depth, depth, depth); renderer.setRenderTarget(dRT); renderDepth(renderer, scene, cam, z.layers, lo, hi); shadowMatrix(cam, uni.uM.value[i]);
+        dRT.viewport.set((i & 1) * depth, (i >> 1) * depth, depth, depth); renderer.setRenderTarget(dRT); renderDepth(renderer, casters, cam, z.layers, lo, hi); shadowMatrix(cam, uni.uM.value[i]);
       }
       uni.uBias.value = 0.012 / range;
       draw(floor, mats.flat, acc.floor); if (wall.index.count) draw(wall, mats.flat, acc.wall); draw(volume, mats.a, acc.a); draw(volume, mats.b, acc.b);
       renderer.getContext().flush(); await pause();
     }
-    dRT.dispose(); for (const g of [floor, wall, volume]) g.dispose();
+    for (const g of [floor, wall, volume]) g.dispose();
   }
+
+  for (const target of depths.values()) target.dispose();
 
   // resolve: alpha = how much of the light got through; a smoothing that evens out the steps between the baked directions but keeps real shadow edges, and fills the gutters
   const quad = new THREE.PlaneGeometry(2, 2), res = src => new THREE.ShaderMaterial({ uniforms: { t: { value: src.texture } }, vertexShader: quadVS, depthTest: false, depthWrite: false,
     fragmentShader: `uniform sampler2D t; void main() { ivec2 p = ivec2(gl_FragCoord.xy), m = textureSize(t, 0) - 1; vec4 s = vec4(0.0), me = texelFetch(t, p, 0); float w = 1e-5, lm = dot(me.rgb, vec3(0.333)); for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) { vec4 c = texelFetch(t, clamp(p + ivec2(x, y), ivec2(0), m), 0); if (c.a <= 0.0) continue; float k = exp(-float(x * x + y * y) / 16.0), d = me.a > 0.0 ? (dot(c.rgb, vec3(0.333)) - lm) / (0.22 * lm + 1e-4) : 0.0; k *= exp(-d * d); s += c * k; w += k; }
       s /= w; gl_FragColor = vec4(s.rgb, clamp(dot(s.rgb, ${LUM}) / max(s.a, 1e-4), 0.0, 1.0)); }` });
   const out = { floor: new THREE.WebGLRenderTarget(fw, fh, HF), wall: new THREE.WebGLRenderTarget(wallPx, wallPx, HF) }; out.floor.texture.anisotropy = 4;
-  draw(quad, res(acc.floor), out.floor); draw(quad, res(acc.wall), out.wall);
+  const floorResolve = res(acc.floor), wallResolve = res(acc.wall);
+  draw(quad, floorResolve, out.floor); draw(quad, wallResolve, out.wall);
   const v3 = () => { const t = new THREE.WebGL3DRenderTarget(nx, nz, ny); Object.assign(t.texture, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); t.depthBuffer = false; return t; };
   out.volA = v3(); out.volB = v3();
   // voxels buried in furniture borrow from their open neighbours so surfaces do not pick up black
@@ -147,6 +155,7 @@ export async function bake({ renderer, scene, zones, walls, min, size, opt, sky,
   const ma = vr(false), mb = vr(true); for (let l = 0; l < ny; l++) { ma.uniforms.uL.value = mb.uniforms.uL.value = l; draw(quad, ma, out.volA, l); draw(quad, mb, out.volB, l); }
   renderer.setRenderTarget(save.rt); renderer.autoClear = save.ac; renderer.setClearColor(save.col, save.al);
   for (const k in acc) acc[k].dispose(); for (const k in mats) mats[k].dispose(); quad.dispose();
+  for (const m of [floorResolve, wallResolve, ma, mb]) m.dispose();
   out.bytes = (fw * fh + wallPx * wallPx + 2 * nx * ny * nz) * 8; out.uni = uni; out.dims = { fw, fh, nx, ny, nz }; return out;
 }
 
@@ -168,7 +177,7 @@ export function createFloorPatch({ renderer, scene, baked, min, size, sky }) {
     // An unfinished patch needs its accumulation buffer until the final batch.
     sleep() { if (gear && !cur) { gear.acc.dispose(); gear.dRT.dispose(); } },
     get busy() { return !!cur || jobs.length > 0; },
-    dispose() { jobs.length = 0; cur = null; if (gear) { gear.acc.dispose(); gear.dRT.dispose(); gear.gather.dispose(); gear.lay.dispose(); } gear = null; },
+    dispose() { jobs.length = 0; if (gear) { gear.acc.dispose(); gear.dRT.dispose(); gear.gather.dispose(); gear.lay.dispose(); gear.plane.dispose(); cur?.geo?.dispose(); } cur = gear = null; },
     // zone: as given to bake(); r = half the side of the square
     add(zone, x, z, r = 1.7) { const j = jobs.find(q => q.zone === zone && Math.hypot(q.x - x, q.z - z) < 0.5); if (j) return; jobs.push({ zone, x, z, r, b: 0 }); },
     step(batches = 1) {

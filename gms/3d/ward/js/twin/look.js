@@ -105,14 +105,18 @@ export const unpackLook = k => { ({ LOOK, plain, whole } = k); };
 export function hook(m, kind = '', look = LOOK) {
   if (hooked.has(m)) { const h = hooked.get(m); if (kind && !h.kind) h.kind = kind; return m; }
   if (!m || m.isShaderMaterial || !(m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial)) return m;
-  const L = look, h = { kind }; hooked.set(m, h); raw.set(m, { onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey });
+  const L = look, h = { kind, wave: false }; hooked.set(m, h); raw.set(m, { onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey });
   const prev = m.onBeforeCompile, base = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (s, r) => {
     prev.call(m, s, r); if (isPlain(m)) return; const kind = h.kind, def = kind ? `#define TW_${kind.toUpperCase()}\n${kind === 'sap' ? '#define TW_FLORA\n' : ''}` : ''; Object.assign(s.uniforms, T, L.uniforms);
+    // Only batches crossing the ring need the discard path. The regular material
+    // and its transition copies can then use the very same linked program.
+    if (h.wave) s.uniforms.twSide = { value: 0 };
+    const clip = h.wave ? ' if (twSide != 0.0 && (twIs(twEdge()) - 0.5) * twSide > 0.0) discard;\n' : '';
     s.vertexShader = def + VPARS + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + VERT);
-    s.fragmentShader = def + s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => FPARS + L.glsl + x).replace('#include <opaque_fragment>', BODY + '#include <opaque_fragment>');
+    s.fragmentShader = def + s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => (h.wave ? 'uniform float twSide;\n' : '') + FPARS + L.glsl + x + clip).replace('#include <opaque_fragment>', BODY + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => base() + (isPlain(m) ? '' : '|tw' + h.kind + L.key);
+  m.customProgramCacheKey = () => base() + (isPlain(m) ? '' : '|tw' + h.kind + L.key + (h.wave ? '|ring' : ''));
   m.needsUpdate = true; return m;
 }
 // Skins may change the building, once it stands and before its complete shaders are built: f(scene, turn), may be async and call `await turn()` between pieces.
@@ -129,11 +133,26 @@ export const hookAll = (root, kind) => { if (root.isScene) ownCopies(root); root
 // true while the whole room is in the magical world and nothing is changing
 export const allMagic = () => T.twMix.value.x > 0.5 && T.twMix.value.y > 0.5 && !(T.twMix.value.z > 0);
 
+const sharedRing = new URLSearchParams(globalThis.location?.search).get('ring') !== 'separate';
+export function markRing(src) {
+  const h = hooked.get(src);
+  if (sharedRing && h?.wave === false) h.wave = true;
+}
+
 // A copy that cuts itself off at the ring: side 1 exists only in reality, side 2 only in the magical world. Used only during a switch.
 export function waveMaterial(src, side) {
   let set = waves.get(src); if (!set) waves.set(src, set = {});
   if (set[side]) return set[side];
   const m = src.clone(), prev = src.onBeforeCompile, key = src.customProgramCacheKey; m.defines = { ...src.defines };
+  if (hooked.get(src)?.wave) {
+    m.onBeforeCompile = (s, r) => {
+      prev.call(m, s, r);
+      if (s.uniforms.twSide) s.uniforms.twSide.value = side === 1 ? 1 : -1;
+    };
+    m.customProgramCacheKey = () => key.call(src);
+    hooked.set(m, { kind: '' });
+    return set[side] = m;
+  }
   m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => x + ` if (twIs(twEdge()) ${side === 1 ? '>' : '<'} 0.5) discard;`); };
   m.customProgramCacheKey = () => key.call(src) + '|wave' + side; hooked.set(m, { kind: '' });
   return set[side] = m;

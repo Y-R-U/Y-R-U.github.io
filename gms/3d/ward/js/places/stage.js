@@ -1,3 +1,4 @@
+import { takeProps } from './prefetch.js';
 import { placeSheets } from './sheets.js';
 // Puts a loaded place into a scene of its own: shell, things, twin system, light, cutaway, and what is drawn from where. Every place goes through here.
 import { land } from '../engine/land.js';
@@ -23,9 +24,10 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   await progress('rooms', 0.25); await breathe();
   await soon.things; const twin = createTwin({ room: place.bounds, place: place.id, store }), props = new THREE.Group(), registry = []; props.name = 'props'; scene.add(props);
   for (const h of Object.values(built.hosts)) props.add(h);
+  const prepared = takeProps(place, quality);
   for (const p of place.placements) {
     await turn();
-    const { object, colliders } = built.buildProp(p.type, { variant: p.variant, quality }); object.position.set(p.x, land.at(p.x, p.z), p.z); object.rotation.y = p.rot; scene.add(object); object.updateMatrixWorld(true); built.placed?.(p, object);
+    const { object, colliders } = prepared.get(p) || built.buildProp(p.type, { variant: p.variant, quality }); object.position.set(p.x, land.at(p.x, p.z), p.z); object.rotation.y = p.rot; scene.add(object); object.updateMatrixWorld(true); built.placed?.(p, object);
     twin.place(p, object, colliders, built.hostOf(p)); registry.push({ ...p, colliders });
   }
   await progress('things', 0.42); await breathe();
@@ -84,5 +86,5 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
     await turn(true); ledger.building(true); useLook(skin); undo = Object.entries(skin?.forms || {}).map(([k, f]) => register(k, f)); skin?.enter?.({ scene, built, place, quality });
     await twin.grow(turn, { air: skin?.air || built.air, scene }); await turn(true); dress?.(scene); lighting.include(scene); (cutaway.forget || cutaway.refresh).call(cutaway); ledger.building(false); return true;
   }
-  return { get skin() { return skin; }, mark, sleep, back, weigh: skip => ledger.weigh(skip), wake, grow, place, built, twin, sim, scene, world, lighting, cutaway, props, registry, links, update, settle, nudge, setState, dispose, seen };
+  return { prepared: prepared.size, get skin() { return skin; }, mark, sleep, back, weigh: skip => ledger.weigh(skip), wake, grow, place, built, twin, sim, scene, world, lighting, cutaway, props, registry, links, update, settle, nudge, setState, dispose, seen };
 }

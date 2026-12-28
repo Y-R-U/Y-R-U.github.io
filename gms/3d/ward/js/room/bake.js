@@ -1,3 +1,4 @@
+import { bakeScene } from '../engine/bake_scene.js';
 // Light baking on the GPU. For N directions over the sphere the scene is rendered once as an orthographic depth map; every
 // receiver texel (light maps) and voxel (irradiance volume) then gathers the light arriving from that direction: the empty
 // room's radiance where the ray gets out, a dim bounce where furniture is in the way. The room's own radiance is a small CPU radiosity solve.
@@ -90,6 +91,7 @@ const quadVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(pos
 const LUM = 'vec3(0.2126, 0.7152, 0.0722)';
 
 export async function bake({ renderer, scene, layer, opt, sun, turn = coveredTurn }) {
+  scene = bakeScene(scene, [layer]);
   const { N, depth, floorPx, wallPx, voxel } = opt, K = 4;
   const nx = Math.round(2 * W / voxel), nz = Math.round(2 * D / voxel), ny = Math.round(H / voxel), cols = 8, rows = Math.ceil(ny / cols);
   const HF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
@@ -158,7 +160,8 @@ export async function bake({ renderer, scene, layer, opt, sun, turn = coveredTur
       s /= w; gl_FragColor = vec4(s.rgb, clamp(dot(s.rgb, ${LUM}) / max(s.a, 1e-4), 0.0, 1.0)); }` });
   const out = { floor: new THREE.WebGLRenderTarget(floorPx, floorPx, HF), wall: new THREE.WebGLRenderTarget(wallPx, wallPx, HF) };
   out.floor.texture.anisotropy = 4;
-  blit(res(acc.floor, false), out.floor); blit(res(acc.wall, true), out.wall);
+  const floorResolve = res(acc.floor, false), wallResolve = res(acc.wall, true);
+  blit(floorResolve, out.floor); blit(wallResolve, out.wall);
 
   // volume resolve: voxels buried in furniture borrow from their open neighbours so surfaces do not pick up black
   const v3 = () => { const t = new THREE.WebGL3DRenderTarget(nx, nz, ny); Object.assign(t.texture, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); t.depthBuffer = false; return t; };
@@ -173,6 +176,7 @@ export async function bake({ renderer, scene, layer, opt, sun, turn = coveredTur
 
   renderer.setRenderTarget(save.rt); renderer.autoClear = save.ac; renderer.setClearColor(save.col, save.al);
   for (const k in acc) acc[k].dispose(); dRT.dispose(); rad.dispose(); for (const k in mats) mats[k].dispose(); quad.geometry.dispose();
+  for (const m of [floorResolve, wallResolve, ma, mb]) m.dispose();
   out.bytes = (floorPx * floorPx + wallPx * wallPx + 2 * nx * ny * nz) * 8;
   return out;
 }

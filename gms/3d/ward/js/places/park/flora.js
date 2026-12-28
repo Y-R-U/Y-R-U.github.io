@@ -1,3 +1,4 @@
+import { streetTree, grassGeometry, sendInstances } from '../vegetation.js';
 // Trees (own instancing, refilled as the camera moves, two levels of detail) and the grass (one mesh of blades that travels with the viewer).
 // Crowns have a solid dark heart, so few leaf cards are needed and little is drawn twice.
 import * as THREE from 'three';
@@ -57,26 +58,39 @@ export function buildFlora({ quality = 'high' } = {}) {
   const crown = patch(new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.01, alphaToCoverage: true }), { leaf: true, inst: true, card: true, sway: 1.3, cut: true, key: 'pfl' }), trunk = patch(new THREE.MeshLambertMaterial({ map: bark(), vertexColors: true }), { inst: true, cut: true, sway: 0.5, key: 'pbk', pars: 'uniform sampler2D pLeafy;', tail: s => { s.uniforms.pLeafy = { value: hedge() }; s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 wood = texture2D(map, vMapUv).rgb, green = texture2D(pLeafy, vMapUv).rgb; diffuseColor.rgb *= vMapUv.x > 30.0 ? vec3(pow(dot(green, vec3(0.34)), 1.25) * 9.0) : wood; }'); } }), depth = { leaf: depthMaterial(map, true), solid: depthMaterial(null, true) };
   function set(geo, mat, cap, shade) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(geo.index); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', a); g.setAttribute('iB', b); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; group.add(m); const s = { m, g, a, b, n: 0, cap, depth: depth[shade] }; sets.push(s); return s; }
   const put = (s, t) => { if (s.n >= s.cap) return; const o = s.n++ * 4, A = s.a.array, B = s.b.array; A[o] = t.x; A[o + 1] = t.y; A[o + 2] = t.z; A[o + 3] = t.s; B[o] = cos(t.yaw); B[o + 1] = sin(t.yaw); B[o + 2] = 0; B[o + 3] = t.kind === 'jac' ? t.tint * 0.15 : t.tint * 0.6; };
-  const send = s => { s.g.instanceCount = s.n; s.m.visible = s.n > 0; for (const q of [s.a, s.b]) { q.clearUpdateRanges(); q.addUpdateRange(0, s.n * 4); q.needsUpdate = true; } };
-  const kinds = {}; for (const k in SPEC) { const t = grow(k), n = TREES.filter(q => q.kind === k).length, S = SPEC[k]; kinds[k] = { h: S.h, w: S.spread + S.clump + 0.6, l: [0, 1].map(i => [set(t.wood[i], trunk, n, 'solid'), set(t.leaves[i], crown, n, 'leaf')]) }; }
+  const kinds = {}; for (const k in SPEC) { const t = streetTree(k, grow), n = TREES.filter(q => q.kind === k).length, S = SPEC[k]; kinds[k] = { h: S.h, w: S.spread + S.clump + 0.6, l: [0, 1].map(i => [set(t.wood[i], trunk, n, 'solid'), set(t.leaves[i], crown, n, 'leaf')]) }; }
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(), last = V(1e9, 0, 0), dir = V(), was = V(), grass = thick && quality !== 'low' ? blades(thick) : null; if (grass) group.add(grass);
+  let projectionX, projectionY;
   function fill(camera) {
     if (camera) fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera?.position; sets.forEach(s => { s.n = 0; });
-    const list = c ? TREES.map(t => [hypot(t.x - c.x, t.z - c.z), t]).sort((a, b) => a[0] - b[0]) : TREES.map(t => [0, t]);
-    for (const [d, t] of list) { const k = kinds[t.kind], s = t.s; if (c) { ball.center.set(t.x, t.y + k.h * s * 0.5, t.z); ball.radius = max(k.h * 0.5, k.w) * s; if (!fr.intersectsSphere(ball)) continue; } const i = c ? (d < near * (t.kind === 'fig' ? 1.5 : 1) ? 0 : 1) : t.in ? 0 : 1; for (const q of k.l[i]) put(q, t); }
-    sets.forEach(send);
+    // Each species can hold its entire population. No distance sort or
+    // temporary pair arrays are needed for these opaque, alpha-tested batches.
+    for (const t of TREES) {
+      const k = kinds[t.kind], s = t.s;
+      let close = t.in;
+      if (c) {
+        ball.center.set(t.x, t.y + k.h * s * 0.5, t.z);
+        ball.radius = max(k.h * 0.5, k.w) * s;
+        if (!fr.intersectsSphere(ball)) continue;
+        close = (t.x-c.x)**2 + (t.z-c.z)**2 < (near * (t.kind === 'fig' ? 1.5 : 1))**2;
+      }
+      for (const q of k.l[close ? 0 : 1]) put(q, t);
+    }
+    sets.forEach(sendInstances);
   }
-  return { group, sets, fill, grass, update(camera) { camera.getWorldDirection(dir); if (camera.position.distanceToSquared(last) < 0.05 && dir.dot(was) > 0.9995) return; last.copy(camera.position); was.copy(dir); fill(camera); }, stale() { last.x = 1e9; }, dispose() { grass?.geometry.dispose(); } };
+  return { group, sets, fill, grass, update(camera) { camera.getWorldDirection(dir);
+      const projection = camera.projectionMatrix.elements;
+      if (projectionX === projection[0] && projectionY === projection[5] && camera.position.distanceToSquared(last) < 0.05 && dir.dot(was) > 0.9995) return;
+      projectionX = projection[0]; projectionY = projection[5];
+      last.copy(camera.position); was.copy(dir); fill(camera); }, stale() { last.x = 1e9; }, dispose() { grass?.geometry.dispose(); } };
 }
 
 // Blades stand on a square that wraps round the viewer: two sizes, dense close by, sparse and broad further out. Each is one triangle and grows where the mask says lawn.
 function blades(thick) {
-  const R = rng(66), P = [], A = [], rings = [[7, Math.round(13000 * thick), 0.0052, 0.046], [21, Math.round(17000 * thick), 0.011, 0.055]];
-  for (const [L, n, w, h] of rings) for (let i = 0; i < n; i++) { const x = R(), z = R(), a = R() * TAU, t = R(), lean = 0.35 + 0.75 * R(); for (let q = 0; q < 3; q++) { P.push(x, q, z); A.push(a, t * 10 + min(0.99, lean / 2), w * (0.8 + 0.5 * t), h * (0.6 + 0.7 * t) + L * 10); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(A, 4));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, ...GU, pLawn: { value: lawn() } }, vertexShader: `attribute vec4 aB; uniform sampler2D bLand, pMask; uniform vec4 bArea, bEye, bSet, pMaskArea; uniform float bTime; varying vec3 vP, vC; varying float vT;
+  const g = grassGeometry(thick, rng);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, ...GU, pLawn: { value: lawn() } }, vertexShader: `attribute vec2 aSeed; attribute vec4 aB; uniform sampler2D bLand, pMask; uniform vec4 bArea, bEye, bSet, pMaskArea; uniform float bTime; varying vec3 vP, vC; varying float vT;
     ${GROUND}
-    void main() { float L = floor(aB.w / 10.0), h = aB.w - L * 10.0, t = floor(aB.y) / 10.0; vec2 c = mix(cameraPosition.xz, bEye.xz, step(0.5, bSet.w)), p = mod(position.xz * L - c, L) - L * 0.5 + c;
+    void main() { float L = floor(aB.w / 10.0), h = aB.w - L * 10.0, t = floor(aB.y) / 10.0; vec2 c = mix(cameraPosition.xz, bEye.xz, step(0.5, bSet.w)), p = mod(aSeed * L - c, L) - L * 0.5 + c;
       vec4 k = texture2D(pMask, (p - pMaskArea.xy) * pMaskArea.zw); float d = length(p - c), grow = pGrass(p, k) * (1.0 - smoothstep(L * 0.30, L * 0.5, d)); if (L > 10.0) grow *= smoothstep(1.4, 3.6, d); else grow *= 1.0 - 0.5 * smoothstep(0.7, 2.6, d); if (bSet.w > 0.5) grow *= 0.8;
       float y = texture2D(bLand, (p - bArea.xy) * bArea.zw).x, tip = step(1.5, position.y), s = position.y < 0.5 ? -1.0 : 1.0, lean = fract(aB.y) * 2.0; h *= grow * pTall(p); vec2 q = vec2(cos(aB.x), sin(aB.x)), w = vec2(-q.y, q.x);
       vec2 o = tip > 0.5 ? q * h * lean * 0.7 + vec2(sin(bTime * 1.7 + p.x * 0.9 + p.y * 0.6), cos(bTime * 1.3 + p.y)) * h * 0.12 : w * s * aB.z; vP = vec3(p.x + o.x, y - 0.004 + tip * h, p.y + o.y); vT = tip; vC = pTone(p) * mix(vec3(0.86, 0.94, 0.80), vec3(1.34, 1.18, 0.92), t);

@@ -12,7 +12,9 @@ import { buildShell, cellDoor } from './shell.js';
 import { createCellDoor } from './door.js';
 
 const CUTS = ['n', 's', 'e', 'w', 'b', 'm1', 'm2', 'c1', 'c2', 'k1', 'k2', 'k3', 'i1'].map(id => WALLS.find(w => w.id === id)).map(w => ({ id: w.id, axis: w.axis, at: (w.line[0] + w.line[1]) / 2 }));
+const buildProp = propBuilder(PROPS, KINDS_STATION);
 export default {
+  buildProp,
   id: 'station', title: 'Police station', bounds: BOUNDS, rooms: ROOMS, roomAt, walls: WALLS, openings: OPENINGS, portals: PORTALS, seed: 5, night: true,
   floorAreas: Object.entries(ROOMS).map(([id, r]) => ({ id, rect: r.box, surface: r.surface, open: !!r.open })),
   placements: PLACEMENTS, wallMounted: WALL_MOUNTED, states: { tidy: [], aftermath: AFTERMATH },
@@ -28,7 +30,7 @@ export default {
     defineKinds(KINDS_STATION, PROPS); const s = buildShell({ quality }), hosts = {}, cd = cellDoor(); for (const h of ['day', 'night', 'yard']) { const g = new THREE.Group(); g.name = h; g.userData.lightHost = h; hosts[h] = g; }
     s.root.add(cd.group); const sky = s.root.getObjectByName('sky'), rain = s.root.getObjectByName('rain'), door = createCellDoor(cd.leaf);
     return {
-      group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp: propBuilder(PROPS, KINDS_STATION), door,
+      group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp, door,
       cutWalls: CUTS.map(c => ({ ...c, group: s.groups[c.id] })), hostOf: p => p.on ? s.groups[p.on] : hosts[ROOMS[roomAt(p.x, p.z)].host],
       lightWalls: px => s.light.map(r => ({ ...r, px: r.px.map(v => v * px / 1024) })),
       portalBox(id) { const o = OPENINGS.find(q => q.id === id), w = WALLS.find(q => q.id === o.wall), z = w.axis === 'z'; return new THREE.Box3(new THREE.Vector3(z ? o.at - o.w / 2 : w.line[0], o.y0, z ? w.line[0] : o.at - o.w / 2), new THREE.Vector3(z ? o.at + o.w / 2 : w.line[1], o.y1, z ? w.line[1] : o.at + o.w / 2)); },

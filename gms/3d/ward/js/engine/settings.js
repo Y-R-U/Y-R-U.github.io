@@ -74,11 +74,15 @@ export function createResolution(settings, apply) {
   const api = {
     get value() { return ratio; },
     restart() { sum = n = good = hold = 0; prev = null; upWait = 8; set(top()); },
-    skip() { sum = n = 0; },
+    skip() { sum = n = good = 0; prev = null; hold = 0; upWait = 8; },
     sample(ms) {
       if (!settings.adaptive() || ms > 250) return;
-      sum += ms; if (++n < 60) return;
-      const avg = sum / n, budget = settings.raw.fps === 30 ? 33.4 : 16.7, max = top(), min = Math.min(max, 1); sum = n = 0;
+      // Catch sustained drops quickly even at 20-30 fps, ignoring isolated
+      // shader and background loading spikes. Keep a full window for recovery.
+      const budget = settings.raw.fps === 30 ? 33.4 : 16.7;
+      sum += Math.min(ms, budget * 3); n++;
+      if (n < 60 && (n < 24 || prev || hold || sum / n < budget * 1.65)) return;
+      const avg = sum / n, max = top(), min = Math.min(max, 1); sum = n = 0;
       if (prev) { if (avg > prev.avg * 0.94) { set(prev.ratio); hold = 40; } prev = null; }
       if (hold > 0) { hold--; return; }
       if (avg > budget * 1.22 && ratio > min) { prev = { ratio, avg }; good = 0; upWait = Math.min(96, upWait * 2); set(Math.max(min, ratio * 0.86)); }

@@ -1,3 +1,4 @@
+import { prepareLight } from './light/radiance.js';
 // Every place the game can go to. loadPlace(id, { state }) resolves to one description, the same shape for a house, a street or a park:
 //   id, bounds { w, d, h, wall }       the whole place, centred on the origin
 //   rooms { id: { box, cell, host, surface, open } }, roomAt(x, z), floorAreas [{ id, rect, surface, open }]
@@ -24,6 +25,6 @@ export const placeIds = Object.keys(PLACES);
 export async function loadPlace(id, { state = 'tidy' } = {}) {
   if (!PLACES[id]) throw new Error('no such place: ' + id);
   const place = (await PLACES[id]()).default; if (!(state in place.states)) throw new Error(`${id} has no state ${state}`);
-  place.prepare?.();
+  prepareLight(place); place.prepare?.();
   return { ...place, state };
 }

@@ -18,7 +18,9 @@ import { setupRoadLight } from './light.js';
 import { PROPS } from './props.js';
 
 const SHOW = { low: 24, medium: 30, high: 36, ultra: 70 }, E = Math.PI / 2, list = PLACEMENTS.filter(p => PROPS[p.type]), have = new Set(list.map(p => p.type + p.bay));
+const buildProp = propBuilder(PROPS, KINDS_ALL);
 export default {
+  buildProp,
   id: 'road', title: 'Banksia Street', bounds: BOUNDS, map: MAP, seed: 17, relight: false, first: null,
   rooms: Object.fromEntries(Object.entries(SEEDS).map(([k, [x, z]]) => [k, { box: [x - 8, z - 8, x + 8, z + 8], cell: [x - 8, z - 8, x + 8, z + 8], host: k, surface: 'stone', open: true }])),
   roomAt, groundAt, surfaceAt: (x, z) => groundAt(x, z) - plan.landAt(x, z) > 0.03 ? 'boards' : plan.deep(x, z) || z > plan.LOT[1] || z > plan.DUG[1] && z < plan.DUG[3] && x > plan.DUG[0] && x < plan.DUG[2] ? 'dirt' : z > plan.Z.pathN1 && z < plan.Z.kerbN || z > plan.Z.kerbS && z < plan.Z.pathS0 ? 'grass' : 'stone',
@@ -35,10 +37,10 @@ export default {
     if (renderer) renderer.domElement.style.background = '#000';
     enter(); defineKinds(KINDS_ALL, PROPS);
     const group = new THREE.Group(), hosts = {}; group.name = 'road'; for (const k in SEEDS) { const g = new THREE.Group(); g.name = k; g.userData.region = k; hosts[k] = g; }
-    const view = new THREE.Frustum(), pm = new THREE.Matrix4(), ground = buildGround(), flora = buildFlora({ quality }), works = buildWorks({ quality }), street = buildStreet({ quality }), prop = propBuilder(PROPS, KINDS_ALL), far = SHOW[quality] || 36; group.add(ground.group, flora.group, works.group, street.group);
+    const view = new THREE.Frustum(), pm = new THREE.Matrix4(), ground = buildGround(), flora = buildFlora({ quality }), works = buildWorks({ quality }), street = buildStreet({ quality }), far = SHOW[quality] || 36; group.add(ground.group, flora.group, works.group, street.group);
     const back = PLACEMENTS.reduce((m, p) => { const k = roomAt(p.x, p.z), s = SEEDS[k]; m[k] = Math.max(m[k] || 0, Math.hypot(p.x - s[0], p.z - s[1])); return m; }, {});
     return {
-      group, floor: ground.group, ceiling: new THREE.Group(), hosts, cutWalls: [], solids: SOLIDS, merge: Object.values(hosts), flora, works, atlas: atlas(), hostOf: p => hosts[roomAt(p.x, p.z)], groundAt, buildProp: prop,
+      group, floor: ground.group, ceiling: new THREE.Group(), hosts, cutWalls: [], solids: SOLIDS, merge: Object.values(hosts), flora, works, atlas: atlas(), hostOf: p => hosts[roomAt(p.x, p.z)], groundAt, buildProp,
       light: o => setupRoadLight({ ...o, built: { flora, atlas: atlas() } }),
       cutaway: () => ({ parts: [], refresh() {}, update() {}, setFree() {}, addTrack: () => ({}), allVariants() {}, whole: f => f(), state: () => ({}) }),
       update({ camera }) { flora.update(camera); view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera.position; for (const k in hosts) { const [x, z] = SEEDS[k]; hosts[k].visible = Math.hypot(x - c.x, z - c.z) - (back[k] || 0) < far; } works.update(camera, view); street.update(camera, view); },

@@ -1,3 +1,4 @@
+import { sendInstances } from '../vegetation.js';
 // Trees and undergrowth, drawn with their own instancing: every kind and distance level is one mesh whose list of plants is refilled as the camera moves.
 import * as THREE from 'three';
 import { Cards } from './kitflora.js';
@@ -67,20 +68,24 @@ export function buildFlora({ quality = 'high' } = {}) {
   const depth = { leaf: depthMaterial(map, true), solid: depthMaterial(null, true) };
   function set(geo, mat, cap, shade) { const g = new THREE.InstancedBufferGeometry(); g.setIndex(geo.index); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', a); g.setAttribute('iB', b); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; group.add(m); const s = { m, g, a, b, n: 0, cap, shade, depth: shade && depth[shade] }; sets.push(s); return s; }
   const put = (s, x, y, z, k, yaw, lean, tint) => { if (s.n >= s.cap) return; const o = s.n++ * 4, A = s.a.array, B = s.b.array; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = k; B[o] = cos(yaw); B[o + 1] = sin(yaw); B[o + 2] = lean; B[o + 3] = tint; };
-  const send = s => { s.g.instanceCount = s.n; s.m.visible = s.n > 0; for (const q of [s.a, s.b]) { q.clearUpdateRanges(); q.addUpdateRange(0, s.n * 4); q.needsUpdate = true; } };
 
   const kinds = SPEC.map((_, v) => { const t = growTree(v), n = TREES.filter(q => q.v === v).length, l = [0, 1, 2].map(i => [set(t.wood[i], barkMat[t.S.bark], n, 'solid'), set(t.leaves[i], crownMat, n, 'leaf')]); return { l, h: t.S.h, w: t.S.reach + 2 }; });
   const under = Object.fromEntries(Object.entries(UNDER).map(([k, l]) => [k, { l, s: set(SHAPES[k](), k === 'stone' ? stoneMat : k === 'sticks' ? flatMat : lowMat, min(l.length, 1700), k === 'stone' || k === 'fern' || k === 'shrub' ? (k === 'stone' ? 'solid' : 'leaf') : null) }]));
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(), last = V(1e9, 0, 0), dir = V(), was = V();
+  let projectionX, projectionY;
   function fill(camera, everything) {
     if (camera) { fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
     const c = camera ? camera.position : null; sets.forEach(s => { s.n = 0; });
     for (const t of TREES) { const k = kinds[t.v], s = t.s; let i = 1; if (c) { const d = hypot(t.x - c.x, t.z - c.z); ball.center.set(t.x, t.y + k.h * s * 0.5, t.z); ball.radius = k.h * s * 0.5 + 1.5; if (!fr.intersectsSphere(ball)) continue; i = d < F.tree[0] || t.v === 4 && d < F.tree[1] ? 0 : d < F.tree[1] ? 1 : 2; } else if (t.v === 4) i = 0; for (const q of k.l[i]) put(q, t.x, t.y, t.z, s, t.yaw, t.lean, t.tint * 0.5); }
-    for (const k in under) { const { l, s } = under[k], R = F.under[k]; for (const p of l) { let f = 1; if (c) { const d = hypot(p[0] - c.x, p[2] - c.z); if (d > R) continue; ball.center.set(p[0], p[1] + 0.4 * p[3], p[2]); ball.radius = p[3] * 1.3; if (!fr.intersectsSphere(ball)) continue; f = min(1, (R - d) / (R * 0.22)); } else if (!s.shade) break; put(s, p[0], p[1], p[2], p[3] * f, p[4], 0, p[5]); } }
-    sets.forEach(send); void everything;
+    for (const k in under) { const { l, s } = under[k], R = F.under[k]; for (const p of l) { let f = 1; if (c) { const d2 = (p[0] - c.x) ** 2 + (p[2] - c.z) ** 2; if (d2 > R * R) continue; ball.center.set(p[0], p[1] + 0.4 * p[3], p[2]); ball.radius = p[3] * 1.3; if (!fr.intersectsSphere(ball)) continue; f = min(1, (R - sqrt(d2)) / (R * 0.22)); } else if (!s.shade) break; put(s, p[0], p[1], p[2], p[3] * f, p[4], 0, p[5]); } }
+    sets.forEach(sendInstances); void everything;
   }
   return { group, sets, fill,
     // only when the view has really moved
-    update(camera) { camera.getWorldDirection(dir); if (camera.position.distanceToSquared(last) < 0.05 && dir.dot(was) > 0.9995) return; last.copy(camera.position); was.copy(dir); fill(camera); }, stale() { last.x = 1e9; } };
+    update(camera) { camera.getWorldDirection(dir);
+      const projection = camera.projectionMatrix.elements;
+      if (projectionX === projection[0] && projectionY === projection[5] && camera.position.distanceToSquared(last) < 0.05 && dir.dot(was) > 0.9995) return;
+      projectionX = projection[0]; projectionY = projection[5];
+      last.copy(camera.position); was.copy(dir); fill(camera); }, stale() { last.x = 1e9; } };
 }
 void abs;

@@ -44,6 +44,21 @@ function prune(o) {
   for (const c of [...o.children]) { prune(c); if (!c.children.length && (c.type === 'Group' || c.type === 'Object3D') && !c.name && !Object.keys(c.userData).length) o.remove(c); }
 }
 
+// Preserve full floats for editable positions and normals, HDR colours, tiled
+// UVs, and negative material codes. Bounded channels have <= 1/131070 error.
+const packed = new URLSearchParams(globalThis.location?.search).get('buffers') !== 'float';
+function attribute(name, data, size) {
+  if (packed && data.length >= 256 && (name === 'color' || name.startsWith('uv'))) {
+    for (let i = 0; i < data.length; i++) {
+      if (!(data[i] >= 0 && data[i] <= 1)) return new THREE.BufferAttribute(data, size);
+    }
+    const out = new Uint16Array(data.length);
+    for (let i = 0; i < data.length; i++) out[i] = Math.round(data[i] * 65535);
+    return new THREE.BufferAttribute(out, size, true);
+  }
+  return new THREE.BufferAttribute(data, size);
+}
+
 function* build({ m, parts }) {
   const has = n => parts.some(p => p.g.attributes[n]);
   const attrs = [['normal', 3]];
@@ -80,7 +95,7 @@ function* build({ m, parts }) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  for (const { n, s, a } of out) g.setAttribute(n, new THREE.BufferAttribute(a, s));
+  for (const { n, s, a } of out) g.setAttribute(n, attribute(n, a, s));
   g.setIndex(new THREE.BufferAttribute(index, 1));
   g.computeBoundingSphere(); g.computeBoundingBox();
   return g;

@@ -20,7 +20,9 @@ addMaterial('bleaf', () => { const m = new THREE.MeshLambertMaterial({ map: atla
 addMaterial('bsign', () => new THREE.MeshStandardMaterial({ map: signs(plan), vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
 const LIZARDS = [[23.4, -22.6, 0.9], [-7.4, -19.9, -1.2], [4.4, 14.6, 2.0]].map(([x, z, yaw]) => { const k = plan.ROCKS.find(r => r.block && r.x === x && r.z === z), y = plan.landAt(x, z), top = y + k.r * k.sy * (1 - k.sink * 1.6) + k.r * k.sy * 0.93; return { at: [x, top, z], hide: [x + Math.sin(yaw + 2.4) * k.r * 1.15, y - 0.05, z + Math.cos(yaw + 2.4) * k.r * 1.15], yaw }; });
 const list = PLACEMENTS.filter(p => PROPS[p.type]), have = new Set(list.map(p => p.type + p.bay));
+const buildProp = propBuilder(PROPS, KINDS_BUSH);
 export default {
+  buildProp,
   id: 'bush', title: 'Mulga Creek Walk', bounds: BOUNDS, seed: 11, relight: false, first: null,
   rooms: Object.fromEntries(Object.entries(SEEDS).map(([k, [x, z]]) => [k, { box: [x - 8, z - 8, x + 8, z + 8], cell: [x - 8, z - 8, x + 8, z + 8], host: k, surface: 'earth', open: true }])),
   roomAt, groundAt, creekZ: plan.creekZ, surfaceAt: (x, z) => groundAt(x, z) - plan.landAt(x, z) > 0.05 && Math.abs(x) < 2 ? 'boards' : plan.pathDist(x, z) < 0.95 || plan.laneDist(x, z) < 0.3 || Math.hypot(x - plan.CARPARK.x, z - plan.CARPARK.z) < 5.5 ? 'dirt' : 'litter', walls: [], openings: [], portals: [], floorAreas: [], placements: list, wallMounted: new Set(), states: { tidy: [], aftermath: AFTERMATH.filter(b => have.has(b[0])) },
@@ -42,10 +44,10 @@ export default {
     if (renderer) renderer.domElement.style.background = '#000';      // leaf edges write partial alpha: nothing may shine through the canvas
     defineKinds(KINDS_BUSH, PROPS); PLACES.track ||= RANGER; void KINDS;
     const group = new THREE.Group(), hosts = {}; group.name = 'bush'; for (const k in SEEDS) { const g = new THREE.Group(); g.name = k; g.userData.region = k; hosts[k] = g; }
-    const land = buildLand(), flora = buildFlora({ quality }), air = buildAir({ quality }), prop = propBuilder(PROPS, KINDS_BUSH), far = SHOW[quality] || 36; group.add(land.group, flora.group, air.group);
+    const land = buildLand(), flora = buildFlora({ quality }), air = buildAir({ quality }), far = SHOW[quality] || 36; group.add(land.group, flora.group, air.group);
     return {
       group, floor: land.group, ceiling: new THREE.Group(), hosts, cutWalls: [], solids: SOLIDS, merge: Object.values(hosts), flora, atlas: atlas(), effects: air, hostOf: p => hosts[roomAt(p.x, p.z)], groundAt,
-      buildProp: prop,
+      buildProp,
       light: o => setupBushLight({ ...o, built: this_() }),
       cutaway: () => ({ parts: [], refresh() {}, update() {}, setFree() {}, addTrack: () => ({}), allVariants() {}, whole: f => f(), state: () => ({}) }),
       update({ camera }) { flora.update(camera); const c = camera.position; for (const k in hosts) { const [x, z] = SEEDS[k]; hosts[k].visible = Math.hypot(x - c.x, z - c.z) < far; } },

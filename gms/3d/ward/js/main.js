@@ -2,6 +2,7 @@
 // gaps between frames, all that is not needed yet (settle).
 // A Home refresh finishes graphics setup under the loading screen before movement starts.
 // Later journeys (go): the picture of the place, its real view standing still under a bar until everything is ready (ripen), then it comes alive. A place that was left a short time ago is still there (js/places/kept.js).
+import { prepareExits } from './places/prefetch.js';
 import * as THREE from 'three';
 import { EYE_HEIGHT, PLAYER_RADIUS } from './layout.js';
 import { createSettings, createResolution } from './engine/settings.js';
@@ -194,7 +195,14 @@ async function start() {
     return settled = (async () => {
       const r = await step(async () => {
         await flesh(s, now); next?.(); await now(true); if (ripe !== s) { if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled'); ripe = s; }
-        for (const d of s.place.doors) if (d.to && placeIds.includes(d.to)) { await still(true); await early(d.to, still); } mark('next');
+        const exits = new Map();
+        for (const { to } of s.place.doors) if (placeIds.includes(to) && !kept.has(to) && !exits.has(to)) {
+          await still(true);
+          exits.set(to, await early(to, still));
+        }
+        mark('next');
+        const active = () => stage === s && !lost && !travelling && !story?.telling;
+        if (active()) prepareExits(exits, quality, active).catch(e => console.warn('Exit preparation', e));
       });
       if (r !== CANCELLED && stage === s && !travelling) window.__ready = true;
     })().catch(e => { console.error('ward: not everything could be made ready', e); if (stage === s && !s.twin.open) s.twin.close(); window.__ready = true; });

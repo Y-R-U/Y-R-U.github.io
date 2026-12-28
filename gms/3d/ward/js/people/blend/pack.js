@@ -1,9 +1,14 @@
+import { versions } from '../versions.js';
 // Reads the gzip packs written by tools/people_blend/bake.py; every file is fetched once and shared.
 const BASE = new URL('../../../assets/people/', import.meta.url), cache = new Map();
 export const stats = { bytes: 0, files: 0 };
 const once = (k, f) => { if (!cache.has(k)) cache.set(k, f().catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
 async function get(name) {
-  const r = await fetch(new URL(name, BASE)); if (!r.ok) throw new Error(`people: ${name} HTTP ${r.status}`);
+  const url = new URL(name, BASE);
+  const version = url.protocol !== 'file:' && versions[name];
+  if (version) url.searchParams.set('v',version);
+  const r = await fetch(url, version ? { cache: 'force-cache' } : undefined);
+  if (!r.ok) throw new Error(`people: ${name} HTTP ${r.status}`);
   const b = await r.blob(); stats.bytes += b.size; stats.files++; return b;
 }
 const TYPES = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array, int8: Int8Array };
