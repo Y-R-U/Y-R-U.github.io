@@ -54,3 +54,32 @@ assert.equal(bag.active.length,8);
 assert.ok(!bag.activate('pocketL'));
 assert.equal(bag.add('heart'),'hand');
 console.log('Inventory checks passed');
+const novice = createSkills(), trader = createBag(null, novice);
+trader.enter('home', here);
+trader.add('blade');
+assert.equal(trader.sell('pocketL',1),0);
+novice.set('gathering',2);
+for (const amount of [-1,0,0.5,3,NaN]) assert.equal(trader.sell('pocketL',amount),0);
+assert.equal(trader.sell('pocketL',1),10);
+assert.equal(trader.stats.melee,.12);
+novice.set('gathering',12);
+assert.equal(trader.sell('pocketL',1),12);
+assert.equal(trader.stats.melee,0);
+trader.leave('crown',3);
+assert.equal(trader.sell('@0',2),840);
+assert.equal(trader.floor[0].n,1);
+assert.equal(createBag(trader.toJSON(),novice).coins,862);
+console.log('Coin checks passed');
+
+const { SPELLS } = await import('../../js/spells/defs.js');
+const { describe, MAGIC } = await import('../../js/ui/magic.js');
+assert.equal(Object.keys(MAGIC).length, SPELLS.length);
+for (const d of SPELLS) {
+  assert.equal(MAGIC[d.id].length, 3);
+  for (const profile of [novice, skills]) {
+    const details = describe(d, profile, trader.stats);
+    assert.ok(details.some(([key]) => key === 'Cooldown'));
+    assert.ok(details.every(([,v])=>!(/undefined|NaN|Infinity/.test(String(v)))));
+  }
+}
+console.log('Spell details passed');

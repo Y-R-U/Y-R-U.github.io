@@ -5,6 +5,7 @@ import { SPELLS, SPELL } from '../spells/defs.js';
 import { inventory } from './inventory.js';
 import { SKILL_ICON, BOOK, icon } from './icons.js';
 import { GUIDE, unlocks } from './guide.js';
+import { MAGIC, describe } from './magic.js';
 import { now, known, tells, suits } from '../game/figures.js';
 import { NAMES } from '../mobs/names.js';
 const p = d => `<path d="${d}"/>`, ART = {
@@ -19,27 +20,86 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const { skills } = game, missing = id => id === 'ice_shard' && skills.level('embercraft') < TUNE.unlock.ice ? `Embercraft ${TUNE.unlock.ice}` : 'Comes by itself', learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
 
   const seen = id => { if (!news[id]) return; delete news[id]; dot(); game.save.write(); }, dot = () => b.classList.toggle('new', SKILLS.some(s => news[s.id]));
-  const grid = () => `${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>`;
+  const grid = () => `${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>
+    <section class="skillRoad"><h3>Next upgrades</h3>${SKILLS.map(s=>({s,goal:unlocks(s.id).find(u=>!u.stuck&&u.level>skills.level(s.id))}))
+      .filter(o=>o.goal).sort((a,b)=>(a.goal.level-skills.level(a.s.id))-(b.goal.level-skills.level(b.s.id))).slice(0,3)
+      .map(({s,goal})=>`<button class="${s.id}" data-skill="${s.id}"><span>${s.name} ${goal.level}</span> ${goal.spell?MAGIC[goal.spell][0]:goal.text}</button>`).join('')}</section>`;
   // what it is worth now, in figures, what the next level adds, and what comes after that
   function worth(id, l, list) {
     const own = SPELLS.filter(d => d.skill === id && skills.can(d) && game.spellKnown(d.id)), w = game.will, o = { spells: own, gear: game.bag.stats, will: { stay: w.has('stay'), hold: w.has('hold'), call: w.has('call'), firm: w.has('firm') }, met: game.record.kinds }, a = now(skills.level, id, o), z = l < MAX ? now(q => q === id ? l + 1 : skills.level(q), id, o) : a;
     const next = list.find(u => u.level > l && !u.stuck), R = game.record, s = suits(skills.level, id, NAMES, R.kinds, R.seen || {}), beasts = id === 'beastlore' ? Object.keys(NAMES).map(k => [NAMES[k], tells(skills.level, k, known(skills.level, k, R.kinds, R.seen || {}))]).filter(q => q[1]) : [];
-    return `<dl class="now"><h4>Now</h4>${a.map(([t, v], i) => `<div><dt>${t}</dt><dd>${v}${z[i]?.[1] !== v ? ` <i>→ ${z[i][1]}</i>` : ''}</dd></div>`).join('')}${s ? `<p>${s.good.length ? `Good against: <b>${s.good.join(', ')}</b>. ` : ''}${s.bad.length ? `Wasted on: ${s.bad.join(', ')}` : ''}</p>` : ''}${beasts.map(([n, t]) => `<p><b>${n}</b>: ${t}</p>`).join('')}${a.some(([, v], i) => z[i]?.[1] !== v) ? `<p>In green: at level ${l + 1}</p>` : ''}${next ? `<p>Next, at ${next.level}: <b>${next.text}</b></p>` : id === 'will' && list.some(u => u.level > l) ? `<p>Next, at ${list.find(u => u.level > l).level}: <b>something new</b></p>` : ''}</dl>`;
+    return `<dl class="now"><h4>Current bonuses</h4>${a.map(([t, v], i) => `<div><dt>${t}</dt><dd>${v}${z[i]?.[1] !== v ? ` <i>→ ${z[i][1]}</i>` : ''}</dd></div>`).join('')}${s ? `<p>${s.good.length ? `Good against: <b>${s.good.join(', ')}</b>. ` : ''}${s.bad.length ? `Wasted on: ${s.bad.join(', ')}` : ''}</p>` : ''}${beasts.map(([n, t]) => `<p><b>${n}</b>: ${t}</p>`).join('')}${a.some(([, v], i) => z[i]?.[1] !== v) ? `<p>In green: at level ${l + 1}</p>` : ''}${next ? `<p>Next, at ${next.level}: <b>${next.text}</b></p>` : id === 'will' && list.some(u => u.level > l) ? `<p>Next, at ${list.find(u => u.level > l).level}: <b>something new</b></p>` : ''}</dl>`;
   }
   function page(id) {
     const s = SKILLS.find(q => q.id === id), g = GUIDE[id], l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0, list = [...unlocks(id), ...(id === 'will' ? game.will.pages() : [])].sort((a, b) => a.level - b.level);
     return `<article class="page ${id}"><header><button type="button" class="back" data-back aria-label="Back to all skills">${icon(ART.back)}</button><span class="big">${icon(SKILL_ICON[id])}</span><div><h3>${s.name}</h3><p>${g.line}</p></div><strong>${l}</strong></header>
       <div class="bar"><i style="transform:scaleX(${skills.progress(id).toFixed(3)})"></i><span>${next ? `${num(Math.ceil(next))} to level ${l + 1}` : 'There is no more. Go outside'}</span></div><p class="does">${g.does} <small>${g.grows}</small></p>${worth(id, l, list)}
-      <ol>${list.map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.text}${u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span>${u.id === 'sense' || u.id === 'map' ? `<button type="button" class="put" data-put="${u.id}" aria-pressed="${game.will.shows(u.id)}">${game.will.shows(u.id) ? 'Put away' : 'Bring out'}</button>` : ''}</div></li>`).join('')}</ol></article>`;
+      <ol>${list.map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.spell?`<button class="detailLink" data-spell="${u.spell}">${u.text} ›<small>${MAGIC[u.spell][0]}</small></button>`:u.text}${!u.spell && u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span>${u.id === 'sense' || u.id === 'map' ? `<button type="button" class="put" data-put="${u.id}" aria-pressed="${game.will.shows(u.id)}">${game.will.shows(u.id) ? 'Put away' : 'Bring out'}</button>` : ''}</div></li>`).join('')}</ol></article>`;
   }
-  const intro = `<article class="page idle"><p class="does">Nine things you are getting better at, whether you like it or not. Tap one.</p></article>`;
-  const spells = () => { const now = SPELL[game.fight.slots[slot]]; return `<div class="slots" role="group" aria-label="Spells at your thumb">${game.fight.slots.map((id, i) => !game.slotKnown(i) ? '' : `<button type="button" class="sl ${SPELL[id].skill}${i === slot ? ' on' : ''}" data-slot="${i}" aria-label="Button ${i + 1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i + 1}</b></button>`).join('')}</div><p class="does"><b>${now.name}</b> <small>${now.blurb}</small></p><p class="total">Pick a button above, then what it should do</p>
-    <div class="spells">${SPELLS.map(d => { const ok = skills.can(d) && game.spellKnown(d.id); return `<button type="button" class="sp1 ${d.skill}${ok ? '' : ' far'}${game.fight.slots.includes(d.id) ? ' used' : ''}" data-spell="${d.id}" ${ok ? '' : 'aria-disabled="true"'}>${spellIcon(d.id)}<span>${ok ? d.name : skills.can(d) ? missing(d.id) : `${SKILLS.find(s => s.id === d.skill).name} ${d.level}`}</span></button>`; }).join('')}</div>`; };
+  const intro = () => `<article class="page idle"><h3>Skills guide</h3><p class="does">Choose a skill to see bonuses and unlocks.</p>${SKILLS.map(s=>`<button class="${s.id}" data-skill="${s.id}"><b>${s.name}</b> ${GUIDE[s.id].line}</button>`).join('')}</article>`;
+  const usable = d => skills.can(d) && game.spellKnown(d.id);
+  const school = d => SKILLS.find(s => s.id===d.skill).name;
+  const requirement = d => skills.can(d) ? missing(d.id) : school(d)+' '+d.level;
+  const sockets = () => game.fight.slots.map((id,i) => !game.slotKnown(i) ? '' :
+    `<button type="button" class="sl ${SPELL[id].skill}${i===slot?' on':''}" data-slot="${i}" aria-label="Button ${i+1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i+1}</b></button>`).join('');
+  function spells() {
+    if (!game.slotKnown(slot)) slot=game.fight.slots.findIndex((_,i)=>game.slotKnown(i));
+    const current=SPELL[game.fight.slots[slot]];
+    const entries = list => list.map(d => {
+      const equipped = game.fight.slots.indexOf(d.id), known = usable(d);
+      return `<button type="button" class="sp1 ${d.skill}${known?'':' far'}${equipped>=0 && game.slotKnown(equipped)?' used':''}" data-spell="${d.id}">
+        <i>${spellIcon(d.id)}</i><span>${d.name}<small>${MAGIC[d.id][0]} ${known?'':'· '+requirement(d)}</small></span>
+        ${equipped>=0 && game.slotKnown(equipped)?`<b>${equipped+1}</b>`:''}</button>`;
+    }).join('');
+    const ready=SPELLS.filter(usable), locked=SPELLS.filter(d=>!usable(d));
+    return `<div class="spellRack"><div class="slots">${sockets()}</div>
+      <div>${current?`<button data-spell="${current.id}">Slot ${slot+1} · ${current.name}</button>`:'No spell slots unlocked yet'}<p>Tap a spell to see its effects.</p></div></div>
+      ${ready.length?`<h3>Learned <small>${ready.length} / ${SPELLS.length}</small></h3><div class="spells">${entries(ready)}</div>`:''}
+      ${locked.length?`<h3>To unlock</h3><div class="spells">${entries(locked)}</div>`:''}`;
+  }
+  function inspectSpell(id, trigger) {
+    const d=SPELL[id], ready=usable(d), [kind,how,tip]=MAGIC[id];
+    const info=describe(d,skills,game.bag.stats);
+    const modal=document.createElement('div');
+    modal.className='inspect magicGlass '+d.skill;
+    modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true'); modal.setAttribute('aria-label',d.name);
+    for (const el of root.children) el.inert=true;
+    root.append(modal);
+    let choice=game.slotKnown(slot)?slot:game.fight.slots.findIndex((_,i)=>game.slotKnown(i));
+    modal.innerHTML=`<article>
+      <button class="dismiss" data-cancel aria-label="Close details">×</button>
+      <header><i>${spellIcon(id)}</i><div><div class="grade">${school(d)} · Level ${d.level}</div><h2>${d.name}</h2></div></header>
+      <div class="explain"><strong>${kind}</strong><p>${how}</p><p class="tip">${tip}</p></div>
+      <div class="spellStats">${info.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
+      <div class="spellAssign">${ready && choice>=0 ? `<p>Choose a spell slot</p><div class="slots">${sockets()}</div><div class="lootActions"><button data-equip data-apply></button></div>`:
+        `<p>${ready?'Unlock a slot to equip this spell':skills.can(d)?requirement(d):'Preview · Requires '+requirement(d)}</p>`}</div>
+    </article>`;
+    const update=()=>{
+      for (const b of modal.querySelectorAll('[data-slot]')) b.classList.toggle('on',Number(b.dataset.slot)===choice);
+      const apply=modal.querySelector('[data-equip]');
+      if (apply) apply.textContent=game.fight.slots[choice]===id?'Equipped · Done':`Equip in slot ${choice+1} · Replace ${SPELL[game.fight.slots[choice]].name}`;
+    };
+    update();
+    modal.querySelector('.dismiss').focus({preventScroll:true});
+    modal.onclick=e=>{
+      e.stopPropagation();
+      const b=e.target.closest('button');
+      if (e.target===modal || b?.hasAttribute('data-cancel')) { pack.dismiss(); trigger.focus({preventScroll:true}); return; }
+      if (!b) return;
+      if (b.dataset.slot) { choice=+b.dataset.slot; update(); return; }
+      if (b.hasAttribute('data-equip') && game.slotKnown(choice) && usable(d)) {
+        slot=choice;
+        if (game.fight.slots[slot]!==id) { game.setSlot(slot,id); game.save.write(); }
+        pack.dismiss(); sound('ui:set'); draw(true);
+      }
+    };
+  }
   const pack = inventory(root, game, draw, sound);
   function draw(keep = false) {
+    if (root.querySelector('.inspect')) pack.dismiss();
     if (tab === 'skills' && skill) seen(skill);
-    const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro}</div></div>` : tab === 'spells' ? spells() : pack.render();
-    root.classList.toggle("gear", tab === "pockets");
+    const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro()}</div></div>` : tab === 'spells' ? spells() : pack.render();
+    root.classList.add("gear");
     root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Inventory']].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
   }
   const api = {
@@ -51,7 +111,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';
     if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = null; } else if (d.skill) { skill = d.skill; } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
-    else if (d.spell) { if (skills.can(SPELL[d.spell]) && game.spellKnown(d.spell)) { game.setSlot(slot, d.spell); s = 'set'; } else s = 'no'; }
+    else if (d.spell) return inspectSpell(d.spell,q);
     else if (d.cell) return pack.inspect(d.cell);
     sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
   });

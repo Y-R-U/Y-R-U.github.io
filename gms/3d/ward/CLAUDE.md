@@ -37,3 +37,9 @@ Open the book in magic and choose Inventory, or press I. The 50 finds in js/game
 Keep legacy item IDs and slot keys. Old saves migrate on load. The new hero.bag stores slots, active keys and ground stacks by zone. Drops in a full pack stay at the defeated creature. Manual drops land at the player. Collection works from anywhere in that zone. Award Gathering XP only on the original find. The illustrated items and interactions live in js/ui/relics.js and js/ui/inventory.js. Keep js/game/figures.js consistent with combat bonuses.
 
 Run node tools/game/test_inventory.mjs for the model. With a disposable browser profile use node tools/game/test_book.mjs PORT /tmp/ward-book and node tools/game/test_figures.mjs PORT /tmp/ward-figures for touch, saves and combat.
+
+## Coins and spell details
+
+Gathering 2 unlocks sales from the pack or the current zone. Prices start at 10, 25, 60, 140 and 350 by rarity. Each further level adds 2% of base value, rounded down once for the entire sale. The quantity and balance are previewed before confirmation. Coins persist in hero.bag.coins. No shop is connected yet.
+
+Spell descriptions and computed previews live in js/ui/magic.js. Both the Spells tab and skill milestones open the detail panel. Inspecting never equips. When adding a spell, include its short purpose, effects and practical advice in MAGIC and test the figures against combat.

@@ -1,7 +1,9 @@
-import { ITEMS, RARITY, EFFECT, effects } from '../game/bag.js';
+import { ITEMS, RARITY, EFFECT, effects, SELL_LEVEL } from '../game/bag.js';
 import { relic } from './relics.js';
 
 const pct = n => '+' + +(100*n).toFixed(2) + '%';
+const coin = '<i class="goldPiece" aria-hidden="true">✦</i>';
+const money = n => coin + ' ' + n.toLocaleString('en-AU');
 const cap = text => text[0].toUpperCase() + text.slice(1);
 const image = id => `<img alt="" draggable="false" src="${relic(id)}">`;
 const colour = id => RARITY[ITEMS[id].tier][1];
@@ -40,14 +42,14 @@ export function inventory(root, game, redraw, sound) {
       ${active.length>1?`<div class="totalBuffs">${Object.entries(bag.stats).filter(([,n])=>n).map(([id,n])=>`<span><b>${pct(n)}</b> ${EFFECT[id][0]}</span>`).join('')}</div>`:''}
     </section>
     <section class="satchel">
-      <h3>Backpack <span>${Object.keys(slots).length} / ${places.length}</span><small>Stack limit · ${bag.stack}</small></h3>
+      <h3>Backpack <span>${Object.keys(slots).length} / ${places.length}</span><strong class="wallet" aria-label="${bag.coins} coins">${money(bag.coins)}</strong></h3>
       <div class="relicGrid">${places.map(k=>cell(k,slots[k],active.includes(k))).join('')}</div>
     </section>
     <section class="floorLoot" data-ground>
       <h3>On the ground <span>${floor.length}</span><small>${cap(zone)}</small></h3>
       ${floor.length?`<div class="relicGrid">${floor.map((s,i)=>cell('@'+i,s)).join('')}</div>`:'<p>Extra items stay here until you collect them.</p>'}
     </section>
-    <footer>Tap to inspect · Drag to move or equip
+    <footer>Stack limit ${bag.stack} · Drag to move or equip
       <details><summary>Backpack upgrades</summary>
         <p>${bag.nextPack?`Shaping ${bag.nextPack[0]} expands your pack to ${bag.nextPack[1]} spaces.`:'Backpack fully expanded.'}
         Gathering, Shaping and Warding raise the stack limit together, up to 999 at 200 combined levels.</p>
@@ -86,6 +88,7 @@ export function inventory(root, game, redraw, sound) {
         <p>${EFFECT[id][1]}</p>${stronger?`<small>At ×${n+1} &nbsp; ${pct(stronger[id])}</small>`:''}</section>`).join('')}</div>
       <p class="equipInfo">${ground?'Pick up to store. Activate a stack to use its powers.':active?'Working automatically while active.':'Activate for a continuous bonus.'} ${!stronger?'Stack at capacity.':''}</p>
       ${choices.length?`<label>${full?'Leave on the ground':'Replace active item'}<select>${choices.map(key=>`<option value="${key}">${ITEMS[bag.slots[key].id].name} ×${bag.slots[key].n}</option>`).join('')}</select></label><p class="loss"></p>`:''}
+      <div class="offerBar">${bag.price(s.id)?`<button data-sell>Sell${s.n>1?' stack':''} · ${money(bag.price(s.id,s.n))}</button><span>Wallet ${money(bag.coins)}</span>`:`<span>Sell for coins at Gathering ${SELL_LEVEL}</span>`}</div>
       <div class="lootActions">${!ground&&!it.keep?'<button data-leave>Drop stack</button>':''}
         <button data-apply ${full&&!choices.length?'disabled':''}>${full&&!choices.length?'Pack full':full?'Exchange stacks':ground?(room<s.n?'Pick up ×'+room:'Pick up'):active?'Deactivate':replace?'Swap active item':'Activate'}</button></div>
     </article>`;
@@ -107,6 +110,32 @@ export function inventory(root, game, redraw, sound) {
       const btn=e.target.closest('button');
       if (e.target===modal || btn?.hasAttribute('data-cancel')) {dismiss();return;}
       if (!btn) return;
+      if (btn.hasAttribute('data-sell')) {
+        const trade = document.createElement('section');
+        trade.className='tradeSheet';
+        trade.innerHTML=`<header>${image(s.id)}<div><div class="grade">Gathering · +${bag.tradeBonus}% value</div><h2>Sell ${it.name}</h2><p>${s.n} available</p></div></header>
+        ${s.n>1?`<label>Quantity <output></output><input type="range" min="1" max="${s.n}" value="${s.n}"></label><div class="qtyKeys"><button data-n="-1">−</button><button data-n="1">+</button><button data-n="${s.n}">All</button></div>`:''}
+        <div class="ledger"></div><p class="loss"></p>
+        <div class="lootActions"><button data-return>Back</button><button data-apply>Confirm sale</button></div>`;
+        const slider=trade.querySelector('input'), count=()=>slider?+slider.value:1;
+        const update=()=>{
+          const n=count(), pay=bag.price(s.id,n);
+          if (slider) trade.querySelector('output').textContent=n;
+          trade.querySelector('.ledger').innerHTML=`<p>Receive <b>${money(pay)}</b></p><p>New balance <b>${money(bag.coins+pay)}</b></p>`;
+          trade.querySelector('.loss').textContent = it.keep?'Unique gift. Selling it is permanent.':active?(s.n===n?'This will remove its active bonus.':'This will reduce its active bonus.'):'Sold items cannot be recovered.';
+        };
+        trade.oninput=update;
+        trade.onclick=ev=>{
+          ev.stopPropagation();
+          const button=ev.target.closest('button'); if(!button)return;
+          if (button.hasAttribute('data-return')) {dismiss();inspect(k);return;}
+          if (button.dataset.n) {slider.value=count()+Number(button.dataset.n);update();return;}
+          if (get(k)===s && bag.sell(k,count())) { dismiss(); save(); }
+        };
+        modal.querySelector('article').replaceChildren(trade);
+        modal.scrollTop=0; update(); trade.querySelector('[data-return]').focus({preventScroll:true});
+        return;
+      }
       if (btn.hasAttribute('data-leave')) bag.drop(k);
       else if (ground) bag.pickup(+k.slice(1),select?.value);
       else if (active) bag.off(k);

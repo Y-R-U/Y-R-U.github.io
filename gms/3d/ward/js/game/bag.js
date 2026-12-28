@@ -5,6 +5,8 @@ export const RARITY = [
   ['Uncommon', '#68efaf'], ['Rare', '#6acaff'], ['Epic', '#ff7086'],
   ['Mythic', '#ff994f'], ['Legendary', '#ffdc69']
 ];
+export const SELL_LEVEL = 2;
+const VALUES = [10, 25, 60, 140, 350];
 export const EFFECT = {
   life: ['Maximum health', 'Raises your health limit. Rest or heal to fill the extra space.'],
   armour: ['Damage blocked', 'Reduces incoming hits before your shield absorbs damage.'],
@@ -97,9 +99,27 @@ export function effects(s, good) {
 export function createBag(saved, skills) {
   const slots = {}, ground = structuredClone(saved?.ground || {}), active = [];
   const stats = {}, level = skills.level;
-  let zone, position;
+  let zone, position, coins = Number.isSafeInteger(saved?.coins) && saved.coins>0 ? saved.coins : 0;
   const api = {
     slots, active, stats, version: 0,
+    get coins() { return coins; },
+    get tradeBonus() { return Math.max(0,level('gathering')-SELL_LEVEL)*2; },
+    price(id,n=1) {
+      if (!Object.hasOwn(ITEMS,id) || level('gathering')<SELL_LEVEL || !Number.isSafeInteger(n) || n<1) return 0;
+      return Math.floor(VALUES[ITEMS[id].tier] * n * (100 + api.tradeBonus) / 100);
+    },
+    sell(k,n) {
+      const floor = k.startsWith('@'), idx = +k.slice(1);
+      const s = floor ? api.floor[idx] : slots[k];
+      if (!s || s.n<n) return 0;
+      const payout = api.price(s.id,n);
+      if (!payout || !Number.isSafeInteger(coins+payout)) return 0;
+      coins += payout; s.n -= n;
+      if (floor) { if (!s.n) api.floor.splice(idx,1); api.version++; }
+      else if (!s.n) { delete slots[k]; api.off(k); }
+      else api.refresh();
+      return payout;
+    },
     get good() { return step(level,'gathering','finds',1); },
     get stack() { return stack(level); },
     get pack() { return TUNE.bag.pack.filter(([l]) => level('shaping') >= l).at(-1)[1]; },
@@ -180,7 +200,7 @@ export function createBag(saved, skills) {
       }
       api.refresh();
     },
-    toJSON: () => structuredClone({slots,active,ground})
+    toJSON: () => structuredClone({slots,active,ground,coins})
   };
   for (const k of api.places) {
     const s=(saved?.slots || saved)?.[k];

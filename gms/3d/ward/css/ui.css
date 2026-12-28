@@ -115,3 +115,87 @@
   #book .body.pockets { padding:10px 12px; }
   #book .pockets h3 small { font-size:11px; }
 }
+
+/* Book glass, coin exchange and spell details */
+#book.gear { background:linear-gradient(135deg,#20273ced,#0e1325f5); backdrop-filter:blur(16px); }
+#book.gear .body { background:radial-gradient(ellipse at 20% -25%,#39415d80,transparent 65%),#101628d9; }
+#hud #book.gear nav button { font:650 14px system-ui; }
+#book.gear .page,#book.gear .total,#book.gear .next1 { font:13px/1.55 system-ui; color:#dfe7fb; }
+#book.gear .page h3,#book.gear .page .big { color:var(--c); }
+#book.gear .page h3 { font:600 22px Georgia,serif; }
+#book.gear .page header p,#book.gear .page small { color:#b9c8de; font:12px/1.45 system-ui; }
+#hud #book.gear .tile,#hud #book .sp1,#hud #book .sl { background:radial-gradient(ellipse at 10% 5%,color-mix(in srgb,var(--c) 15%,transparent),transparent 76%),linear-gradient(150deg,#242d44,#151a30); border:1px solid color-mix(in srgb,var(--c) 30%,#191e31); box-shadow:inset 0 1px #ffffff15,0 2px 4px #05091388; }
+#hud #book.gear .tile.on,#hud #book .sl.on { border-color:#ffe29b;box-shadow:inset 0 0 16px #f7cb6840,0 0 10px #ffd38433; }
+#book.gear .tile em { font:600 13px system-ui; color:#e1e9fb; }
+#book.gear .tile b { color:var(--c);font:600 24px Georgia,serif; }
+#book.gear .now,#book.gear .next1,#book.gear .page li { background:#0a1020ad;border-radius:10px;border:1px solid #829cd12b;box-shadow:none; }
+#book.gear .page li.got { background:color-mix(in srgb,var(--c) 7%,#10172a); }
+#book.gear .now dd,#book.gear .now h4 { color:var(--c); }
+#hud #book .detailLink { text-align:left; min-height:44px;color:#ffe2ac;font-weight:650; }
+#book .wallet { margin-left:auto; font:700 14px system-ui; color:#ffdb7d; }
+#book .goldPiece { display:inline-grid; place-items:center; vertical-align:middle; width:16px; height:16px; border-radius:50%; font:12px/1 system-ui; color:#80471d; background:linear-gradient(145deg,#fffcc0,#fbb438 65%,#eb8825); border:1px solid #ffecab; box-shadow:inset 0 0 0 2px #c0751b85,0 2px 0 #8a511e; }
+#book .offerBar { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:10px; color:#aebddb; font-size:12px; }
+#hud #book .offerBar button,#hud #book .qtyKeys button { min-height:44px; color:#ffdf90; font-weight:650; padding:0 10px; border:1px solid #edc67a55; border-radius:9px; background:#c78f2815; }
+#book .tradeSheet { grid-column:1/-1; }
+#book .tradeSheet output { float:right; font-weight:bold; color:var(--cream); }
+#book .tradeSheet input { display:block; width:100%; accent-color:#ffd683; height:32px; }
+#book .qtyKeys { display:flex; gap:6px; }
+#hud #book .qtyKeys button { flex:1; font-size:16px; }
+#book .ledger { background:#0c1020ad; padding:10px; border-radius:9px; margin:12px 0; }
+#book .ledger p { display:flex; justify-content:space-between; padding:4px; }
+#book .ledger b { color:#ffdd8e; }
+#book.gear .body.spells { display:block; padding:12px; font:13px/1.4 system-ui; }
+#book .spellRack { text-align:center; color:#afc2de; font-size:12px; }
+#hud #book .spellRack [data-spell] { color:#ffe0a2; font:600 16px Georgia,serif; min-height:44px; }
+#book .body.spells h3 { display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px;font:600 18px Georgia,serif; }
+#book .body.spells h3 small { font:600 12px system-ui;color:#a9bbd9; }
+#book .body.spells > .spells { grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:8px; }
+#hud #book .sp1 { position:relative; padding:10px; min-height:78px; font-size:13px; font-weight:650; color:#f4f3fb; line-height:1.25; gap:7px; }
+#hud #book .sp1.used { border-color:#f6d791a6; }
+#hud #book .sp1.far { opacity:1; color:#c1c8da; }
+#hud #book .sp1.far i { opacity:.64; }
+#hud #book .sp1 b { position:absolute; right:4px; top:2px; color:#fcdd98; font:700 10px system-ui; }
+#hud #book .sp1 small { margin-top:4px; color:var(--c); font:500 11px/1.25 system-ui; }
+#book .sp1 i,#book .magicGlass header i { flex:none; display:grid; place-items:center; color:var(--c); border-radius:50%; width:34px;height:34px;background:radial-gradient(color-mix(in srgb,var(--c) 25%,#121729),#0c1022);border:1px solid color-mix(in srgb,var(--c) 45%,transparent); }
+#hud #book .sp1 svg { width:22px; height:22px; }
+#book .magicGlass { --hue:var(--c); }
+#book .magicGlass header i { width:61px;height:61px;box-shadow:inset 0 0 14px #0006,0 0 22px color-mix(in srgb,var(--c) 18%,transparent); }
+#book .magicGlass header svg { width:38px;height:38px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 40%,transparent)); }
+#book .magicGlass header { padding-right:16px; }
+#book .explain strong { color:var(--c); font:650 15px system-ui; }
+#book .explain p { margin:4px 0 10px; color:#e9ebfc; }
+#book .explain .tip { border-left:2px solid var(--c); padding-left:10px; color:#bccae2; font-size:13px; }
+#book .spellStats { display:grid;gap:6px;grid-template-columns:1fr 1fr; margin:12px 0; }
+#book .spellStats div { background:#060c1c8c;padding:8px 10px; border:1px solid #a4bad521; border-radius:9px; }
+#book .spellStats small { color:#b9cbe2;font:500 11px/1.5 system-ui; }
+#book .spellStats b { color:var(--c);font-size:16px; }
+#book .spellAssign p { text-align:center; color:var(--cream); font-size:13px; margin:6px auto; }
+#book .magicGlass .lootActions { margin-top:6px; }
+#hud #book .magicGlass [data-equip] { padding:8px; }
+#hud #book .slots .sl { width:clamp(44px,12vw,54px);height:clamp(44px,12vw,54px); }
+#book .sl b { background:#101426; padding:0 4px; border-radius:5px; }
+@media(max-width:370px) {
+  #book .body.spells > .spells { grid-template-columns:1fr 1fr; gap:6px; }
+  #hud #book .sp1 { flex-direction:column; align-items:start; font-size:12px; }
+  #book .magicGlass header i { width:44px;height:44px; }
+  #book .magicGlass header svg { width:26px; height:26px; }
+  #book .inspect h2 { font-size:19px; }
+}
+@media(min-width:620px) and (max-height:500px) {
+  #book .magicGlass header,#book .explain { grid-column:1; }
+  #book .magicGlass .spellStats { grid-column:2;grid-row:1; margin:0 20px 0 0; }
+  #book .magicGlass .spellAssign { grid-column:2;grid-row:2; }
+  #book .magicGlass .spellStats div { padding:4px 6px; }
+  #book .tradeSheet { display:grid;grid-template-columns:1fr 1fr; gap:4px 16px; }
+  #book .tradeSheet .ledger { grid-column:2;grid-row:1; margin:0; }
+  #book .tradeSheet .loss { grid-column:2;grid-row:2; align-self:center; }
+  #book .tradeSheet .lootActions { grid-column:2;grid-row:3; margin:0; }
+  #book .spellRack { display:flex; justify-content:center; gap:18px; }
+}
+#book .skillRoad { padding:12px; margin-top:8px; background:#080f2085; border:1px solid #96b0e12e; border-radius:12px; }
+#book .skillRoad:not(:has(button)) { display:none; }
+#book .skillRoad h3, #book .page.idle h3 { color:#ffdd9a; font:600 18px Georgia,serif; margin-bottom:5px; }
+#hud #book .skillRoad button,#hud #book .page.idle button { display:grid; align-items:center; grid-template-columns:38% 1fr; width:100%;gap:6px; min-height:44px; text-align:left; font:500 12px/1.3 system-ui; color:#e7e8f9; border-bottom:1px solid #a2b5db29; }
+#hud #book .skillRoad button:last-child,#hud #book .page.idle button:last-child { border:none; }
+#book .skillRoad span,#book .page.idle b { color:var(--c); font-weight:650; }
+#book .page.idle .does { margin-bottom:9px; color:#acbcd6; }
