@@ -2,14 +2,14 @@
 // china, rubber and steel share a draw call) and named parts that can move on their own when a thing breaks.
 import * as THREE from 'three';
 import { Kit } from '../props/kit.js';
-import { setDetail, quad, merge } from '../props/geo.js';
-import { texture } from '../props/textures.js';
+import { COMPACT_DETAIL, setDetail, quad, merge } from '../props/geo.js';
+import { propTexture } from '../props/textures.js';
 import { woodTexture } from '../room/textures.js';
 
 const cache = {}, DEF = {
   solid() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.defines.USE_UV = ''; m.onBeforeCompile = solidUv; m.customProgramCacheKey = () => 'p-solid'; return m; },
   wood: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, map: planks(), side: THREE.DoubleSide }),
-  fabric: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, map: weave(), normalMap: texture('linenN'), normalScale: new THREE.Vector2(0.35, 0.35), side: THREE.DoubleSide, envMapIntensity: 0.6 }),
+  fabric: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, map: weave(), normalMap: propTexture('linenN'), normalScale: new THREE.Vector2(0.35, 0.35), side: THREE.DoubleSide, envMapIntensity: 0.6 }),
   leaf() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.5 }); m.defines.USE_UV = ''; m.userData.place = { leaf: true, sway: true }; return m; },
   grass() { const m = DEF.leaf(); m.roughness = 0.8; m.envMapIntensity = 0.25; m.userData.noOcclude = true; return m; },
   clear: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 1.5, side: THREE.DoubleSide }),
@@ -42,10 +42,16 @@ const DETAIL = { low: 0.5, medium: 0.75, high: 1, ultra: 1.4 };
 const meshes = (parts, to) => { for (const [m, g] of Object.entries(parts)) { const o = new THREE.Mesh(g, mat(m)); o.name = m; to.add(o); } return to; };
 
 // defs: { type: { build(k, variant), ... } }   ->  buildProp(type, { variant, quality }) as in js/props
+export const originalProps = new URLSearchParams(globalThis.location?.search).get('props') === 'original';
 export function propBuilder(defs, kinds) {
-  return (type, { variant = 1, quality = 'high' } = {}) => {
+  return (type, { variant = 1, quality = 'high', original = originalProps } = {}) => {
     const d = defs[type]; if (!d) throw new Error('unknown prop ' + type); setDetail(DETAIL[quality] ?? 1);
-    const k = new PKit(); d.build(k, variant); const object = new THREE.Group(); object.name = type; const pack = l => Object.fromEntries(Object.entries(l).map(([m, g]) => [m, merge(g)]));
+    const k = new PKit();
+    try {
+      if (!original) setDetail(COMPACT_DETAIL);
+      d.build(k, variant);
+    } finally { setDetail(DETAIL[quality] ?? 1); }
+    const object = new THREE.Group(); object.name = type; const pack = l => Object.fromEntries(Object.entries(l).map(([m, g]) => [m, merge(g)]));
     meshes(pack(k.root), object); object.userData.parts = k.opts;
     for (const [n, p] of Object.entries(k.sub)) { const g = new THREE.Group(); g.name = 'part:' + n; object.add(meshes(pack(p), g)); }
     return { object, colliders: kinds[type].rects(variant).map(c => ({ ...c })) };

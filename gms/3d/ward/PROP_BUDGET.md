@@ -73,3 +73,25 @@ Keep the UV layout identical at both scales. `js/props/textures.js` replaces the
 | plant | 2,796 | 500 | 82.1% |
 | sidetable | 4,258 | 718 | 83.1% |
 | Total | 226,130 | 33,742 | 85.1% |
+
+## Other zones
+
+28 December 2026. Real prop placements at High, including stored damage meshes. Counts exclude the building shell, terrain, distant scenery, people and magic forms.
+
+| Zone | Placements | Original | Compact | Saved |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 126 | 250,645 | 101,316 | 59.6% |
+| Station | 114 | 95,055 | 34,279 | 63.9% |
+| Unit | 147 | 208,315 | 91,541 | 56.1% |
+| Bush | 188 | 113,682 | 63,446 | 44.2% |
+| Park | 182 | 124,007 | 73,694 | 40.6% |
+| Road | 79 | 59,850 | 33,564 | 43.9% |
+| Total | 836 | 851,554 | 397,840 | 53.3% |
+
+Open [Home comparison](dev_compare.html?zone=home#sofa1) and pick any zone. Both panes share the same texture settings to isolate geometry. The sofa goes from 11,396 to 1,768 triangles. The tree retains half the individual leaves and the grass in Home and Unit uses two wider blades per tuft. Foliage changes are easiest to see close up. Simple boxes and individual damage parts limit further savings.
+
+- Use `?props=original&propTextures=original&quality=high` for the original builders and textures. The geometry switch also restores yard grass. Backups are under `~/cc/ward-backups/ward-before-{zone-props,wave}-0db2c79c.tar.gz` and in Git at `0db2c79c`.
+- `js/places/kit.js` scopes compact detail to the build. Preserve part names, hidden pieces, collider data and four vertices per leaf for shedding. Keep the per-axis scale interpolation in `js/twin/rig.js` for pottery and beanbags.
+- `js/places/sheets.js` uses the Ward face checks. Printed art and signs use 50% width and height, rising to 75% within 2 m in view. They return to Lite after 600 ms outside the 2.4 m limit or view, or immediately on sleep. Both canvases are kept in CPU memory for fast swaps. Only the active size needs GPU storage. Home goes from 1216 × 2000 to 608 × 1000 or 912 × 1500. Outdoor foliage sheets are capped at 512 and fabric normals at 128. Use `?propTextures=lite`, `fine`, `debug` or `original`.
+- Run `node tools/test_zone_props.mjs` on Node 24 to compare all placements and check damage and repair. With a disposable Chrome on port 9447, run `node tools/test_zone_sheets.mjs 9447`, `node tools/test_zone_cache.mjs 9447 medium`, `node tools/test_home_start.mjs 9447` and `node tools/test_wave_programs.mjs 9447 home,unit,station,park,bush,road,ward`.
+- Medium desktop Chrome at 384 × 692, DPR 2.8125, 1024 MiB test budget. After the second lap back to Home, estimated WebGL allocations fell from 393 to 341 MiB. Cached Home returned in 44 ms. These figures exclude CPU memory and phone driver overhead.

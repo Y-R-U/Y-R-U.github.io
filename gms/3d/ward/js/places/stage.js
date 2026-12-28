@@ -1,3 +1,4 @@
+import { placeSheets } from './sheets.js';
 // Puts a loaded place into a scene of its own: shell, things, twin system, light, cutaway, and what is drawn from where. Every place goes through here.
 import { land } from '../engine/land.js';
 import * as THREE from 'three';
@@ -34,6 +35,7 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   const links = linkSupports(sim); twin.paint(scene);
   // The ward's bake wants everything in its first place and is corrected afterwards; the others are baked as they are found.
   const first = place.first && place.states[place.first].length ? s => applyState(s, place.states[place.first]) : null, own = !!built.light; if (!own) twin.restore({ first, ...state });
+  const sheets = built.labels ? null : placeSheets(scene);
   const lighting = built.light ? built.light({ renderer, scene, quality }) : setupPlaceLighting({ renderer, scene, place, built, quality });
   // The bake draws the place hundreds of times. Progress is counted from real renders, so a stalled GPU stops the bar and lets the watchdog speak up.
   const passes = place.passes?.[quality] || 260, from = renderer.info.render.frame; let seenF = from;
@@ -56,6 +58,7 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
     if (third || !here) for (const r in place.rooms) seen.add(r); else go(here, FULL);
     for (const [h, g] of Object.entries(built.hosts)) g.visible = [...seen].some(r => place.rooms[r].host === h);
     built.update?.({ here, seen, third, camera });
+    sheets?.update(camera);
   }
   // damage and repair change the light a moment later, when things have come to rest
   const touched = new Set(); sim.on(ev => { if (ev.entity && (ev.changed || ev.type === 'repair')) touched.add(ev.entity); if (ev.type === 'load') sim.list().forEach(e => { if (e.step) touched.add(e); }); });
@@ -66,11 +69,11 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
   // A story leaves the whole place changed, so the light is baked afresh (about a second on a phone; do it behind a dark screen).
   async function setState(name, light = true) { sim.repairAll('story'); const s = place.states[name]; if (s.length) applyState(sim, s); else sim.log.length = 0; twin.settle(); touched.clear(); if (light) await lighting.finalize(); return name; }
   // Gives back every byte on the graphics card. `keep`: objects that travel with the player.
-  function dispose(keep = [], done) { links.off(); skin?.leave?.(); undo.forEach(f => f()); built.dispose?.(); lighting.dispose?.(); return ledger.free(keep, done); }
+  function dispose(keep = [], done) { links.off(); skin?.leave?.(); undo.forEach(f => f()); sheets?.dispose(); built.dispose?.(); lighting.dispose?.(); return ledger.free(keep, done); }
   // Left standing for later: js/places/kept.js. mark(): the place itself stands; guests who come later do not stay.
   function mark() { twin.mark(); world.mark(); ledger.building(false); }
   // stay: other objects that belong to it, skip: those that travel with the player. Answers the materials of the guests
-  function sleep(stay, skip) { undo.splice(0).forEach(f => f()); twin.sleep(); built.sleep?.(); world.trim(); return ledger.sleep(stay, skip); }
+  function sleep(stay, skip) { undo.splice(0).forEach(f => f()); twin.sleep(); sheets?.sleep(); built.sleep?.(); world.trim(); return ledger.sleep(stay, skip); }
   function back(o) { land.set(place.groundAt); ledger.wake(); twin.resume(o); settle(); }
   // the place as it was left. Only the ward was not told before its light was baked
   const wake = () => twin.wake(own ? { first, ...state } : null);

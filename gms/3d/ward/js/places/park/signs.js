@@ -1,3 +1,4 @@
+import { printSheet } from '../sheets.js';
 // Everything lettered in the park and across the road, on one sheet (1024 x 1024). Regions in pixels from the top left.
 import { made, canvas, tex } from './art.js';
 import * as plan from './plan.js';
@@ -23,5 +24,5 @@ export function signs() {
     x.fillStyle = look[i][1]; x.fillRect(a, b + 92, w, 42); let z = 32; x.font = `800 ${z}px ${F}`; while (x.measureText(s).width > w - 24) x.font = `800 ${--z}px ${F}`; text(s, a + w / 2, b + 114, z, look[i][2], 800);
     x.fillStyle = '#e9e2d2'; x.fillRect(a, b + 134, w, h - 134); x.fillStyle = '#2b3438'; x.fillRect(a + 10, b + 142, 158, 88); x.fillRect(a + 180, b + 142, 62, h - 146); const g = x.createLinearGradient(0, b + 142, 0, b + 230); g.addColorStop(0, 'rgba(255,214,150,.75)'); g.addColorStop(1, 'rgba(120,90,60,.5)'); x.fillStyle = g; x.fillRect(a + 12, b + 144, 154, 84); x.fillStyle = 'rgba(255,214,150,.45)'; x.fillRect(a + 188, b + 150, 46, 60);
     for (let k = 0; k < 26; k++) { x.fillStyle = ['#c4513a', '#e0b04a', '#4f7f9a', '#6d8f4c', '#efe6d2', '#7a4a7a'][R() * 6 | 0]; const px = a + 16 + R() * 138, r = 5 + 9 * R(), sh = R() < 0.5 ? 190 : 226; x.fillRect(px, b + sh - r * 1.4, r, r * 1.4); } x.fillStyle = 'rgba(40,30,20,.6)'; x.fillRect(a + 12, b + 190, 154, 3); x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.moveTo(a + 40, b + 144); x.lineTo(a + 80, b + 144); x.lineTo(a + 40, b + 228); x.lineTo(a + 12, b + 228); x.fill(); x.fillStyle = look[i][1]; x.fillRect(a, b + 230, 176, 26); x.fillStyle = '#d9c27a'; x.fillRect(a + 230, b + 196, 5, 12); });
-  return made.signs = tex(c, false);
+  return made.signs = printSheet(tex(c, false));
 }

@@ -168,7 +168,7 @@ const tex = {};
 // Other places use the full linen normal via texture(). Keep their cache independent.
 const propKey = k => textureMode !== 'original' && sizes[k] ? 'lite/' + k : k;
 export const propTexture = k => texture(k, propKey(k));
-function reduce(source, [w, h]) {
+export function reduce(source, [w, h]) {
   const out = canvas(w, h), ctx = out.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, w, h);

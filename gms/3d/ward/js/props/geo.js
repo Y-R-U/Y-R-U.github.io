@@ -232,7 +232,11 @@ export function lathe(pr, seg = 16, { crease = 55, arc = 2 * PI, start = 0, fixe
   if (compact()) {
     const radius = max(...pr.map(p=>p[0]));
     // Some callers choose the segment count before scaling the profile.
-    if (!fixed) seg = radius > .14 ? 20 : radius > .065 ? 10 : radius > .03 ? 8 : 4;
+    if (!fixed) {
+      // A pottery shard only covers a fraction of the circumference.
+      const full = radius > .14 ? 20 : radius > .065 ? 10 : radius > .03 ? 8 : 4;
+      seg = min(seg, max(3, Math.round(full * abs(arc) / (2 * PI))));
+    }
     // For small turned fittings remove redundant bevel rings, retaining the open ends.
     if (radius < .08 && pr.length >= 5 && crease < 180) {
       const points = pr.filter(([r])=>r>0);

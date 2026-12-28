@@ -1,3 +1,4 @@
+import { printSheet } from '../sheets.js';
 // Everything painted, printed or woven in the unit: the residents' pictures, the day's plan, games, signs in the vegetable beds, rugs.
 import * as THREE from 'three';
 import { rng } from '../../props/geo.js';
@@ -51,7 +52,7 @@ let made = null;
 function atlas() {
   if (made) return made; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), R = {}; fill(c, '#888', 0, 0, W, H); let x = 4, y = 4, h = 0;
   for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w0, h0, draw] = CELLS[k], w = Math.round(w0 * Z), ch = Math.round(h0 * Z); if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch + 2 > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); c.scale(Z, Z); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made = { t, R, rows: y + h };
+  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made = { t, R, rows: y + h };
 }
 export const region = k => { const r = atlas().R[k]; if (!r) throw new Error('no drawing called ' + k); return r; };
 export const slice = (k, a, b, c = 0, d = 1) => { const r = region(k), w = r[2] - r[0], h = r[3] - r[1]; return [r[0] + a * w, r[1] + c * h, r[0] + b * w, r[1] + d * h]; };

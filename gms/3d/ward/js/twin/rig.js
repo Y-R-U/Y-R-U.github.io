@@ -115,10 +115,15 @@ export class Rig {
     for (const p of this.parts.values()) {
       const kk = t === 1 ? 1 : p.down || p.hop ? soft(t) : k;
       p.p.lerpVectors(p.p0, p.p1, kk); if (p.hop && t < 1) p.p.y += Math.sin(Math.PI * Math.min(1, t * 1.15)) * p.hop * (t * 1.15 < 1 ? 1 : 0);
-      p.q.slerpQuaternions(p.q0, p.q1, clamp01(kk)); p.s = mix(p.s0, p.s1, soft(clamp01(t * 2.5)));
+      p.q.slerpQuaternions(p.q0, p.q1, clamp01(kk)); const progress = soft(clamp01(t * 2.5));
+      // The clay pot and beanbags squash along one axis around their pivots.
+      if (Array.isArray(p.s0) || Array.isArray(p.s1)) {
+        p.s = [0,1,2].map(i => mix(p.s0[i] ?? p.s0, p.s1[i] ?? p.s1, progress));
+      } else p.s = mix(p.s0, p.s1, progress);
       if (t === 1) { p.q.copy(p.q1); p.s = p.s1; }
-      p.g.quaternion.copy(p.q); p.g.scale.setScalar(Math.max(1e-4, p.s));
-      p.g.position.copy(V.copy(p.pivot).multiplyScalar(-Math.max(1e-4, p.s)).applyQuaternion(p.q)).add(p.pivot).add(p.p);
+      p.g.quaternion.copy(p.q); if (Array.isArray(p.s)) p.g.scale.fromArray(p.s).clampScalar(1e-4, Infinity);
+      else p.g.scale.setScalar(Math.max(1e-4, p.s));
+      p.g.position.copy(V.copy(p.pivot).multiply(p.g.scale).negate().applyQuaternion(p.q)).add(p.pivot).add(p.p);
     }
     return true;
   }

@@ -1,3 +1,4 @@
+import { textureMode } from '../../props/textures.js';
 // Painted textures: an atlas of leaves and flowers, lawn, gravel, brick, clipped hedge, bark, and one sheet of signs and shop fronts.
 import * as THREE from 'three';
 import { rng } from './plan.js';
@@ -31,6 +32,7 @@ const PAINT = {
 };
 const LIST = [['figA'], ['figB'], ['jac', false], ['jac', true], ['jacLeaf'], ['planeA'], ['planeB'], ['palm'], ['box'], ['rose'], ['reed', false], ['reed', true], ['lavender'], ['daisy'], ['tuft'], ['petal']];
 export function atlas(size = 1024) {
+  if (textureMode !== 'original') size = Math.min(size, 512);
   if (made.atlas) return made.atlas; const n = size / 4, out = new Uint8Array(size * size * 4);
   LIST.forEach(([fn, ...a], k) => {
     const c = canvas(n, n), x = c.getContext('2d', { willReadFrequently: true }), pad = n * 0.03; x.translate(pad, pad); x.scale(1 - 2 * pad / n, 1 - 2 * pad / n); PAINT[fn](x, n, rng(k * 7 + 3), ...a);

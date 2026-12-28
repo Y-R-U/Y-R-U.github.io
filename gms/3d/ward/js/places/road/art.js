@@ -1,3 +1,4 @@
+import { printSheet } from '../sheets.js';
 // Painted textures of the street: signs, bricks, roof tiles, wire mesh. Lawn, gravel, bark and leaves are the park's (js/places/park/art.js).
 import * as THREE from 'three';
 import { rng } from './plan.js';
@@ -35,7 +36,7 @@ export function signs() {
   { const [a, b, w, h] = at('builder', '#23384a'); x.fillStyle = '#d99a1c'; x.fillRect(a, b + h - 62, w, 62); text('HALLORAN & SONS', a + w / 2, b + 62, 42, '#fff', 800); text('Six fine apartments', a + w / 2, b + 122, 32, '#dfe7ec', 600); text('ready last winter', a + w / 2, b + 160, 26, '#dfe7ec', 600); text('Mind the scaffold', a + w / 2, b + h - 30, 30, '#1a1a1a', 800); }
   { const [a, b, w] = at('cement', '#c9c2b2'); x.fillStyle = '#3f6f4a'; x.fillRect(a, b + 44, w, 52); text('CEMENT', a + w / 2, b + 70, 42, '#fff', 800); text('20 kg', a + w / 2, b + 124, 26, '#333', 700); } { const [a, b, w, h] = at('brand', '#d99a1c'); text('HALLORAN', a + w / 2, b + h / 2 + 2, 42, '#1a1a1a', 800); }
   // a little weather over everything
-  { const R = rng(5); for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(60,52,42,${0.02 + 0.06 * R()})`; x.fillRect(1024 * R(), 1024 * R(), 1 + 4 * R(), 2 + 16 * R()); } } return made.signs = tex(c);
+  { const R = rng(5); for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(60,52,42,${0.02 + 0.06 * R()})`; x.fillRect(1024 * R(), 1024 * R(), 1 + 4 * R(), 2 + 16 * R()); } } return made.signs = printSheet(tex(c));
 }
 // the works sign has a small picture of its own, because over there the man on it moves
 export const man = { pose: 0, map: null };

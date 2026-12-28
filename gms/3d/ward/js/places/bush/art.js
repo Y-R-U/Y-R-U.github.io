@@ -1,3 +1,5 @@
+import { textureMode } from '../../props/textures.js';
+import { printSheet } from '../sheets.js';
 // Painted textures: one atlas of leaves and fronds, the ground, two barks, a sheet of signs.
 import * as THREE from 'three';
 import { rng } from './plan.js';
@@ -31,6 +33,7 @@ const PAINT = {
   leaf(x, n, R) { const C = [[150, 108, 66], [122, 128, 66], [176, 122, 74], [118, 84, 56]]; C.forEach((c, i) => sickle(x, n * (0.14 + 0.24 * i), n * 0.97, -PI / 2, n * 0.92, n * 0.085, n * 0.07 * (i % 2 ? 1 : -1), [rgb(c[0] * 1.15, c[1] * 1.12, c[2] * 1.1), rgb(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8), rgb(...c)], 'rgba(235,215,160,.6)')); void R; },
 };
 export function atlas(size = 1024) {
+  if (textureMode !== 'original') size = Math.min(size, 512);
   if (made.atlas) return made.atlas; const n = size / 4, out = new Uint8Array(size * size * 4);
   const L = [['gum', 0], ['gum', 1], ['gumTip'], ['wattle'], ['fern'], ['fern', 0.40, [112, 118, 54]], ['oval', 0.17, 0.045], ['needle'], ['brush'], ['dry'], ['oval', 0.10, 0.021, [96, 122, 66], { n: 46, r: 0.017, c: '#f6f1ea', c2: '#7d8a3a' }], ['tuft'], ['leaf'], ['oval', 0.12, 0.05, [142, 158, 132], { n: 13, r: 0.017, bell: true, c: '#c2473a', c2: '#d9c777' }], ['wattle', false], ['oval', 0.075, 0.014, [84, 112, 52], { n: 40, r: 0.0155, bell: true, c: '#d4486c', c2: '#f6d6dc' }]];
   L.forEach(([fn, ...a], k) => {
@@ -91,7 +94,7 @@ export function signs(plan) {
   { const [a, b, w, h] = box('bin', '#35563a', '#f1ead2'); text('Take it', a + w / 2, b + 50, 30, 800, 'center'); text('with you', a + w / 2, b + 86, 30, 800, 'center'); void h; }
   { const [a, b, w, h] = box('info', '#ece5cd', '#35492f'); text('Who lives here?', a + 14, b + 28, 25, 800); [['Magpie', '#22252a'], ['Wallaby', '#7d6044'], ['Skink', '#77704a'], ['Black bear', '#1f1b1a']].forEach(([s, col], i) => { x.fillStyle = col; x.beginPath(); x.ellipse(a + 46, b + 82 + i * 52, i === 3 ? 26 : 20, i === 3 ? 18 : 13, 0, 0, 7); x.fill(); if (i !== 2) { x.beginPath(); x.arc(a + 68, b + 73 + i * 52, i === 3 ? 11 : 8, 0, 7); x.fill(); } x.fillStyle = '#35492f'; text(s, a + 96, b + 82 + i * 52, 22, 600); }); text('Leave them be and they will', a + 14, b + 288, 15, 500); text('do the same for you.', a + 14, b + 308, 15, 500); void w; void h; }
   { const [a, b, w] = box('care', '#c8952e', '#2a2013'); text('Steep edge', a + w / 2, b + 32, 34, 800, 'center'); text('Stay behind the rail', a + w / 2, b + 66, 20, 600, 'center'); }
-  return made.signs = tex(c, false);
+  return made.signs = printSheet(tex(c, false));
 }
 export const freeArt = () => { for (const k in made) { made[k].dispose(); delete made[k]; } };
 void sqrt;

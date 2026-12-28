@@ -5,8 +5,8 @@ import { textureMode, setLabelDetail, resetLabels } from '../../props/textures.j
 
 const NEAR = 2, FAR = 2.4, CHECK_MS = 100, RELEASE_MS = 600;
 
-export function readableLabels() {
-  const groups = ['print', 'board', 'screen'].map(name => ({ name, meshes: [], fine: false, lastSeen: -Infinity }));
+export function readableLabels(names = ['print', 'board', 'screen'], change = setLabelDetail, reset = resetLabels) {
+  const groups = names.map(name => ({ name, meshes: [], fine: false, lastSeen: -Infinity }));
   const eye = new THREE.Vector3(), point = new THREE.Vector3(), tri = new THREE.Triangle();
   const box = new THREE.Box3(), view = new THREE.Frustum(), pv = new THREE.Matrix4();
   const debug = new URLSearchParams(globalThis.location?.search).get('propTextures') === 'debug';
@@ -65,7 +65,7 @@ export function readableLabels() {
       if (g.meshes.some(m => nearby(m, g.fine ? FAR : NEAR, g.name === 'screen'))) g.lastSeen = now;
       const fine = now - g.lastSeen < RELEASE_MS;
       if (fine === g.fine) continue;
-      setLabelDetail(g.name, fine);
+      change(g.name, fine, g.meshes);
       g.fine = fine;
       changed = true;
     }
@@ -75,7 +75,7 @@ export function readableLabels() {
   function sleep() {
     badge?.remove(); badge = null;
     nextCheck = 0;
-    resetLabels();
+    reset(groups);
     for (const g of groups) { g.fine = false; g.lastSeen = -Infinity; }
   }
   function dispose() {

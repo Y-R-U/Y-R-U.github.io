@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rbox, box, quad, plate, rect, lathe, cyl, ball, tube, bends, surf, xf, rng, noise, merge } from '../../props/geo.js';
 import { sweep } from '../../room/geom.js';
-import { mat, addMaterial } from '../kit.js';
+import { mat, addMaterial, originalProps } from '../kit.js';
 import { ShellKit, PAT, packLight, groundMaterial, skyMaterial, farMaterial } from '../shellkit.js';
 import { ROOMS, WALLS, OPENINGS, HOUSE, PATIO, BEDS, ROUNDS, STONES, PATCH, SUN, H, solids, isGrass } from './plan.js';
 import { SKY, FLOOR_RUGS } from './look.js';
@@ -162,10 +162,11 @@ export function buildShell({ quality }) {
 }
 
 // Grass: single bent blades in small tufts, two triangles each, only where there is lawn. The patch at the end of the garden is a thing of its own.
-export function blades(points, { seed = 1, tall = 1 } = {}) {
+// Keep the same planting sites and coverage with two wider blades per tuft.
+export function blades(points, { seed = 1, tall = 1, lite = !originalProps } = {}) {
   const R = rng(seed), pos = [], nor = [], uv = [], col = [], idx = [], c = new THREE.Color();
-  for (const [x, z] of points) for (let i = 0; i < 4; i++) {
-    const a = R() * 6.28, bx = x + (R() - 0.5) * 0.09, bz = z + (R() - 0.5) * 0.09, h = (0.032 + 0.035 * R()) * tall, w = 0.0042 + 0.003 * R(), lean = (0.012 + 0.03 * R()) * tall, la = R() * 6.28, dx = cos(a) * w, dz = sin(a) * w, tx = cos(la) * lean, tz = sin(la) * lean, o = pos.length / 3;
+  for (const [x, z] of points) for (let i = 0; i < (lite ? 2 : 4); i++) {
+    const a = R() * 6.28, bx = x + (R() - 0.5) * 0.09, bz = z + (R() - 0.5) * 0.09, h = (0.032 + 0.035 * R()) * tall, w = (0.0042 + 0.003 * R()) * (lite ? 1.8 : 1), lean = (0.012 + 0.03 * R()) * tall, la = R() * 6.28, dx = cos(a) * w, dz = sin(a) * w, tx = cos(la) * lean, tz = sin(la) * lean, o = pos.length / 3;
     pos.push(bx - dx, 0, bz - dz, bx + dx, 0, bz + dz, bx + tx, h, bz + tz); for (let q = 0; q < 3; q++) nor.push(tx * 6, 0.9, tz * 6); uv.push(0, 0, 0, 0, 0.25, 0.3); idx.push(o, o + 1, o + 2);
     const dry = noise(x * 0.9, z * 0.9) * 0.5 + R() * 0.5; c.setRGB(0.105 + 0.07 * R() + 0.10 * Math.max(0, dry - 0.35), 0.168 + 0.075 * R(), 0.032 + 0.02 * R()); for (const q of [0.42, 0.42, 1.12]) col.push(c.r * q, c.g * q, c.b * q);
   }
