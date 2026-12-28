@@ -18,7 +18,7 @@ export const TUNE = {
     sense: { level: 15, far: 5, idle: 2.5, known: 9 }, map: { level: 20, far: [8, 15] }, who: { level: 25 }, firm: { level: 30, most: 2, cool: 15 } },
   // what a skill brings at certain levels, beside what grows all the time: [level, value], the last one reached counts (js/game/figures.js works them out, the book reads them from there)
   steps: {
-    shaping: { reach: [[5, 0.1], [20, 0.2]], edge: [[12, 0.04], [30, 0.08], [55, 0.12], [80, 0.16]], stack: [[15, 6]] },
+    shaping: { reach: [[5, 0.1], [20, 0.2]], edge: [[12, 0.04], [30, 0.08], [55, 0.12], [80, 0.16]] },
     striking: { wait: [[5, 1.3]], third: [[10, 0.1], [20, 0.2], [30, 0.3]], daze: [[15, 0.6]], breath: [[25, 0.2]] },
     warding: { pushed: [[5, 0.4]], venom: [[15, 0.5]], hop: [[20, 0.75]], bubble: [[25, 7]], taken: [[30, 0.9]] },
     embercraft: { burn: [[10, 1.5], [25, 2]], ready: [[20, 0.85]], more: [[30, 0.08]] },
@@ -89,7 +89,7 @@ export const TUNE = {
   // somebody who is away for a while after he was beaten (js/game/lair.js): minutes of play until he is back; `soon`: the last of them, when the candle says so; close: from how near one can read it
   lair: { minutes: 20, soon: 3, close: 2.7 },
   tidy: { reach: 1.5, hold: [0, 0.28, 0.42, 0.55], heavy: [45, 90], next: 0.14, door: 0.8, long: 2.9, behind: ['oaksofa2', 'oakchair2', 'houseplant1', 'pianostool1', 'feeder1'] },      // seconds of work by how broken it is, less for small things (up to heavy[0] points), more for big ones; until the next; until a door may take the button; behind: things nobody can walk up to, done from further off
-  bag: { stack: 5, again: 1500, pack: [[10, 4], [25, 8], [45, 12]], fluff: 14, goo: 25, coal: { blows: 6, k: 1.5 }, bill: 10, stub: 0.5, hat: { blows: 6, k: 0.5 }, quill: { blows: 5, k: 1.4 }, soap: 2, wick: { casts: 6, k: 1.5 }, flag: 12, spoon: { reach: 7, hold: 2.2 } },     // places in the backpack by Shaping level; what the finds are good for; again: seconds until full pockets are spoken of once more
+  bag: { stack: 5, again: 1500, pack: [[1, 15], [5, 20], [15, 25], [25, 30], [45, 35], [70, 40]] },
   lore: { perLevel: 0.004, numbers: 5 }, will: 0.8,                               // extra damage per level of Beastlore, from when health shows as a number; experience a second for being there
   tiers: [1, 12, 30, 55, 80],         // Shaping level at which the tool gets better
   door: 1.25,

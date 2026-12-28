@@ -8,11 +8,12 @@ export const step = (l, skill, name, none = 0) => at(S[skill][name], l(skill), n
 // 0..1: how strong something learnt at `from` has become
 export const power = (level, from = 1) => Math.max(0, Math.min(1, 0.12 + (level - from) / 45));
 
-export const most = l => Math.round(H.health + H.perLevel * (l('striking') + l('warding') - 2));
+export const most = (l, gear) => Math.round(Math.round(H.health + H.perLevel * (l('striking') + l('warding') - 2)) * (1 + (gear?.life || 0)));
 export const lore = l => 1 + TUNE.lore.perLevel * (l('beastlore') - 1);
 // n: 0 1 2, which blow of the three
 export const blow = (l, n) => (K.base + K.perLevel * l('striking')) * lore(l) * (1 + step(l, 'shaping', 'edge')) * K.chain[n].k * (K.chain[n].heavy ? 1 + step(l, 'striking', 'third') : 1);
-export const usual = l => K.chain.reduce((a, _, n) => a + blow(l, n), 0) / K.chain.length;
+export const weaponBoost = (gear, heavy) => (1 + (gear?.melee || 0)) * (heavy ? 1 + (gear?.heavy || 0) : 1);
+export const usual = (l, gear) => K.chain.reduce((a, s, n) => a + blow(l, n) * weaponBoost(gear, s.heavy), 0) / K.chain.length;
 export const reach = l => K.reach + step(l, 'shaping', 'reach');
 export const ELEMENT = { embercraft: 'fire', frostcraft: 'frost', striking: 'steel' };
 // more or less of an element for this creature, as a share: 0.2 = a fifth more
@@ -28,7 +29,7 @@ export const cool = (l, d) => { const c = Q.cool[d.id] || d.cooldown; return d.i
 export const far = (l, d) => lerp(d.travel.range, spellPower(l, d));
 export const taken = l => H.taken * step(l, 'warding', 'taken', 1);
 export const second = l => l('gathering') < S.gathering.second ? 0 : Math.min(S.gathering.most, S.gathering.chance * l('gathering'));
-export const stack = l => step(l, 'shaping', 'stack', B.stack);
+export const stack = l => Math.min(999, B.stack + Math.floor(994 * ((l('shaping') + l('warding') + l('gathering') - 3) / 197) ** 1.25));
 export const staying = level => Math.min(TUNE.ladder.stay.most, TUNE.ladder.stay.base + TUNE.ladder.stay.per * (level - TUNE.ladder.stay.level));
 
 // ---- what is known of a creature: 0 nothing, 1 what it dislikes, 2 how much. met: { kind: how many were beaten }, seen: { kind: 1 }
@@ -45,30 +46,32 @@ export function suits(l, skill, names, met, seen) {
 
 // ---- the page of a skill: [what, figure]. spells: those the hero knows of this skill; will: { stay, hold, call, sense, map }
 const n0 = v => String(Math.max(1, Math.round(v))), n1 = v => String(Math.round(v * (v < 1 ? 100 : 10)) / (v < 1 ? 100 : 10)), sec = v => v < 60 ? `${n1(v)} s` : `${Math.floor(v / 60)} min${Math.round(v % 60) ? ` ${Math.round(v % 60)} s` : ''}`;
-function cast(l, d) {
-  const a = n0(spell(l, d)), t = spellTime(l, d); switch (d.effect) {
-    case 'heal': return [d.name, `gives back ${a}, every ${sec(cool(l, d))}`]; case 'shield': return [d.name, `takes ${a} for you, up to ${sec(t)}, every ${sec(cool(l, d))}`]; case 'light': return [d.name, `burns ${sec(Math.round(t))}`]; case 'move': return [d.name, `${n1(far(l, d))} m`]; case 'mend': return [d.name, `one thing every ${sec(cool(l, d))}`];
+function cast(l, d, gear) {
+  const stat = PLAIN.has(d.effect) ? d.effect : 'magic';
+  const amount = spell(l,d) * (1 + (gear[stat] || 0));
+  const a = n0(amount), t = spellTime(l, d); switch (d.effect) {
+    case 'heal': return [d.name, `gives back ${a}, every ${sec(cool(l, d) * (1 - (gear.haste || 0)))}`]; case 'shield': return [d.name, `takes ${a} for you, up to ${sec(t)}, every ${sec(cool(l, d) * (1 - (gear.haste || 0)))}`]; case 'light': return [d.name, `burns ${sec(Math.round(t))}`]; case 'move': return [d.name, `${n1(far(l, d))} m`]; case 'mend': return [d.name, `one thing every ${sec(cool(l, d) * (1 - (gear.haste || 0)))}`];
     case 'freeze': return [d.name, `${a}, and holds them ${sec(t)}`]; case 'block': return [d.name, `${a}, and stands ${sec(t)}`]; case 'chill': return [d.name, `${a}, and slows them ${pct(-TUNE.chill.ring_slow).slice(1)} for ${sec(TUNE.chill.ring * step(l, 'frostcraft', 'long', 1))}`];
-    default: { const slow = d.id === 'ice_shard' && step(l, 'frostcraft', 'slow'); if (d.id === 'fireball') { const n = Math.floor(t / d.linger.tick + 1e-6); return [d.name, `${a}, then ${n} times ${n1(spell(l, d) * TICK * burn(l))}`]; } return [d.name, slow ? `${a}, and slows them ${pct(slow).slice(1)}` : a]; }
+    default: { const slow = d.id === 'ice_shard' && step(l, 'frostcraft', 'slow'); if (d.id === 'fireball') { const n = Math.floor(t / d.linger.tick + 1e-6); return [d.name, `${a}, then ${n} times ${n1(amount * TICK * burn(l))}`]; } return [d.name, slow ? `${a}, and slows them ${pct(slow).slice(1)}` : a]; }
   }
 }
-export function now(l, skill, { spells = [], will = null, met = {} } = {}) {
+export function now(l, skill, { spells = [], will = null, met = {}, gear = {} } = {}) {
   const r = [], T = TUNE; switch (skill) {
-    case 'striking': r.push(['Biggest hit, the third', n0(blow(l, 2))], ['Usual hit', n0(usual(l))], ['Your health', String(most(l))]); break;
-    case 'warding': r.push(['Your health', String(most(l))], ['Blows you take', `${pct(taken(l) / H.taken - 1).replace('+0 %', 'as they come')}`], ['Venom lasts', step(l, 'warding', 'venom', 1) < 1 ? 'half as long' : 'as long as it likes'], ['Hop back again after', sec(step(l, 'warding', 'hop', T.hop.cool))]); break;
+    case 'striking': r.push(['Biggest hit, the third', n0(blow(l, 2) * weaponBoost(gear,true))], ['Usual hit', n0(usual(l,gear))], ['Your health', String(most(l,gear))]); break;
+    case 'warding': r.push(['Your health', String(most(l,gear))], ['Blows you take', `${pct(taken(l) * (1 - (gear.armour || 0)) / H.taken - 1).replace('+0 %', 'as they come')}`], ['Venom lasts', gear.venom ? pct(step(l, 'warding', 'venom', 1) * (1 - gear.venom) - 1) + ' time' : step(l, 'warding', 'venom', 1) < 1 ? 'half as long' : 'as long as it likes'], ['Hop back again after', sec(step(l, 'warding', 'hop', T.hop.cool))]); break;
     case 'shaping': r.push(['Your tool adds to a blow', step(l, 'shaping', 'edge') ? pct(step(l, 'shaping', 'edge')) : 'nothing yet'], ['It reaches', `${n1(reach(l))} m`], ['Backpack', String(at(B.pack, l('shaping'), 0) || 'none yet').replace(/^(\d+)$/, '$1 places')], ['Of a kind in one place', String(stack(l))]); break;
-    case 'mending': r.push(['Health comes back after', `${sec(step(l, 'mending', 'after', H.regenAfter))} of peace`], ['And then', `${n1(step(l, 'mending', 'regen', H.regen))} a second`], ['Tidying up takes', step(l, 'mending', 'hands', 1) < 1 ? `${pct(step(l, 'mending', 'hands', 1) - 1)} time` : 'as long as it takes']); break;
+    case 'mending': r.push(['Health comes back after', `${sec(step(l, 'mending', 'after', H.regenAfter))} of peace`], ['And then', `${n1(step(l, 'mending', 'regen', H.regen) * (1 + (gear.regen || 0)))} a second`], ['Tidying up takes', step(l, 'mending', 'hands', 1) < 1 ? `${pct(step(l, 'mending', 'hands', 1) - 1)} time` : 'as long as it takes']); break;
     case 'gathering': r.push(['A second find', second(l) ? `${n1(second(l) * 100)} times in 100` : 'never yet'], ['Finds do', step(l, 'gathering', 'finds', 1) > 1 ? `${pct(step(l, 'gathering', 'finds', 1) - 1)} more`.replace('+', '') : 'what it says on them'], ['Picking one up', step(l, 'gathering', 'good') ? `gives back ${step(l, 'gathering', 'good')} health` : 'is its own reward']); break;
     case 'beastlore': r.push(['Damage to creatures', pct(lore(l) - 1).replace('+0 %', 'nothing extra yet')], ['Beaten so far', String(Object.values(met).reduce((a, b) => a + b, 0))]); if (step(l, 'beastlore', 'notice', 1) < 1) r.push(['They notice you', `${pct(step(l, 'beastlore', 'notice', 1) - 1).slice(1)} later`]); break;
     case 'will': r.push(['Once it is quiet you stay', sec(TUNE.episode.after + (will?.stay ? staying(l('will')) : 0))]); if (will?.hold) r.push(['Not yet holds', sec(T.ladder.hold.most * (will.firm ? T.ladder.firm.most : 1))]); if (will?.call) r.push(['Go over again after', sec(will.firm ? T.ladder.firm.cool : T.ladder.call.cool)]); break;
   }
-  for (const d of spells) r.push(cast(l, d)); return r;
+  for (const d of spells) r.push(cast(l, d, gear)); return r;
 }
 
 // ---- the steps in words, for the guide. Every number comes from TUNE
 const st = (skill, name, f) => S[skill][name].map(([lv, v]) => [lv, ...[f(v)].flat()]), pc = v => `${Math.round(Math.abs(v) * 100)} %`;
 export const STEPS = {
-  shaping: [...st('shaping', 'reach', v => `The tool reaches ${Math.round(v * 100)} cm further`), ...st('shaping', 'stack', v => `${v} of a kind in one place. Folded, mostly`)], edge: Object.fromEntries(S.shaping.edge.map(([lv, v]) => [lv, `Blows ${pc(v)} harder`])),
+  shaping: [...st('shaping', 'reach', v => `The tool reaches ${Math.round(v * 100)} cm further`)], edge: Object.fromEntries(S.shaping.edge.map(([lv, v]) => [lv, `Blows ${pc(v)} harder`])),
   striking: [...st('striking', 'wait', () => 'The third blow waits a little longer for you'), ...st('striking', 'third', v => `The third blow lands ${pc(v)} harder`), ...st('striking', 'daze', v => `It dazes whoever has less than ${pc(v)} left`), ...st('striking', 'breath', () => 'Less puffing after the third blow')],
   warding: [...st('warding', 'pushed', () => 'Blows push you about less'), ...st('warding', 'venom', () => 'Venom gives up in half the time'), ...st('warding', 'hop', v => `You can hop back again after ${v} s`), ...st('warding', 'bubble', v => `The bubble is back after ${v} s`), ...st('warding', 'taken', v => `Blows take ${pc(1 - v)} less out of you`)],
   embercraft: [...st('embercraft', 'burn', v => v === 2 ? 'What the fireball leaves burns twice as hot' : 'What the fireball leaves burns half as hot again'), ...st('embercraft', 'ready', v => `Everything fiery is ready ${pc(1 - v)} sooner`), ...st('embercraft', 'more', v => `All fire is ${pc(v)} hotter`)],

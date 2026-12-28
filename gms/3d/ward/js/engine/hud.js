@@ -77,7 +77,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
   if (matchMedia('(any-pointer: fine)').matches || !matchMedia('(any-pointer: coarse)').matches) {
     seg('Mouse look', bool, () => S.raw.mouseLook, v => S.setPref('mouseLook', v), 'mouseLook');
     const help = document.createElement('p'); help.className = 'note';
-    help.textContent = 'With mouse look on, click to start looking, then click to attack. Esc frees the mouse. 1–4 cast spells, Z shields and Space attacks.';
+    help.textContent = 'With mouse look on, click to start looking, then click to attack. Esc frees the mouse. 1–4 cast spells, Z shields, Space attacks and I opens Inventory.';
     body.append(help);
   }
   range('Look sensitivity', 'sens', 30, 250, () => Math.round(S.raw.sens * 100), v => S.setPref('sens', v / 100), v => `${v}%`);

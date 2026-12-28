@@ -26,9 +26,92 @@
   .body.spells, .body.pockets { display: grid; align-content: start; } }
 .slots { display: flex; justify-content: center; gap: 12px; padding: 4px 0 8px; } #hud #book .sl { position: relative; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--c); background: #150e1fcc; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 60%, transparent); } #hud #book .sl.on { box-shadow: inset 0 0 0 3px #ffde59, 0 0 14px #ffde5988; } .sl svg { width: 28px; } .sl b { position: absolute; right: 0; bottom: -2px; font-size: 13px; color: #ffde59; text-shadow: 0 1px 2px #000; }
 .spells .total { padding-top: 0; } .spells > .spells, .body .spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 5px; margin-top: 6px; } #hud #book .sp1 { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 4px 10px; border-radius: 9px; text-align: left; line-height: 1.15; background: linear-gradient(145deg, #54485f, #332a40); box-shadow: inset 1px 1px 0 #8b7d99, inset -1px -1px 0 #150e1f; } #hud #book .sp1 svg { flex: none; width: 24px; height: 24px; color: var(--c); } #hud #book .sp1.far { opacity: .5; } #hud #book .sp1.used { box-shadow: inset 0 0 0 1.5px var(--gilt); }
-.hands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .pack { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; margin-top: 8px; } #hud #book .cell { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; height: 82px; padding: 4px; border-radius: 10px; color: #ffe2a0; background: #1b1129cc; box-shadow: inset 1.5px 1.5px 0 #0c0714, inset -1.5px -1.5px 0 #6b5c80; text-align: center; } #hud #book .cell.empty { color: #7d6e93; } #hud #book .cell.on { box-shadow: inset 0 0 0 2.5px #ffde59; } #hud .cell svg { width: 36px; height: 36px; stroke-width: 1.5; } .cell em { font-style: normal; font-size: 12px; line-height: 1.05; color: #cdb98f; } .cell b { position: absolute; right: 7px; top: 4px; color: #ffde59; text-shadow: 0 1px 2px #000; } .cell.tool { color: #8ff0cf !important; }
-.thing { margin-top: 10px; } .acts { display: flex; gap: 8px; } #hud #book .acts button { flex: 1; min-height: 50px; padding: 4px 10px; border-radius: 11px; font-weight: 700; color: #2a1a08; background: linear-gradient(#ffe08a, #d9a33f); } #hud #book .acts .dim { flex: 0 0 34%; color: #e6d6b2; background: #1b1129; box-shadow: inset 0 0 0 1px var(--gilt); }
 @media (prefers-reduced-motion: reduce) { #book, #bBook.new i { animation: none; } }
 /* volumes, in the ordinary settings */
 #volumes { border-top: 1px solid rgba(23, 56, 58, .12); margin-top: 8px; padding-top: 4px; }
 @media (orientation: portrait) and (min-height: 700px) { #hud #book .tile { height: 104px; } #hud .tile svg { width: 42px; height: 42px; } .tile b { font-size: 28px; } }
+
+/* Inventory */
+#book.gear { --ink2:#9cacc9; --cream:#ffe3a1; background:linear-gradient(150deg,#282841,#101423); box-shadow:inset 0 0 0 1px #ffe19e,inset 0 0 0 4px #100e21,0 0 0 100vmax #040715ad,0 15px 45px #040515; }
+#hud #book.gear nav button { background:#111323; color:#bcbacd; }
+#hud #book.gear nav [aria-selected=true] { color:var(--cream); background:#262b46; }
+#hud #book.gear nav .x { background:transparent; }
+#book .body.pockets { display:block; background:radial-gradient(ellipse at 55% -40%,#323952,transparent 65%),#14182a; padding:14px; font: 13px/1.4 system-ui,sans-serif; }
+#book .pockets h3 { display:flex; gap:8px; align-items:center; color:var(--cream); font:600 18px Georgia,serif; margin:0 0 10px; }
+#book .pockets h3 span { font:600 11px system-ui; color:#e0d9ed; padding:2px 8px; border-radius:10px; background:#101225; border:1px solid #a9b2d833; }
+#book .pockets h3 small { margin-left:auto; color:#b3c0dc; font:500 12px system-ui; }
+.loadout, .satchel { padding-bottom:14px; }
+.socketRow { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+.feature { flex:1; min-width:130px; color:#88e9c2; }
+.feature strong { color:#fff2d8; display:block; font:600 19px/1.45 Georgia,serif; }
+.relicGrid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+#hud #book .relic { --hue:#777; --a:color-mix(in srgb,var(--hue) 36%,#16172a); border-radius:11px; position:relative; aspect-ratio:1; box-sizing:border-box; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 68%,var(--a),transparent 74%),linear-gradient(145deg,#2a3047,#0b0d1d); box-shadow:inset 0 1px #ffffff24,inset 0 -3px 5px #0707178a,0 2px 3px #090b1f; border:1px solid color-mix(in srgb,var(--hue) 61%,#171729); touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:grab; }
+#hud #book .relic.empty { background:#0d1020aa; border:1px solid #434760; box-shadow:inset 0 4px 8px #050715aa; cursor:default; touch-action:pan-y; }
+#book .relic.empty:before { content:""; width:6px;height:6px;transform:rotate(45deg); border:1px solid #393a53; }
+#book .relic.socket:before { display:none; }
+#hud #book .socketRow .relic { width:62px; font-size:22px; color:var(--cream); border-color:#ffdb8f; }
+#hud #book .relic.lit { box-shadow:inset 0 0 0 1px #ffdf90,0 0 13px #ffbd3430; border-color:#d99f51; }
+#book .relic img { width:84%;height:84%; position:absolute; pointer-events:none; filter:drop-shadow(0 4px 2px #070922b0); }
+#book .relic b,#book .relic i { position:absolute; font:800 11px system-ui; color:#fff; border-radius:6px; background:#101424eb; padding:1px 4px; bottom:2px;right:2px; }
+#book .relic i { top:-3px; left:-3px; bottom:auto;right:auto; border-radius:100%; color:#251809; background:linear-gradient(#fff6cb,#e5a63c); box-shadow:0 1px 4px #17101f; }
+#book .relic.lift { opacity:.28; }
+#hud #book .over { outline:2px solid #ffdb8f; outline-offset:1px; }
+.lootGhost { position:fixed; top:0;left:0; width:68px;height:68px;z-index:999; pointer-events:none; filter:drop-shadow(0 6px 8px #000b); }
+#book .floorLoot { padding:14px 0 6px; border-top:1px solid #9485ae55; }
+#book .floorLoot p,#book .pockets footer { color:#acbad3; font-size:12px; }
+#book .pockets footer { margin-top:10px; text-align:center; }
+@keyframes lootPulse { 0%,100% { opacity:.17; } 50% { opacity:.65; } }
+.floorLoot .relic:before { content:"";position:absolute;inset:0; border-radius:inherit; box-shadow:0 0 12px var(--hue),inset 0 0 13px var(--hue); animation:lootPulse 2.1s infinite; }
+#book .inspect { position:absolute;inset:0;z-index:3; background:#06081ac9; backdrop-filter:blur(5px); padding:12px; display:flex; font:14px/1.4 system-ui; overflow:auto; overscroll-behavior:contain; }
+#book .inspect article { position:relative; margin:auto; width:min(100%,390px); padding:16px; box-sizing:border-box; border:1px solid var(--hue);border-radius:16px; background:linear-gradient(145deg,color-mix(in srgb,var(--hue) 12%,#1e2239),#171a30 48%,#121424);box-shadow:inset 0 0 0 4px #0f0e1d,0 12px 30px #0009; }
+#book .inspect header { display:flex; gap:10px; align-items:center; padding:5px 0 14px; }
+#book .inspect img { width:29%; flex:none; filter:drop-shadow(0 6px 4px #0008) drop-shadow(0 0 15px color-mix(in srgb,var(--hue) 35%,transparent)); }
+#book .grade { color:var(--hue); text-transform:uppercase; font:700 10px system-ui; letter-spacing:1.1px; padding-right:20px; }
+#book .inspect h2 { color:#fff5df; margin:5px 0; font:600 23px/1.08 Georgia,serif; }
+#book .quantity, #book .inspect .equipInfo { color:#bac4de; font-size:12px; }
+#book .powers section { border-top:1px solid #aab6d82b; padding:9px 0; }
+#book .powers strong { font-size:16px; color:var(--hue); }
+#book .powers strong span { font-size:14px;color:#fff1d1; }
+#book .powers p { color:#e0e3f4; font-size:13px; margin:2px 0; }
+#book .powers small { font:600 11px system-ui; color:var(--hue); }
+#book .inspect label { display:block; margin-top:10px; color:#dce0ee; font-size:12px; }
+#book .inspect select { display:block; width:100%; margin:4px 0; color:#ffedce; background:#0e1224; border:1px solid #8388a4aa; padding:8px;border-radius:8px; font:inherit; font-size:14px; }
+#book .loss { color:#ffa99b;font-size:12px; }
+#hud #book .inspect .dismiss { position:absolute;right:3px;top:3px;width:40px;height:40px;color:#f7eeed;font:24px system-ui; }
+.lootActions { display:flex;gap:9px;margin-top:14px; }
+#hud #book .lootActions button { min-height:44px;border-radius:9px;font:700 13px system-ui; flex:1; border:1px solid #70748a; color:#f2decb; }
+#hud #book .lootActions [data-apply] { flex:1.6; color:#281910; border:none; background:linear-gradient(#fff0b5,#f1b852); box-shadow:inset 0 -3px #b77936; }
+@media (orientation:portrait) { #book.gear { height:min(655px,95dvh); } }
+@media (min-width:620px) and (orientation:landscape) {
+  #book.gear { max-height:570px; }
+  #book .body.pockets { display:grid; grid-template-columns:3fr 2fr; grid-template-rows:auto auto auto; gap:0 22px; padding:18px 22px; }
+  .loadout { grid-column:1/-1; }
+  #book .floorLoot { border:none; padding:0; }
+  .floorLoot .relicGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .pockets footer { grid-column:1/-1; }
+}
+@media (max-width:370px) {
+  #book .body.pockets { padding:10px; }
+  #book .pockets h3 { font-size:16px;gap:4px; }
+  #book .pockets h3 small { font-size:10px; }
+}
+@media (prefers-reduced-motion:reduce) { .floorLoot .relic:before { animation:none; opacity:.35; } }
+#book .totalBuffs { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:10px; color:#e8e1d5; font-size:12px; }
+#book .totalBuffs b { color:#8df1c5; }
+#book .pockets details { margin:8px auto 0; max-width:460px; }
+#book .pockets summary { padding:8px; color:#f0cb88; cursor:pointer; }
+#book .pockets details p { margin-bottom:8px; }
+
+@media (min-width:620px) and (max-height:500px) {
+  #book .inspect article { width:100%; display:grid; grid-template-columns:1fr 1fr; column-gap:20px; padding:14px 18px; }
+  #book .inspect header { grid-column:1; padding:0 0 6px; }
+  #book .inspect .powers { grid-column:2; grid-row:1 / span 5; padding-right:14px; }
+  #book .powers section:first-child { border:none; }
+  #book .powers section { padding:6px 0; }
+  #book .inspect .equipInfo, #book .inspect label, #book .inspect .loss, #book .lootActions { grid-column:1; }
+  #book .inspect img { width:22%; }
+  #book .inspect h2 { font-size:19px; }
+  #book .pockets h3 { font-size:16px; }
+  #book .body.pockets { padding:10px 12px; }
+  #book .pockets h3 small { font-size:11px; }
+}

@@ -60,9 +60,15 @@ if (want('rules')) {
   const R = await ev(`Promise.all([import('./js/game/happen.js'),import('./js/game/happenings/index.js')]).then(([{choose:pick},{HAPPENINGS}])=>{const choose=o=>pick({list:HAPPENINGS,...o});let last=null,seen={},t=0,bad=0;const n={};for(let i=0;i<400;i++){const p=choose({seen,last,at:['home','park','bush','road'][i%4],level:9});if(p.id===last)bad++;seen[p.id]=++t;last=p.id;n[p.id]=(n[p.id]||0)+1}const all=o=>Array.from({length:60},()=>choose(o)?.id);return {bad,n,weak:all({at:'road',level:2}).includes('brawl'),home:all({at:'home',level:9,known:p=>p==='home'}).every(i=>i==='queue'),finds:new Set(HAPPENINGS.map(h=>h.find)).size}})`);
   ok('never the same twice running, and none is forgotten', !R.bad && Object.keys(R.n).length === 5 && Math.min(...Object.values(R.n)) > 30, R.n); ok('a weak hero gets no brawl', !R.weak); ok('only known places', R.home); ok('five of them, each with a find of its own', R.finds === 5);
   // what the finds are good for, and that each says so
-  await load(`fresh=1&${Q}&place=home`, true); await tools(); await ev(`T.at(1,8);['soap','card','wick'].forEach(i=>__ward.game.bag.add(i));1`); await over('magic'); await until('T.mobs().length', 6000); const use = id => ev(`(()=>{const b=__ward.game.bag,k=Object.keys(b.slots).find(q=>b.slots[q].id==='${id}');return __ward.game.useItem(k)&&!T.has('${id}')})()`);
-  ok('soap and wick go to work', await use('soap') && await use('wick')); ok('a postcard is not wasted on the healthy', !await use('card')); await ev('__ward.game.fight.health=20;1'); ok('  and makes the others well', await use('card') && await ev('__ward.game.fight.health>=100'));
-  await ev(`['spoon','flag'].forEach(i=>__ward.game.bag.add(i));(()=>{const m=T.mobs()[0];T.at(m.x+1.5,m.z+1.5,m.x,m.z)})()`); await until('T.mobs().some(m=>m.state!=="arrive")', 4000); ok('a spoon: they see stars', await use('spoon') && await ev(`T.mobs().some(m=>m.state==='stagger')`)); await until('__ward.game.fight.engaged', 6000); ok('the flag: nobody is after him any more', await use('flag') && await until('!__ward.game.fight.engaged', 6000));
+  await load(`fresh=1&${Q}&place=home`, true); await tools(); await ev(`T.at(1,8);['soap','card','wick'].forEach(i=>__ward.game.bag.add(i));1`); await over('magic'); await until('T.mobs().length', 6000); const activate = (id, stat) => ev(`(()=>{
+    const b=__ward.game.bag,k=Object.keys(b.slots).find(q=>b.slots[q].id==='${id}');
+    return b.activate(k,b.active[0]) && T.has('${id}') && b.stats.${stat}>0;
+  })()`);
+  ok('passive soap and wick', await activate('soap','dodge') && await activate('wick','magic'));
+  ok('postcard raises max health', await activate('card','life') && await ev('__ward.game.fight.most>100'));
+  await ev(`['spoon','flag'].forEach(i=>__ward.game.bag.add(i));1`);
+  ok('spoon improves critical chance', await activate('spoon','crit'));
+  ok('flag boosts damage at low health', await activate('flag','rush'));
   await load(`fresh=1&${Q}&place=home`, true); await tools(); await sleep(6000); ok('nothing before the story is over', await ev(`!${H}.now&&${H}.state.next===undefined`));
   await ev(`${H}.enabled=true;1`); ok('then first a few minutes of peace', await until(`${H}.state.next>__ward.game.save.data.clock+200`, 8000)); await ev(`${H}.start('queue');1`); await ev(`T.at(3.2,-2,3.2,-6)`); await until(`${H}.now.s.set`, 8000);
   // a reload in the middle

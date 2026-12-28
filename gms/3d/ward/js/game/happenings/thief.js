@@ -5,11 +5,11 @@ const DENS = { bush: ['parkbin2', 'parkbin1'], park: ['litterbin2', 'litterbin3'
 export default {
   id: 'thief', places: ['park', 'bush', 'road'], find: 'spoon', xp: { gathering: 80, striking: 30 },
   // whatever it took comes back, however it ended
-  lost(C, s) { const b = C.game.bag; if (s.loot && !b.add(s.loot)) { const k = Object.keys(b.slots).find(q => b.slots[q].id === 'goo' && b.slots[q].n < 2); if (k) { b.take(k); b.add(s.loot); } } s.loot = null; },
+  lost(C, s) { const b = C.game.bag; if (s.loot && !b.add(s.loot)) b.leave(s.loot); s.loot = null; },
   create(C, s) {
     const p = C.player.pos, bins = (DENS[C.here] || []).map(id => C.sim.get(id)).filter(e => e && e.state === 'here'); const again = C.times('thief'), kind = C.deeds.thief === 'caught'; let m = null, mode = '', n = 0, to = null, clink = 0, glint = 0, t = 0, wait = 0, up = false;
     const den = () => C.sim.get(s.den); if (!s.den) { const e = bins.slice().sort((a, b) => C.far(a.x, a.z) - C.far(b.x, b.z)).find(b => C.far(b.x, b.z) > 7) || bins[0]; if (!e) return null; s.den = e.id; if (e.step) C.sim.repair(e.id, 'story', true); C.thin(e.x, e.z); C.save(); }
-    const take = () => { const slots = C.game.bag.slots, k = ['pocketL', 'pocketR', 'hand', ...C.game.bag.places].find(q => slots[q] && !ITEMS[slots[q].id].keep); if (!k) return null; return C.game.bag.take(k); };
+    const take = () => { const slots = C.game.bag.slots, k = C.game.bag.places.reverse().find(q => !C.game.bag.active.includes(q) && slots[q] && !ITEMS[slots[q].id].keep); if (!k) return null; return C.game.bag.take(k); };
     // somewhere open, away from the hero, that it can get to
     function next() { const nav = C.mobs.brain.nav, a0 = Math.atan2(m.x - p.x, m.z - p.z); let best = null, bs = -99; for (let i = 0; i < 16; i++) { const a = a0 + (i / 16 - 0.5) * 4.6, r = 6 + (i * 7 % 5), x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r, q = nav.nearestFree(x, z, m.radius + 0.1); if (!q || Math.hypot(q.x - x, q.z - z) > 1.5 || C.stage.place.roomAt(q.x, q.z) === null) continue; const S = nav.path(m.x, m.z, q.x, q.z, m.radius + 0.02); if (!S.reached) continue; const v = Math.hypot(q.x - p.x, q.z - p.z) * 0.5 - Math.abs(C.wrap(a - a0)) + (m.rnd() - 0.5) * 2 - Math.max(0, Math.hypot(q.x - den().x, q.z - den().z) - 14) * 0.6; if (v > bs) { bs = v; best = q; } } return best || { x: den().x, z: den().z }; }
     function own(m, dt, hero, h) {

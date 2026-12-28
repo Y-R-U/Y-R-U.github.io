@@ -29,3 +29,11 @@ See [PERFORMANCE.md](PERFORMANCE.md) for measurements, rollback switches and tes
 ## Camera and spell controls
 
 Mouse look defaults off. Enable it in Settings, click the view to capture, click again to attack and use Esc to release. Browsers that decline capture use motion inside the view. Keys 1–4 follow equipped spells. Z casts the unlocked shield even if unequipped. Both inputs share forward-half targeting in js/game/fight.js. Guided bolts still use the regular collision trace. Third-person walls fade to 10% opacity by default. Set Cutaway wall opacity to 0% for the old cutaway. Run node tools/test_aim.mjs PORT against disposable Chrome for desktop and touch checks.
+
+## Passive inventory, 29 December 2026
+
+Open the book in magic and choose Inventory, or press I. The 50 finds in js/game/bag.js grant continuous bonuses while active. The first stack starts active. Gathering, Shaping and Warding open seven additional slots and increase stack size to 999 at 200 combined levels. Shaping grows the pack from 15 to 40 spaces. Each doubling of a stack adds 22% of base strength. Probabilities and damage reduction combine through the remaining chance to avoid immunity.
+
+Keep legacy item IDs and slot keys. Old saves migrate on load. The new hero.bag stores slots, active keys and ground stacks by zone. Drops in a full pack stay at the defeated creature. Manual drops land at the player. Collection works from anywhere in that zone. Award Gathering XP only on the original find. The illustrated items and interactions live in js/ui/relics.js and js/ui/inventory.js. Keep js/game/figures.js consistent with combat bonuses.
+
+Run node tools/game/test_inventory.mjs for the model. With a disposable browser profile use node tools/game/test_book.mjs PORT /tmp/ward-book and node tools/game/test_figures.mjs PORT /tmp/ward-figures for touch, saves and combat.
