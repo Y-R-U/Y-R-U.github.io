@@ -165,6 +165,8 @@ export function createFloorPatch({ renderer, scene, baked, min, size, sky }) {
   };
   const guard = fn => { const rt = renderer.getRenderTarget(), ac = renderer.autoClear, col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(); renderer.autoClear = false; renderer.setClearColor(0, 0); fn(); renderer.setRenderTarget(rt); renderer.autoClear = ac; renderer.setClearColor(col, al); };
   return {
+    // An unfinished patch needs its accumulation buffer until the final batch.
+    sleep() { if (gear && !cur) { gear.acc.dispose(); gear.dRT.dispose(); } },
     get busy() { return !!cur || jobs.length > 0; },
     dispose() { jobs.length = 0; cur = null; if (gear) { gear.acc.dispose(); gear.dRT.dispose(); gear.gather.dispose(); gear.lay.dispose(); } gear = null; },
     // zone: as given to bake(); r = half the side of the square

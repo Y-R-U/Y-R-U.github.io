@@ -32,6 +32,11 @@ export function setupRoadLight({ renderer, scene, built, quality = 'high' }) {
       rt ||= depthTarget(n); fit(cam, dir, lo.set(-BOUNDS.w / 2 - 1, -1, -BOUNDS.d / 2 - 1), hi.set(BOUNDS.w / 2 + 1, 14, BOUNDS.d / 2 + 1)); cam.near -= 30; cam.updateProjectionMatrix(); renderSun();
       U.bSunM.value.multiplyMatrices(BIAS, m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); U.bSunM.value.elements[14] -= 0.05 / (cam.far - cam.near); U.bSunMap.value = rt.depthTexture; U.bSunPx.value = 1 / n; api.info = { bakeMs: Math.round(performance.now() - t0), texel: +((cam.right - cam.left) / n).toFixed(3) };
     },
+    // finishLight redraws the sun on resume. The next visible body refreshes its shadow.
+    sleepShadows() {
+      rt?.dispose(); stale = 1;
+      plRt?.dispose(); U.bPlMap.value = white; U.bPl.value.w = 0;
+    },
     moved() { stale = 1; }, finishLight() { if (stale) { stale = 0; renderSun(); } }, setView(w) { thirdTo = w === 'third' ? 1 : 0; },
     update(dt, camera, calm = true) {
       U.bTime.value = (U.bTime.value + dt) % 3600; third += (thirdTo - third) * (1 - Math.exp(-dt * 5)); if (third < 0.01) third = 0; U.bSet.value.w = third;

@@ -22,6 +22,7 @@ export function setupPlaceLighting({ renderer, scene, place, built, quality = 'h
   U.pMin.value.copy(min); U.pSize.value.copy(size); U.pSunDir.value.copy(keyDir); U.pSunCol.value.setRGB(...place.sun.color); U.pIn.value.set(...L.indoor); U.pBoxA.value.set(...L.probe.box.slice(0, 3)); U.pBoxB.value.set(...L.probe.box.slice(3)); U.pEnvC.value.set(...L.probe.at);
   const back = backdropTexture(); scene.background = new THREE.Color('#1b2a2e');
   let player = null, plRT = null, plCam = null, baked = null, zones = null, sunRT = null, floorPatch = null, sunCam = new THREE.OrthographicCamera(), sunLo = new THREE.Vector3(min.x, 0, min.z), sunHi = new THREE.Vector3(-min.x, L.top || 4.4, -min.z), stale = 0, envs = [];
+  const emptyPlayerMap = U.pPlMap.value;
   const plMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), a = new THREE.Vector3(), b = new THREE.Vector3(), wp = new THREE.Vector3(), far = new THREE.Vector3(1e3, 1e3, 1e3), near = new THREE.Vector3(-1e3, -1e3, -1e3);
 
   function applySettings(s = {}) {
@@ -104,6 +105,12 @@ export function setupPlaceLighting({ renderer, scene, place, built, quality = 'h
   // the uniforms outlive the place: left pointing at its maps, the next one would upload them again
   const dispose = () => { back.dispose?.(); for (const [k, v] of EMPTY) U[k].value = v; scene.onBeforeRender = () => {}; };
   const api = { dispose, backdrop: back, caster: plMat, include: root => include(root), finalize, update, moved, applySettings, adopt, setPlayer, supports: ['shadows', 'reflections', 'ao'], settings: set, info: {}, get busy() { return !!stale || !!floorPatch?.busy; },
+    // Stage.back calls finishLight before drawing. Keep the baked maps and shaders.
+    sleepShadows() {
+      sunRT?.dispose(); stale = 1;
+      plRT?.dispose(); U.pPlMap.value = emptyPlayerMap; U.pPl.value.w = 0;
+      floorPatch?.sleep();
+    },
     finishLight() { if (stale) { stale = 0; renderSun(); } while (floorPatch?.busy) floorPatch.step(4); },
     setView(v) { U.pSet.value.w = v === 'third' ? 1 : 0; scene.background = v === 'third' ? back : first; } };
   return api;

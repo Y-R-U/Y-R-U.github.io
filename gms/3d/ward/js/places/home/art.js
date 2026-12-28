@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rng } from '../../props/geo.js';
 import { addMaterial } from '../kit.js';
-const W = 1536, H = 2048, HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS",cursive', SANS = 'Arial,Helvetica,sans-serif', { sin, cos, PI } = Math;
+const W = 1216, H = 2000, HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS",cursive', SANS = 'Arial,Helvetica,sans-serif', { sin, cos, PI } = Math;
 const fill = (c, f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
 const dot = (c, x, y, r, f, ry = r, a = 0) => { c.beginPath(); c.ellipse(x, y, r, ry, a, 0, 7); c.fillStyle = f; c.fill(); };
 const line = (c, p, s, w = 2) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.strokeStyle = s; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(); };

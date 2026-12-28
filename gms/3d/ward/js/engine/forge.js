@@ -33,7 +33,25 @@ export function createForge(renderer, camera) {
   async function build(scene, items, turn, { whole = true, draw = true, target = null, wait = true } = {}) {
     if (target === true) target = off;
     const seen = new Set(), list = [], run = whole ? asWhole : f => f();
-    for (const { o, m } of items) { const key = m.uuid + (m.isShaderMaterial ? o.geometry?.uuid : '') + (o.isSkinnedMesh ? 's' : o.isInstancedMesh ? 'i' : '') + (o.geometry?.attributes.color?.itemSize || ''); if (seen.has(key)) continue; seen.add(key); made.add(m); await turn(); const q = stand(o, m); const was = renderer.getRenderTarget(); if (target) renderer.setRenderTarget(target); try { run(() => renderer.compile(q, camera, scene)); } finally { if (target) renderer.setRenderTarget(was); } list.push(q); }
+    // Three scans the whole target scene for lights on every compile. Share that
+    // scan during loading, but keep the single-material slices during play.
+    const batch = new THREE.Group();
+    const flush = () => {
+      const was = renderer.getRenderTarget();
+      if (target) renderer.setRenderTarget(target);
+      try { run(() => renderer.compile(batch, camera, scene)); }
+      finally { if (target) renderer.setRenderTarget(was); batch.children.length = 0; }
+    };
+    for (const { o, m } of items) {
+      const key = m.uuid + (m.isShaderMaterial ? o.geometry?.uuid : '') + (o.isSkinnedMesh ? 's' : o.isInstancedMesh ? 'i' : '') + (o.geometry?.attributes.color?.itemSize || '');
+      if (seen.has(key)) continue;
+      seen.add(key); made.add(m);
+      if (!batch.children.length) await turn();
+      const q = stand(o, m);
+      list.push(q); batch.children.push(q);
+      if (!work.covered || batch.children.length >= 12) flush();
+    }
+    if (batch.children.length) flush();
     if (wait) for (const q of list) { const p = props.get(q.material).currentProgram; for (let i = 0; !p.isReady() && i < 600; i++) { await nap(); await turn(true); } await turn(); p.getUniforms(); p.getAttributes(); if (draw && !work.covered) { await turn(); run(() => touch(scene, [q])); } }
     if (wait && draw && work.covered) for (let i = 0; i < list.length; i += 6) { await turn(); run(() => touch(scene, list.slice(i, i + 6))); }
     return list;
