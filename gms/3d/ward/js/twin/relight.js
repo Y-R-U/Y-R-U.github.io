@@ -10,12 +10,14 @@ import { W, D } from '../room/spec.js';
 import { footprint, placeRect } from './sim.js';
 
 const MAX = 16, L_OCC = 20;
-export function createRelight({ renderer, scene, cutaway }) {
+export function createRelight({ renderer, scene, cutaway, keyTarget }) {
   const cam = new THREE.OrthographicCamera(); let rt = null, floor = null, original = null, mat = null;
   const only = new THREE.Scene(), none = new THREE.Camera(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; only.add(quad);
   function shadows() {
     const depth = U.wKeyMap.value; if (!depth?.isDepthTexture) return;
     fitOrtho(cam, U.wKeyDir.value, ...BOX);
+    // Draw into the original shadow target instead of allocating a second colour attachment.
+    if (keyTarget) rt = keyTarget();
     if (!rt) { rt = new THREE.WebGLRenderTarget(depth.image.width, depth.image.height, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.depthTexture = depth; }
     const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.clear(); cutaway.whole(() => renderDepth(renderer, scene, cam, L_OCC)); renderer.setRenderTarget(was);
   }
@@ -77,5 +79,10 @@ export function createRelight({ renderer, scene, cutaway }) {
   }
   // compiles both correction shaders in advance (a throw-away draw); their targets are only made once something breaks
   function warm() { if (!U.wFloorLM.value || !U.wWallLM.value) return; if (!mat) setup(); if (!wallMat) setupWall(); const t = target(4, 4), was = renderer.getRenderTarget(); for (const m of [mat, wallMat]) { quad.material = m; renderer.setRenderTarget(t); renderer.render(only, none); } renderer.setRenderTarget(was); t.dispose(); }
-  return { shadows, floorMap, wallMap, warm };
+  // Keep the expensive bake. resume() redraws any damage patches from the simulation.
+  function sleep() {
+    if (floor) { U.wFloorLM.value = original; floor.dispose(); }
+    if (wall) { U.wWallLM.value = wallFrom; wall.dispose(); }
+  }
+  return { shadows, floorMap, wallMap, warm, sleep };
 }

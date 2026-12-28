@@ -20,6 +20,7 @@ export function setupLighting({ renderer, scene, room, quality = 'high' }) {
   const bg = { first: new THREE.Color('#1b2a2e'), third: backdropTexture() };
   scene.background = bg.first;
   let player = null, plRT = null, plCam = null, env = null, baked = null, keyRT = null;
+  const emptyPlayerMap = U.wPlMap.value;
   const plMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   const plMin = new THREE.Vector3(), plMax = new THREE.Vector3(), wp = new THREE.Vector3();
 
@@ -121,6 +122,9 @@ export function setupLighting({ renderer, scene, room, quality = 'high' }) {
   }
 
   const api = {
+    // The twin redraws the key shadow on resume. The player pass runs each frame.
+    keyTarget: () => keyRT,
+    sleepShadows() { keyRT?.dispose(); plRT?.dispose(); U.wPlMap.value = emptyPlayerMap; U.wPl.value.w = 0; },
     finalize, update, applySettings, adopt, include, setPlayer, supports: ['shadows', 'reflections', 'ao'], settings: set, info: {}, backdrop: bg.third, caster: plMat,
     setView(v) { U.wThird.value = v === 'third' ? 1 : 0; scene.background = bg[v] || bg.first; },
   };

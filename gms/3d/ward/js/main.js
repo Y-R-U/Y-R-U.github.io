@@ -96,7 +96,7 @@ async function start() {
     lighting.setPlayer(body.object);
     // nothing that falls over may land on anyone
     const people = () => [{ x: player.pos.x, z: player.pos.z, r: PLAYER_RADIUS + 0.03 }, ...(npcs?.list || []).filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })), ...game.bodies(), ...(story?.bodies() || []), ...(wild?.bodies?.() || [])];
-    s.people = people; folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, relight: place.relight }); stage = s;
+    s.people = people; folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, keyTarget: s.lighting.keyTarget, relight: place.relight }); stage = s;
     // whoever was met over there stands here for a moment, and runs for home
     let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw, kind: k.mob.kind } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw, fright.kind); fright = null; } } }); s.mark(); s.home = place;
     await game.enter(s, body); await story?.enter(s);
@@ -117,8 +117,9 @@ async function start() {
     if (!stage) return null; const s = stage, id = s.place.id, was = s.twin.world, keep = ripe === s && !lost && !s.twin.switching && !story?.active && bodily === s && kept.fits(id, next);
     s.twin.save(); game.leave(); story?.leave(); story?.ui.telling(false); npcs?.dispose(); if (wild && !(keep && wild.stays)) { wild.dispose(); wild = null; } stage = npcs = null; s.folk = null; const travel = game.keep();
     if (!keep) { mirror?.dispose(); wild = null; mirror = null; pool.empty(); s.dispose(travel, forge.shelve); forge.leave(travel); forge.trim(); kept.room(next); return was; }
+    s.lighting.sleepShadows?.();
     const body = player.leave(), own = [body.character.object, body.shadow, ...pool.all.flatMap(i => [i.person.object, i.shadow]), ...(wild ? [wild.group] : []), ...(mirror ? [mirror.quad] : [])], gone = s.sleep(own, travel);
-    const h = { id, s, scene, body, looks: heroNow(), mirror, wild, people: pool.pack(), made: forge.pack(gone, s.kinds ||= new Map()), look: packLook(), uniforms: pack() }; if (mirror) { mirror.enabled = false; rig.camera.userData.glass = false; } wild = mirror = null; kept.put(h, s.weigh(travel)); kept.room(next); return was;
+    const h = { id, s, scene, body, looks: heroNow(), mirror, wild, people: pool.pack(), made: forge.pack(gone, s.kinds ||= new Map()), look: packLook(), uniforms: pack() }; if (mirror) { mirror.enabled = false; mirror.sleep(); } wild = mirror = null; kept.put(h, s.weigh(travel)); kept.room(next); return was;
   }
   // lets go of a place that was kept, while another one or none is on the screen
   function throwAway(h) {

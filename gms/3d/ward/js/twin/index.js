@@ -88,7 +88,7 @@ export function createTwin({ room, place = 'ward', store = null }) {
     },
     // The place is left standing and comes back later. In between, helpers went on tidying for `away` seconds.
     mark() { base = listeners.length; sim.mark(); },
-    sleep() { listeners.length = Math.min(listeners.length, base); sim.trim(); unease = null; leaning = 0; wanted = false; for (const id of [...veiled.keys()]) { const own = skins.magic.has(id); (own ? skins.magic : skins.real).get(id).object.scale.setScalar(1); write((own ? handles.magic : handles.real).get(id)); veiled.delete(id); collide(sim.get(id)); } T.twMix.value.w = 0; },
+    sleep() { relight.sleep?.(); listeners.length = Math.min(listeners.length, base); sim.trim(); unease = null; leaning = 0; wanted = false; for (const id of [...veiled.keys()]) { const own = skins.magic.has(id); (own ? skins.magic : skins.real).get(id).object.scale.setScalar(1); write((own ? handles.magic : handles.real).get(id)); veiled.delete(id); collide(sim.get(id)); } T.twMix.value.w = 0; },
     resume({ world: start, away = 0 }) { for (let i = 0; i < Math.min(3600, away); i++) sim.tick(1); if (sim.world !== start) sim.setWorld(start); rest(); world = sim.world; glowAt = 0; show(); refreshLight(); },
     // The place as it was left, and the world it was left in; that one has to be grown first if it is the other one.
     wake(state) {
