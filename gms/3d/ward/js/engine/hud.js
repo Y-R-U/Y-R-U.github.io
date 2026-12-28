@@ -73,6 +73,13 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
   if (supports.has('ao')) seg('Soft corner shadows', bool, () => S.fx().ao, v => S.setItem('ao', v), 'ao');
   if (supports.has('bloom')) seg('Bloom', bool, () => S.fx().bloom, v => S.setItem('bloom', v), 'bloom');
   seg('Frame limit', [[30, '30'], [60, '60'], [0, 'None']], () => S.raw.fps, v => S.setPref('fps', v), 'fps');
+  range('Cutaway wall opacity', 'wallOpacity', 0, 30, () => S.raw.wallOpacity, v => S.setPref('wallOpacity', v), v => v + '%');
+  if (matchMedia('(any-pointer: fine)').matches || !matchMedia('(any-pointer: coarse)').matches) {
+    seg('Mouse look', bool, () => S.raw.mouseLook, v => S.setPref('mouseLook', v), 'mouseLook');
+    const help = document.createElement('p'); help.className = 'note';
+    help.textContent = 'With mouse look on, click to start looking, then click to attack. Esc frees the mouse. 1–4 cast spells, Z shields and Space attacks.';
+    body.append(help);
+  }
   range('Look sensitivity', 'sens', 30, 250, () => Math.round(S.raw.sens * 100), v => S.setPref('sens', v / 100), v => `${v}%`);
   seg('Show frame rate', bool, () => S.raw.showFps, v => S.setPref('showFps', v), 'showFps');
 
@@ -91,7 +98,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     fps.textContent = `${s.fps.toFixed(0)} fps  ${s.ms.toFixed(1)} ms  worst ${s.worst.toFixed(1)}\n${s.calls} draws  ${(s.triangles / 1000).toFixed(1)}k tris\n${s.width} × ${s.height}`;
   }, 500);
 
-  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast('WASD to walk, drag to look, V for view, R auto-run, F full screen', 7000); }
+  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast(S.raw.mouseLook ? 'Click to look, Esc to release, 1–4 spells, Z shield' : 'WASD to walk, drag to look, V for view, R auto-run, F full screen', 7000); }
 
   function homePos() {
     if (!home) { const t = stick.style.transform; stick.style.transform = 'none'; const r = stick.getBoundingClientRect(); stick.style.transform = t; home = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }

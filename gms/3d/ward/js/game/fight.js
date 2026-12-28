@@ -151,12 +151,17 @@ export function createFight({ quality, player, rig, skills, tell, record, data =
     // why a spell cannot be cast now: '' = it can
     blocked(id) { const d = SPELL[id]; return !on || down ? 'off' : !skills.can(d) ? 'level' : cools[id] > 0 ? 'wait' : ''; },
     cast(i) {
-      const id = api.slots[i], d = SPELL[id]; if (!d || api.blocked(id)) return false; const yaw = target ? yawTo(target) : facing(), first = rig.view === 'first', p = player.pos; look.set(-Math.sin(yaw), 0, -Math.cos(yaw)); let at = null; dir.copy(look);
-      if (d.shape === 'bolt') { if (target) at = middle(target, new THREE.Vector3()); else if (first) dir.set(0, 0, -1).applyEuler(rig.camera.rotation); }
-      else if (d.shape === 'point') { at = new THREE.Vector3(p.x, 0, p.z).addScaledVector(look, target ? Math.min(6, far(target)) : 2.4); at.y = 0.9 + land.at(at.x, at.z); if (d.effect === 'mend') { const e = things(p.x, p.z, 2.4, look, 1.2).map(q => q.e).concat(twin.sim.list().filter(q => q.step === 3 && Math.hypot(q.x - p.x, q.z - p.z) < 2.6)).find(q => q.step); if (e) at.set(e.x, land.at(e.x, e.z) + 0.6, e.z); }
+      const id = i === 'bubble_shield' ? i : api.slots[i], d = SPELL[id]; if (!d || api.blocked(id)) return false;
+      const victim = HARMLESS.has(d.effect) ? target : spellTarget();
+      const yaw = victim ? yawTo(victim) : facing(), first = rig.view === 'first', p = player.pos; look.set(-Math.sin(yaw), 0, -Math.cos(yaw)); let at = null; dir.copy(look);
+      if (d.shape === 'bolt') { if (victim) at = middle(victim, new THREE.Vector3()); else if (first) dir.set(0, 0, -1).applyEuler(rig.camera.rotation); }
+      else if (d.shape === 'point') { at = new THREE.Vector3(p.x, 0, p.z).addScaledVector(look, victim ? Math.min(6, far(victim)) : 2.4); at.y = 0.9 + land.at(at.x, at.z); if (d.effect === 'mend') { const e = things(p.x, p.z, 2.4, look, 1.2).map(q => q.e).concat(twin.sim.list().filter(q => q.step === 3 && Math.hypot(q.x - p.x, q.z - p.z) < 2.6)).find(q => q.step); if (e) at.set(e.x, land.at(e.x, e.z) + 0.6, e.z); }
         if (d.effect === 'move') { let k = 0; const R = 3 + 4 * skills.power(d.skill, d.level); while (k < R && stage.world.free(p.x + look.x * (k + 0.2), p.z + look.z * (k + 0.2))) k += 0.2; for (let j = R; j > k; j -= 0.25) if (stage.world.free(p.x + look.x * j, p.z + look.z * j) && stage.place.roomAt(p.x + look.x * j, p.z + look.z * j) === stage.place.roomAt(p.x, p.z)) { k = j; break; } at.set(p.x + look.x * k, 0, p.z + look.z * k); } if (d.effect === 'block') at.set(p.x + look.x * 1.5, 0, p.z + look.z * 1.5); if (d.ground) at.y = land.at(at.x, at.z); }
-      const c = spells.cast(id, { origin: hand, self: feet, look, target: at, dir: at ? null : dir, power: skills.power(d.skill, d.level), hooks, view: first ? 'first' : 'third' }); if (!c) return false; if (wick > 0) { wick--; bright = c.id ?? c; }
-      if (d.effect === 'shield') shield = { left: 0, cast: c, next: c }; cools[id] = api.coolOf(id); idle = 0; const t = tool.swing(d.shape === 'self' ? 'raise' : 'cast'); hold.swing(t.seconds); player.aim(yaw, 0.5); if (target) aimT = 0.5; tell('cast', { id }); return true;
+      const c = spells.cast(id, { origin: hand, self: feet, look, target: at,
+        guide: victim && d.shape === 'bolt' ? out => alive(victim) && !victim.tame && middle(victim, out) : null,
+        dir: at ? null : dir, power: skills.power(d.skill, d.level), hooks, view: first ? 'first' : 'third' }); if (!c) return false; if (wick > 0) { wick--; bright = c.id ?? c; }
+      if (d.effect === 'shield') shield = { left: 0, cast: c, next: c }; cools[id] = api.coolOf(id); idle = 0; const t = tool.swing(d.shape === 'self' ? 'raise' : 'cast'); hold.swing(t.seconds); player.aim(yaw, 0.5); if (victim !== target) { chosen = false; target = victim; tell('target', victim); }
+      if (victim) aimT = 0.5; tell('cast', { id }); return true;
     },
 
     // a finger on the screen: the creature under it or close by, or null
@@ -212,9 +217,24 @@ export function createFight({ quality, player, rig, skills, tell, record, data =
     else if (!alive(play) || !play.aware || far(play) > 8 || playT > 1.2) { let best = null, d0 = 8; for (const m of foes()) { if (!alive(m) || !m.aware || m.foe || m.state === 'return' || m.state === 'arrive') continue; const d = far(m) - (m === play ? 1 : 0); if (d < d0) { d0 = d; best = m; } } play = best; playT = 0; }
     const low = third && rig.camera.aspect > 1, m = third ? play : alive(target) && !down && far(target) < 7 ? target : null; if (!m) { rig.frame(null); return; } FRAME.x = m.x; FRAME.z = m.z; FRAME.h = tall(m); FRAME.r = m.radius; FRAME.help = !!m.aware || idle < 3 || third && api.engaged; FRAME.also = third ? foes().filter(o => o !== m && alive(o) && o.aware && !o.foe && o.state !== 'return' && o.state !== 'arrive' && far(o) < (low ? 5 : 3)).sort((a, b) => far(a) - far(b))[0] : null; rig.frame(FRAME);
   }
+  function visibleFromPlayer(m) { return mobs.brain.nav.sees(player.pos.x, player.pos.z, m.x, m.z, r => !!(r.tag && (twin.sim.get(r.tag) || r.tag === 'npc' || r.tag === 'hedge'))); }
+  // Even a manually selected foe must still be in the forward half at cast time.
+  function spellTarget() {
+    const yaw = facing();
+    let best = null, score = Infinity;
+    for (const m of foes()) {
+      if (!alive(m) || m.tame || m.state === 'arrive') continue;
+      const d = far(m), angle = Math.abs(wrap(yawTo(m) - yaw));
+      if (angle > Math.PI / 2 || d > (m === target ? LOCK.keep : LOCK.far) || !visibleFromPlayer(m)) continue;
+      if (m === target) return m;
+      const value = angle + d * 0.16;
+      if (value < score) { best = m; score = value; }
+    }
+    return best;
+  }
   function focus() {
     if (down) { target = null; return; } if (chosen && alive(target) && far(target) < LOCK.keep) return; chosen = false; const yaw = facing(), cone = rig.view === 'first' ? LOCK.first : LOCK.third; let best = null, s0 = 9;
-    for (const m of foes()) { if (!alive(m) || m.tame || m.state === 'arrive') continue; const d = far(m), a = Math.abs(wrap(yawTo(m) - yaw)); if (d > LOCK.far || a > cone && d > 1.1 || !mobs.brain.nav.sees(player.pos.x, player.pos.z, m.x, m.z, r => !!(r.tag && (twin.sim.get(r.tag) || r.tag === 'npc' || r.tag === 'hedge')))) continue; const s = a + d * 0.16 - (m === target ? 0.35 : 0) - (m.aware ? 0.25 : 0); if (s < s0) { s0 = s; best = m; } }
+    for (const m of foes()) { if (!alive(m) || m.tame || m.state === 'arrive') continue; const d = far(m), a = Math.abs(wrap(yawTo(m) - yaw)); if (d > LOCK.far || a > cone && d > 1.1 || !visibleFromPlayer(m)) continue; const s = a + d * 0.16 - (m === target ? 0.35 : 0) - (m.aware ? 0.25 : 0); if (s < s0) { s0 = s; best = m; } }
     if (best !== target) { target = best; tell('target', best); }
   }
   return api;

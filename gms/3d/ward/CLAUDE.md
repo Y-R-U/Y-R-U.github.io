@@ -25,3 +25,7 @@ Home and the five other non-hospital zones now use compact props and Lite textur
 ## Zone performance, 28 December 2026
 
 See [PERFORMANCE.md](PERFORMANCE.md) for measurements, rollback switches and tests. After changing people assets run `node tools/version_people.mjs` to invalidate cached files. Rebuild static room lighting with `node tools/bake_rooms.mjs` after lighting or layout changes. Run `node tools/start_files.mjs PORT` with disposable Chrome after changing the startup import graph. The exit queue builds detached props only. Never mount a second live stage in that queue because the active scene owns shared lighting and simulation state.
+
+## Camera and spell controls
+
+Mouse look defaults off. Enable it in Settings, click the view to capture, click again to attack and use Esc to release. Browsers that decline capture use motion inside the view. Keys 1–4 follow equipped spells. Z casts the unlocked shield even if unequipped. Both inputs share forward-half targeting in js/game/fight.js. Guided bolts still use the regular collision trace. Third-person walls fade to 10% opacity by default. Set Cutaway wall opacity to 0% for the old cutaway. Run node tools/test_aim.mjs PORT against disposable Chrome for desktop and touch checks.

@@ -1,7 +1,7 @@
 // Pointer and keyboard input. Every touch has one role: stick, look, pinch, rest or idle.
 const STICK_R = 56, DEAD = 0.1, DECIDE = 10, COMMIT = 24, REST_SLOP = 16;
 
-export function createInput(surface, { isThird, onStick, onAction }) {
+export function createInput(surface, { isThird, onStick, onAction, mouseLook = () => false, lockError, onFire }) {
   const ptrs = new Map(), keys = new Set();
   const ours = e => e.target === document.body || e.target === document.documentElement || !!e.target.closest?.('#view, #hud, #loading');
   let lookX = 0, lookY = 0, zoom = 0, pair = null, drive = null;
@@ -80,6 +80,39 @@ export function createInput(surface, { isThird, onStick, onAction }) {
   }
   function releaseAll() { ptrs.clear(); keys.clear(); pair = drive = null; lookX = lookY = zoom = 0; showStick(); }
 
+  let fallback = false, pending = false;
+  const locked = () => document.pointerLockElement === surface;
+  function unlock() {
+    pending = fallback = false;
+    if (locked()) document.exitPointerLock();
+  }
+  // Some browsers allow mouse motion but decline exclusive capture.
+  function denied() {
+    if (!pending) return;
+    pending = false;
+    if (mouseLook()) { fallback = true; lockError?.(); }
+  }
+  document.addEventListener('pointerlockerror', denied);
+  document.addEventListener('pointerlockchange', () => {
+    if (locked() && (!pending || !mouseLook())) unlock();
+    pending = fallback = false;
+  });
+  document.addEventListener('mousemove', e => {
+    if ((locked() || fallback && surface.contains(e.target)) && mouseLook()) {
+      lookX += e.movementX; lookY += e.movementY;
+    }
+  });
+  surface.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !mouseLook()) return;
+    e.stopImmediatePropagation();
+    if (locked() || fallback) { onFire?.(); return; }
+    if (pending) return;
+    pending = true;
+    if (!surface.requestPointerLock) return denied();
+    try { surface.requestPointerLock()?.catch(denied); } catch { denied(); }
+  }, true);
+  addEventListener('blur', unlock);
+  addEventListener('keydown', e => { if (e.code === 'Escape') unlock(); });
   surface.addEventListener('pointerdown', down);
   surface.addEventListener('pointermove', move);
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(t, e => drop(e.pointerId));
@@ -126,10 +159,10 @@ export function createInput(surface, { isThird, onStick, onAction }) {
     drive(d) { drive = d; }, pushed() { return this.movement().pushed; },
     // a thumb on a button that slides also turns the view
     addLook(x, y) { lookX += x; lookY += y; },
-    takeLook() { const r = { x: lookX, y: lookY }; lookX = lookY = 0; return r; },
+    takeLook() { if ((locked() || fallback) && !mouseLook()) unlock(); const r = { x: lookX, y: lookY }; lookX = lookY = 0; return r; },
     takeZoom() { const z = zoom; zoom = 0; return z; },
     viewChanged() { if (!isThird()) endPair(); showStick(); },
-    releaseAll,
+    releaseAll() { unlock(); releaseAll(); },
     get pinching() { return !!pair?.pinch; },
     debug: () => ({ roles: [...ptrs.values()].map(p => p.role), pinch: !!pair?.pinch, pending: !!pair && !pair.pinch, keys: [...keys] }),
   };

@@ -1,4 +1,4 @@
-// Third-person dollhouse view: walls and ceiling dissolve downward/away when the camera is behind them,
+// Third-person dollhouse view: walls fade and the ceiling dissolves when the camera is behind them,
 // and tall objects between the camera and the player get a soft see-through cone.
 import * as THREE from 'three';
 
@@ -26,6 +26,15 @@ function variant(src, uniforms, body, decl, key) {
   m.customProgramCacheKey = () => prevKey.call(src) + key;
   return m;
 }
+// Keep a separate transparent material so shared surfaces outside the cut stay solid.
+function wallVariant(src) {
+  const m = src.clone();
+  m.onBeforeCompile = src.onBeforeCompile;
+  m.customProgramCacheKey = () => src.customProgramCacheKey();
+  m.transparent = true; m.depthWrite = false; m.forceSinglePass = true;
+  m.alphaTest = 0;
+  return m;
+}
 function sync(from, to) {
   for (const k of SYNC) if (k in from && to[k] !== from[k]) { const flip = !!to[k] !== !!from[k] && typeof from[k] !== 'number'; to[k] = from[k]; if (flip) to.needsUpdate = true; }
   if (from.color) to.color.copy(from.color);
@@ -39,7 +48,7 @@ export function createCutaway({ room, dims }) {
   function part(group, floor, test, band = BAND) {
     const uCutY = { value: TOP };
     const p = { group, floor, test, f: 1, hidden: false, mode: '', uCutY, meshes: [], cache: new Map(),
-      make: m => variant(m, { uCutY }, `if (clamp((uCutY - vCutW.y) / ${band.toFixed(2)}, 0.0, 1.0) <= ${NOISE}) discard;`, 'uniform float uCutY;', '|cut' + band) };
+      make: m => p.floor < 0 ? wallVariant(m) : variant(m, { uCutY }, `if (clamp((uCutY - vCutW.y) / ${band.toFixed(2)}, 0.0, 1.0) <= ${NOISE}) discard;`, 'uniform float uCutY;', '|cut' + band) };
     parts.push(p); return p;
   }
   const beyond = { n: c => -D - c.z, s: c => c.z - D, w: c => -W - c.x, e: c => c.x - W };
@@ -86,7 +95,7 @@ export function createCutaway({ room, dims }) {
       try { return fn(); } finally { parts.forEach((p, i) => { p.group.visible = was[i]; }); }
     },
     allVariants(on) { for (const p of [...parts, see]) setMode(p, on ? 'cut' : 'plain'); },
-    update(cam, focus, blend, dist, dt, snap) {
+    update(cam, focus, blend, dist, dt, snap, wallOpacity = 0.1) {
       const margin = Math.min(0.45, dist * 0.3);
       for (const p of parts) {
         const s = blend > 0 ? p.test(cam, margin) : -1;
@@ -95,10 +104,19 @@ export function createCutaway({ room, dims }) {
         p.f = snap || to === p.f ? to : to > p.f ? Math.min(1, p.f + dt / TIME) : Math.max(0, p.f - dt / TIME);
         const e = p.f * p.f * (3 - 2 * p.f);
         p.uCutY.value = p.floor + (TOP - p.floor) * e;
-        const mode = p.f === 1 || p.f === 0 ? 'plain' : 'cut';
+        const wall = p.floor < 0, visible = p.f > 0 || wall && wallOpacity > 0;
+        const mode = p.f === 1 || !visible ? 'plain' : 'cut';
         if (mode === 'cut' && p.mode !== 'cut') p.cache.forEach((c, m) => sync(m, c));
+        if (wall && mode === 'cut') {
+          const alpha = wallOpacity + (1 - wallOpacity) * e;
+          p.cache.forEach((c, m) => {
+            c.opacity = m.opacity * alpha;
+            // Custom shaders can ignore material opacity entirely.
+            c.visible = m.visible && !m.isShaderMaterial;
+          });
+        }
         setMode(p, mode);
-        p.group.visible = p.f > 0;
+        p.group.visible = visible;
       }
       if (blend > 0 && see.mode !== 'cut') see.cache.forEach((c, m) => sync(m, c));
       setMode(see, blend > 0 ? 'cut' : 'plain');

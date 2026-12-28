@@ -75,7 +75,11 @@ export function createControls({ hud, on, look }) {
     told: 0,      // how far down the words of a scene reach, in pixels
     get held() { return !!held; }, release() { drops.forEach(f => f()); held = null; },
     magic(yes) { box.hidden = !yes; root.classList.toggle('magic', yes); if (!yes) { this.release(); pick.hidden = true; hurt.style.opacity = 0; } },
-    slots(ids) { ids.forEach((id, i) => { const b = slots[i], d = SPELL[id]; b.className = 'fb sp ' + d.skill + (locks(SLOT[i]) ? '' : ' locked'); b.querySelector('svg').innerHTML = ICON[d.icon] || ''; b.setAttribute('aria-label', d.name); b.dataset.id = id; }); },
+    slots(ids) { ids.forEach((id, i) => { const b = slots[i], d = SPELL[id]; b.className = 'fb sp ' + d.skill + (locks(SLOT[i]) ? '' : ' locked'); b.querySelector('svg').innerHTML = ICON[d.icon] || ''; b.setAttribute('aria-label', d.name); b.dataset.id = id;
+      b.dataset.key = String(i + 1);
+      b.setAttribute('aria-keyshortcuts', b.dataset.key + (id === 'bubble_shield' ? ' Z' : ''));
+      b.title = d.name + ' (' + b.dataset.key + (id === 'bubble_shield' ? ' or Z' : '') + ')';
+    }); },
     // null, { text, hold, k 0..1 }
     offer(m) { if (!m?.doors && !ways.hidden && other.hidden) openWays(null); if (m?.text !== mode?.text || !m !== !mode || m?.id !== mode?.id && !m.hold) { use.hidden = !m; if (m) { use.querySelector('span').textContent = m.text; use.firstElementChild.innerHTML = ICON[m.icon || (m.foe ? 'sword' : m.hold ? 'broom' : 'door')]; use.setAttribute('aria-label', m.text); } else if (holding && !mode?.id) { holding = false; on.hold(false); } } mode = m; if (m) set('use', use.lastElementChild.firstElementChild, 'strokeDashoffset', String(100 - Math.round((m.k || 0) * 100))); offerMore(); },
     // the way out while there is something to put right as well: a smaller button of its own

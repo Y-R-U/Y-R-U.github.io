@@ -45,9 +45,22 @@ export function createSpells(fx, { style = 'toon' } = {}) {
     c.art[name]?.start?.(c.kit, c);
     if (name === 'impact' && !c.def.impact.hitAfter && c.def.shape !== 'wave') { c.struck = true; hit(c, 'impact', c.pos, c.n, c.found); }
   }
-  function finish(c) { c.art.end?.(c.kit, c); if (c.def.linger) hit(c, 'end', c.pos, UP, OVER); c.hooks.onEnd?.(c.def.id); c.drop(); c.on = false; }
+  function finish(c) { c.art.end?.(c.kit, c); if (c.def.linger) hit(c, 'end', c.pos, UP, OVER); c.hooks.onEnd?.(c.def.id); c.drop(); c.guide = null; c.on = false; }
 
+  const toward = new THREE.Vector3();
   function travel(c, dt) {
+    // Update from the actual hand position after wind-up. Never turn a missed bolt around.
+    if (c.guide) {
+      if (!c.guide(c.t)) c.guide = null;
+      else {
+        toward.subVectors(c.t, c.pos).normalize();
+        if (toward.dot(c.d) <= 0) c.guide = null;
+        else {
+          c.d.lerp(toward, c.far ? 1 - Math.exp(-24 * dt) : 1).normalize();
+          c.r.crossVectors(c.d, UP).normalize();
+        }
+      }
+    }
     const step = c.def.travel.speed * dt, range = c.range; c.prev.copy(c.pos); c.far += step;
     if (c.def.shape === 'point') { const u = Math.min(1, c.far / Math.max(0.01, range)); c.pos.lerpVectors(c.start, c.t, u); c.u = u; return u >= 1; }
     c.pos.addScaledVector(c.d, step); c.u = Math.min(1, c.far / range); c.found = null;
@@ -73,10 +86,10 @@ export function createSpells(fx, { style = 'toon' } = {}) {
     // view 'first' keeps what happens in the hand small and moves what surrounds the caster to where their own eyes can see it.
     // hooks: onHit(point, normal, info) with info.phase impact | sweep | tick | end. A wave sweeps the same target many times: use info.cast to count it once.
     // `info` is reused, so copy what you keep. Optional: trace(from, to, radius) -> { point, normal, info } | null and onEnd(id)
-    cast(id, { style = api.style, origin, self, look, dir, target, power = 0.5, hooks = NONE, floor, view = 'third' } = {}) {
+    cast(id, { style = api.style, origin, self, look, dir, target, guide = null, power = 0.5, hooks = NONE, floor, view = 'third' } = {}) {
       const def = SPELL[id]; if (!def) throw new Error('no spell called ' + id);
       const c = pool.find(q => !q.on); if (!c) return null;
-      c.on = true; c.id = ++serial; c.def = def; c.style = style === 'real' ? 'real' : 'toon'; if (!api.ready(c.style)) { console.warn(`spells: '${c.style}' is not loaded yet, casting without pictures`); api.load(c.style); c.art = BARE; c.kit = null; } else { c.art = LOOKS[c.style][id] || BARE; c.kit = c.style === 'real' ? fx.real : kit; } c.p = Math.min(1, Math.max(0, power)); c.hooks = hooks; c.live = origin; c.self = self || origin; c.eyes = view === 'first'; c.near = c.eyes ? 0.42 : 1; c.liveT = target || null; c.found = null; c.stop = false; c.u = 0; c.h.length = 0;
+      c.on = true; c.id = ++serial; c.def = def; c.style = style === 'real' ? 'real' : 'toon'; if (!api.ready(c.style)) { console.warn(`spells: '${c.style}' is not loaded yet, casting without pictures`); api.load(c.style); c.art = BARE; c.kit = null; } else { c.art = LOOKS[c.style][id] || BARE; c.kit = c.style === 'real' ? fx.real : kit; } c.p = Math.min(1, Math.max(0, power)); c.hooks = hooks; c.live = origin; c.self = self || origin; c.eyes = view === 'first'; c.near = c.eyes ? 0.42 : 1; c.liveT = target || null; c.guide = guide; c.found = null; c.stop = false; c.u = 0; c.h.length = 0;
       c.o.copy(origin); c.feet.set(c.self.x, floor ?? (land.flat ? fx.floor : land.at(c.self.x, c.self.z)), c.self.z);
       for (const k in c.v) c.v[k] = 0; for (const k in def.power) c.v[k] = lerp(def.power[k], c.p);
       c.T = c.T || {}; for (const k of PHASES) c.T[k] = k === 'travel' ? (def.travel ? 1 : 0) : lerp(def[k]?.time, c.p);
@@ -90,7 +103,7 @@ export function createSpells(fx, { style = 'toon' } = {}) {
       if (def.shape === 'wave') { c.o.y = c.feet.y; c.live = null; }
       enter(c, 0); return c.on ? c : null;
     },
-    cancel(c) { if (c?.on) { c.drop(); c.on = false; } },
+    cancel(c) { if (c?.on) { c.drop(); c.guide = null; c.on = false; } },
     // the shield calls: a blow from direction (x,y,z) lands on it
     strike(c, x, y, z) { if (c?.on) c.art.strike?.(c.kit, c, x, y, z); },
     // ends a lingering spell early, with its proper ending
@@ -111,7 +124,7 @@ export function createSpells(fx, { style = 'toon' } = {}) {
       api.active = n;
     },
     hit,
-    clear() { for (const c of pool) { c.drop(); c.on = false; } },
+    clear() { for (const c of pool) { c.drop(); c.guide = null; c.on = false; } },
   };
   for (const c of pool) c.hit = (phase, point, normal, extra) => hit(c, phase, point, normal, extra);
   return api;

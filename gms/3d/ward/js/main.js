@@ -65,7 +65,11 @@ async function start() {
 
   rig = createCamera({ w: 9, d: 9, h: 4, wall: 0.2 }, EYE_HEIGHT); camera = rig.camera; const forge = createForge(renderer, camera);
   hud = createHud({ settings, act, supports, builtLevel: quality, stats });
-  input = createInput(surface, { isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
+  input = createInput(surface, {
+    mouseLook: () => settings.raw.mouseLook && !travelling && !game.paused && !game.busy && !player.hold && document.getElementById('panel').hidden,
+    lockError: () => hud.toast('Mouse look limited to the game window. Esc to release.'),
+    onFire: () => game.fight.active && game.fight.attack(),
+    isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
   const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), today: query.get('happen'), after: query.has('after') ? query.get('after') !== '0' : null });
   // a tap on a creature chooses it and, unless a fight is on, walks up to it; in a fight that takes a tap on the one already chosen
   const walk = createWalk({ surface, hud: hudRoot, rig, player, input, stage: () => travelling ? null : stage, people: () => folkNow(), thin: () => game.thin.open ? game.thin.at : null,
@@ -252,7 +256,7 @@ async function start() {
     const z = input.takeZoom(); if (z && rig.view === 'third') rig.zoomBy(z);
     if (player.autorun && !player.hold && !game.paused && player.speed < 0.25) { if ((pinned += real) > 2.5) player.autorun = false; } else pinned = 0; safely('before', () => game.before(real, looking || input.pinching)); safely('view', () => lend(real)); safely('steer', () => story?.steer(real, looking)); safely('walk', () => walk.update(real, looking)); player.update(dt, input.movement(), rig.yaw); if (ran !== player.autorun) hud.setAutorun(ran = player.autorun);
     safely('ring', () => walk.draw(real, size.w, size.h, looking)); rig.update(real, player.pos, player.bob); player.show(camera, rig.blend);
-    cutaway.update(camera.position, rig.focus, rig.blend, rig.dist, real, snap); snap = false;
+    cutaway.update(camera.position, rig.focus, rig.blend, rig.dist, real, snap, settings.raw.wallOpacity / 100); snap = false;
     safely('people', () => npcs?.update(real)); if (wild) safely('wild', () => { const real1 = twin.world === 'real' && !twin.switching; wild.group.visible = real1; if (real1) wild.update(dt, { x: player.pos.x, z: player.pos.z, loud: player.speed > 2.6 }, camera); }); safely('twin', () => twin.update(dt)); safely('game', () => game.update(dt, camera, real, size.w, size.h)); game.fight.shake(camera); safely('story', () => story?.update(real, camera));
     safely('stage', () => stage.update(real, camera, player.pos, rig.blend > 0));
     hud.onDark(twin.world === 'magic' || rig.view === 'third' && rig.zoom > 0.78);

@@ -10,7 +10,7 @@ export const PRESETS = {
   ultra:  { dpr: 2.6, shadows: 'high', reflections: true,  ao: true, bloom: true },
 };
 const FX = ['shadows', 'reflections', 'ao', 'bloom'];
-const DEFAULTS = { preset: 'auto', base: null, scale: null, fx: {}, fps: 60, sens: 1, showFps: false };
+const DEFAULTS = { preset: 'auto', base: null, scale: null, fx: {}, fps: 60, sens: 1, mouseLook: false, wallOpacity: 10, showFps: false };
 export const nativeDpr = () => window.devicePixelRatio || 1;
 
 function read() {
@@ -22,6 +22,7 @@ function read() {
   return {
     preset: pick(s.preset, ['auto', 'custom', ...LEVELS], 'auto'), base: pick(s.base, LEVELS, null), fx,
     scale: s.scale >= 0.25 && s.scale <= 1 ? s.scale : null, fps: pick(s.fps, [30, 60, 0], 60),
+    mouseLook: s.mouseLook === true, wallOpacity: Number.isInteger(s.wallOpacity) && s.wallOpacity >= 0 && s.wallOpacity <= 30 ? s.wallOpacity : 10,
     sens: s.sens >= 0.3 && s.sens <= 2.5 ? s.sens : 1, showFps: s.showFps === true,
   };
 }
