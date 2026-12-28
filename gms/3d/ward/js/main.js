@@ -1,5 +1,6 @@
 // What happens at the start, in this order: the picture in index.html, the place in reality, the picture opens, the body and the people, and then, in the
 // gaps between frames, all that is not needed yet (settle).
+// A Home refresh finishes graphics setup under the loading screen before movement starts.
 // Later journeys (go): the picture of the place, its real view standing still under a bar until everything is ready (ripen), then it comes alive. A place that was left a short time ago is still there (js/places/kept.js).
 import * as THREE from 'three';
 import { EYE_HEIGHT, PLAYER_RADIUS } from './layout.js';
@@ -258,7 +259,26 @@ async function start() {
   const run = () => { cancelAnimationFrame(raf); last = 0; resolution.skip(); if (!document.hidden) raf = requestAnimationFrame(frame); };
 
   resolution.restart(); work.covered = !told; work.ms = told ? 8 : 3;      // the choice screen is drawn while the ward is built
-  first = await first; await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => { boot.step(text, k); await breathe(); }, asked);
+  first = await first;
+  const warmHome = first.id === 'home' && query.get('startup') !== 'early';
+  await enter(first, query.get('at') || (query.has('place') ? 'start' : 'saved'), async (k, text) => {
+    boot.step(text, warmHome ? k * 0.65 : k); await breathe();
+  }, asked);
+  if (warmHome && stage.place.id === 'home' && !story?.active && !story?.telling) {
+    // Shader work can block the first few turns after a refresh on mobile.
+    // Use the travel path so compilation runs in batches while the cover is up.
+    const progress = {
+      people: [0.76, 'Preparing the house'], grown: [0.84, 'Preparing the lighting'],
+      finished: [0.93, 'Preparing effects'], open: [0.98, 'Finishing up'], settled: [1, 'Ready'],
+    };
+    work.covered = true;
+    boot.step('Getting everyone ready', 0.7, 700);
+    await ripen(stage, { reach(name) {
+      const [fraction, text] = progress[name];
+      boot.step(text, fraction, 800);
+    } });
+    if (!lost) { snap = true; step(0); draw1(); }
+  }
 
   window.__ward = { story, forge, get settled() { return settled; }, get kept() { return kept; },
     get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView: choose, act, stats, go, draw: draw1,
