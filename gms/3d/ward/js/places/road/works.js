@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PKit, mat, addMaterial } from '../kit.js';
 import { rbox, box, lathe, cyl, tube, bends, ball, surf, quad, plate, rect } from '../../props/geo.js';
-import { IN, Z, LOT, SHELL, EXIT, HEAPS, HUT, DIGGER, TRENCH, PIT, BRIDGES, landAt, noise, rng } from './plan.js';
+import { IN, Z, LOT, SHELL, EXIT, HEAPS, HUT, DIGGER, TRENCH, PIT, BRIDGES, FLATS, landAt, noise, rng } from './plan.js';
 import { gravel, mesh, signUV } from './art.js';
 import { face, brickBox, done } from './street.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math, X90 = [PI / 2, 0, 0], STEEL = '#8f9798', YELLOW = '#d9961c', DARK = '#23272a';
@@ -50,12 +50,17 @@ export function excavator() {
   t.solid(tube(bends([[X + 0.1, 1.0, 0.8], [X + 0.12, 2.5, 1.5], [X + 0.1, 2.8, 2.1]], 0.4, 4), 0.016, { radial: 4 }), DARK, null, null, null, 0.7); t.at([X, 0.66, 3.05], [0.5, 0, 0], () => { t.solid(surf((u, v) => { const a = -0.6 + 3.3 * u, r = 0.30; return [(v - 0.5) * 0.46, -0.12 - r * sin(a) * 0.95, -0.05 + r * cos(a)]; }, 9, 1), '#7a6a4a', null, null, null, 0.7, 0.3); for (const s of [-1, 1]) t.solid(surf((u, v) => { const a = -0.6 + 3.3 * u, r = 0.30 * v; return [s * 0.23, -0.12 - r * sin(a) * 0.95, -0.05 + r * cos(a)]; }, 9, 1), '#7a6a4a', null, null, null, 0.7, 0.3); for (let i = 0; i < 4; i++) t.metal(box(0.05, 0.13, 0.03), '#9aa0a0', [-0.17 + i * 0.115, 0.05, 0.25], [0.5, 0, 0]); });
   const g = done(b, 'digger'), top = done(t, 'digger-top'); g.add(top); g.position.set(DIGGER.x, -0.12, DIGGER.z); g.rotation.y = DIGGER.yaw; return { group: g, top };
 }
+// the way into the flats: a leaf of the fence that stands ajar, or is chained up
+export function flatsGate() {
+  const g = new THREE.Group(), make = open => { const k = new PKit(), w = FLATS.w - 0.1; k.at([FLATS.x, 0, FLATS.z - w / 2], [0, open ? -PI / 2 + 1.15 : -PI / 2, 0], () => { const q = quad(w, 1.85), u = q.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, u.getX(j) * w / 0.32, u.getY(j) * 1.85 / 0.64); k.add('rmesh', q, '#fff', [w / 2, 1.0, 0]); pipe(k, bends([[0, 0.06, 0], [0, 1.95, 0], [w, 1.95, 0], [w, 0.06, 0], [0, 0.06, 0]], 0.06, 2), 0.024, YELLOW); if (open) k.solid(box(0.4, 0.16, 0.012), '#efe8d6', [w / 2, 1.35, 0.02], null, null, 0.6); else { for (let i = 0; i < 7; i++) k.metal(ball(0.026, 0.017, 0.012, 5), '#8b9294', [w - 0.03 + 0.03 * sin(i * 2), 1.12 - i * 0.035, 0.03]); k.metal(rbox(0.06, 0.07, 0.025, 0.008), '#c9a13a', [w - 0.03, 0.84, 0.035]); } }); for (const s of [-1, 1]) pipe(k, [[FLATS.x, 0, FLATS.z + s * FLATS.w / 2], [FLATS.x, 2.05, FLATS.z + s * FLATS.w / 2]], 0.03, YELLOW); const o = done(k, open ? 'ajar' : 'shut'); g.add(o); return o; };
+  const ajar = make(true), shut = make(false); g.name = 'flatsgate'; const set = open => { ajar.visible = !!open; shut.visible = !open; }; set(false); return { group: g, set };
+}
 export function buildWorks({ quality = 'high' } = {}) {
   const group = new THREE.Group(), a = new PKit(), s = new PKit(); group.name = 'works';
   // west end: white and orange plastic blocks across the road, a gap for people on the footpath
   for (let i = 0; i < 6; i++) { const z = -11.8 + i * 1.5; a.solid(rbox(0.42, 0.85, 1.42, 0.09), i % 2 ? '#e2672c' : '#ecebe4', [IN[0] - 0.35, 0.30, z], [0, 0.03 * sin(i * 3), 0], null, 0.5); a.solid(rbox(0.52, 0.2, 1.44, 0.05), i % 2 ? '#d25c25' : '#dddcd4', [IN[0] - 0.35, -0.04, z], [0, 0.03 * sin(i * 3), 0], null, 0.5); }
   panels(a, IN[0] - 0.3, IN[1], IN[0] - 0.3, Z.kerbN - 0.1); panels(a, IN[0] - 0.3, Z.kerbS + 0.1, IN[0] - 0.3, EXIT.z - EXIT.w / 2 - 0.05); sign(a, 'closed', 1.15, 0.77, [IN[0] - 0.62, 1.05, -7.6], [0, -PI / 2, 0]); sign(a, 'foot', 0.8, 0.485, [IN[0] - 0.24, 1.35, -1.9], [0, PI / 2, 0]);
-  panels(a, IN[2] + 0.25, IN[1], IN[2] + 0.25, Z.fenceS); panels(a, LOT[2] + 0.2, Z.fenceS, LOT[2] + 0.2, 18.6); panels(a, LOT[2] + 0.2, Z.fenceS, IN[2] + 0.25, Z.fenceS); panels(a, LOT[0], Z.fenceS, 9.2, Z.fenceS); panels(a, 13.6, Z.fenceS, LOT[2] + 0.2, Z.fenceS); panels(a, LOT[0], 18.7, LOT[2] + 0.2, 18.7); a.at([9.25, 0, Z.fenceS + 1.1], [0, PI / 2 - 0.25, 0], () => panels(a, -1.1, 0, 1.1, 0));
+  panels(a, IN[2] + 0.25, IN[1], IN[2] + 0.25, Z.fenceS); panels(a, LOT[2] + 0.2, Z.fenceS, LOT[2] + 0.2, FLATS.z - FLATS.w / 2); panels(a, LOT[2] + 0.2, FLATS.z + FLATS.w / 2, LOT[2] + 0.2, 18.6); panels(a, LOT[2] + 0.2, Z.fenceS, IN[2] + 0.25, Z.fenceS); panels(a, LOT[0], Z.fenceS, 9.2, Z.fenceS); panels(a, 13.6, Z.fenceS, LOT[2] + 0.2, Z.fenceS); panels(a, LOT[0], 18.7, LOT[2] + 0.2, 18.7); a.at([9.25, 0, Z.fenceS + 1.1], [0, PI / 2 - 0.25, 0], () => panels(a, -1.1, 0, 1.1, 0));
   sign(a, 'site', 1.0, 0.79, [15.6, 1.2, Z.fenceS - 0.035], [0, PI, 0]); sign(a, 'closed', 1.0, 0.67, [IN[2] + 0.2, 1.25, -8.1], [0, -PI / 2, 0]);
   shell(s); hut(a); HEAPS.forEach((h, i) => heap(a, h, i));
   // the new drain in its bed, joints, and what has not been laid yet; ladder and timber props
@@ -63,6 +68,6 @@ export function buildWorks({ quality = 'high' } = {}) {
   a.solid(tube([[-8.5, -1.75, mz + 0.2], [-8.5, 0.55, mz - 0.52]], 0.024, { radial: 5 }), '#b2b7b8', null, null, null, 0.4, 0.8); a.solid(tube([[-8.12, -1.75, mz + 0.2], [-8.12, 0.55, mz - 0.52]], 0.024, { radial: 5 }), '#b2b7b8', null, null, null, 0.4, 0.8); for (let i = 1; i < 8; i++) a.solid(tube([[-8.5, -1.75 + 2.3 * i / 8, mz + 0.2 - 0.72 * i / 8], [-8.12, -1.75 + 2.3 * i / 8, mz + 0.2 - 0.72 * i / 8]], 0.015, { radial: 4 }), '#b2b7b8', null, null, null, 0.4, 0.8);
   // in the pit: a ring of the inspection chamber, waiting, against the west wall
   a.solid(lathe([[0.42, 0], [0.55, 0], [0.55, 0.62], [0.42, 0.62], [0.42, 0]], 20), '#a7a298', [PIT.x0 + 0.72, PIT.y - 0.02, PIT.z0 + 0.85], null, null, 0.92);
-  const d = excavator(), A = done(a, 'site'), S = done(s, 'shell'); group.add(A, S, d.group); const ab = new THREE.Box3().setFromObject(A), sb = new THREE.Box3().setFromObject(S), db = new THREE.Box3().setFromObject(d.group).expandByScalar(1.5); void quality; void X90; void face; void mat; void lathe;
-  return { group, digger: d, update(camera, view) { A.visible = !view || view.intersectsBox(ab); S.visible = !view || view.intersectsBox(sb); d.group.visible = !view || view.intersectsBox(db); } };
+  const d = excavator(), A = done(a, 'site'), S = done(s, 'shell'), flats = flatsGate(); group.add(A, S, d.group, flats.group); const ab = new THREE.Box3().setFromObject(A), sb = new THREE.Box3().setFromObject(S), db = new THREE.Box3().setFromObject(d.group).expandByScalar(1.5); void quality; void X90; void face; void mat; void lathe;
+  return { group, digger: d, flats, update(camera, view) { A.visible = !view || view.intersectsBox(ab); S.visible = !view || view.intersectsBox(sb); d.group.visible = !view || view.intersectsBox(db); } };
 }

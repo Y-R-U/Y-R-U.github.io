@@ -1,9 +1,9 @@
 // Where a door can lead besides the place behind it: everywhere the hero has been. No page, no three.js: Node can test it.
 import { nextTo } from './next.js';
-export const NAMES = { home: 'Home', ward: 'To the hospital', bush: 'To the bush walk', park: 'To the park', road: 'To the street works', station: 'Visit the police station', unit: 'Visit the garden unit' };
-const ORDER = ['home', 'park', 'bush', 'road', 'ward', 'station', 'unit'];
+export const NAMES = { home: 'Home', ward: 'To the hospital', bush: 'To the bush walk', park: 'To the park', road: 'To the street works', station: 'Visit the police station', unit: 'Visit the garden unit', site: 'To the unfinished flats' };
+const ORDER = ['home', 'park', 'bush', 'road', 'site', 'ward', 'station', 'unit'];
 // where one arrives, coming from `from`
-export const spawnOf = (to, from) => to === 'home' ? from === 'bush' ? 'gate' : 'frontDoor' : to === 'ward' ? 'door' : to === 'park' ? from === 'bush' ? 'backgate' : 'gate' : to === 'bush' ? from === 'park' ? 'gate' : 'start' : to === 'road' ? 'start' : 'front';
+export const spawnOf = (to, from) => to === 'home' ? from === 'bush' ? 'gate' : 'frontDoor' : to === 'ward' ? 'door' : to === 'park' ? from === 'bush' ? 'backgate' : 'gate' : to === 'bush' ? from === 'park' ? 'gate' : 'start' : to === 'road' ? from === 'site' ? 'flats' : 'start' : to === 'site' ? 'start' : 'front';
 // doors: those at this spot, the usual one first. Their own ways come first and keep their words; the rest are places he has been to.  -> [{ to, at, text, next }]
 export function waysFrom(D, here, doors) {
   const l = doors.map(d => ({ to: d.to, at: d.at, text: d.way || NAMES[d.to] || d.text })), S = D.story, goal = nextTo(D, here);

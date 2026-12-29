@@ -130,3 +130,13 @@ export const TUNE = {
   zoom: 0.36,                        // how near the third-person view comes for a fight (0 near, 1 far)
   tilt: -0.10,                       // and how much lower it looks from, in radians
 };
+// The unfinished flats (js/places/site), z from the middle of each floor: ground -16.6, first 0, top 16.6
+TUNE.thin.at.site = [[-4.4, -13.4], [1.2, -15.0], [5.4, -18.9], [-5.6, -1.4], [0.4, 2.6], [5.0, 0.2], [2.4, 18.4], [-4.0, 13.6], [-3.6, 19.0]];
+TUNE.camps.site = [
+  { id: 'gate', x: -4.6, z: -14.6, round: 6.5, n: [2, 3], level: [6, 8], lean: 0.2, late: [3, 4] }, { id: 'store', x: 5.9, z: -14.6, round: 6, n: [2, 2], level: [6, 9], lean: 1.6, late: [2, 3] },
+  { id: 'drums', x: -4.6, z: -2.2, round: 6.5, n: [2, 3], level: [7, 9], lean: 1.2, late: [2, 3] }, { id: 'doors', x: 0.9, z: 3.0, round: 6, n: [2, 2], level: [7, 10], lean: 2.4, late: [2, 2] },
+  { id: 'bars', x: 2.6, z: 19.4, round: 8, n: [2, 3], level: [8, 11], lean: 2.2, late: [2, 3] }, { id: 'rim', x: 5.4, z: 14.4, round: 7, n: [2, 2], level: [8, 12], lean: 3.2, late: [2, 2] }];
+TUNE.meet.site = { start: 2, each: 7, most: 3, order: [] };
+TUNE.react.call.site = 9.6;
+TUNE.react.temper.nev = 0.8;
+TUNE.after.never.site = ['ward', 'station'];

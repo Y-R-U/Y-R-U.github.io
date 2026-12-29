@@ -82,8 +82,16 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   function out(from = offer) { const l = from?.doors; if (!l) return; if (l.length < 2) return leave(l[0]); if (from.more) return elsewhere(from); ui.ways(l.map(d => d.way || d.text), i => leave(l[i])); }
   // and to every place he knows; not from the other world, nor while somebody keeps him
   function elsewhere(from = offer?.doors ? offer : side) { if (!from?.more) return; const l = waysFrom(D, stage.place.id, from.doors); ui.ways(l, i => leave(l[i])); }
-  const more = (real, doors) => real && !stage.place.sealed && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
-  async function leave(door) { if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
+  const more = (real, doors) => real && !doors[0]?.climb && !stage.place.sealed && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
+  // stairs and hoists lead to another floor of the same place: a moment of dark, no loading
+  async function climb(door) {
+    if (busy) return; const s = stage, to = s.place.spawns[door.at], pause = n => new Promise(r => setTimeout(r, n)); busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; player.hold = true; player.autorun = false; ui.dark(1, 0.35); sound(door.lift ? 'lift' : 'stairs'); tell('climb', door.at);
+    try { await pause(door.lift ? 1500 : 850); if (stage !== s) return; player.teleport(to.x, to.z); rig.yaw = to.yaw; rig.pitch = 0; player.face?.(to.yaw); rig.snap?.(); if (twin.world === 'magic' && !twin.switching && fight.active && !fight.down) fight.populate(thin.fixed); save.write(); await pause(180); } finally { busy = false; player.hold = false; if (stage === s) ui.dark(0, 0.55); }
+  }
+  // Several floors in one place: nobody comes from another one. js/mobs would put everybody into the largest connected piece, here it has to be the hero's
+  const nearSpot = nav => (x, z, R) => { const L = stage.place.storey; if (L(x, z) !== L(player.pos.x, player.pos.z)) return nav.nearestFree(x, z, R); const ok = nav.reach(player.pos.x, player.pos.z, 0.3), good = (a, b) => nav.room(a, b) >= R && ok(a, b); if (good(x, z)) return { x, z }; for (let r = 0.2; r < 5; r += 0.2) for (let i = 0, n = Math.ceil(r * 14); i < n; i++) { const a = x + Math.sin(i / n * 6.2832) * r, b = z + Math.cos(i / n * 6.2832) * r; if (good(a, b)) return { x: a, z: b }; } return null; };
+  const indoors = f => { const populate = f.populate; f.populate = o => { const L = stage?.place.storey, nav = f.mobs?.brain.nav; if (L && nav && !nav.floors) { nav.floors = true; nav.openSpot = nearSpot(nav); } populate(o); if (!L) return; const h = L(player.pos.x, player.pos.z); for (const m of [...f.mobs.list]) if (L(m.x, m.z) !== h) { if (m.twin) twin.veil(m.twin, false); f.mobs.remove(m); } }; return f; };
+  async function leave(door) { if (door.climb) return climb(door); if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
 
   // ---- putting things right by hand, in reality only
   // asked every frame at a door, worked out once
@@ -203,7 +211,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     body(b) { person = b; }, people(n) { npcs = n; npcs.busy = game.tapUsed; }, keep: () => real ? real.keep() : [],
     // everything for a fight in this place; it takes over once warm() is through
     async arm(turn) {
-      const s = stage, { createFight, prepareFight } = await import('./fight.js'); await turn(true); if (!real) { await prepareFight(turn); real = createFight({ quality, player, rig, skills, bag, tell: (e, d) => said[e]?.(d), record, data: D }); await turn(true); } if (stage !== s) return;
+      const s = stage, { createFight, prepareFight } = await import('./fight.js'); await turn(true); if (!real) { await prepareFight(turn); real = indoors(createFight({ quality, player, rig, skills, bag, tell: (e, d) => said[e]?.(d), record, data: D })); await turn(true); } if (stage !== s) return;
       await real.enter(s, person); real.crew = game.happen.crew; real.even = story; real.spared = game.happen.spared; if (!book) { const { createBook } = await import('../ui/book.js'); await turn(); book = createBook({ hud, game, spellIcon, sound: n => sound(n), onOpen: on => { paused = on; will.press(false); ui.release(); holding = false; input()?.releaseAll(); hud.classList.toggle('reading', on); } }); }
     },
     // spells light up whatever is under root

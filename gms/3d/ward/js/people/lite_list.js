@@ -24,6 +24,7 @@ export const WHO = {
  woman_jumper_braid01_1k1t8gi: 'ines',
  man_jumper_short02_1i1pzb2: 'kel',
  woman_jumper_ponytail01_3ehxwv: 'jo',
+ man_jumper_short02_1oqltgn: 'nev',
  woman_jumper_afro01_vo9n9z: 'dogwoman',
  man_jumper_short03_l2y9js: 'hoseman',
  woman_casual_bob02_bugncw: 'postwoman',

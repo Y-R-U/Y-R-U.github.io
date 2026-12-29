@@ -27,7 +27,7 @@ import { context } from './audio/context.js';
 
 const boot = window.__boot, query = new URLSearchParams(location.search), $ = s => document.querySelector(s), mark = n => performance.mark('ward:' + n);
 const breathe = () => turn(true), openAir = place => Object.values(place.rooms).every(r => r.open);
-const WORDS = { ward: { rooms: 'Painting the walls', things: 'Making the beds', light: 'Letting the daylight in', ready: 'Signing you in' }, home: { rooms: 'Moving the walls', things: 'Finding the furniture', light: 'Letting the afternoon in', ready: 'Wiping your feet' }, bush: { rooms: 'Growing the trees', things: 'Laying the track', light: 'Letting the morning in', ready: 'Tying your laces' }, park: { rooms: 'Mowing the lawn', things: 'Putting out the benches', light: 'Letting the afternoon in', ready: 'Finding the gate' }, road: { rooms: 'Digging the hole', things: 'Putting the cones out', light: 'Letting the morning in', ready: 'Walking round the hole' }, station: { rooms: 'Rain on the roof', things: 'Somebody finds a blanket', light: 'Turning the lamps down', ready: 'The kettle clicks off' }, unit: { rooms: 'Opening the curtains', things: 'Somebody puts the kettle on', light: 'The rain moves off', ready: 'Toast, by the smell of it' } };
+const WORDS = { ward: { rooms: 'Painting the walls', things: 'Making the beds', light: 'Letting the daylight in', ready: 'Signing you in' }, home: { rooms: 'Moving the walls', things: 'Finding the furniture', light: 'Letting the afternoon in', ready: 'Wiping your feet' }, bush: { rooms: 'Growing the trees', things: 'Laying the track', light: 'Letting the morning in', ready: 'Tying your laces' }, park: { rooms: 'Mowing the lawn', things: 'Putting out the benches', light: 'Letting the afternoon in', ready: 'Finding the gate' }, road: { rooms: 'Digging the hole', things: 'Putting the cones out', light: 'Letting the morning in', ready: 'Walking round the hole' }, site: { rooms: 'Pouring the slabs', things: 'Stacking the doors', light: 'Letting the evening in', ready: 'Wiping your boots' }, station: { rooms: 'Rain on the roof', things: 'Somebody finds a blanket', light: 'Turning the lamps down', ready: 'The kettle clicks off' }, unit: { rooms: 'Opening the curtains', things: 'Somebody puts the kettle on', light: 'The rain moves off', ready: 'Toast, by the smell of it' } };
 
 async function start() {
   mark('modules'); boot.step('Unlocking the door', 0.08); context();
@@ -201,7 +201,7 @@ async function start() {
       const r = await step(async () => {
         await flesh(s, now); next?.(); await now(true); if (ripe !== s) { if (story?.telling) { await game.settle(now); await now(true); } await other(s, still); await still(true); await s.twin.pieces(still); await game.settle(still); await story?.settle?.(now); mark('settled'); ripe = s; }
         const exits = new Map();
-        for (const { to } of s.place.doors) if (placeIds.includes(to) && !kept.has(to) && !exits.has(to)) {
+        for (const { to } of s.place.doors) if (to !== s.place.id && !(to === 'site' && game.after.bars({ to })) && placeIds.includes(to) && !kept.has(to) && !exits.has(to)) {
           await still(true);
           exits.set(to, await early(to, still));
         }

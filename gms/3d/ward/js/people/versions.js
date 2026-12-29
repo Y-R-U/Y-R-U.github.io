@@ -84,6 +84,8 @@ export const versions = {
   "lite/who/mum_low.bin": "ad7645a854ce5084",
   "lite/who/mum_night.bin": "d94ce09ebdd581fc",
   "lite/who/mum_night_low.bin": "93516394dd2cc697",
+  "lite/who/nev.bin": "a91b053a6e0f0394",
+  "lite/who/nev_low.bin": "cf7d83cd4a9cd0ea",
   "lite/who/nurse.bin": "ddddf6900d980cf1",
   "lite/who/nurse_low.bin": "6fb7f6f69d42d656",
   "lite/who/olu.bin": "6a5e3a81e014d9fb",

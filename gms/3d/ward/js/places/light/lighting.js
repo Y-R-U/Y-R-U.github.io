@@ -17,8 +17,9 @@ const Q = {
 const mats = m => Array.isArray(m) ? m : [m];
 
 const EMPTY = Object.entries(U).filter(([, u]) => u.value === null || u.value?.isTexture).map(([k, u]) => [k, u.value]);
+// place.light.opt: { quality: { floorPx, voxel, sun, ... } } where a place wants its maps coarser or finer
 export function setupPlaceLighting({ renderer, scene, place, built, quality = 'high' }) {
-  const opt = Q[quality] || Q.high, set = { ...opt.set }, L = place.light, B = place.bounds, keyDir = new THREE.Vector3(...place.sun.dir).normalize();
+  const L = place.light, opt = { ...(Q[quality] || Q.high), ...L.opt?.[quality] }, set = { ...opt.set }, B = place.bounds, keyDir = new THREE.Vector3(...place.sun.dir).normalize();
   const min = new THREE.Vector3(-B.w / 2 - 0.4, 0, -B.d / 2 - 0.4), size = new THREE.Vector3(B.w + 0.8, L.height, B.d + 0.8), all = [LAYER.day, LAYER.night, LAYER.yard, LAYER.walls, LAYER.shell];
   U.pMin.value.copy(min); U.pSize.value.copy(size); U.pSunDir.value.copy(keyDir); U.pSunCol.value.setRGB(...place.sun.color); U.pIn.value.set(...L.indoor); U.pBoxA.value.set(...L.probe.box.slice(0, 3)); U.pBoxB.value.set(...L.probe.box.slice(3)); U.pEnvC.value.set(...L.probe.at);
   const back = backdropTexture(); scene.background = new THREE.Color('#1b2a2e');

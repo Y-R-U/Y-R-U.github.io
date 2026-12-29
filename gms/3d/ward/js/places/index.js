@@ -16,14 +16,14 @@ import { prepareLight } from './light/radiance.js';
 //     air { fixed, drips, dome, motes, lamps(list) } see js/twin/air.js      enter({ scene, built, place, quality }) once the shell stands, leave()
 // stage.js turns such a description into a playable scene.
 const PLACES = { ward: () => import('./ward/index.js'), home: () => import('./home/index.js'),
-  bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js') };
+  bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js'), site: () => import('./site/index.js') };
 // The real drive home (docs/WORLD.md): only with ?place=drive as long as DRIVE is off
 export const DRIVE = false; if (DRIVE || new URLSearchParams(globalThis.location?.search || '').get('place') === 'drive') PLACES.drive = () => import('./drive/index.js');
 // The town on foot (docs/WORLD.md): only with ?place=town, or ?town=1 for the story with the town in it, as long as TOWN is off. Then the doors of the other places lead into its streets
 export const TOWN = false, asked = new URLSearchParams(globalThis.location?.search || ''), walks = TOWN || asked.get('place') === 'town' || asked.get('town') === '1'; if (walks) PLACES.town = () => import('./town/index.js');
 // Some places work out their land when their modules are first read. early(): those modules one at a time, with a frame between them, while another place is played (the long ones wait by themselves between frames)
 const LAND = { bush: [() => import('./bush/plan.js'), () => import('./bush/layout.js')], park: [() => import('./park/plan.js'), () => import('./park/layout.js')],
-  road: [() => import('./park/plan.js'), () => import('./road/layout.js')] };
+  road: [() => import('./park/plan.js'), () => import('./road/layout.js')], site: [() => import('./park/plan.js'), () => import('./road/plan.js')] };
 export async function early(id, turn) { for (const f of LAND[id] || []) { await f(); await turn(true); } return loadPlace(id); }
 export const placeIds = Object.keys(PLACES);
 export async function loadPlace(id, { state = 'tidy' } = {}) {

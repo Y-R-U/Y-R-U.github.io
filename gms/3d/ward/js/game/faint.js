@@ -6,7 +6,7 @@ import { HEARD } from './after.js';
 import { AFTER } from './dire.js';
 const T = TUNE.faint, EAST = -Math.PI / 2, BED = [-3.23, 1.15], OUT = -2.2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LOOKS = [[0, 0.62], [-0.55, 0.12], [0.5, 0.18], [0.1, 0.34]];      // where the eyes rest when they open: ceiling, the doors, the window, the bed opposite
-const WAY = { park: 'To the park', bush: 'To the bush walk', road: 'To the street works' }, dull = (o, hz, s) => o?.dull?.(hz, s);
+const WAY = { park: 'To the park', bush: 'To the bush walk', road: 'To the street works', site: 'To the unfinished flats' }, dull = (o, hz, s) => o?.dull?.(hz, s);
 
 // Told before the first place is chosen: the game was closed while the hero was out
 export function wakeUp(D) { const w = D.faint?.wake; if (w) { D.place = w; D.world = 'real'; D.at = null; } }

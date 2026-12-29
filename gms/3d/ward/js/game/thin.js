@@ -13,7 +13,8 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
   const D = save.data, all = D.thin ||= {}; let stage = null, twin = null, rec = null, k = 0, hold = 0, armed = false, checked = 0, going = false, hum = null, away = 9, fixed = {};
   const uni = { twTime: T.twTime, uP: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector4() } }, mesh = new THREE.Mesh(shape(), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: FS }));
   mesh.name = 'fx:thin'; mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; mesh.userData.dynamic = mesh.userData.noOcclude = mesh.userData.noMerge = true;
-  const spots = () => Q.at[stage.place.id] || [], far = (x, z) => Math.hypot(player.pos.x - x, player.pos.z - z), put = ([x, z]) => { const p = clear(x, z); rec.x = p.x; rec.z = p.z; };
+  // a place with several floors has spots on each, and only those of the hero's floor count
+  const level = (x, z) => stage.place.storey?.(x, z) ?? 0, spots = () => { const l = Q.at[stage.place.id] || []; return stage.place.storey ? l.filter(s => level(...s) === level(player.pos.x, player.pos.z)) : l; }, far = (x, z) => Math.hypot(player.pos.x - x, player.pos.z - z), put = ([x, z]) => { const p = clear(x, z); rec.x = p.x; rec.z = p.z; };
   // never under something that has fallen over
   function clear(x, z) { const w = stage.world, ok = (a, b) => w.free(a, b) && [0, 1.6, 3.1, 4.7].every(t => w.free(a + Math.cos(t) * 0.35, b + Math.sin(t) * 0.35)); for (let r = 0; r < 3; r += 0.25) for (let i = 0; i < (r ? 12 : 1); i++) { const a = x + Math.cos(i / 12 * 6.283) * r, b = z + Math.sin(i / 12 * 6.283) * r; if (ok(a, b) && stage.place.roomAt(a, b) === stage.place.roomAt(x, z)) return { x: a, z: b }; } return { x, z }; }
   const mess = () => twin.sim.list().some(e => e.step && e.state !== 'away' && far(e.x, e.z) < 14);
@@ -43,7 +44,7 @@ export function createThin({ save, player, rig, fight, episode, audio, story, qu
     },
     // busy: the hands are full, or somebody else decides at the moment
     update(dt, busy) {
-      if (!rec) return; const real = twin.world === 'real', may = twin.open && !twin.switching && known() && rule(), f = fight(); let want = 0;
+      if (!rec) return; if (stage.place.storey && level(rec.x, rec.z) !== level(player.pos.x, player.pos.z)) { put(nearest(player.pos.x, player.pos.z, 2)); armed = false; hold = 0; } const real = twin.world === 'real', may = twin.open && !twin.switching && known() && rule(), f = fight(); let want = 0;
       if (real && !rec.open && D.clock - rec.shut > (rec.work || mess() ? Q.quiet : Q.tidy)) { rec.open = true; if (!rec.work) put(nearest(player.pos.x, player.pos.z, 3)); }
       const d = away = far(rec.x, rec.z), in1 = d < Q.radius; if ((checked -= dt) < 0) { checked = 1; if (d > 2.5 && !stage.world.free(rec.x, rec.z)) put([rec.x, rec.z]); }
       const calm = !f.engaged && !f.down && f.calm > Q.calm; if (real) want = may ? rec.open ? 1 : 0.4 * api.work : 0; else want = !may || f.down ? 0 : f.engaged ? 0.25 : 1; k += (want - k) * (1 - Math.exp(-dt * 1.6)); if (k < 0.003) k = 0;

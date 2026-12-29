@@ -2,7 +2,7 @@
 //   harm.of('home')  -> { total, owed, done, last, episodes, minds: { mum: 12.4, ... } }     total ever, owed = not put right by the hero, minds = how much each person has reason to
 //   harm.minding(3)  -> [{ who, place, much }] everybody with more than that much reason, worst first
 // Values are points: about 1 for a kicked-over chair, 5 for a wrecked bed.
-const WHERE = { ward: { weight: 1, who: { nurse: 1, cleaner: 0.6 } }, home: { weight: 1.2, who: { mum: 1, dad: 1 } }, yard: { weight: 0.15, who: { dad: 0.5 } }, park: { weight: 0.2, who: { gardener: 0.5 } }, bush: { weight: 0.15, who: {} }, station: { weight: 0.8, who: { sergeant: 1, constable: 1 } }, unit: { weight: 0.6, who: { desmond: 1, wren: 0.5 } }, unitgarden: { weight: 0.12, who: { walter: 1 } }, unitquiet: { weight: 0.1, who: { desmond: 0.3 } } }, OTHER = { weight: 0.5, who: {} };
+const WHERE = { ward: { weight: 1, who: { nurse: 1, cleaner: 0.6 } }, home: { weight: 1.2, who: { mum: 1, dad: 1 } }, yard: { weight: 0.15, who: { dad: 0.5 } }, park: { weight: 0.2, who: { gardener: 0.5 } }, bush: { weight: 0.15, who: {} }, station: { weight: 0.8, who: { sergeant: 1, constable: 1 } }, unit: { weight: 0.6, who: { desmond: 1, wren: 0.5 } }, unitgarden: { weight: 0.12, who: { walter: 1 } }, site: { weight: 0.3, who: { nev: 1 } }, unitquiet: { weight: 0.1, who: { desmond: 0.3 } } }, OTHER = { weight: 0.5, who: {} };
 const blank = () => ({ total: 0, owed: 0, done: 0, last: -1, episodes: 0, minds: {}, things: {} });
 export function createHarm(saved = null) {
   const all = {}; for (const k in saved || {}) all[k] = { ...blank(), ...structuredClone(saved[k]) };

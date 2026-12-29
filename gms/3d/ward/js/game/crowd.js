@@ -9,7 +9,7 @@ import { createNav, boundsOf } from '../mobs/nav.js';
 import { CAST } from '../people/index.js';
 import { createParty } from './party.js';
 import { turnWhile, CANCELLED } from '../engine/turn.js';
-const T = TUNE.react, WHO = { home: ['mum', 'dad'], ward: ['nurse', 'doctor', 'frank', 'visitor', 'priya'], park: ['gardener', 'lady'], road: ['kel', 'jo'], bush: ['moss', 'fern'] }, CALLER = { ward: ['nurse'], park: ['gardener'], road: ['kel'], bush: ['moss', 'fern'] }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), euler = new THREE.Euler(), chest = new THREE.Vector3(), palm = new THREE.Vector3(), by = new THREE.Quaternion();
+const T = TUNE.react, WHO = { home: ['mum', 'dad'], ward: ['nurse', 'doctor', 'frank', 'visitor', 'priya'], park: ['gardener', 'lady'], road: ['kel', 'jo'], bush: ['moss', 'fern'], site: ['nev'] }, CALLER = { ward: ['nurse'], park: ['gardener'], road: ['kel'], bush: ['moss', 'fern'], site: ['nev'] }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), euler = new THREE.Euler(), chest = new THREE.Vector3(), palm = new THREE.Vector3(), by = new THREE.Quaternion();
 // arms of somebody who sits or lies, right and left: [raised, out, bent, turned in]. Whoever stands has gestures of his own (js/people/move/poses.js)
 const GESTURE = { flinch: ['start', 1, 0], mouth: ['mouth', 1, 80], phone: ['ear', 1, 80] };
 // whoever sits: ways of being frightened, one after the other. Where the palms go, from the breastbone, then how the back, the shoulders and the head turn; away: from the hero
@@ -20,9 +20,11 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   let stage = null, crew = null, list = [], t = 0, nav = null, queue = [], call = null, speaker = null, mute = 0, party = null, folk = null, base = null, phone = null, throwOver = null, hello = 0, greeted = false, busy = 0;
   const id = () => stage?.place.id, room = (x = player.pos.x, z = player.pos.z) => stage.place.roomAt(x, z), far = n => Math.hypot(n.def.x - player.pos.x, n.def.z - player.pos.z), toward = n => Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z), real = () => stage.twin.world === 'real' && !stage.twin.switching, here = () => placeOf(P, id(), clock());
   const level = n => stageOf(here(), n.id), feel = (n, m) => { n.mood = m; const f = n.person.face; if (f) f.feel(m); else n.person.faced?.().then(g => g.feel(n.mood)); };
+  // on another floor of the flats nobody has heard a thing
+  const upstairs = () => { const L = stage.place.storey, n = stage.folk?.nev; return !!n && L(n.def.x, n.def.z) !== L(player.pos.x, player.pos.z); };
   // who is about just now; the parents and the staff arrive after the place has opened
   function gather() {
-    let c = id() === 'home' ? game.family?.() : id() === 'ward' ? npcs() : id() === 'park' ? stage.folk?.gardener : id() === 'road' ? stage.folk?.crew : id() === 'bush' ? folk?.ready?.crew : null; if (id() === 'park' && c && folk?.ready) c = both(c, folk.ready.crew); const l = c && WHO[id()].map(k => c.of(k)).filter(Boolean); if (!c || !l.length) return false; if (l.length === list.length && l.every((n, i) => n === list[i])) return true; crew = c; list = l;
+    let c = id() === 'home' ? game.family?.() : id() === 'ward' ? npcs() : id() === 'park' ? stage.folk?.gardener : id() === 'road' || id() === 'site' && !upstairs() ? stage.folk?.crew : id() === 'bush' ? folk?.ready?.crew : null; if (id() === 'park' && c && folk?.ready) c = both(c, folk.ready.crew); const l = c && WHO[id()].map(k => c.of(k)).filter(Boolean); if (!c || !l.length) return false; if (l.length === list.length && l.every((n, i) => n === list[i])) return true; crew = c; list = l;
     for (const n of list) { if (n.crowd) continue; const own = id() === 'ward' && CAST.find(c => c.id === n.id) || n.def; n.crowd = { act: null, k: 0, was: null, till: 0, shove: 0, sx: 0, sz: 0, follow: 0, base: { x: own.x, z: own.z, yaw: own.yaw, pose: n.def.pose, opts: n.def.opts } }; if (n.own) { const old = n.own.update; n.own.update = (m, s) => { old?.call(n.own, m, s); if (n.crowd) pose(n, s); }; n.crowd.off = () => { n.own.update = old; }; } } if (!phone) makePhone(true); return true;
   }
   // there before anybody rings, or its shader would be built in the frame it is first seen in
@@ -50,7 +52,7 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   const act = (n, name) => { const c = n.crowd, was = c.act; if (was === name) return; c.act = name; if (n.still) return; const g = GESTURE[name]; if (g) n.person.move?.gesture?.(...g); else if (GESTURE[was]) n.person.move?.hush?.(); }, fold = (n, yes) => n.person.move?.rest?.(yes ? 'folded' : 'sides'), gesture = (n, name) => { if (!n.still) n.person.move?.gesture?.(name, Math.random() < 0.5 ? 1 : 0); };
   function take(n, seconds) { n.taken = true; n.crowd.till = t + seconds; n.gaze = eyes; n.bend = 0; if (n.job) n.job = null; n.carry = false; if (crew.skip) { crew.skip(); crew.quiet = true; } }
   function release(n, home = true) {
-    const c = n.crowd; if (!n.taken) return; n.taken = false; n.gaze = null; c.act = null; c.follow = 0; n.next = undefined; fold(n, false); if (crew.skip) crew.quiet = false; const l = level(n); feel(n, l > 1 ? 'worry' : 'rest'); if (!home || id() !== 'ward' && id() !== 'road') return;
+    const c = n.crowd; if (!n.taken) return; n.taken = false; n.gaze = null; c.act = null; c.follow = 0; n.next = undefined; fold(n, false); if (crew.skip) crew.quiet = false; const l = level(n); feel(n, l > 1 ? 'worry' : 'rest'); if (!home || !['ward', 'road', 'site'].includes(id())) return;
     const b = c.base; if (Math.hypot(n.def.x - b.x, n.def.z - b.z) > 0.25) { walk(n, b.x, b.z, 0.95); c.back = true; }
   }
   // ---- words. Lines of a kind take turns, and the save remembers where they were
@@ -79,9 +81,9 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   // the first fright is over: how each of them stands there from now on
   function settle(n) {
     const c = n.crowd, s = c.stage; if (n.shy) { act(n, null); feel(n, 'worry'); apart(n); c.till = t + 14 + 16 * s; if (s > 2) fold(n, true); return; } if (n.still && s < 3 && s > 1 || n.still && s > 2 && n.id !== 'visitor') { feel(n, 'worry'); act(n, seated(n)); return; } act(n, null); if (!n.still && far(n) > 3.4) come(n, 2.3, 1.8); if (s === 1) { feel(n, n.still ? 'worry' : 'soft'); if (!n.still) gesture(n, 'chest'); return; } if (n.still && s < 3) { feel(n, 'worry'); act(n, n.id === 'visitor' ? null : 'clutch'); return; }
-    if (s === 2) { feel(n, 'worry'); if (id() === 'road') c.follow = 3.4; return; }
+    if (s === 2) { feel(n, 'worry'); if (id() === 'road' || id() === 'site') c.follow = 3.4; return; }
     // upset: Dad and Nina shut like a door, Mum is close to tears, Joan gets up and goes, the men on the road pack up
-    c.follow = 2.7; if (n.id === 'mum') { feel(n, 'sad'); act(n, 'mouth'); } else if (n.id === 'dad' || n.id === 'nurse' || n.id === 'gardener') { feel(n, n.id === 'nurse' ? 'tired' : 'sad'); fold(n, true); } else if (n.id === 'visitor') { c.follow = 0; feel(n, 'tired'); act(n, null); walk(n, 1.55, 3.35, 0.95); fold(n, true); c.till = t + 70; } else if (n.id === 'kel' || n.id === 'jo') { c.follow = 0; feel(n, 'worry'); const p = player.pos, l = far(n) || 1; walk(n, n.def.x + (n.def.x - p.x) / l * 6, n.def.z + (n.def.z - p.z) / l * 6, 1.5); c.till = t + 80; } else if (n.still) { feel(n, 'worry'); act(n, 'clutch'); } else feel(n, 'worry');
+    c.follow = 2.7; if (n.id === 'mum') { feel(n, 'sad'); act(n, 'mouth'); } else if (n.id === 'dad' || n.id === 'nurse' || n.id === 'gardener') { feel(n, n.id === 'nurse' ? 'tired' : 'sad'); fold(n, true); } else if (n.id === 'visitor') { c.follow = 0; feel(n, 'tired'); act(n, null); walk(n, 1.55, 3.35, 0.95); fold(n, true); c.till = t + 70; } else if (n.id === 'kel' || n.id === 'jo' || n.id === 'nev') { c.follow = 0; feel(n, 'worry'); const p = player.pos, l = far(n) || 1; walk(n, n.def.x + (n.def.x - p.x) / l * 6, n.def.z + (n.def.z - p.z) / l * 6, 1.5); c.till = t + 80; } else if (n.still) { feel(n, 'worry'); act(n, 'clutch'); } else feel(n, 'worry');
     if (n.id === 'nurse') guard(n);
   }
   // Nina stands between the hero and Frank's bed

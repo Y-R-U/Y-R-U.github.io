@@ -44,6 +44,7 @@ export const PLACES = {
   park:   { who: 'gardener', after: 150, gap: 8 },
   station: { who: 'constable', after: 150, gap: 8 },
   bush:   { who: 'nature',   after: 300, gap: 0 },
+  site:   { who: 'builder',  after: 420, gap: 20 },
   street: { who: 'council',  after: 420, gap: 20 },
   shop:   { who: 'owner',    after: 420, gap: 20 },
 };

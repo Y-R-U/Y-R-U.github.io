@@ -56,6 +56,7 @@ export function solids(trees = []) {
   o.push(rect(DIGGER.x, DIGGER.z, 1.6, 2.3, DIGGER.yaw, 'digger')); for (const q of CARS) if (q.in) o.push(rect(q.x, q.z, q.kind === 'ute' ? 5.1 : 4.4, 1.8, q.yaw, 'car')); for (const x of POLES) o.push(rect(x, -13.0, 0.34, 0.34, 0, 'pole'));
   for (const q of trees) o.push(rect(q.x, q.z, q.r * 1.8, q.r * 1.8, 0.4, 'tree')); return o;
 }
+export const FLATS = { x: 18.6, z: 8.6, w: 1.7 };       // the gate to the unfinished building, in the east fence of the lot: js/places/site
 export const POLES = [-24.4, 1.4, 27.4];
 export const CARS = [{ x: -27.4, z: -11.5, yaw: PI, c: '#aeb8bc', kind: 'sedan', in: true }, { x: -1.2, z: -11.6, yaw: PI, c: '#7c2f2a', kind: 'hatch', in: true }, { x: 25.6, z: -11.4, yaw: PI, c: '#e6e4da', kind: 'ute', in: true },
   { x: -40, z: -4.7, yaw: 0, c: '#2f4d6e', kind: 'sedan' }, { x: -47, z: -11.5, yaw: PI, c: '#d9d6cc', kind: 'van' }, { x: -56, z: -4.7, yaw: 0, c: '#5d6a4c', kind: 'hatch' }, { x: 40, z: -11.5, yaw: PI, c: '#33383c', kind: 'sedan' }, { x: 49, z: -4.7, yaw: 0, c: '#b7a27a', kind: 'hatch' },
