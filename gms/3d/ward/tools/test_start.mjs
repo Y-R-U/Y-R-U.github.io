@@ -1,8 +1,9 @@
 // node tools/test_start.mjs [port] [order|storage|lost|all]    The start: what is loaded and in which order, the picture, the switch that waits, storage that is broken.
 import { execFileSync } from 'node:child_process';
 import { openPage, sleep } from './lib_cdp.mjs';
-const [port = '9244', part = 'all'] = process.argv.slice(2), want = p => part === 'all' || part === p; let bad = 0;
-const ok = (n, c, i = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, typeof i === 'string' ? i : JSON.stringify(i)); }, p = await openPage(+port), W = '__ward';
+const [port = '9244', part = 'all'] = process.argv.slice(2), want = p => part === 'all' || part === p; let bad = 0, seen = 0;
+const ok = (n, c, i = '') => { seen++; if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, typeof i === 'string' ? i : JSON.stringify(i)); }, p = await openPage(+port), W = '__ward';
+await p.before('performance.setResourceTimingBufferSize(2000)');       // the browser's own list ends at 250 files
 const marks = async () => Object.fromEntries(JSON.parse(await p.ev(`JSON.stringify(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('ward:')).map(m=>[m.name.slice(5),m.startTime]))`)));
 const files = async before => JSON.parse(await p.ev(`JSON.stringify(performance.getEntriesByType('resource').filter(e=>e.startTime<${before}).map(e=>e.name.replace(/^.*\\/ward\\//,'')))`));
 const picture = () => p.ev(`document.querySelector('#lidT').style.backgroundImage.match(/start\\/(\\w+)-/)[1]`);
@@ -31,4 +32,5 @@ if (want('lost')) {
   ok('a lost picture says so', await p.ev(`!document.querySelector('#lost').hidden`)); const s = JSON.parse(await p.ev(`JSON.stringify({s:JSON.parse(localStorage.getItem('ward.world')||'null'),x:window.__x})`)); ok('and everything is saved', s.s?.place === 'home' && Math.abs(s.s.at.x - s.x) < 0.3);
   await p.ev(`document.querySelector('#lost button').click()`).catch(() => {}); await sleep(1500); ok('reload brings the player back', await p.until(`window.__seen&&${W}.stage.place.id==='home'`) && Math.abs(await p.ev(`${W}.player.pos.x`) - s.x) < 0.3);
 }
+if (!seen) { bad++; console.log('FAIL no such part:', part); }
 console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); await p.close(); process.exit(bad ? 1 : 0);

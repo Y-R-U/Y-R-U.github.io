@@ -11,21 +11,21 @@ const TAP_MS = 350, TAP_PX = 12, FAR = 26, WALL = 2.4, CELL = 0.24, LOOSE = new 
 export function createWalk({ surface, hud, rig, player, input, stage, people, foe, thin, blocked }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3(), navs = new WeakMap(), taps = new Map(), mark = document.createElement('div');
   mark.id = 'goal'; mark.setAttribute('aria-hidden', 'true'); hud.append(mark); let go = null, shown = null, turn = null;
-  const navOf = world => { let n = navs.get(world); if (!n) { const b = boundsOf(world); n = createNav({ world, ...b, cell: Math.min(CELL, Math.max(0.15, Math.sqrt(b.halfW * b.halfD) / 100)) }); navs.set(world, n); } n.ready(); return n; };
+  const navOf = world => { if (world.nav) return world.nav(world.bare, player.pos); let n = navs.get(world); if (!n) { const b = boundsOf(world); n = createNav({ world, ...b, cell: Math.min(CELL, Math.max(0.15, Math.sqrt(b.halfW * b.halfD) / 100)) }); navs.set(world, n); } n.ready(); return n; };
   // the same place without what can be stepped over
-  const bare = new WeakMap(), overOf = world => { let q = bare.get(world); if (!q) { q = { rects: [], radius: world.radius, depth: world.depth }; bare.set(world, q); } q.rects.length = 0; for (const r of world.rects) if (!r.low) q.rects.push(r); return navOf(q); }, long = (s, x, z) => s.path?.reduce((m, [a, b]) => { const l = m + Math.hypot(a - x, b - z); x = a; z = b; return l; }, 0) ?? 1e9;
+  const bare = new WeakMap(), overOf = world => { let q = bare.get(world); if (!q) { q = { rects: [], radius: world.radius, depth: world.depth, nav: world.nav, bare: true }; bare.set(world, q); } q.rects.length = 0; for (const r of world.rects) if (!r.low) q.rects.push(r); return navOf(q); }, long = (s, x, z) => s.path?.reduce((m, [a, b]) => { const l = m + Math.hypot(a - x, b - z); x = a; z = b; return l; }, 0) ?? 1e9;
 
   // What lies under the finger: { x, z } and, if it is a thing or a person, the middle of it to look at and how near to go
   function touched(px, py) {
     const s = stage(), box = surface.getBoundingClientRect(), crowd = people(), p = player.pos, room = s.place.roomAt?.(p.x, p.z), indoors = !s.place.rooms[room]?.open; ndc.set((px - box.left) / box.width * 2 - 1, 1 - (py - box.top) / box.height * 2); ray.setFromCamera(ndc, rig.camera);
-    const { origin: o, direction: d } = ray.ray, flat = Math.hypot(d.x, d.z), solid = s.world.rects.filter(r => r.x < 900 && r.hw > 0 && !LOOSE.has(r.tag)).map(r => { const e = s.twin.sim.get(r.tag); return { r, e, h: e ? KINDS[e.kind]?.h || 0.9 : WALL }; }).filter(q => q.e || indoors);
+    const { origin: o, direction: d } = ray.ray, flat = Math.hypot(d.x, d.z), solid = s.world.rects.filter(r => r.x < 900 && r.hw > 0 && !LOOSE.has(r.tag)).map(r => { const e = s.twin.sim.get(r.tag); return { r, e, h: e ? KINDS[e.kind]?.h || 0.9 : r.h || WALL }; }).filter(q => q.e || indoors || q.r.h > 0.4 && (rig.blend < 0.5 || q.r.h < 2));
     const b = s.place.rooms[room]?.box || [-99, -99, 99, 99]; let inside = false, x = o.x, z = o.z; if (d.y > 0.16) return null;
     for (let t = 0; t < 90; t += 0.06) {
       const nx = o.x + d.x * t, nz = o.z + d.z * t, y = o.y + d.y * t - land.at(nx, nz); if (y > WALL && d.y >= 0) return null; if (flat * t > FAR && rig.blend < 0.5) return { x, z };
       if (y < WALL) {
         for (const c of crowd) if (y < 1.85 && y > 0 && Math.hypot(nx - c.x, nz - c.z) < c.r) return { x: c.x, z: c.z, at: c, near: 0.75 + c.r };
         // a wall between the eyes and the hero has been cut away, so only those behind the hero's own room count
-        let wall = false; for (const q of solid) if (y < q.h && rectDistance(q.r, nx, nz) <= 0) { if (!q.e) wall = true; if (!q.e && !inside) continue; if (q.e && rectDistance(q.r, p.x, p.z) < s.world.radius * 0.5) continue; return { x, z, at: q.e ? { x: q.r.x, z: q.r.z } : null }; }
+        let wall = false; for (const q of solid) if (y < q.h && rectDistance(q.r, nx, nz) <= 0) { if (!q.e) wall = true; if (!q.e && !inside && !q.r.h) continue; if (q.e && rectDistance(q.r, p.x, p.z) < s.world.radius * 0.5) continue; return { x, z, at: q.e ? { x: q.r.x, z: q.r.z } : null }; }
         inside ||= !wall && indoors && nx > b[0] && nx < b[2] && nz > b[1] && nz < b[3];
       }
       x = nx; z = nz; if (y <= 0) return { x, z };

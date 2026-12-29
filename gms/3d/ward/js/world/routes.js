@@ -3,10 +3,10 @@ import { ROADS, JUNCTIONS, line, soften } from './map.js';
 import { plan, TIMES } from './ride.js';
 const [, W, M, C] = JUNCTIONS, { abs, sign, max, min, round, atan2, sin, cos } = Math, end = id => ROADS[id].line.len;
 // along a road from a to b in its left lane, whichever way
-const leg = (id, a, b) => { const R = ROADS[id], d = sign(b - a), n = max(1, round(abs(b - a) / 2)); return Array.from({ length: n + 1 }, (_, i) => { const s = min(R.line.len - 0.01, max(0, a + (b - a) * i / n)), p = R.line.at(s, d * R.lane); return [p.x, p.z]; }); };
+export const leg = (id, a, b) => { const R = ROADS[id], d = sign(b - a), n = max(1, round(abs(b - a) / 2)); return Array.from({ length: n + 1 }, (_, i) => { const s = min(R.line.len - 0.01, max(0, a + (b - a) * i / n)), p = R.line.at(s, d * R.lane); return [p.x, p.z]; }); };
 // a round corner between the end of one leg and the beginning of the next
-const bendTo = (A, B) => { const p = A.at(-1), a = A.at(-2), q = B[0], b = B[1], dx = p[0] - a[0], dz = p[1] - a[1], ex = q[0] - b[0], ez = q[1] - b[1], D = dx * ez - dz * ex, t = ((q[0] - p[0]) * ez - (q[1] - p[1]) * ex) / D, k = [p[0] + dx * t, p[1] + dz * t]; return Array.from({ length: 9 }, (_, i) => { const u = (i + 1) / 10, v = 1 - u; return [0, 1].map(j => v * v * p[j] + 2 * u * v * k[j] + u * u * q[j]); }); };
-const way = (A, B) => soften(line(B ? [...A, ...bendTo(A, B), ...B] : A), 0.25, 5);
+export const bendTo = (A, B) => { const p = A.at(-1), a = A.at(-2), q = B[0], b = B[1], dx = p[0] - a[0], dz = p[1] - a[1], ex = q[0] - b[0], ez = q[1] - b[1], D = dx * ez - dz * ex, t = ((q[0] - p[0]) * ez - (q[1] - p[1]) * ex) / D, k = [p[0] + dx * t, p[1] + dz * t]; return Array.from({ length: 9 }, (_, i) => { const u = (i + 1) / 10, v = 1 - u; return [0, 1].map(j => v * v * p[j] + 2 * u * v * k[j] + u * u * q[j]); }); };
+export const way = (A, B) => soften(line(B ? [...A, ...bendTo(A, B), ...B] : A), 0.25, 5);
 const RED = [TIMES.red - 5, TIMES.green + 0.2], len = end('jubilee'), NORTH = () => way(leg('banksia', 8, C.s - 9), leg('jubilee', len - 9, 1));
 export const ROUTES = [];
 // stop: metres before the end of the way of the light's line. Whoever comes to the red light waits

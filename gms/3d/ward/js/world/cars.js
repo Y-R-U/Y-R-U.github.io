@@ -17,8 +17,8 @@ const steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) *
 
 export function shapeOf(kind) {
   const C = SPEC[kind], sill = 0.235 + (C.lift || 0), [ra, fa] = C.axle, R = 0.365 + (C.lift || 0) * 0.5, wy = 0.315 + (C.lift || 0) * 0.4;
-  const narrow = z => 0.17 * max(0, (z - C.z1 + 0.75) / 0.75) ** 2.4 + 0.10 * max(0, (C.z0 + 0.5 - z) / 0.5) ** 2.4, belt = z => along(C.line, z), W = (y, z) => { const b = belt(z), t = (y - sill) / (b - sill); return C.w - narrow(z) - 0.045 * max(0, 0.35 - t) ** 1.3 * 2 - 0.055 * max(0, t - 0.55) ** 1.7 * 2.2 + 0.008 * sin(min(1, max(0, t)) * PI); };
-  const low = z => { for (const a of [ra, fa]) { const d = abs(z - a); if (d < R) return max(sill, wy + sqrt(R * R - d * d)); } return sill; };
+  const narrow = z => 0.235 * max(0, (z - C.z1 + 0.62) / 0.62) ** 2.8 + 0.10 * max(0, (C.z0 + 0.5 - z) / 0.5) ** 2.4, belt = z => along(C.line, z), W = (y, z) => { const b = belt(z), t = (y - sill) / (b - sill); return C.w - narrow(z) - 0.045 * max(0, 0.35 - t) ** 1.3 * 2 - 0.055 * max(0, t - 0.55) ** 1.7 * 2.2 + 0.008 * sin(min(1, max(0, t)) * PI); };
+  const low = z => { for (const a of [ra, fa]) { const d = abs(z - a); if (d < R) return max(sill, wy + sqrt(R * R - d * d)); } const e = max(z - C.z1, C.z0 - z) + 0.50; return sill + 0.11 * min(1, max(0, e / 0.34)); };
   const cabin = (u, t, s, inn = 0) => { const zb = lerp(C.base[0], C.base[1], u), zr = lerp(C.roof[0], C.roof[1], u), yb = Math.min(C.h, C.tray || kind === 'van' ? C.base[1] && along(C.line, zb) + 0.0 : belt(zb)) - 0.012, b = Math.sin(t * PI) * 0.018, xb = W(yb, zb) - 0.055, x = lerp(xb, C.tuck, t) + b - inn; return [s * x, lerp(yb, C.h - 0.05, t) - inn * 0.25 * t, lerp(zb, zr, t)]; };
   return { C, sill, R, wy, narrow, belt, W, low, cabin, ra, fa };
 }

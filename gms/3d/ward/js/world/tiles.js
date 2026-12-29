@@ -23,7 +23,7 @@ export function createTown({ quality = 'high' } = {}) {
   const dist = (t, x, z) => hypot(t.x - x, t.z - z);
   function finish(t, { k, g }) {
     const h = k.geometry(), l = g.n ? leafGeometry(g) : null, mesh = (geo, m, to) => { const o = new THREE.Mesh(geo, m); o.position.set(t.x, 0, t.z); o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; o.name = t.id; to.add(o); return o; };
-    const e = { t, hard: mesh(h, material('hard'), group), sunHard: mesh(h, depth('hard'), casters.hard), leaves: null, sunLeaves: null, near: null, trees: byTile.get(t.id) }; if (l) { e.leaves = mesh(l, material('cut'), group); e.sunLeaves = mesh(l.clone(), depth('cut'), casters.cut); const p = l.userData.parts; e.sunLeaves.geometry.setDrawRange(p[0], p[1] - p[0]); e.sunLeaves.geometry.userData = {}; } live.set(t.id, e); stats.made++; return e;
+    const e = { t, hard: mesh(h, material('hard'), group), sunHard: mesh(h, depth('hard'), casters.hard), leaves: null, sunLeaves: null, near: null, trees: byTile.get(t.id), solids: k.solids, floors: k.floors, homes: k.homes || [], window: k.window }; if (l) { e.leaves = mesh(l, material('cut'), group); e.sunLeaves = mesh(l.clone(), depth('cut'), casters.cut); const p = l.userData.parts; e.sunLeaves.geometry.setDrawRange(p[0], p[1] - p[0]); e.sunLeaves.geometry.userData = {}; } live.set(t.id, e); stats.made++; return e;
   }
   function drop(e) { for (const o of [e.hard, e.leaves, e.sunHard, e.sunLeaves]) if (o) { o.removeFromParent(); o.geometry.dispose(); } live.delete(e.t.id); stats.dropped++; }
   const next = (x, z) => { let best = null, d0 = far; for (const t of TILES) if (!live.has(t.id) && busy?.t !== t) { const d = dist(t, x, z); if (d < d0) { d0 = d; best = t; } } return best; };
@@ -35,6 +35,8 @@ export function createTown({ quality = 'high' } = {}) {
     group, casters, live, stats, shapes, sets,
     // everything round a point, behind a loading picture
     async fill(x, z, turn, reach = far) { for (;;) { const t = next(x, z); if (dead || !t || dist(t, x, z) > reach) break; const it = buildTile(t); let r; do { r = it.next(); await turn(); } while (!r.done); finish(t, r.value); await turn(); } },
+    // the nearest tile that is missing within 45 m, all at once; false when there is none
+    near45(x, z) { const t = next(x, z); if (!t || dist(t, x, z) > 45) return false; const it = buildTile(t); let r; do r = it.next(); while (!r.done); finish(t, r.value); return true; },
     update(camera, x, z, ms = 2) {
       work(x, z, ms); for (const e of live.values()) { const d = dist(e.t, x, z); if (d > far + 45) { drop(e); continue; } const n = d < near + (e.near ? 8 : 0); if (n !== e.near) { e.near = n; const h = e.hard.geometry; h.setDrawRange(0, n ? h.index.count : h.userData.big); if (e.leaves) { const p = e.leaves.geometry.userData.parts; n ? e.leaves.geometry.setDrawRange(p[0], p[2] - p[0]) : e.leaves.geometry.setDrawRange(0, p[1]); } } }
       fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const c = camera.position; for (const k in sets) for (const s of sets[k].l) s.start();

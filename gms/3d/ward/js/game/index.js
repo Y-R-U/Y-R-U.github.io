@@ -82,7 +82,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   function out(from = offer) { const l = from?.doors; if (!l) return; if (l.length < 2) return leave(l[0]); if (from.more) return elsewhere(from); ui.ways(l.map(d => d.way || d.text), i => leave(l[i])); }
   // and to every place he knows; not from the other world, nor while somebody keeps him
   function elsewhere(from = offer?.doors ? offer : side) { if (!from?.more) return; const l = waysFrom(D, stage.place.id, from.doors); ui.ways(l, i => leave(l[i])); }
-  const more = (real, doors) => real && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
+  const more = (real, doors) => real && !stage.place.sealed && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
   async function leave(door) { if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
 
   // ---- putting things right by hand, in reality only

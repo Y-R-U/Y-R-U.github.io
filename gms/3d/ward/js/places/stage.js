@@ -31,7 +31,7 @@ export async function mountPlace({ place, scene, renderer, quality, radius, stor
     twin.place(p, object, colliders, built.hostOf(p)); registry.push({ ...p, colliders });
   }
   await progress('things', 0.42); await breathe();
-  const rects = built.solids.map(c => toWorldRect(c, undefined, c.tag || 'room')), world = createWorld(rects, place.bounds.w / 2, place.bounds.d / 2, radius);
+  const rects = built.solids.map(c => toWorldRect(c, undefined, c.tag || 'room')), world = built.world?.space?.world || createWorld(rects, place.bounds.w / 2, place.bounds.d / 2, radius);
   await twin.merge(built.merge || [...built.cutWalls.map(w => w.group), built.ceiling, ...Object.values(built.hosts)], { fixed: [...rects], seed: place.seed ?? 7, turn });
   const sim = twin.sim, placeOf = new Map(place.placements.map(p => [p.type + (p.bay || ''), p.place])); for (const e of sim.list()) e.place = placeOf.get(e.id) || place.id;       // who tidies up differs between house and yard
   const links = linkSupports(sim); twin.paint(scene);

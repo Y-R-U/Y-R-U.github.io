@@ -4,8 +4,8 @@ import { Clip, rng } from '../audio/dsp.js';
 import { routeAt } from './routes.js';
 const { min, max, exp, abs, hypot, sin, cos, PI, tanh } = Math, SR = 22050, clamp = (v, a = 0, b = 1) => min(b, max(a, v));
 // four-stroke hum at 100 firings a second: played slower for idling
-function engine() { const c = new Clip(1.3, SR, 7), r = rng(3); let n = 0; c.each(t => { const p = t * 100, k = Math.floor(p), f = p - k, w = [1, 0.82, 0.93, 0.78][k % 4]; n += (r() - n) * 0.25; let s = 0; for (const [h, a] of [[0.5, 0.35], [1, 0.8], [1.5, 0.3], [2, 0.42], [3, 0.24], [4, 0.13], [6, 0.07]]) s += a * sin(2 * PI * p * h + h * 1.7); return tanh(s * 0.9) * 0.55 + n * exp(-f * 5) * w * 0.55; }); return c.loop(0.3); }
-function tyres() { const c = new Clip(2.4, SR, 11); c.hiss('bp', t => 520 + 60 * sin(t * 2.1), 0.6, () => 0.8).hiss('lp', 190, 0.7, () => 0.9).hiss('hp', 2600, 0.7, () => 0.12); return c.loop(0.5); }
+export function engine() { const c = new Clip(1.3, SR, 7), r = rng(3); let n = 0; c.each(t => { const p = t * 100, k = Math.floor(p), f = p - k, w = [1, 0.82, 0.93, 0.78][k % 4]; n += (r() - n) * 0.25; let s = 0; for (const [h, a] of [[0.5, 0.35], [1, 0.8], [1.5, 0.3], [2, 0.42], [3, 0.24], [4, 0.13], [6, 0.07]]) s += a * sin(2 * PI * p * h + h * 1.7); return tanh(s * 0.9) * 0.55 + n * exp(-f * 5) * w * 0.55; }); return c.loop(0.3); }
+export function tyres() { const c = new Clip(2.4, SR, 11); c.hiss('bp', t => 520 + 60 * sin(t * 2.1), 0.6, () => 0.8).hiss('lp', 190, 0.7, () => 0.9).hiss('hp', 2600, 0.7, () => 0.12); return c.loop(0.5); }
 function wind() { const c = new Clip(2.6, SR, 13); c.hiss('bp', t => 900 + 260 * sin(t * 1.3), 0.5, t => 0.5 + 0.2 * sin(t * 3.1)); return c.loop(0.6); }
 function tick(hz) { const c = new Clip(0.07, SR, hz); c.modes([[hz, 0.006, 0.9], [hz * 2.3, 0.004, 0.6], [hz * 0.42, 0.010, 0.5]]).hiss('hp', 3000, 0.8, t => 0.5 * exp(-t * 700)); return c; }
 export function createDriveSound({ ride, routes }) {

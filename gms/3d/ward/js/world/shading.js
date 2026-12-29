@@ -6,8 +6,8 @@ import { LAYER } from './pixels.js';
 import { heightAt } from './map.js';
 export { U };
 // the car's own small map is steeper lit than a person's: a little further off the surface
-const COMMON = THEIRS.replace('(bPlM * vec4(P, 1.0))', '(bPlM * vec4(P + N * 0.055, 1.0))').replace('r / bSunPx * 0.0035', 'r / bSunPx * 0.0011'); if (COMMON === THEIRS) console.error('world: bush/shading.js has changed');
-export const AREA = { x0: -120, z0: -780, w: 400, d: 800 }, SUN = { dir: [-0.80, 0.42, -0.46], color: [12.6, 8.4, 4.5] };
+const COMMON = THEIRS.replace('(bPlM * vec4(P, 1.0))', '(bPlM * vec4(P + N * 0.055, 1.0))').replace('r / bSunPx * 0.0035', 'r / bSunPx * 0.0011').replace('bSunPx * 1.9', 'bSunPx * 1.45'); if (COMMON === THEIRS) console.error('world: bush/shading.js has changed');
+export const AREA = { x0: -220, z0: -900, w: 500, d: 940 }, SUN = { dir: [-0.80, 0.42, -0.46], color: [12.6, 8.4, 4.5] };
 export const W = { wTex: { value: null }, wLeaf: { value: null }, wSign: { value: null }, wGlow: { value: 0.75 } };
 // uv, colour and the free number as mesh.js packs them
 const VERT = inst => /* glsl */`
@@ -63,7 +63,7 @@ void main() {
     else if (L == ${S.iron} || L == ${S.tiles}) tx *= 0.86 + 0.28 * wN(vP.xz * 0.6 + vP.y);
     else if (L < 6) tx *= 0.92 + 0.16 * wN(vP.xz * 0.8 + vP.y * 0.7);
     if (near > 0.0 && L != ${S.paint}) { float h = t.a * (L == ${S.asphalt} ? 0.007 : 0.014); vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); N = normalize(max(abs(det), 1e-9) * N - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * near); }
-    c *= tx;
+    c *= tx; if (L == ${S.cloth}) emit = c * 0.10;
   }
   if (dot(N, V) > 0.0) N = -N;
   float h = vP.y - g.x; ao = mix(1.0, 0.50 + 0.50 * smoothstep(-0.05, 0.7, h), bSet.x * step(0.4, abs(N.y) < 0.5 ? 1.0 : 0.0)); vec3 e = bAmbient(N, vP, g) * ao;
@@ -113,11 +113,11 @@ export function under() { return mats.under ||= Object.assign(new THREE.ShaderMa
 export const patch = (m, o = {}, shade = 1) => parkPatch(m, shade === 1 ? o : { ...o, key: (o.key || '') + 'in' + shade, tail: s => { s.fragmentShader = s.fragmentShader.replace('reflectedLight.indirectDiffuse += bE *', `reflectedLight.indirectDiffuse += ${f(shade)} * bE *`).replace('reflectedLight.indirectSpecular += env *', `reflectedLight.indirectSpecular += ${f(shade * 0.5)} * env *`); } });
 // height of the ground and how much sky it sees: under crowns and beside walls less
 export async function landMap(trees, walls, turn = async () => {}) {
-  const w = AREA.w, h = AREA.d, d = new Uint16Array(w * h * 4), H = THREE.DataUtils.toHalfFloat, shade = new Float32Array(w * h), R = { jac: 4.4, brush: 3.6, plane: 4.0, gum: 5.0, bottle: 2.0, palm: 1.8, cypress: 1.3, frangi: 2.0 }, one = H(1), rows = [];
+  const w = AREA.w, h = AREA.d, d = new Uint16Array(w * h * 2), H = THREE.DataUtils.toHalfFloat, shade = new Float32Array(w * h), R = { jac: 4.4, brush: 3.6, plane: 4.0, gum: 5.0, bottle: 2.0, palm: 1.8, cypress: 1.3, frangi: 2.0 }, rows = [];
   for (const t of trees) { const r = (R[t.kind] || 3) * t.s, x = t.x - AREA.x0, z = t.z - AREA.z0; for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(h - 1, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(w - 1, x + r); i++) { const q = Math.hypot(i + 0.5 - x, j + 0.5 - z) / r; if (q < 1) shade[j * w + i] += (1 - q * q) * 0.8; } } await turn();
   for (const { x, z, w: bw, d: bd, yaw } of walls) { const c = Math.cos(yaw), s = Math.sin(yaw), r = Math.hypot(bw, bd) / 2 + 2.5; for (let j = Math.max(0, Math.floor(z - r - AREA.z0)); j <= Math.min(h - 1, z + r - AREA.z0); j++) for (let i = Math.max(0, Math.floor(x - r - AREA.x0)); i <= Math.min(w - 1, x + r - AREA.x0); i++) { const X = i + 0.5 + AREA.x0 - x, Z = j + 0.5 + AREA.z0 - z, a = Math.max(0, Math.abs(X * c - Z * s) - bw / 2), b = Math.max(0, Math.abs(X * s + Z * c) - bd / 2), q = Math.hypot(a, b) / 2.5; if (q < 1) shade[j * w + i] += (1 - q) * 0.6; } } await turn();
-  for (let j = 0; j < h; j++) rows.push(H(heightAt(0, j + 0.5 + AREA.z0))); for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { const k = j * w + i; d[k * 4] = rows[j]; d[k * 4 + 1] = H(Math.exp(-0.8 * shade[k])); d[k * 4 + 3] = one; } if (j % 100 === 99) await turn(); }
-  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  for (let j = 0; j < h; j++) rows.push(H(heightAt(0, j + 0.5 + AREA.z0))); for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { const k = j * w + i; d[k * 2] = rows[j]; d[k * 2 + 1] = H(Math.exp(-0.8 * shade[k])); } if (j % 100 === 99) await turn(); }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 export function enter() { parkIn(); U.bArea.value.set(AREA.x0, AREA.z0, 1 / AREA.w, 1 / AREA.d); U.bSunDir.value.set(...SUN.dir).normalize(); U.bSunCol.value.setRGB(...SUN.color); U.bHaze.value.set(0.0052, 0.62, 0.88, 0); }
 export const leave = () => parkOut();

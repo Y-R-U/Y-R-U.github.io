@@ -7,7 +7,11 @@ export const mul = (c, k) => tint(c).map(v => v * k), mix = (a, b, t) => { a = t
 const byte = v => max(0, min(255, round(sqrt(max(0, v)) * 255)));      // kept as a root, so that dark colours have steps enough
 
 export class Mesh3 {
-  constructor(ox = 0, oz = 0, height = null) { this.ox = ox; this.oz = oz; this.height = height; this.n = 0; this.cap = 4096; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.T = new Int16Array(this.cap * 2); this.big = []; this.little = []; this.idx = this.big; this.c = 1; this.s = 0; this.x = 0; this.y = 0; this.z = 0; this.drape = false; this.layer = 0; this.rgb = [1, 1, 1]; this.k = 0; }
+  constructor(ox = 0, oz = 0, height = null) { this.ox = ox; this.oz = oz; this.height = height; this.n = 0; this.cap = 4096; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.T = new Int16Array(this.cap * 2); this.big = []; this.little = []; this.idx = this.big; this.c = 1; this.s = 0; this.x = 0; this.y = 0; this.z = 0; this.drape = false; this.layer = 0; this.rgb = [1, 1, 1]; this.k = 0; this.solids = []; this.floors = []; }
+  // for whoever walks here: what stops him (h: how high), and what he stands on (y at z0 and at z1)
+  rect(x0, z0, x1, z1) { const x = (x0 + x1) / 2, z = (z0 + z1) / 2; return { x: this.x + x * this.c + z * this.s, z: this.z - x * this.s + z * this.c, hw: Math.abs(x1 - x0) / 2, hd: Math.abs(z1 - z0) / 2, s: this.s, c: this.c }; }
+  solid(x0, z0, x1, z1, h = 2.4, tag = 'town') { this.solids.push({ ...this.rect(x0, z0, x1, z1), h, tag }); return this; }
+  floor(x0, z0, x1, z1, y, y1 = y) { this.floors.push({ ...this.rect(x0, z0, x1, z1), y0: this.y + y, y1: this.y + y1, drape: this.drape }); return this; }
   grow() { this.cap *= 2; for (const k of ['P', 'N', 'C', 'T']) { const a = new this[k].constructor(this[k].length * 2); a.set(this[k]); this[k] = a; } }
   // surface, colour and the free number for what follows
   mat(layer, color = '#fff', k = 0) { this.layer = layer; const c = tint(color); this.rgb = [byte(c[0]), byte(c[1]), byte(c[2])]; this.k = round(k * 255); return this; }

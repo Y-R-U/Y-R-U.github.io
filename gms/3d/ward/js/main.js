@@ -77,7 +77,7 @@ async function start() {
     blocked: () => player.hold || game.paused || game.busy || stage.twin.switching || document.documentElement.classList.contains('scene') });
   let folkNow = () => [], ran = false, pinned = 0;
   // the place is built while the player reads and chooses
-  const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : 'ward';
+  const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : id === 'town' ? 'home' : 'ward';
   let first = loadPlace(known(query.get('place') || save.data.place)), asked = null;
   if (told) asked = import('./story/index.js').then(({ createStory }) => { story = createStory({ save, game, rig, player, input: () => input, surface, hud: hudRoot, npcs: () => npcs, wild: () => wild, renderer, forge, boot, dress: redress }); game.view = v => { if (v === 'first') setView(v); }; return story.before(); });
   else heroIs(save.data.story?.hero);
@@ -89,7 +89,7 @@ async function start() {
 
   // Builds a place round the player, in reality, behind the picture. say(step, k 0..1, words): what the picture shows. asked: who the hero is, if somebody is still asking
   async function enter(place, at, say, asked = null) {
-    const words = WORDS[place.id] || WORDS.ward, was = left(place);
+    const words = WORDS[place.id] || place.words || WORDS.ward, was = left(place); place.standAt?.(at === 'saved' && save.data.place === place.id && save.data.at || spotOf(place, at));
     scene = new THREE.Scene(); mirror = npcs = null; bodily = false; ripe = null; startPlain(true); await say(0.12, words.rooms); const here = scene;
     const worldNow = () => worldOf(place, was);
     const state = { get world() { return worldNow(); }, away: save.away(place.id) };
