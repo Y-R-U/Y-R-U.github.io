@@ -1,3 +1,7 @@
+## Ward optimisation handover · 30 December 2026
+
+See [PROP_BUDGET.md](PROP_BUDGET.md#street-and-creature-pass) for the Town and Drive texture sizes, cache test and mesh counts. Keep signs sharp and dispose street singletons on exit. Preserve the cheaper geometry when merging the async Home exterior and the in-progress Bush logs, den and termites. Run the zone damage tests when changing the log halves.
+
 # Hospital room props
 
 The real hospital room now uses compact geometry for all 43 placements. See [PROP_BUDGET.md](PROP_BUDGET.md) before changing props or damage. Keep the original builders available via `?props=original` and check the movable parts with `node tools/test_ward_props.mjs`.

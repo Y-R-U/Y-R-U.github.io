@@ -30,10 +30,22 @@ const PAINT = {
 // which picture a surface has; several share the plain one
 export const LAYER = LIST.map(([n]) => Math.max(0, Object.keys(PAINT).indexOf(n)));
 // step(i): one picture at a time
+// Filter straight RGBA independently. Surface alpha stores height, not opacity.
+const lite = new URLSearchParams(globalThis.location?.search).get('propTextures') !== 'original';
+function streetPixels(src, width) {
+  if (!lite) return src;
+  const dst = new Uint8Array(src.length / 4), stride = width * 4;
+  for (let y = 0, j = 0; y < src.length; y += stride * 2) {
+    for (let x = y; x < y + stride; x += 8) {
+      for (let i = x; i < x + 4; i++) dst[j++] = (src[i] + src[i + 4] + src[i + stride] + src[i + stride + 4] + 2) >> 2;
+    }
+  }
+  return dst;
+}
 export async function paintStack(turn = async () => {}) {
-  if (made.stack) return made.stack; const names = Object.keys(PAINT), d = new Uint8Array(N * N * 4 * names.length);
-  for (let i = 0; i < names.length; i++) { d.set(PAINT[names[i]](), i * N * N * 4); await turn(); }
-  const t = new THREE.DataArrayTexture(d, N, N, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.stack = t;
+  if (made.stack) return made.stack; const names = Object.keys(PAINT), size = lite ? N / 2 : N, d = new Uint8Array(size * size * 4 * names.length);
+  for (let i = 0; i < names.length; i++) { d.set(streetPixels(PAINT[names[i]](), N), i * size * size * 4); await turn(); }
+  const t = new THREE.DataArrayTexture(d, size, size, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.stack = t;
 }
 
 // ---- leaves ----
@@ -66,7 +78,7 @@ export async function paintLeaves(turn = async () => {}) {
   if (made.leaves) return made.leaves; const n = 256, W = n * 4, out = new Uint8Array(W * W * 4);
   for (const k in CELL) { const c = canvas(n), x = ctx(c), p = FULL.has(k) ? 0 : n * 0.03, i = CELL[k]; x.translate(p, p); x.scale(1 - 2 * p / n, 1 - 2 * p / n); CUT[k](x, n, rng(i * 7 + 3)); const d = x.getImageData(0, 0, n, n).data; let m = [0, 0, 0], w = 0; for (let q = 0; q < d.length; q += 4) if (d[q + 3] > 200) { m[0] += d[q]; m[1] += d[q + 1]; m[2] += d[q + 2]; w++; } m = m.map(v => v / max(1, w)); const ox = (i % 4) * n, oy = W - ((i >> 2) + 1) * n;
     for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) { const s = (j * n + q) * 4, o = ((oy + n - 1 - j) * W + ox + q) * 4, a = d[s + 3], f = a / 255; for (let e = 0; e < 3; e++) out[o + e] = a > 8 ? d[s + e] * f + m[e] * (1 - f) : m[e]; out[o + 3] = a; } await turn(); }
-  const t = new THREE.DataTexture(out, W, W); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.leaves = t;
+  const size = lite ? W / 2 : W, t = new THREE.DataTexture(streetPixels(out, W), size, size); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.leaves = t;
 }
 
 // ---- signs ----

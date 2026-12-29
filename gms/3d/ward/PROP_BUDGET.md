@@ -95,3 +95,27 @@ Open [Home comparison](dev_compare.html?zone=home#sofa1) and pick any zone. Both
 - `js/places/sheets.js` uses the Ward face checks. Printed art and signs use 50% width and height, rising to 75% within 2 m in view. They return to Lite after 600 ms outside the 2.4 m limit or view, or immediately on sleep. Both canvases are kept in CPU memory for fast swaps. Only the active size needs GPU storage. Home goes from 1216 × 2000 to 608 × 1000 or 912 × 1500. Outdoor foliage sheets are capped at 512 and fabric normals at 128. Use `?propTextures=lite`, `fine`, `debug` or `original`.
 - Run `node tools/test_zone_props.mjs` on Node 24 to compare all placements and check damage and repair. With a disposable Chrome on port 9447, run `node tools/test_zone_sheets.mjs 9447`, `node tools/test_zone_cache.mjs 9447 medium`, `node tools/test_home_start.mjs 9447` and `node tools/test_wave_programs.mjs 9447 home,unit,station,park,bush,road,ward`.
 - Medium desktop Chrome at 384 × 692, DPR 2.8125, 1024 MiB test budget. After the second lap back to Home, estimated WebGL allocations fell from 393 to 341 MiB. Cached Home returned in 44 ms. These figures exclude CPU memory and phone driver overhead.
+
+## Street and creature pass
+
+30 December 2026. Town and Drive share the street art in `js/world/pixels.js`. Lite filters all four channels independently before upload. The 13 surface layers are 256² each and foliage is 512². Signs stay at 1024 × 2048 so small print stays readable. Use `?place=town&propTextures=original` for a full-size comparison. Procedural painting still runs at source resolution. This saves GPU storage and leaves painting time largely unchanged.
+
+Medium desktop Chrome at 692 × 384 and DPR 2 estimated 59.9 → 42.9 MiB in Town and 69.7 → 52.7 MiB in Drive at entry. The shared art saves 17 MiB including mipmaps. Count that once if both use the same textures. These figures exclude browser and driver overhead.
+
+Town and Drive now reserve 85 and 95 MiB before quality scaling, down from 400 each. Rooms can stay resident within the existing device budget. Always dispose the street worlds themselves because they own singleton state. In disposable Chrome run `node tools/test_street_budget.mjs 9474` with the debugging port in place of 9474. It checks both atlas profiles, cache limits and reuse of Home's twin across Town. Two warm returns took 50 and 104 ms locally. Hardware and load matter.
+
+| Mesh or group | Before | After |
+| --- | ---: | ---: |
+| Hero car including interior | 11,399 | 7,123 |
+| Dog and lead | 4,252 | 2,252 |
+| Home exterior and ambulance | 4,340 | 2,196 |
+| Station finds | 1,992 | 1,363 |
+| Unit finds | 1,222 | 633 |
+| Hollow Log boss including decoys | 14,852 | 5,902 |
+| Breakable hollow log, each | 1,914 | 868 |
+| Den | 4,172 | 2,420 |
+| Termites | 1,420 | 652 |
+
+Counts cover all mesh children in the same Medium Home builder probe. The breakable log uses the compact zone test. Segment counts vary with the active geometry profile. The boss measured 6,208 in the Bush pose test. The Bush additions were in development locally at handover. Preserve the two separate damage parts, rig and all fourteen legs. Check with `node tools/test_zone_props.mjs bush` and `node tools/game/log_look.mjs 9474 /tmp/ward-log wide face,side` when those additions are present.
+
+The standalone car, finds, dog and creature edits are model changes. Only the breakable log switches back with `props=original` among the meshes listed here. Local pre-pass snapshot lives at `~/cc/ward-backups/ward-before-street-20261230-012551.tgz`. Compare individual files before restoring to protect later work.
