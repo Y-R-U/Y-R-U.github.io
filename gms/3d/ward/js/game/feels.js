@@ -2,4 +2,5 @@
 export const FEELS = {
   mouse: { steel: 0.15, frost: -0.15 }, rat: { frost: 0.20, fire: -0.15 }, thorn: { fire: 0.25, frost: -0.15 },
   king: { frost: 0.12, fire: -0.10 }, emperor: { fire: 0.12, frost: -0.08 }, foreman: { frost: 0.12, fire: -0.08 }, swan: { frost: 0.12, fire: -0.10 }, log: { fire: 0.12, frost: -0.08 },
+  hose: { frost: 0.15, fire: -0.10 },
 };

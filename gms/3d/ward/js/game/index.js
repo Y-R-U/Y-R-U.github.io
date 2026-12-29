@@ -70,7 +70,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   const cast = i => unlocks.button(i) && fight.cast(i);
   const ui = createControls({ hud, look: (x, y) => input().addLook(x, y), on: { attack: () => fight.attack(), cast, will: x => x === 'tap' ? will.tap() : will.press(x), hold: grip, use: () => out(), aside: () => out(side), more: () => elsewhere(), learnt: () => SPELLS.filter(d => skills.can(d) && unlocks.spell(d.id)).map(d => d.id), slot: (i, id) => { tips.told.slot = 1; fight.setSlot(i, id); ui.slots(fight.slots); } } });
   const will = createWill({ save, skills, episode, thin, player, fight: () => fight, ui, story, sound, book: () => book, talking: () => !!game.talking?.(), waiting: () => game.after.waiting });
-  const lair = createLair({ data: D, hud, fight: () => fight, player, hero: () => fighter() });
+  const lair = createLair({ data: D, hud, fight: () => fight, player, hero: () => fighter(), tell: id => tell('today', id), busy: () => ui.speaking || story() || !!game.talking?.() });
   const bag = createBag(D.hero?.bag, skills); let paused = false;
   const pops = createPops(hud), tips = createTips(t => ui.note(t), D.hero?.told, () => ui.waiting > 0), size = { w: 1, h: 1 }; let missed = 0, latch = 0;
   let stage = null, twin = null, npcs = null, off = [], holding = false, offer = null, side = null, tidy = null, rest = 0, row = 0, extras = 0, lookT = 9, waking = 0, doing = 0, busy = false, tapped = null, zoom = null;

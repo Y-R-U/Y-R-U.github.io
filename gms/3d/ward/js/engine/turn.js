@@ -14,3 +14,6 @@ export async function turn(force = false) {
 export const CANCELLED = Symbol('cancelled');
 // a turn() that stops the job once alive() says no
 export const turnWhile = alive => async force => { if (!alive()) throw CANCELLED; await turn(force); if (!alive()) throw CANCELLED; };
+// a job written as a generator that yields between its pieces: all at once, or piece by piece
+export const drain = g => { let r; while (!(r = g.next()).done); return r.value; };
+export const drained = async (g, turn) => { let r; while (!(r = g.next()).done) await turn(); return r.value; };

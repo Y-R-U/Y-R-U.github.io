@@ -2,7 +2,8 @@ import { printSheet } from '../sheets.js';
 // Everything printed in the station: notices, the rota, the map, screens, buttons.
 import * as THREE from 'three';
 import { rng } from '../../props/geo.js';
-import { addMaterial } from '../kit.js';
+import { addMaterial, addPainter } from '../kit.js';
+import { drain } from '../../engine/turn.js';
 const W = 1024, H = 1360, HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS",cursive', SANS = 'Arial,Helvetica,sans-serif', { sin, cos, PI } = Math;
 const fill = (c, f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, dot = (c, x, y, r, f, ry = r, a = 0) => { c.beginPath(); c.ellipse(x, y, r, ry, a, 0, 7); c.fillStyle = f; c.fill(); };
 const line = (c, p, s, w = 2) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.strokeStyle = s; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(); }, poly = (c, p, f) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fillStyle = f; c.fill(); };
@@ -35,13 +36,14 @@ const CELLS = {
   keys: [240, 80, c => { fill(c, '#c9c6bb', 0, 0, 240, 80); for (let r = 0; r < 5; r++) for (let i = 0; i < 15; i++) if (r < 4 || i < 3 || i > 11) fill(c, '#eceade', 6 + i * 15.3, 6 + r * 14, 13, 11.5); fill(c, '#eceade', 52, 62, 122, 11.5); }],
 };
 let made = null;
-function atlas() {
+const atlas = () => made || drain(steps());
+function* steps() {
   if (made) return made; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), R = {}; fill(c, '#888', 0, 0, W, H); let x = 4, y = 4, h = 0;
-  for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w, ch, draw] = CELLS[k]; if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); }
-  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made = { t, R };
+  for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w, ch, draw] = CELLS[k]; if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); yield; }
+  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made ||= { t, R };
 }
 export const region = k => { const r = atlas().R[k]; if (!r) throw new Error('no drawing called ' + k); return r; };
 export const slice = (k, a, b, c = 0, d = 1) => { const r = region(k), w = r[2] - r[0], h = r[3] - r[1]; return [r[0] + a * w, r[1] + c * h, r[0] + b * w, r[1] + d * h]; };
-addMaterial('prints', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, map: atlas().t, side: THREE.DoubleSide }));
+addPainter('prints', steps); addMaterial('prints', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, map: atlas().t, side: THREE.DoubleSide }));
 // light that lies on things: soft round spots, added to what is there. uv 0..1
 addMaterial('glow', () => { const m = new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, vertexShader: 'varying vec2 u; varying vec3 c; void main() { u = uv; c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 u; varying vec3 c; void main() { float r = length(u - 0.5) * 2.0, k = max(0.0, 1.0 - r); gl_FragColor = vec4(c * k * k * (3.0 - 2.0 * k), 1.0); }' }); m.userData.noOcclude = true; return m; });

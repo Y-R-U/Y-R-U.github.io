@@ -5,6 +5,8 @@ import { Kit } from '../props/kit.js';
 import { COMPACT_DETAIL, setDetail, quad, merge } from '../props/geo.js';
 import { propTexture } from '../props/textures.js';
 import { woodTexture } from '../room/textures.js';
+import { ahead } from '../engine/paint.js';
+import { drained } from '../engine/turn.js';
 
 const cache = {}, DEF = {
   solid() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.defines.USE_UV = ''; m.onBeforeCompile = solidUv; m.customProgramCacheKey = () => 'p-solid'; return m; },
@@ -17,6 +19,9 @@ const cache = {}, DEF = {
 export function solidUv(s) { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vUv.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(0.0, vUv.y);'); }
 export const addMaterial = (name, make) => { DEF[name] = make; };
 export function mat(name) { if (!cache[name]) { if (!DEF[name]) throw new Error('unknown place material ' + name); cache[name] = DEF[name](); cache[name].name = name; } return cache[name]; }
+// Materials with a picture that takes long to paint can say how to paint it in pieces: a generator that leaves it where the material finds it.
+const PAINT = {}; export const addPainter = (name, steps) => { PAINT[name] = steps; };
+export async function paint(name, turn) { if (cache[name]) return; if (name === 'wood') await ahead('planks', '../room/pixels.js', 'planks'); else if (PAINT[name]) await drained(PAINT[name](), turn); await turn(true); mat(name); await turn(true); }
 const planks = () => { const t = woodTexture(); t.repeat.set(1 / 0.45, 1 / 1.1); return t; };
 function weave() {
   const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n);

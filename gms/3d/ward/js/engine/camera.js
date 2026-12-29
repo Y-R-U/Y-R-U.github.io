@@ -8,7 +8,7 @@ const basePitch = z => lerp(0.24, 0.98, smoothstep(z, -0.12, 0.62));
 const flatPitch = z => lerp(0.16, 0.66, smoothstep(z, 0.1, 1));
 
 export function createCamera(room, eye) {
-  let sky = 0, upright = 0;       // that holds here; the phone upright
+  let sky = 0, upright = 0, out = null, fresh = true;       // that holds here; the phone upright; out: a place with both, how much of it at (x, z)
   let big = false;       // too big to be framed whole: the far end of the zoom stays with the player
   const camera = new THREE.PerspectiveCamera(70, 1, 0.06, 90);
   camera.rotation.order = 'YXZ';
@@ -39,13 +39,15 @@ export function createCamera(room, eye) {
   // something to watch from the third-person view: the camera comes down to `to` (radians below level) while nobody turns it up or down by hand
   const watch = { on: false, to: 0, off: 0, moved: 0, own: false };
   const flat = () => sky * (1 - fight.k), pitchAt = z => lerp(basePitch(z), flatPitch(z) - 0.05 * (1 - upright), flat());
+  const was = { x: 0, z: 0 };
   const rig = {
+    get sky() { return sky; },
     get groundAt() { return land.flat ? null : land.at; }, camera, yaw: 0, pitch: 0, tilt: 0, focus, dist: 0,
     roof: 0,      // words at the top of the picture: how far down it is taken, in pixels
     get blend() { return blend; }, get view() { return view; }, get zoom() { return zoomTo; },
     setView(v) { view = v; },
-    // open: nothing but sky over the whole place
-    setPlace(r, open = false) { sky = open ? 1 : 0; room = r; big = Math.max(r.w, r.d) > 12; far = big ? 15 : fit(0, basePitch(1)).dist; },
+    // open: nothing but sky over the whole place, or (x, z) => 0..1 where only a part of it is
+    setPlace(r, open = false) { out = typeof open === 'function' ? open : null; sky = open && !out ? 1 : 0; fresh = true; room = r; big = Math.max(r.w, r.d) > 12; far = big ? 15 : fit(0, basePitch(1)).dist; },
     // log scale: a pinch that doubles the finger gap halves the distance
     zoomBy(d) { free = 0; zoomTo = clamp(zoomTo + d / Math.log(far / NEAR_DIST), 0, 1); },
     // t: { x, z, h } to keep in view, null to let go
@@ -54,7 +56,7 @@ export function createCamera(room, eye) {
     // to: null lets go
     watch(to) { const on = to !== null; if (on !== watch.on) { watch.moved = 0; watch.own = false; } watch.on = on; if (on) watch.to = to; }, get watching() { return watch.off; },
     setZoom(z) { zoomTo = clamp(z, 0, 1); },
-    snap() { zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; shift.x = shift.y = shift.d = shift.vx = shift.vy = shift.vd = 0; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
+    snap() { fresh = true; zoom = zoomTo; blend = view === 'third' ? 1 : 0; follow.x = eyes = NaN; shift.x = shift.y = shift.d = shift.vx = shift.vy = shift.vd = 0; if (!fight.on) fight.k = fight.dip = fight.rise = 0; },
     look(dx, dy, sens) {
       const k = 0.0046 * sens * (view === 'third' ? 1 : camera.fov / 72);
       rig.yaw -= dx * k; thumb = 0; if (watch.on && !watch.own && (watch.moved += Math.abs(dy)) > 40) { watch.own = true; rig.tilt += watch.off; watch.off = 0; }
@@ -69,6 +71,7 @@ export function createCamera(room, eye) {
       const tall = h > w; broad = !tall; const px = (left, right) => [left / w * 2 - 1, 1 - right / w * 2]; [clear.l, clear.r] = tall ? px(30, 30) : px(150, 230); clear.t = 1 - (tall ? 104 : 62) / h * 2; clear.b = (tall ? 226 : 34) / h * 2 - 1;
     },
     update(dt, p, bob) {
+      if (out) { const q = out(p.x, p.z); if (fresh || !(Math.hypot(p.x - was.x, p.z - was.z) < 2)) sky = q; sky += (q - sky) * (1 - Math.exp(-dt * 1.8)); was.x = p.x; was.z = p.z; fresh = false; }
       zoom += (zoomTo - zoom) * (1 - Math.exp(-dt * 12)); if (Math.abs(zoom - zoomTo) < 1e-4) zoom = zoomTo;
       blend = clamp(blend + (view === 'third' ? 1 : -1) * dt / 0.75, 0, 1);
       const e = blend * blend * blend * (blend * (blend * 6 - 15) + 10);

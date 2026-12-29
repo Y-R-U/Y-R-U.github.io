@@ -118,7 +118,7 @@ export async function createWalks(K) {
     const [a, b] = [c.steps.findIndex(x => x.say), c.steps.findIndex(x => x.do === 'oldSleeps')]; return [...c.steps.slice(0, a), { do: i === PESTER.length ? 'breathes' : 'turnsAway' }, { wait: i === PESTER.length ? 2.2 : 3.2 }, ...c.steps.slice(b)];
   }
   function met(e) {
-    if (e.at?.kind === 'log') return;
+    if (e.at?.kind === 'log' || e.at?.kind === 'hose') return;
     if (e.type === 'talk' && at() === 'bush' && !K.running() && !stage.twin.switching) { if (!done.old) { if (done.ring) begin('old'); } else if (nag < PESTER.length + 4) begin('mock'); return; }
     if (!trial || K.running() && e.type !== 'pass') return; const T = trial; if (e.type === 'wake') { T.woke = true; T.at = T.home = 0; }
     if (T.bear) { if (e.type === 'respect') T.how = 'won'; if (e.type === 'pass') T.at = t + 3.3; if (e.type === 'out' && !T.how) T.how = 'lost'; if (e.type === 'sleep') { T.at = t + 0.9; T.how ||= 'passed'; } } else { if (e.type === 'flee') { T.how = 'won'; T.home = t + 5.5; } if (e.type === 'sleep' && !T.how) T.home = t + 4; }

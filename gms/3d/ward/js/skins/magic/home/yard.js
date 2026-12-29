@@ -206,13 +206,18 @@ const barrow = {
     k.part('trowel', { loose: 1, flat: true, size: 0.02 }); spoon(k, 0.26, STEEL, { p: [0.10, 0.62, 0.18], r: [-0.9, 0, 0.6] });
   }, poses: s => ({ wheel: { r: [0.7 * s, 0, 0.09 * s] } }),
 };
-const RUN = [[-0.13, 0.55, 0.12], [-0.17, 0.12, 0.13], [-0.13, 0.02, 0.3], [0.1, 0.02, 0.62], [0.55, 0.02, 0.72], [0.95, 0.02, 1.05], [0.75, 0.02, 1.5], [0.2, 0.02, 1.42], [-0.05, 0.02, 1.75], [-0.35, 0.02, 2.5], [-0.75, 0.02, 3.2], [-1.35, 0.025, 3.55]];
 const hosereel = {
-  build(k) {                                                                                // one very long snake with one very small appetite for work
-    const sc = r => (x, y, z) => 0.70 + 0.38 * abs(sin((x + z * 1.3 + y) * r)), G = '#3f4a3c'; wood(k, 0.34, 0.34, 0.03, OAK, { p: [0, 0.62, 0.014] }); for (const s of [-1, 1]) k.add(ball(0.02, 0.02, 0.012, 7), IRON, { wet: true, p: [s * 0.13, 0.75, 0.03] });
-    k.part('reel', { pivot: [0, 0.62, 0.12] }); k.add(tube(Array.from({ length: 64 }, (_, i) => { const a = i * 0.36; const r = 0.165 - 0.045 * abs(sin(i * 0.17)); return [cos(a) * r, 0.62 + sin(a) * r, 0.055 + i / 64 * 0.13]; }), 0.022, { radial: 6 }), G, { wet: true, grain: 0.4 }); k.add(rbox(0.05, 0.05, 0.24, 0.015), HONEY, { grain: 0.8, p: [0, 0.62, 0.12] }); k.add(lathe([[0, 0.02], [0.06, 0.02], [0.075, 0]], 10), IRON, { wet: true, grain: 0.7, p: [0, 0.62, 0.20], r: X90 });
-    k.part('hose').add(shade(tube(spline(RUN, 66), t => 0.022 - 0.004 * t + 0.010 * Math.exp(-(((t - 0.55) * 22) ** 2)), { radial: 6 }), sc(60)), G, { wet: true, grain: 0.35 }); k.at([-1.40, 0.034, 3.57], [0, -1.25, 0], () => { k.add(ball(0.042, 0.026, 0.056, 11), '#4a5644', { wet: true, grain: 0.3 }); for (const s of [-1, 1]) k.at([s * 0.024, 0.018, 0.018], null, () => eye(k, 0.013, '#ffb02c', { live: true, open: 0.5, ph: 0.8, seg: 8 })); for (const s of [-1, 1]) k.add(tube(spline([[0, -0.002, 0.052], [0, 0.0, 0.085], [s * 0.012, 0.002, 0.105]], 4), 0.003, { radial: 3 }), '#6e2a2c', { glow: 0, sway: 0.1 }); }); goo(k, 'puddle', 0.36, '#1c2a2e', 2, 9);
-  }, poses: s => ({ reel: { r: [0, 0, 0.6 * s], p: s === 3 ? [0.05, -0.41, 0.12] : [0, 0, 0] } }),
+  build(k) {                                                                                // a hook that has held up something heavy for years, and what that has cast off
+    const sc = r => (x, y, z) => 0.55 + 0.45 * abs(sin((x + z * 1.3 + y) * r)), SHED = '#6f705c'; wood(k, 0.36, 0.40, 0.035, OAK, { p: [0, 0.62, 0.016] }); for (const s of [-1, 1]) k.add(ball(0.02, 0.02, 0.012, 7), IRON, { wet: true, p: [s * 0.13, 0.76, 0.036] });
+    k.part('reel', { pivot: [0, 0.62, 0.12] }); for (const s of [-1, 1]) k.add(tube(spline([[s * 0.06, 0.66, 0.02], [s * 0.065, 0.60, 0.12], [s * 0.070, 0.59, 0.22], [s * 0.070, 0.66, 0.28], [s * 0.060, 0.72, 0.26]], 12), t => 0.017 - 0.008 * t, { radial: 6 }), IRON, { wet: true, grain: 0.8 }); k.add(rbox(0.20, 0.035, 0.03, 0.01), IRON, { wet: true, grain: 0.8, p: [0, 0.60, 0.13] });
+    k.part('hose').add(shade(tube(spline([[-0.02, 0.61, 0.24], [0.08, 0.63, 0.23], [0.12, 0.52, 0.22], [0.10, 0.36, 0.21], [0.13, 0.20, 0.22], [0.10, 0.09, 0.24], [0.16, 0.03, 0.34], [0.30, 0.018, 0.42]], 44), t => 0.030 * (1 - 0.55 * t) * (0.8 + 0.2 * sin(t * 60)), { radial: 6 }), sc(90)), SHED, { wet: true, grain: 0.5 }); k.add(shade(tube(spline([[-0.02, 0.61, 0.24], [-0.09, 0.62, 0.22], [-0.10, 0.50, 0.20], [-0.07, 0.40, 0.21]], 18), t => 0.028 * (1 - 0.8 * t), { radial: 5 }), sc(90)), SHED, { wet: true, grain: 0.5 });
+  }, poses: s => ({ reel: { r: [0, 0, 0.35 * s], p: s === 3 ? [0.05, -0.41, 0.12] : [0, 0, 0] }, hose: s === 3 ? { p: [0, -0.02, 0.02], s: 0.9 } : {} }),
+};
+const gardentap = {
+  build(k) {                                                                                // an iron face on a root; it has never held its water
+    root(k, [[0.03, 0, 0.04], [-0.02, 0.18, 0.035], [0.02, 0.36, 0.04], [0, 0.55, 0.04]], 0.024, 0.030, { n: 10, radial: 6, seed: 4, color: OAK }); k.add(shade(ball(0.060, 0.070, 0.048, 12), (x, y, z) => 0.7 + 0.4 * noise(x * 40, y * 40)), IRON, { wet: true, grain: 0.8, p: [0, 0.565, 0.085] }); for (const s of [-1, 1]) { k.add(tube([[s * 0.012, 0.600, 0.128], [s * 0.034, 0.606, 0.122], [s * 0.052, 0.588, 0.104]], 0.010, { radial: 5 }), IRON, { wet: true, grain: 0.7 }); k.at([s * 0.026, 0.580, 0.122], [0, s * 0.35, 0], () => eye(k, 0.010, '#7fb6c8', { live: false, open: 0.35, seg: 7 })); k.add(tube([[s * 0.045, 0.61, 0.07], [s * 0.075, 0.66, 0.06], [s * 0.070, 0.70, 0.075]], t => 0.012 * (1 - 0.8 * t), { radial: 5 }), IRON, { wet: true, grain: 0.7 }); }
+    k.add(lathe([[0.012, 0], [0.020, 0.004], [0.023, 0.05], [0.017, 0.056], [0.013, 0.02]], 10, { crease: 50 }), BRASS, { wet: true, grain: 0.5, p: [0, 0.545, 0.118], r: [PI / 2 + 0.55, 0, 0] }); k.part('handle', { pivot: [0, 0.64, 0.08] }); k.add(tube([[-0.05, 0.655, 0.08], [0, 0.645, 0.08], [0.05, 0.655, 0.08]], 0.008, { radial: 5 }), BRASS, { wet: true, grain: 0.5 }); 
+  }, poses: s => ({ handle: { r: [0, 0.7 * s, 0.12 * s] } }),
 };
 const wateringcan = {
   build(k) {                                                                                // an iron ewer
@@ -242,5 +247,5 @@ const lawnpatch = {
     k.part('sign', { hidden: true, pivot: [0, 0, 0] }); for (const [R0, n] of [[0.80, 26], [0.52, 20]]) k.add(tube(Array.from({ length: n + 1 }, (_, i) => [cos(i / n * 2 * PI) * R0, 0.035, sin(i / n * 2 * PI) * R0]), 0.013, { radial: 4, cap: false }), '#8fc4cc', { glow: 0.8, mode: 4, val: (x, y, z) => Math.atan2(z, x) * 0.2 }); for (let i = 0; i < 7; i++) k.at([0, 0.035, 0], [-PI / 2, 0, i * 0.898], () => rune(k, 0, 0.56, 0, 0.18, i + 30, '#a8d4dc'));
   }, poses: s => ({ blades: { s: [1, 0.86, 0.6, 0.0][s], r: [0, 0.12 * s, 0] }, swirl: { s: [0, 0.55, 0.85, 1][s] }, sign: { s: [0, 0.5, 0.8, 1][s] }, ring: { r: [0, 0.06 * s, 0] } }),
 };
-export const YARD = { bush, pot, tree, washing, shed, birdbath, gnome, bbq, gardentable, gardenchair, bench, barrow, hosereel, wateringcan, gardentools, ball: ballKind, lawnpatch };
+export const YARD = { bush, pot, tree, washing, shed, birdbath, gnome, bbq, gardentable, gardenchair, bench, barrow, hosereel, gardentap, wateringcan, gardentools, ball: ballKind, lawnpatch };
 

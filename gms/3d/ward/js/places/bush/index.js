@@ -5,9 +5,9 @@ import { BOUNDS, SEEDS, SUN, LOOKOUT, DEN, OLDTREE, groundAt, roomAt, along } fr
 import { PLACEMENTS, AFTERMATH, SOLIDS } from './layout.js';
 import { KINDS_BUSH, RANGER } from './kinds.js';
 import { KINDS, PLACES } from '../../twin/kinds.js';
-import { propBuilder, addMaterial } from '../kit.js';
+import { propBuilder, addMaterial, addPainter } from '../kit.js';
 import { defineKinds } from '../real.js';
-import { atlas, signs, freeArt } from './art.js';
+import { atlas, atlasSteps, signs, signSteps, freeArt } from './art.js';
 import * as plan from './plan.js';
 import { buildLand } from './land.js';
 import { buildFlora } from './flora.js';
@@ -16,6 +16,7 @@ import { setupBushLight } from './light.js';
 import { PROPS } from './props.js';
 
 const SHOW = { low: 24, medium: 30, high: 36, ultra: 60 }, at = (id, m, d = 0) => { const a = along(id, m); return { x: a.x, z: a.z, yaw: a.yaw + d }; };
+addPainter('bleaf', atlasSteps); addPainter('bsign', () => signSteps(plan));
 addMaterial('bleaf', () => { const m = new THREE.MeshLambertMaterial({ map: atlas(), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.01, alphaToCoverage: true }); m.userData.bush = { leaf: true, card: true, sway: 0.9, cut: true, key: 'bl' }; return m; });
 addMaterial('bsign', () => new THREE.MeshStandardMaterial({ map: signs(plan), vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
 const LIZARDS = [[23.4, -22.6, 0.9], [-7.4, -19.9, -1.2], [4.4, 14.6, 2.0]].map(([x, z, yaw]) => { const k = plan.ROCKS.find(r => r.block && r.x === x && r.z === z), y = plan.landAt(x, z), top = y + k.r * k.sy * (1 - k.sink * 1.6) + k.r * k.sy * 0.93; return { at: [x, top, z], hide: [x + Math.sin(yaw + 2.4) * k.r * 1.15, y - 0.05, z + Math.cos(yaw + 2.4) * k.r * 1.15], yaw }; });

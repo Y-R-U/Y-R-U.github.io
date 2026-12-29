@@ -66,6 +66,8 @@ export const KINDS_HOME = {
   bench:       { hp: 60,  mode: 'topple', h: 0.84, shove: 0.12, turn: 0.15, falls: [1, 3], rects: () => box(1.4, 0.52) },
   barrow:      { hp: 40,  mode: 'topple', h: 0.6, shove: 0.2, turn: 0.4, light: true, falls: [0, 2], rects: () => box(0.62, 1.2) },
   hosereel:    { hp: 30,  mode: 'fixed',  rects: () => box(0.46, 0.22, 0, 0.12) },
+  gardentap:   { hp: 40,  mode: 'fixed',  light: true, rects: none },
+  hosemess:    { hp: 8,   mode: 'fixed',  rects: none },                    // nothing at all until it lies there: js/game/lair.js
   wateringcan: { hp: 12,  mode: 'topple', h: 0.36, ...small, rects: () => box(0.3, 0.2) },
   gardentools: { hp: 20,  mode: 'fixed',  light: true, rects: () => box(0.62, 0.2) },
   gnome:       { hp: 15,  mode: 'topple', h: 0.46, ...small, rects: () => box(0.22, 0.22) },

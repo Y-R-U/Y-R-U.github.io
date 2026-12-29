@@ -2,16 +2,16 @@
 import * as THREE from 'three';
 import { Cards } from '../bush/kitflora.js';
 import { Flesh } from '../../wildlife/flesh.js';
-import { addMaterial } from '../kit.js';
+import { addMaterial, addPainter } from '../kit.js';
 import { rbox, box, lathe, cyl, tube, bends, ball, surf, rng, quad, plate, rect } from '../../props/geo.js';
 import { shards, spill, lump } from '../home/parts.js';
 import { YARD } from '../home/props_yard.js';
 import { BORROWED, ROSE, TOPIARY } from './kinds.js';
-import { CELL, hedge } from './art.js';
+import { CELL, hedge, hedgeSteps } from './art.js';
 import { signUV } from './signs.js';
 import { landAt } from './plan.js';
 const { sin, cos, PI, sqrt, max, min, hypot, abs } = Math, X90 = [PI / 2, 0, 0], IRON = '#22362f', WHITE = '#efece2', STONE = '#b3a78f', SOIL = '#3f2a1b', SLAT = '#9a6a42';
-addMaterial('phedge', () => { const m = new THREE.MeshLambertMaterial({ map: hedge(), vertexColors: true, side: THREE.DoubleSide }); m.userData.bush = { cut: true, key: 'phg' }; return m; });
+addPainter('phedge', hedgeSteps); addMaterial('phedge', () => { const m = new THREE.MeshLambertMaterial({ map: hedge(), vertexColors: true, side: THREE.DoubleSide }); m.userData.bush = { cut: true, key: 'phg' }; return m; });
 const own = (k, m, g) => { const col = g.attributes.color.array.slice(); k.add(m, g); k.parts[m].at(-1).attributes.color.array.set(col); }, leafy = (k, K) => own(k, 'pleaf', K.geometry());
 const sign = (k, key, w, h, p, r) => k.add('psign', quad(w, h, signUV(key)), '#fff', p, r);
 // box mapping for clipped shapes
@@ -49,7 +49,7 @@ function rosebush(v) {
   return made['r' + v] = { K, B };
 }
 // ---- clipped shapes ----
-function rabbit() {
+export function rabbit() {
   if (made.rabbit) return made.rabbit; const F = new Flesh([['b', -1, [0, 0, 0]]]); F.ell([0, 0.50, -0.12], [0.44, 0.50, 0.46], 'b', 0.1).ell([0, 0.82, 0.10], [0.30, 0.42, 0.29], 'b', 0.12).ell([0, 1.34, 0.20], [0.235, 0.235, 0.27], 'b', 0.05).ell([0, 1.27, 0.42], [0.12, 0.10, 0.09], 'b', 0.05).ell([0, 0.34, -0.62], [0.15, 0.15, 0.14], 'b', 0.03).both(s => F.ell([s * 0.115, 1.80, 0.12], [0.085, 0.34, 0.065], 'b', 0.04, -0.10).ell([s * 0.33, 0.30, 0.10], [0.17, 0.25, 0.32], 'b', 0.06).ell([s * 0.15, 0.14, 0.44], [0.10, 0.12, 0.17], 'b', 0.05));
   const g = F.build({ lo: [-0.6, -0.08, -0.85], hi: [0.6, 2.25, 0.7], cell: 0.085, tufts: 0, fur: () => 0, colour: () => [1, 1, 1] }), cut = (test) => { const o = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) o.setAttribute(n, g.attributes[n].clone()); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); const ix = [], P = g.attributes.position; for (let i = 0; i < g.index.count; i += 3) { const y = (P.getY(g.index.getX(i)) + P.getY(g.index.getX(i + 1)) + P.getY(g.index.getX(i + 2))) / 3; if (test(y)) ix.push(g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2)); } const map = new Map(), pos = [], nor = [], idx = []; for (const i of ix) { if (!map.has(i)) { map.set(i, pos.length / 3); pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i)); } idx.push(map.get(i)); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); q.setIndex(idx); return q; };
   const R = rng(8), pts = []; for (let i = 0; i < 250; i++) { const j = R() * g.attributes.position.count | 0, P = g.attributes.position, N = g.attributes.normal; pts.push({ p: [P.getX(j), P.getY(j), P.getZ(j)], n: [N.getX(j), N.getY(j), N.getZ(j)] }); } return made.rabbit = { low: cut(y => y < 1.12), high: cut(y => y >= 1.12), pts };

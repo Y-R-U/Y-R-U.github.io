@@ -2,6 +2,7 @@ import { textureMode } from '../../props/textures.js';
 import { printSheet } from '../sheets.js';
 // Painted textures: one atlas of leaves and fronds, the ground, two barks, a sheet of signs.
 import * as THREE from 'three';
+import { drain } from '../../engine/turn.js';
 import { rng } from './plan.js';
 const { sin, cos, PI, sqrt, max, min, abs, floor } = Math, made = {};
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -32,17 +33,18 @@ const PAINT = {
   tuft(x, n, R) { for (let i = 0; i < 74; i++) { const b = 0.55 + 0.6 * R(), d = R() < 0.45, c = d ? [166 * b, 144 * b, 90 * b] : [104 * b, 114 * b, 58 * b], x0 = n * (0.36 + 0.28 * R()), a = (R() - 0.5) * 1.7 + (x0 / n - 0.5) * 1.6, L = n * (0.35 + 0.62 * R() * (1.1 - abs(a) * 0.4)); x.strokeStyle = rgb(...c); x.lineWidth = n * (0.005 + 0.005 * R()); x.beginPath(); x.moveTo(x0, n); x.quadraticCurveTo(x0 + a * L * 0.15, n - L * 0.7, x0 + a * L * 0.6, n - L * (1 - abs(a) * 0.32)); x.stroke(); } },
   leaf(x, n, R) { const C = [[150, 108, 66], [122, 128, 66], [176, 122, 74], [118, 84, 56]]; C.forEach((c, i) => sickle(x, n * (0.14 + 0.24 * i), n * 0.97, -PI / 2, n * 0.92, n * 0.085, n * 0.07 * (i % 2 ? 1 : -1), [rgb(c[0] * 1.15, c[1] * 1.12, c[2] * 1.1), rgb(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8), rgb(...c)], 'rgba(235,215,160,.6)')); void R; },
 };
-export function atlas(size = 1024) {
+export const atlas = size => made.atlas || drain(atlasSteps(size));
+export function* atlasSteps(size = 1024) {
   if (textureMode !== 'original') size = Math.min(size, 512);
   if (made.atlas) return made.atlas; const n = size / 4, out = new Uint8Array(size * size * 4);
   const L = [['gum', 0], ['gum', 1], ['gumTip'], ['wattle'], ['fern'], ['fern', 0.40, [112, 118, 54]], ['oval', 0.17, 0.045], ['needle'], ['brush'], ['dry'], ['oval', 0.10, 0.021, [96, 122, 66], { n: 46, r: 0.017, c: '#f6f1ea', c2: '#7d8a3a' }], ['tuft'], ['leaf'], ['oval', 0.12, 0.05, [142, 158, 132], { n: 13, r: 0.017, bell: true, c: '#c2473a', c2: '#d9c777' }], ['wattle', false], ['oval', 0.075, 0.014, [84, 112, 52], { n: 40, r: 0.0155, bell: true, c: '#d4486c', c2: '#f6d6dc' }]];
-  L.forEach(([fn, ...a], k) => {
+  for (const [k, [fn, ...a]] of L.entries()) { yield;
     const c = canvas(n, n), x = c.getContext('2d', { willReadFrequently: true }), pad = n * 0.03; x.translate(pad, pad); x.scale(1 - 2 * pad / n, 1 - 2 * pad / n); const R = rng(k * 7 + 3); PAINT[fn](x, n, R, ...a);
     const d = x.getImageData(0, 0, n, n).data; let m = [0, 0, 0], w = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; w++; } m = m.map(v => v / max(1, w));
     const ox = (k % 4) * n, oy = size - ((k >> 2) + 1) * n;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = (j * n + i) * 4, o = ((oy + n - 1 - j) * size + ox + i) * 4, al = d[s + 3], q = al / 255; for (let e = 0; e < 3; e++) out[o + e] = al > 8 ? d[s + e] * q + m[e] * (1 - q) : m[e]; out[o + 3] = al; }     // no dark rims: empty texels carry the average colour
-  });
-  const t = new THREE.DataTexture(out, size, size); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.atlas = t;
+  }
+  const t = new THREE.DataTexture(out, size, size); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.atlas ||= t;
 }
 
 const tex = (c, wrap = true, srgb = true) => { const t = new THREE.CanvasTexture(c); if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
@@ -82,19 +84,20 @@ export function bark(kind, w = 512, h = 1024) {
 // All signs on one sheet, 1024 x 512. Regions in pixels from the top left.
 export const SIGN = { map: [0, 0, 512, 340], title: [0, 340, 512, 90], look: [520, 0, 250, 80], creek: [520, 88, 250, 80], loop: [520, 176, 250, 80], park: [520, 430, 250, 80], bin: [520, 264, 150, 150], info: [776, 0, 248, 330], care: [690, 340, 320, 90] };
 export const signUV = k => { const [x, y, w, h] = SIGN[k]; return [x / 1024, 1 - (y + h) / 512, (x + w) / 1024, 1 - y / 512]; };
-export function signs(plan) {
+export const signs = plan => made.signs || drain(signSteps(plan));
+export function* signSteps(plan) {
   if (made.signs) return made.signs; const c = canvas(1024, 512), x = c.getContext('2d'); x.fillStyle = '#6b4a2e'; x.fillRect(0, 0, 1024, 512); x.textBaseline = 'middle';
   const box = (k, bg, fg) => { const [a, b, w, h] = SIGN[k]; x.fillStyle = bg; x.fillRect(a, b, w, h); x.fillStyle = fg; return SIGN[k]; }, text = (s, px, py, size, w = 700, al = 'left') => { x.font = `${w} ${size}px Avenir Next, Segoe UI, sans-serif`; x.textAlign = al; x.fillText(s, px, py); };
-  { const [a, b, w, h] = box('map', '#e9e2c8', '#35492f'), X = q => a + 16 + (q + 36) / 74 * (w - 32), Y = q => b + 14 + (q + 30) / 62 * (h - 28); x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.fillStyle = '#c9d2a2'; x.beginPath(); plan.EDGE.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); x.fill();
+  yield; { const [a, b, w, h] = box('map', '#e9e2c8', '#35492f'), X = q => a + 16 + (q + 36) / 74 * (w - 32), Y = q => b + 14 + (q + 30) / 62 * (h - 28); x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.fillStyle = '#c9d2a2'; x.beginPath(); plan.EDGE.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); x.fill();
     x.strokeStyle = '#6fa3b5'; x.lineWidth = 7; x.beginPath(); for (let i = -36; i <= 38; i++) x[i > -36 ? 'lineTo' : 'moveTo'](X(i), Y(plan.creekZ(i))); x.stroke();
     for (const p of plan.PATHS) { if (p.id === 'den' || p.id === 'pad') continue; x.strokeStyle = p.id === 'track' ? '#a8502c' : '#7c6a44'; x.lineWidth = p.id === 'track' ? 5 : 3; x.setLineDash(p.id === 'track' ? [] : [8, 6]); x.beginPath(); p.line.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); x.stroke(); } x.setLineDash([]);
     x.fillStyle = '#35492f'; text('Picnic flat', X(-14), Y(-15.5), 17, 700, 'center'); text('Lookout', X(24), Y(-23.4), 17, 700, 'center'); text('Fern gully', X(-8), Y(7.6), 15, 600, 'center'); text('Stepping stones', X(20), Y(7.2), 14, 600, 'center'); text('Old Man Gum', X(23), Y(18.6), 14, 600, 'center'); x.fillStyle = '#c23b22'; x.beginPath(); x.arc(X(-28), Y(21), 8, 0, 7); x.fill(); text('You are here', X(-26), Y(17.4), 14, 700); x.restore(); }
-  { const [a, b, w, h] = box('title', '#2f4a34', '#f1ead2'); text('Mulga Creek Walk', a + 18, b + 33, 34, 800); text('Lookout 110 m   ·   Loop 160 m   ·   Easy', a + 18, b + 68, 17, 500); void w; void h; }
+  yield; { const [a, b, w, h] = box('title', '#2f4a34', '#f1ead2'); text('Mulga Creek Walk', a + 18, b + 33, 34, 800); text('Lookout 110 m   ·   Loop 160 m   ·   Easy', a + 18, b + 68, 17, 500); void w; void h; }
   for (const [k, s, m] of [['look', 'Lookout', '60 m'], ['creek', 'Creek', '20 m'], ['loop', 'Loop walk', '50 m'], ['park', 'Park', '5 min']]) { const [a, b, w, h] = box(k, '#7a5534', '#f6e9c0'); x.fillStyle = 'rgba(40,22,10,.35)'; for (let i = 0; i < 9; i++) x.fillRect(a, b + i * 9 + (i * 7 % 5), w, 1.5); x.fillStyle = '#f6e3a6'; text(s, a + 14, b + 30, 33, 800); text(m, a + 14, b + 62, 20, 600); void h; }
-  { const [a, b, w, h] = box('bin', '#35563a', '#f1ead2'); text('Take it', a + w / 2, b + 50, 30, 800, 'center'); text('with you', a + w / 2, b + 86, 30, 800, 'center'); void h; }
-  { const [a, b, w, h] = box('info', '#ece5cd', '#35492f'); text('Who lives here?', a + 14, b + 28, 25, 800); [['Magpie', '#22252a'], ['Wallaby', '#7d6044'], ['Skink', '#77704a'], ['Black bear', '#1f1b1a']].forEach(([s, col], i) => { x.fillStyle = col; x.beginPath(); x.ellipse(a + 46, b + 82 + i * 52, i === 3 ? 26 : 20, i === 3 ? 18 : 13, 0, 0, 7); x.fill(); if (i !== 2) { x.beginPath(); x.arc(a + 68, b + 73 + i * 52, i === 3 ? 11 : 8, 0, 7); x.fill(); } x.fillStyle = '#35492f'; text(s, a + 96, b + 82 + i * 52, 22, 600); }); text('Leave them be and they will', a + 14, b + 288, 15, 500); text('do the same for you.', a + 14, b + 308, 15, 500); void w; void h; }
-  { const [a, b, w] = box('care', '#c8952e', '#2a2013'); text('Steep edge', a + w / 2, b + 32, 34, 800, 'center'); text('Stay behind the rail', a + w / 2, b + 66, 20, 600, 'center'); }
-  return made.signs = printSheet(tex(c, false));
+  yield; { const [a, b, w, h] = box('bin', '#35563a', '#f1ead2'); text('Take it', a + w / 2, b + 50, 30, 800, 'center'); text('with you', a + w / 2, b + 86, 30, 800, 'center'); void h; }
+  yield; { const [a, b, w, h] = box('info', '#ece5cd', '#35492f'); text('Who lives here?', a + 14, b + 28, 25, 800); [['Magpie', '#22252a'], ['Wallaby', '#7d6044'], ['Skink', '#77704a'], ['Black bear', '#1f1b1a']].forEach(([s, col], i) => { x.fillStyle = col; x.beginPath(); x.ellipse(a + 46, b + 82 + i * 52, i === 3 ? 26 : 20, i === 3 ? 18 : 13, 0, 0, 7); x.fill(); if (i !== 2) { x.beginPath(); x.arc(a + 68, b + 73 + i * 52, i === 3 ? 11 : 8, 0, 7); x.fill(); } x.fillStyle = '#35492f'; text(s, a + 96, b + 82 + i * 52, 22, 600); }); text('Leave them be and they will', a + 14, b + 288, 15, 500); text('do the same for you.', a + 14, b + 308, 15, 500); void w; void h; }
+  yield; { const [a, b, w] = box('care', '#c8952e', '#2a2013'); text('Steep edge', a + w / 2, b + 32, 34, 800, 'center'); text('Stay behind the rail', a + w / 2, b + 66, 20, 600, 'center'); }
+  return made.signs ||= printSheet(tex(c, false));
 }
 export const freeArt = () => { for (const k in made) { made[k].dispose(); delete made[k]; } };
 void sqrt;

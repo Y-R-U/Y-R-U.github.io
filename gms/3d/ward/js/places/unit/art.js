@@ -2,7 +2,8 @@ import { printSheet } from '../sheets.js';
 // Everything painted, printed or woven in the unit: the residents' pictures, the day's plan, games, signs in the vegetable beds, rugs.
 import * as THREE from 'three';
 import { rng } from '../../props/geo.js';
-import { addMaterial } from '../kit.js';
+import { addMaterial, addPainter } from '../kit.js';
+import { drain } from '../../engine/turn.js';
 import { U } from '../light/shading.js';
 const W = 1536, H = 1536, Z = 0.87, HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS",cursive', SANS = 'Arial,Helvetica,sans-serif', { sin, cos, PI, abs } = Math;
 const fill = (c, f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, dot = (c, x, y, r, f, ry = r, a = 0) => { c.beginPath(); c.ellipse(x, y, r, ry, a, 0, 7); c.fillStyle = f; c.fill(); };
@@ -49,16 +50,17 @@ const CELLS = {
   rugB: [220, 300, c => { const F = ['#7f9aa0', '#e4dcc8', '#c97f5a', '#5a7680', '#e4dcc8', '#a8b5a0']; for (let j = 0; j < 30; j++) fill(c, F[(j * 5 + (j >> 2)) % 6], 0, j * 10, 220, 10); const R = rng(6); for (let i = 0; i < 3000; i++) fill(c, R() < 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(30,30,30,.1)', R() * 220, R() * 300, 5, 1.4); }],
 };
 let made = null;
-function atlas() {
+const atlas = () => made || drain(steps());
+function* steps() {
   if (made) return made; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), R = {}; fill(c, '#888', 0, 0, W, H); let x = 4, y = 4, h = 0;
-  for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w0, h0, draw] = CELLS[k], w = Math.round(w0 * Z), ch = Math.round(h0 * Z); if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch + 2 > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); c.scale(Z, Z); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); }
-  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made = { t, R, rows: y + h };
+  for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w0, h0, draw] = CELLS[k], w = Math.round(w0 * Z), ch = Math.round(h0 * Z); if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch + 2 > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); c.scale(Z, Z); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); yield; }
+  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made ||= { t, R, rows: y + h };
 }
 export const region = k => { const r = atlas().R[k]; if (!r) throw new Error('no drawing called ' + k); return r; };
 export const slice = (k, a, b, c = 0, d = 1) => { const r = region(k), w = r[2] - r[0], h = r[3] - r[1]; return [r[0] + a * w, r[1] + c * h, r[0] + b * w, r[1] + d * h]; };
 export const size = k => CELLS[k].slice(0, 2);
 export const unitPrints = more => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, map: atlas().t, side: THREE.DoubleSide }); Object.assign(m.userData, more); return m; };
-addMaterial('paintings', () => unitPrints());
+addPainter('paintings', steps); addMaterial('paintings', () => unitPrints());
 addMaterial('unitrug', () => { const m = unitPrints({ shell: true, noOcclude: true, place: { floor: true } }); m.roughness = 1; return m; });
 // light that lies on things: soft round spots, added to what is there. uv 0..1
 addMaterial('halo', () => { const m = new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, vertexShader: 'varying vec2 u; varying vec3 c; void main() { u = uv; c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 u; varying vec3 c; void main() { float r = length(u - 0.5) * 2.0, k = max(0.0, 1.0 - r); gl_FragColor = vec4(c * k * k * (3.0 - 2.0 * k), 1.0); }' }); m.userData.noOcclude = true; return m; });

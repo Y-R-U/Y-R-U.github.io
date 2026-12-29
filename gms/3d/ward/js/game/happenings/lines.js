@@ -17,6 +17,11 @@ export const HOME = [
   { id: 'hp_grout2_dad', who: 'dad', on: 'today:grout2', text: "Gnome's gone. I'm not worried. He's got a system." },
   { id: 'hp_grout2_mum', who: 'mum', on: 'today:grout2', text: "Mrs Pruitt saw a very small man at the street works. She said he wasn't doing anything. I said, that'll be the council." },
   { id: 'hp_lost_dad', who: 'dad', on: 'today:lost', text: "Merv's got his lost property crate out again. He puts it on the bandstand every year. I think he just likes the sign." },
+  // the hose, all over the lawn, with the tap on
+  { id: 'hp_hose_dad', who: 'dad', on: 'today:hose', text: "The hose has been on all night. Out on the lawn. I'm not asking who. I'm reading the meter." },
+  { id: 'hp_hose_mum', who: 'mum', on: 'today:hose', text: "Your dad's looking at the water meter again. He's taken a chair out to it." },
+  { id: 'hp_hose1_dad', who: 'dad', on: 'today:hose', text: "That tap drips. It's always dripped. It's a good drip. You could set a clock by it." },
+  { id: 'hp_hose1_mum', who: 'mum', on: 'today:hose', text: "The lawn's never looked better, I'll say that. It's the only thing in this family that's had enough to drink." },
   // the swan. over: it has gone off again
   { id: 'hp_swan_mum', who: 'mum', on: 'today:swan', text: "Mrs Pruitt says there's a swan in the park. It looked at her. She's been telling people which way." },
   { id: 'hp_swan_dad', who: 'dad', on: 'today:swan', text: "A swan can break a man's arm, you know. Everybody says so. I've never met the man." },

@@ -11,7 +11,7 @@ for (const place of which.split(',')) {
   const spots = () => ev(`(async()=>{const W=${W},p=W.player.pos,l=[];for(let y=innerHeight*.35;y<innerHeight*.72;y+=24)for(let x=50;x<innerWidth-60;x+=30){if(document.elementFromPoint(x,y)?.id!=='view'&&document.elementFromPoint(x,y)?.tagName!=='CANVAS')continue;const t0=performance.now(),q=W.walk.touched(x,y),ms=performance.now()-t0;if(!q||q.at)continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>1.2&&d<9&&W.world.free(q.x,q.z,-.05))l.push({x,y,q,d,ms})}l.sort((a,b)=>b.d-a.d);return [l[0],l[l.length>>1],l[l.length-1]].filter(Boolean)})()`);
   const worlds = (await ev(`${W}.twin.open`)) ? ['real', 'magic'] : ['real'];
   for (const world of worlds) {
-    if (world === 'magic') { await ev(`${W}.game.episode.call('magic',{}).then(()=>1)`); await until(`${W}.twin.world==='magic'&&!${W}.twin.switching`, 15000); await sleep(700); await ev(`${W}.game.fight.mobs?.clear();1`); }
+    if (world === 'magic') { await ev(`${W}.game.episode.call('magic',{}).then(()=>1)`); await until(`${W}.twin.world==='magic'&&!${W}.twin.switching`, 15000); await sleep(700); await ev(`window.__none=setInterval(()=>${W}.game.fight.mobs?.clear(),50);1`); }      // nobody about: a touch near a creature means the creature
     for (const view of ['first', 'third']) {
       const n = `${place} ${world} ${view}`; await ev(`${W}.setView('${view}');1`); await sleep(1100); let l = await spots(); for (let k = 1; k < 8 && l.length < 2; k++) { await ev(`${W}.pose({yaw:${W}.rig.yaw+.8});1`); l = await spots(); } if (!l.length) { say(n + ': something to walk to', false); continue; }
       for (const [i, s] of l.entries()) {
@@ -22,6 +22,7 @@ for (const place of which.split(',')) {
     // the stick takes over, a long press and a drag do nothing
     let l = await spots(); if (l[0]) { await tap(l[0].x, l[0].y); await sleep(200); const on = await going(); await g.down(6, 80, 560); await g.move(6, 80, 500); await sleep(150); say(`${place} ${world}: the stick takes over`, on && !await going()); await g.up(6); await sleep(200); await tap(200, 400, 600); say(`${place} ${world}: a long press is no tap`, !await going()); }
   }
+  await ev('clearInterval(window.__none);1');
   if (place === 'ward') {
     const m = 'window.mob', dist = o => ev(`Math.hypot(${o}.x-${W}.player.pos.x,${o}.z-${W}.player.pos.z)`);
     for (const view of ['first', 'third']) {      // a creature: chosen first, walked up to when touched again

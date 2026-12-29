@@ -2,6 +2,7 @@
 // the active world's lighting, terrain, player and simulation registries.
 import { detail, setDetail } from '../props/geo.js';
 import { early, placeIds } from './index.js';
+import { turnWhile, CANCELLED } from '../engine/turn.js';
 
 const pending = new Map();
 const idle = () => new Promise(resolve => {
@@ -22,16 +23,17 @@ function weigh({ object }) { let n = 0; object.traverse(o => { if (o.geometry) n
 const keep = (e, p, made) => { e.items.set(p, made); return weigh(made); };
 const budget = quality => (navigator.deviceMemory <= 2 || quality === 'low') ? 0 : (navigator.deviceMemory <= 4 ? 6 : 12) * 1048576;
 const off = new URLSearchParams(location.search).get('ahead') === 'off';
-// Too long for a frame, so they are made while the bar is still up: pictures that props of a place need and that are painted in one go, and the first of these props.
-const PAINTED = { bush: ['bleaf', 'bsign'], park: ['pleaf', 'psign', 'phedge'], road: ['rsign'], home: ['wood', 'art'] };
-const LONG = { ward: ['bed', 'sink'], park: ['topiary'] };
+// Pictures that props of a place need: painted in pieces between frames (addPainter in kit.js), before the first of these props is built.
+const PAINTED = { bush: ['bleaf', 'bsign'], park: ['pleaf', 'psign', 'phedge'], road: ['rsign'], home: ['wood', 'art'], unit: ['wood', 'paintings'], station: ['wood', 'prints'] };
+// Too long for a frame and in one piece, so they are made while the bar is still up.
+const LONG = { ward: ['bed', 'sink'], road: [] };
 export async function paintExits(doors, quality, turn, skip = () => false) {
   if (off || !budget(quality)) return;
   for (const to of new Set(doors.map(d => d.to))) {
-    if (!PAINTED[to] && !LONG[to] || !placeIds.includes(to) || skip(to)) continue;
+    if (!LONG[to] || !placeIds.includes(to) || skip(to)) continue;
     try {
-      const place = await early(to, turn), { mat } = await import('./kit.js'); for (const name of PAINTED[to] || []) { mat(name); await turn(true); }
-      if (LONG[to]) { await place.prepare?.().things; const e = entryOf(place, quality); for (const type of LONG[to]) { const p = place.placements.find(q => q.type === type); if (p && !e.items.has(p)) { e.bytes += keep(e, p, make(place, p, quality)); await turn(true); } } }
+      const place = await early(to, turn); if (to === 'road') { (await import('./kit.js')).mat('rsign'); await turn(true); }
+      { await place.prepare?.().things; const e = entryOf(place, quality); for (const type of LONG[to]) { const p = place.placements.find(q => q.type === type); if (p && !e.items.has(p)) { e.bytes += keep(e, p, make(place, p, quality)); await turn(true); } } }
     } catch (e) { if (typeof e === 'symbol') throw e; console.warn('Exit pictures', to, e); }
   }
 }
@@ -48,7 +50,7 @@ export async function prepareExits(exits, quality, active) {
     if (!buildProp) continue;
     const e = entryOf(place, quality);
     try {
-      await place.prepare?.().things;
+      await place.prepare?.().things; const alive = turnWhile(() => active() && pending.get(id) === e && !document.hidden), { paint } = await import('./kit.js'); for (const name of PAINTED[id] || []) await paint(name, alive); for (const type in place.slow) if (placements.some(p => p.type === type && !e.items.has(p))) await place.slow[type](alive);
       let start = -Infinity;
       for (const p of placements) {
         if (e.items.has(p)) continue;
@@ -64,6 +66,6 @@ export async function prepareExits(exits, quality, active) {
         total += bytes;
         e.bytes += bytes;
       }
-    } catch (error) { console.warn('Deferred prop preparation', id, error); }
+    } catch (error) { if (error === CANCELLED) return; console.warn('Deferred prop preparation', id, error); }
   }
 }

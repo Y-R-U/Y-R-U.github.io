@@ -1,6 +1,7 @@
 import { textureMode } from '../../props/textures.js';
 // Painted textures: an atlas of leaves and flowers, lawn, gravel, brick, clipped hedge, bark, and one sheet of signs and shop fronts.
 import * as THREE from 'three';
+import { drain } from '../../engine/turn.js';
 import { rng } from './plan.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math, made = {}, TAU = 2 * PI;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -31,15 +32,16 @@ const PAINT = {
   petal(x, n) { [[164, 130, 220], [206, 56, 74], [238, 226, 206], [150, 142, 60]].forEach((c, i) => leaf(x, n * (0.125 + 0.25 * i), n * 0.94, -PI / 2, n * 0.86, n * 0.1, c, { rib: i === 3 })); },
 };
 const LIST = [['figA'], ['figB'], ['jac', false], ['jac', true], ['jacLeaf'], ['planeA'], ['planeB'], ['palm'], ['box'], ['rose'], ['reed', false], ['reed', true], ['lavender'], ['daisy'], ['tuft'], ['petal']];
-export function atlas(size = 1024) {
+export const atlas = size => made.atlas || drain(atlasSteps(size));
+export function* atlasSteps(size = 1024) {
   if (textureMode !== 'original') size = Math.min(size, 512);
   if (made.atlas) return made.atlas; const n = size / 4, out = new Uint8Array(size * size * 4);
-  LIST.forEach(([fn, ...a], k) => {
+  for (const [k, [fn, ...a]] of LIST.entries()) { yield;
     const c = canvas(n, n), x = c.getContext('2d', { willReadFrequently: true }), pad = n * 0.03; x.translate(pad, pad); x.scale(1 - 2 * pad / n, 1 - 2 * pad / n); PAINT[fn](x, n, rng(k * 7 + 3), ...a);
     const d = x.getImageData(0, 0, n, n).data; let m = [0, 0, 0], w = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; w++; } m = m.map(v => v / max(1, w)); const ox = (k % 4) * n, oy = size - ((k >> 2) + 1) * n;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = (j * n + i) * 4, o = ((oy + n - 1 - j) * size + ox + i) * 4, al = d[s + 3], q = al / 255; for (let e = 0; e < 3; e++) out[o + e] = al > 8 ? d[s + e] * q + m[e] * (1 - q) : m[e]; out[o + 3] = al; }     // no dark rims
-  });
-  const t = new THREE.DataTexture(out, size, size); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.atlas = t;
+  }
+  const t = new THREE.DataTexture(out, size, size); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return made.atlas ||= t;
 }
 const tex = (c, wrap = true) => { const t = new THREE.CanvasTexture(c); if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 const tiled = (n, x, y, r, f) => { for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) if (x + a > -r && x + a < n + r && y + b > -r && y + b < n + r) f(x + a, y + b); };
@@ -62,10 +64,11 @@ export function brick(n = 512) {       // herringbone in old reds. One tile = 0.
   for (let i = 0; i < 2600; i++) { x.fillStyle = R() < 0.5 ? 'rgba(40,24,16,.16)' : 'rgba(240,214,180,.13)'; x.fillRect(R() * n, R() * n, 1 + 3 * R(), 1 + 2 * R()); }
   return made.brick = tex(c);
 }
-export function hedge(n = 512) {       // a clipped face of small leaves. One tile = 0.8 m
+export const hedge = () => made.hedge || drain(hedgeSteps());
+export function* hedgeSteps(n = 512) {       // a clipped face of small leaves. One tile = 0.8 m
   if (made.hedge) return made.hedge; const c = canvas(n, n), x = c.getContext('2d'), R = rng(41); x.fillStyle = '#1f3014'; x.fillRect(0, 0, n, n);
-  for (let i = 0; i < 4600; i++) { const t = i / 4600, px = R() * n, py = R() * n, a = R() * TAU, L = 15 + 13 * R(), b = 0.36 + 0.72 * t + 0.2 * (R() - 0.5), k = mix([62, 98, 34], [126, 148, 56], R()).map(v => v * b); tiled(n, px, py, L + 4, (e, f) => leaf(x, e, f, a, L, L * 0.33, k, { rib: false, tip: 0.55 })); }
-  return made.hedge = tex(c);
+  for (let i = 0; i < 4600; i++) { if (i % 150 === 149) yield; const t = i / 4600, px = R() * n, py = R() * n, a = R() * TAU, L = 15 + 13 * R(), b = 0.36 + 0.72 * t + 0.2 * (R() - 0.5), k = mix([62, 98, 34], [126, 148, 56], R()).map(v => v * b); tiled(n, px, py, L + 4, (e, f) => leaf(x, e, f, a, L, L * 0.33, k, { rib: false, tip: 0.55 })); }
+  return made.hedge ||= tex(c);
 }
 export function bark(n = 512) {        // grey and neutral, tinted per tree
   if (made.bark) return made.bark; const c = canvas(n, n), x = c.getContext('2d'), R = rng(37); x.fillStyle = '#9a948a'; x.fillRect(0, 0, n, n);

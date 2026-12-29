@@ -2,7 +2,8 @@ import { printSheet } from '../sheets.js';
 // Everything printed or painted in the house, drawn here: pictures, posters, rugs, notes, book spines, clock, screens.
 import * as THREE from 'three';
 import { rng } from '../../props/geo.js';
-import { addMaterial } from '../kit.js';
+import { addMaterial, addPainter } from '../kit.js';
+import { drain } from '../../engine/turn.js';
 const W = 1216, H = 2000, HAND = '"Marker Felt","Noteworthy","Bradley Hand","Comic Sans MS",cursive', SANS = 'Arial,Helvetica,sans-serif', { sin, cos, PI } = Math;
 const fill = (c, f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
 const dot = (c, x, y, r, f, ry = r, a = 0) => { c.beginPath(); c.ellipse(x, y, r, ry, a, 0, 7); c.fillStyle = f; c.fill(); };
@@ -51,13 +52,14 @@ const CELLS = {
 };
 
 let made = null;
-function atlas() {
+const atlas = () => made || drain(steps());
+function* steps() {
   if (made) return made; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), R = {}; fill(c, '#888', 0, 0, W, H);
-  let x = 4, y = 4, h = 0; for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w, ch, draw] = CELLS[k]; if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); }
-  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made = { t, R };
+  let x = 4, y = 4, h = 0; for (const k of Object.keys(CELLS).sort((a, b) => CELLS[b][1] - CELLS[a][1])) { const [w, ch, draw] = CELLS[k]; if (x + w + 4 > W) { x = 4; y += h + 6; h = 0; } if (y + ch > H) console.error('art atlas is full at', k); c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); draw(c); c.restore(); R[k] = [(x + 1) / W, 1 - (y + ch - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H]; x += w + 6; h = Math.max(h, ch); yield; }
+  const t = printSheet(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return made ||= { t, R };
 }
 export const region = k => { const r = atlas().R[k]; if (!r) throw new Error('no drawing called ' + k); return r; };
 // part of a drawing: a..b across, c..d up, as fractions
 export const slice = (k, a, b, c = 0, d = 1) => { const r = region(k), w = r[2] - r[0], h = r[3] - r[1]; return [r[0] + a * w, r[1] + c * h, r[0] + b * w, r[1] + d * h]; };
 export const artMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: atlas().t, side: THREE.DoubleSide });
-addMaterial('art', artMaterial);
+addPainter('art', steps); addMaterial('art', artMaterial);

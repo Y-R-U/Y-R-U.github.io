@@ -33,7 +33,7 @@ put('slipper', -5.72, -9.75, 0.15, 1); put('slipper', -5.55, -9.7, -0.2, 2); put
 // patio
 put('bbq', 6.72, 0.85, -E); put('gardentable', 3.9, 0.95, 0.2);
 put('gardenchair', 3.05, 0.55, E - 0.4); put('gardenchair', 4.8, 1.25, -E - 0.2); put('gardenchair', 3.65, 1.85, P - 0.1); put('gardenchair', 4.2, 0.05, 0.25);
-put('hosereel', 2.35, -0.96, 0, 1); put('wateringcan', -0.9, 1.35, 0.7);
+put('hosereel', 2.35, -0.96, 0, 1); put('gardentap', 2.86, -0.96); put('hosemess', 3.5, 4.5); put('wateringcan', -0.9, 1.35, 0.7);
 [[0.1, -0.62, 1], [-0.42, -0.58, 4], [-0.95, -0.6, 2], [5.55, -0.6, 3], [6.05, -0.62, 1], [-1.25, 2.12, 5], [-0.5, 2.2, 1], [0.15, 2.22, 4], [2.6, 2.2, 2], [3.3, 2.24, 4], [5.5, 2.15, 3], [6.75, 2.1, 5], [-1.28, 0.55, 3], [-1.3, -0.2, 1]]
   .forEach(([x, z, v], i) => put('pot', x, z, i * 1.7, v));
 // lawn, beds, shed
@@ -45,7 +45,7 @@ put('gardentools', 4.38, 9.6, -E); put('barrow', 3.55, 9.05, 0.5); put('bench', 
 put('lawnpatch', PATCH[0], PATCH[1]);
 
 export const PLACEMENTS = list;
-export const WALL_MOUNTED = new Set(['drapes', 'picture', 'wallclock', 'wallcab', 'corkboard', 'coats', 'hallmirror', 'poster', 'hosereel']);
+export const WALL_MOUNTED = new Set(['drapes', 'picture', 'wallclock', 'wallcab', 'corkboard', 'coats', 'hallmirror', 'poster', 'hosereel', 'gardentap']);
 
 // After the first episode, as a list of blows: [id, step, direction x, z, { x, z, rot } if it was carried off]. The fight went from the armchair
 // through the kitchen, out of the back door, along the house and down the garden to the patch of lawn.
@@ -53,7 +53,7 @@ export const AFTERMATH = [
   ['slipper1', 1, 1, 0, { x: -3.0, z: -3.55, rot: 2.1 }], ['easychair1', 2, -0.4, -1], ['floorlamp1', 3, 1, 0.3], ['picture1', 3, 0, 1], ['coffeetable1', 3, 0.2, -1], ['telly1', 3, 0, 1], ['tvunit1', 2, 0, -1],
   ['sofa1', 2, 0, 1], ['lamptable1', 1, 1, 0], ['bookcase1', 2, 0, -1], ['footstool1', 2, 1, -0.2], ['picture2', 2, 0, 1], ['drapes1', 2, 1, 0],
   ['chair5', 3, 1, 0.3], ['teaset1', 3, 0, 1], ['chair3', 2, 0.6, 1], ['chair1', 1, 1, 0], ['fruitbowl1', 3, 0, 1], ['diningtable1', 1, 1, 0], ['kitchenbin1', 2, 0, 1], ['kitchenunit1', 2, 0, 1], ['kettle1', 3, 0, -1], ['sinkunit1', 1, 0, 1], ['corkboard1', 2, 1, 0],
-  ['pot1', 3, -1, 0.4], ['pot2', 3, -1, 0.3], ['pot3', 2, -1, 1], ['wateringcan1', 2, -1, 0], ['gardenchair1', 2, -1, 0.3], ['pot14', 3, 0.3, 1], ['pot13', 2, 0, 1], ['pot6', 3, 0, 1], ['pot7', 1, 1, 0],
+  ['pot1', 3, -1, 0.4], ['pot2', 3, -1, 0.3], ['pot3', 2, -1, 1], ['wateringcan1', 2, -1, 0], ['gardenchair1', 2, 0.1, -1], ['pot14', 3, 0.3, 1], ['pot13', 2, 0, 1], ['pot6', 3, 0, 1], ['pot7', 1, 1, 0],
   ['bush22', 3, -0.4, 1], ['bush4', 2, -1, 0.2], ['bush5', 3, -1, 0.3], ['bush6', 3, -0.6, 1], ['bush7', 2, 0, 1], ['bush3', 1, -1, 0], ['bench1', 2, 0, 1], ['gnome1', 2, 0, 1], ['bush9', 2, 0.4, 1], ['bush10', 3, 0, 1],
   ['slipper2', 1, 0, 1, { x: -1.35, z: 6.55, rot: 0.7 }], ['broom1', 3, 0, 1, { x: -1.75, z: 7.75, rot: 0.9 }], ['lawnpatch1', 3, 0, 1],
 ];

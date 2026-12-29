@@ -5,26 +5,29 @@ import * as plan from './plan.js';
 import { BOUNDS, SEEDS, SUN, GATE, BACKGATE, JETTY, BAND, MAZEMID, MAZEDOOR, PLAY, IN, groundAt, roomAt } from './plan.js';
 import { PLACEMENTS, AFTERMATH, SOLIDS } from './layout.js';
 import { KINDS_ALL } from './kinds.js';
-import { propBuilder, addMaterial } from '../kit.js';
+import { propBuilder, addMaterial, addPainter } from '../kit.js';
 import { defineKinds } from '../real.js';
-import { atlas, freeArt } from './art.js';
+import { atlas, atlasSteps, freeArt } from './art.js';
 import { enter, leave } from './shading.js';
 import { buildGround } from './ground.js';
 import { buildFlora } from './flora.js';
 import { buildWorks } from './works.js';
 import { buildStreet } from './street.js';
 import { setupParkLight } from './light.js';
-import { PROPS, freeShapes } from './props.js';
-import { signs } from './signs.js';
+import { PROPS, freeShapes, rabbit } from './props.js';
+import { signs, signSteps } from './signs.js';
 import { nearer, tonight, known } from './tonight.js';
 import { write } from '../../twin/batch.js';
 
 const SHOW = { low: 26, medium: 32, high: 36, ultra: 70 }, PI = Math.PI;
+addPainter('pleaf', atlasSteps); addPainter('psign', signSteps);
 addMaterial('pleaf', () => { const m = new THREE.MeshLambertMaterial({ map: atlas(), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.01, alphaToCoverage: true }); m.userData.bush = { leaf: true, card: true, sway: 0.7, cut: true, key: 'pl' }; return m; });
 addMaterial('psign', () => new THREE.MeshStandardMaterial({ map: signs(), vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
 const list = PLACEMENTS.filter(p => PROPS[p.type]), have = new Set(list.map(p => p.type + p.bay));
 const buildProp = propBuilder(PROPS, KINDS_ALL);
 export default {
+  // props with a skin to grow: worked out between frames before they are built ahead (js/places/prefetch.js)
+  slow: { topiary: async turn => (await import('../../wildlife/flesh.js')).slowly(rabbit, turn) },
   buildProp,
   id: 'park', title: 'Jubilee Park', bounds: BOUNDS, seed: 13, relight: false, first: null,
   rooms: Object.fromEntries(Object.entries(SEEDS).map(([k, [x, z]]) => [k, { box: [x - 8, z - 8, x + 8, z + 8], cell: [x - 8, z - 8, x + 8, z + 8], host: k, surface: 'grass', open: true }])),
