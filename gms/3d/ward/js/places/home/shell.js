@@ -75,6 +75,9 @@ function leaf(k, w, h, kind) {
   for (const s of [-1, 1]) { k.add(cyl(0.024, 0.008, 0.002, 14), '#b9a15c', { rough: 0.28, metal: 1, p: [w - 0.055, 1.02, s * 0.02], r: [s * PI / 2, 0, 0] }); k.add(tube(bends([[w - 0.055, 1.02, s * 0.02], [w - 0.055, 1.02, s * 0.062], [w - 0.17, 1.02, s * 0.062]], 0.02, 3), 0.008, { radial: 6 }), '#b9a15c', { rough: 0.28, metal: 1 }); }
 }
 
+// the front door is a piece of its own, because now and then somebody comes in by it: door.js
+export function frontLeaf() { const k = new ShellKit(), g = new THREE.Group(), l = new THREE.Group(); leaf(k, 1.03, 2.09, 'front'); k.into(l); l.position.set(-0.815, 0, -11.45); g.add(l); g.name = 'frontdoor'; g.userData.lightHost = 'walls'; return { group: g, leaf: l }; }
+
 export function buildShell({ quality }) {
   const root = new THREE.Group(), k = new ShellKit(), groups = {}, add = (id, host) => { const g = new THREE.Group(); g.name = id; g.userData.lightHost = host; k.into(g); root.add(g); groups[id] = g; return g; }; root.name = 'house';
   // surfaces that own part of the wall map
@@ -118,7 +121,7 @@ export function buildShell({ quality }) {
     for (const e of [w.a, w.b]) k.add(quad(T, H), '#6b5d50', { rough: 0.8, p: z ? [e, H / 2, mid] : [mid, H / 2, e], r: [0, z ? PI / 2 : 0, 0] });
     const dir = w.axis + '+', m = frame(dir, w.line[1]); for (const o of holesW) openingParts(k, o, w, m, FACE[dir][1]);
     const door = (id, x, z0, yaw, kind, h) => { const o = OPENINGS.find(q => q.id === id); k.face(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z0)); leaf(k, o.w - 0.02, h, kind); };
-    if (w.id === 's') door('backDoor', 0.55, -0.915, PI + 0.03, 'glazed', 2.08); if (w.id === 'n') door('frontDoor', -0.815, -11.45, 0, 'front', 2.09);
+    if (w.id === 's') door('backDoor', 0.55, -0.915, PI + 0.03, 'glazed', 2.08); 
     if (w.id === 'i2') door('bedDoor', -2.02, -6.765, PI + 0.06, 'panel', 2.09); if (w.id === 'i3') { door('parentsDoor', 1.235, -8.02, -PI / 2, 'panel', 2.07); door('bathDoor', 1.235, -10.52, -PI / 2, 'panel', 2.07); }
     add(w.id, 'walls');
   }

@@ -1,5 +1,6 @@
 // What people say after an episode, by person and by how they feel about it. Subtitles only. They speak of what they saw and nothing else: no reasons, no advice about places.
 //   1 startled, 2 worried, 3 upset or angry: the first words    ask2, ask3: when the hero talks to them    noise: only heard it    hello: he comes in and they have not forgotten
+//   left: whoever came has gone again without him    Whoever comes: seen (from afar), arrive, kind (to the one who rang), wait, arm, goes, goesout (outdoors), look (all is well again), ask (tapped)
 //   ring: into the telephone    told: to his face    fair: talked to while they wait    off: talked round    here: they are at the door    gone: he went out before they came
 export const REACT = {
   mum: {
@@ -16,6 +17,8 @@ export const REACT = {
     off: ["I've rung them back. I said, give us today. Don't make me sorry, love.", "You're here, aren't you? Properly here. All right. I'll tell them."],
     here: ["That's them. I'll get your slippers.", "They're here. I'm coming in the morning. First thing. Before first thing."],
     gone: ["They came, and you'd gone out. I gave them tea. They were very nice about it."],
+    bush: ["Somebody rang me from the track. A walker. She said you'd frightened yourself more than her.", "The people with the flask came by. They wanted to know were you home. You're home."],
+    left: ["They were lovely. He wiped his feet twice. Stay like this a while, will you?", "Off they go. I've waved. I don't know why I waved."],
   },
   dad: {
     1: ["Whoa. Whoa, mate. It's Dad. Easy.", 'Right. I nearly went through the ceiling, there.', 'Hang on. Hang on. Is it over? It\'s over.'],
@@ -32,6 +35,8 @@ export const REACT = {
     off: ["All right. All right, I'll ring them back. But I'm sleeping in the hall.", "I've told them to leave it for now. They said, are you sure? I said no."],
     here: ["That's the door. Come on, mate. I'll carry your bag.", "Here they are. Head up. Nobody's in trouble."],
     gone: ['They came for you. You were out. I showed them the shed.'],
+    bush: ["Chap with a rucksack knocked. He said, is there a lad about, he had a bad few minutes up the track. I said that's ours.", "They've been talking about you at the car park. Nicely. That's worse, isn't it?"],
+    left: ["Nice pair. He liked the lampshade. I've always said it's a good lampshade.", "They've gone. I said sorry for the bother. She said, what bother?"],
   },
   nurse: {
     1: ["Hey, hey. It's Nina. You're on the ward. Nobody's going to touch you.", "Okay. Breathe out. That's it. I'll do it too."],
@@ -45,6 +50,7 @@ export const REACT = {
     off: ["I've told them to turn round. You did that, not me. Now sit down before I change my mind."],
     here: ["Here they are. No fuss. Everybody's going to be very ordinary."],
     gone: ["The police came for you. You'd gone. I had to give them your toast."],
+    left: ["He's gone back to his kettle. Now, supper. Sit down where I can see you."],
     why: ["Your mum rang ahead. She told me all of it, twice. So you don't have to.", "They said it was a rough night at home. They asked for you to have the quiet side. This is the quiet side."],
     whypark: ['Somebody rang from outside. They said you looked lost. They were nice about it.'],
   },
@@ -75,15 +81,44 @@ export const REACT = {
     2: ['Sit down before you fall down. That bench. I will stand.', 'I have seen men do that. They did not know they did it either. You all right?', 'Is there somebody I can ring? I have a telephone. It has a cord.'],
     3: ['There were children here. They have gone home now.', 'I am not cross about the roses. Look at my hands. They are not cross.', 'I put things back every day. I did not think I would be this tired of it.'],
     ask2: ['I am keeping an eye. That is all. I keep an eye on everything here.'], ask3: ['Go home, eh? Somebody will be wondering.'],
-    ring: ['Yes. The park. No, nobody is hurt. Somebody ought to come, all the same.'], told: ['The lady with the dog rang the police. Then she asked me to. So that is two of us.'], fair: ['I will wait with you. I have waited for worse.'], off: ['I have told them it was the wind. Funny sort of wind.'], here: ['That will be them. Mind the edges, all of you.'], gone: ['The police were here. They wiped their feet. You had gone.'],
+    ring: ['Yes. The park. No, nobody is hurt. Somebody ought to come, all the same.'], told: ['The lady with the dog rang the police. Then she asked me to. So that is two of us.'], fair: ['I will wait with you. I have waited for worse.'], off: ['I have told them it was the wind. Funny sort of wind.'], here: ['That will be them. Mind the edges, all of you.'], gone: ['The police were here. They wiped their feet. You had gone.'], left: ['Gone again. Good. He was standing on the thyme.'],
   },
   kel: { 1: ['Oi oi! You all right there?'], 2: ["Jo. Jo, leave the tea."], 3: ["We'll be in the van. We'll be in the van with the doors shut."], ask2: ['You want to see somebody about that, mate. I mean it nicely.'], ask3: ['Not today, pal.'],
-    ring: ["Yeah, hello. The hole on the main road. No, not the hole. There's somebody in a bad way."], told: ["I've rung somebody for you, mate. I'd want somebody to ring for me."], fair: ['Stay out of the hole till they come, eh?'], off: ["I've told them you've come round. You have, haven't you?"], here: ['There they are. Mind the cones, officer.'], gone: ['Somebody came for you. They got a ticket.'] },
+    ring: ["Yeah, hello. The hole on the main road. No, not the hole. There's somebody in a bad way."], told: ["I've rung somebody for you, mate. I'd want somebody to ring for me."], fair: ['Stay out of the hole till they come, eh?'], off: ["I've told them you've come round. You have, haven't you?"], here: ['There they are. Mind the cones, officer.'], gone: ['Somebody came for you. They got a ticket.'], left: ["That's him off. Didn't even look at the hole. Nobody looks at the hole."] },
   jo: { 1: ['What was that? Was that you?'], 2: ['Do you need us to ring somebody?'], 3: ["Kel. I don't like it. I'm not being funny. I don't like it."], ask2: ['Have my tea. Go on. You look like you need it.'], ask3: ["Could you stay over there? Thanks. Sorry."] },
   sergeant: {
     arrive: ["Evening, all. Hello, love. Shall we go somewhere with a kettle?", "Hello again. No hurry. Coat, shoes, and then you can tell me about it, or not."], goes: ["Mind the step. Say goodnight to everybody."],
+    seen: ["It's only me, love. Stay where you are. I'm slower than I look.", "There you are. I've come the long way round. I like the long way round."], arm: ["Shall we? Take my arm. It's icy. It isn't, but take it anyway.", "Ready when you are. I've never yet missed a kettle."],
+    goesout: ["Come on, then. It's a short walk, and I've got mints.", "This way, love. We'll let everybody get on."], look: ["Well. You look better than I do. I'll say I came and it was nothing.", "All quiet? All quiet. Then I was never here. I'll have the walk, though."], ask: ["You're not in trouble, love. I'd have worn the other shoes.", "There's no rush. I'm paid by the hour and I walk by the mile."],
     why: ["The hospital rang. That Nina. She asked me for a promise about the blanket.", "Nobody's cross, love. They had some frightened people on that ward. Now they've got quiet, and you've got me."],
     whyhome: ["Your neighbour rang. Mrs Pruitt. She rings about the bins as well.", "They heard it three doors down. You're not in trouble. You're in here, that's all."], whypark: ["Lady with a dog rang us. The dog was very upset. The lady was all right."],
   },
-  constable: { arrive: ["Hello. Sorry. It's me. I'm meant to say come with me. Would you like to come with me?", "Hello, everyone. Sorry, everyone. It's only me. I've brought the car. It's warm."], goes: ["I've got your slippers. I've got one of your slippers."] },
+  constable: { arrive: ["Hello. Sorry. It's me. I'm meant to say come with me. Would you like to come with me?", "Hello, everyone. Sorry, everyone. It's only me. I've brought the car. It's warm."], goes: ["I've got your slippers. I've got one of your slippers."],
+    seen: ["Hello! It's only me! I'm not running! I'm just walking quickly!", "Hello! Over here! Sorry! I didn't mean to shout!"], arm: ["Shall we? I've cleared the front seat. There was a sandwich.", "Um. Do you want to go first, or shall I? Together? Together."],
+    goesout: ["It's just along the path. I counted it. I count things.", "I've left the heater on. And the radio. And the door open, actually."], look: ["Oh. You're all right. That's good, isn't it? I'll write down: all right.", "So you're fine? Brilliant. I'll go and be somewhere else, then."], ask: ["Are you okay? Sarge says always ask that first. I asked it third.", "I'm not nervous. This is my ordinary face."] },
+  // strangers. pass: a word in passing
+  lady: {
+    1: ["Oh! Biscuit, sit. Sit. It's only a man having a think.", "Goodness. Are you all right over there?"], 2: ["We'll just stay over here, if you don't mind. He's a nervous dog. So am I.", "It's all right, Biscuit. He isn't cross with you. I don't think he knows we're here."],
+    3: ["Come on, Biscuit. Come on. Home. Now, there's a good boy.", "I'm not angry. I'm only shaking. It'll stop in a minute."], ask2: ["He'll come round. He needs a minute, and then he needs a sausage."], ask3: ["Please stay over there, dear. Just for now. He's got his ears down."],
+    pass: ["Afternoon. This is Biscuit. He'd like to know if you've eaten recently, and where.", "Lovely day. He's walked past nine trees and written to all of them.", "He pulls. I tell people I'm walking him. We both know."],
+  },
+  moss: {
+    1: ["Hoy! You all right down there?", "That was a noise. Was that you, or a tree?"], 2: ["I'll stop here, I think. Nothing personal. You just sit down a minute.", "Put the stick down, mate. There's nobody here but us and the ants."], 3: ["We're going back to the car. I'm going to walk backwards for a bit, if it's all the same to you.", "That's enough, now. You frightened her. You frightened me, and I've been in a brass band."],
+    ask2: ["Got water? Have some water. I'll roll it over to you."], ask3: ["No nearer, eh? There's a good man."], ring: ["Hello? I've got one bar. Mulga Creek, the walking track. No, nobody's hurt. He's not well."], told: ["I've rung somebody! They're coming up the track! I'm staying just here!"], fair: ["Take your time. I've got a flask and nowhere to be."], off: ["I've told them it's all right! It is all right, isn't it?"], here: ["Over here! He's here! Mind the roots!"], left: ["Well. That's that. Mind how you go, eh?"],
+    pass: ["G'day. Mind the third step at the bridge. It minds you.", "Forty minutes to the lookout. It said that forty minutes ago as well.", "You haven't seen a hat? Green. It went off on its own."],
+  },
+  fern: {
+    1: ["Hello? Are you talking to us?", "Whoa. Okay. That made me jump."], 2: ["I'm going to stand behind this tree. It's not much of a tree. It's the thought.", "It's okay. It's okay. Do you know where you are?"], 3: ["I don't like it. I'm sorry. I really don't like it.", "Please stop now. Look, all the birds have gone."],
+    ask2: ["Is there somebody at home we can tell?"], ask3: ["Could you stay there? Just there is good."], ring: ["Hi. Yes. The creek walk. There's a man, and I think he needs somebody. No, somebody nice."], told: ["I've rung for someone to come! You're not in trouble! Just stay on the path!"], fair: ["We'll wait with you. From here. But we'll wait."], off: ["I rang them back! I said you'd found your feet!"], here: ["That's them. He's by the track! He's been very polite, actually!"], left: ["They've gone back. Will you be all right? Say if you won't."],
+    pass: ["Hi! There's a lyrebird up there doing a car alarm. It's very good.", "Have you been to the top? Don't tell me. I want it to be my own disappointment.", "Is it far? It's always far, isn't it?"],
+  },
+  pat: {
+    arrive: ["Hello, love. I'm Pat, this is Olu. We've parked nicely, so there's no hurry.", "Hello again. Don't get up. Well. Do get up, in a minute."], kind: ["You did right to ring. People never think so. You did.", "Ring any time. We'd only be doing the crossword."],
+    wait: ["Have you got your slippers? People always forget their slippers.", "You say when. We're very good at standing in halls.", "It's ten minutes in the van. Eleven if there's a duck."], arm: ["Shall we? Take my arm. It's more for me than for you.", "Come on, then. We'll go at your speed. My speed's slower."],
+    look: ["Do you know, you look a lot better than the phone call did. We'll leave you to it.", "Well, that's a nice sort of evening. Nothing for us here. I do like a nothing."], ask: ["I'm not here to decide anything, love. I'm here to drive.", "I've done this for nineteen years. Everybody's kitchen looks like somebody's kitchen."],
+  },
+  olu: {
+    arrive: ["I've wiped my feet. Twice. It's a good mat.", "I've brought the big bag. It's mostly plasters and one sandwich."], wait: ["That's a good lampshade. I notice lampshades.", "Is that the biscuit tin? I'm only asking.", "You can bring a book. Everybody brings a book, and then we just talk."],
+    goes: ["Mind the step. There's a light on in the back, and a blanket.", "In the back or in the front? The back's got the blanket."], look: ["I'll leave you a plaster, just in case. It's got ducks on.", "We'll see ourselves out. I know the way. It's the mat."], ask: ["How are you doing? No, really. I've got all evening and half a sandwich.", "The bag? Bandages, a torch, and a game of cards. The cards get used most."],
+  },
 };

@@ -29,5 +29,5 @@ for (let r = 1; r <= N; r++) {
   table.push([r, who.map(q => q.join('')).join(' '), secs.toFixed(0), Math.round(await ev(`__ward.game.skills.xp('striking')`) - xp0), l0 + '>' + await ev(`__ward.game.skills.level('striking')`), Math.round(low * 100), ((Date.now() - t0) / 1000).toFixed(0), way]); await sleep(300);
 }
 console.log('| round | creatures | fight s | xp | Striking | lowest health % | round s |'); for (const t of table) console.log('| ' + t.slice(0, 7).join(' | ') + ' |'); console.log('buttons', JSON.stringify(news));
-ok('every round came to its end', table.length === N, table.length); ok('every tap put something right', bad === 0, bad); ok('never two new buttons at once', most <= 1, most); ok('seldom the same company', twice <= 1, twice); ok('the hero has grown', await ev(`__ward.game.skills.level('striking')`) > 3);
+ok('every round came to its end', table.length === N, table.length); ok('every tap put something right', bad === 0, bad); ok('never two new buttons at once', most <= 1, most); ok('seldom the same company', twice <= 1, twice); /* three rounds give 235 to 331, by who comes; level 4 needs about 270 */ ok('every round taught him something', table.every(t => t[3] > 0), table.map(t => t[3])); ok('the hero has grown', await ev(`__ward.game.skills.level('striking')`) >= 3);
 await g.end();

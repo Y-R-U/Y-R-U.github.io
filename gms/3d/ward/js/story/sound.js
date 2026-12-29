@@ -27,6 +27,8 @@ export function createSound(voice) {
     slam: (t, p) => { hiss(t, 0.16, 1.0, { f: 210, q: 0.6, pan: p }); tone(74, t, 0.2, 0.22, { to: 42, pan: p }); hiss(t + 0.03, 0.05, 0.3, { f: 1900, q: 1, pan: p }); },
     ticks: t => { for (let i = 0; i < 9; i++) { hiss(t + i * 0.72, 0.03, 0.22, { f: 2300, q: 4 }); hiss(t + i * 0.72 + 0.34, 0.03, 0.16, { f: 1700, q: 4 }); } },
     bell: (t, p) => { for (const [f, v] of [[1244, 0.05], [2490, 0.02], [3320, 0.012]]) tone(f, t, 1.4, v, { pan: p, attack: 0.003 }); },
+    phone: (t, p) => { for (const d of [0, 0.42, 1.5, 1.92]) for (let i = 0; i < 6; i++) for (const f of [1130, 1410]) tone(f, t + d + i * 0.05, 0.07, 0.022, { pan: p, attack: 0.003 }); },
+    radio: (t, p) => { hiss(t, 0.05, 0.5, { f: 2600, q: 1.5, pan: p }); hiss(t + 0.06, 0.55, 0.12, { f: 1900, q: 0.7, pan: p }); tone(1180, t + 0.62, 0.09, 0.02, { pan: p, type: 'square' }); },
     sheets: t => { hiss(t, 0.6, 0.35, { f: 1500, q: 0.5 }); hiss(t + 0.35, 0.7, 0.3, { f: 900, q: 0.5 }); },
   };
   const api = {

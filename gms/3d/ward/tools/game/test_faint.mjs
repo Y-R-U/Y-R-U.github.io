@@ -1,6 +1,6 @@
 // PORT=8838 node tools/game/test_faint.mjs [cdp port] [part ...]: a lost fight, everywhere. Parts: rules places back again ward after kept reload warn story
 import { player, sleep } from './lib.mjs'; import { tooStrong, AHEAD, AFTER } from '../../js/game/dire.js'; import { fit } from '../../js/game/cast.js'; import { TUNE } from '../../js/game/tuning.js';
-const [port = '9271', ...only] = process.argv.slice(2), W = '__ward', G = `${W}.game`; let bad = 0; const all = !only.length, part = n => all || only.includes(n);
+const [port = '9271', ...only] = process.argv.slice(2), W = '__ward', G = `${W}.game`; let bad = 0; const all = !only.length; let ran = 0; const part = n => { const y = all || only.includes(n); if (y) ran++; return y; };
 const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, typeof x === 'string' ? x : JSON.stringify(x)); return v; };
 async function page(q, size = [384, 692]) {
   const g = await player({ port, size, query: q }), { ev, until } = g; await until('window.__ready===true', 90000);
@@ -55,4 +55,5 @@ if (part('story') || part('lawn')) {
 } if (part('story') || part('thursday')) {
   const h = await page('fresh=1&scene=air'); await h.until(`!!${W}.story.walks`, 60000); await h.ev(`(()=>{const w=${W}.story.walks.rec;delete w.done.thursday;delete w.scene;return 1})()`); await h.ev(`${G}.go('bush','arena').then(()=>1)`); await h.until(`!!(window.__ready&&${W}.story.walks.crew)`, 90000); await h.over(); ok('bush, in the story: down', await h.lose(1)); ok('bush, in the story: up in the ward', await h.awake() && (await h.now()).place === 'ward', (await h.took()).toFixed(1)); await h.until('window.__ready', 60000); await sleep(5000); ok('no scene begins by itself', await h.ev(`!${W}.story.running&&${W}.story.walks.next==='thursday'`)); ok('two ways out', await h.until(`${W}.stage.place.doors.filter(d=>d.to).length===2`, 5000)); await h.ev(`${G}.go('home','frontDoor').then(()=>1)`); await h.until('window.__ready', 90000); await h.ev(`${G}.go('ward','door').then(()=>1)`); ok('it begins when he comes for it', await h.until(`${W}.story.state.scene==='thursday'`, 60000)); await h.fin('thursday');
 }
+if (!ran) { bad++; console.log('FAIL no such part:', only.join(' ')); }
 console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);

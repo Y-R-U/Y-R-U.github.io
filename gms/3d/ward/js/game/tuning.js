@@ -113,6 +113,9 @@ export const TUNE = {
     worried: 1.7, angry: 5.2, call: { home: 9, ward: 10.2, park: 9.6, road: 9.6 }, paid: 0.35, apart: 900,
     temper: { mum: 1.1, dad: 0.95, nurse: 0.95, doctor: 0.8, frank: 1.15, visitor: 1.05, priya: 1.1, gardener: 0.9, kel: 1, jo: 1 },
     fair: 34, tidy: 4, most: 70, hard: 12, mercy: 2700, see: 13, heard: 26, hold: [0, 11, 22, 34],
+    // who comes then (js/game/party.js). from: metres of path away when first seen outdoors; wait, short: seconds until they offer an arm, at home and elsewhere; led: seconds on the way to the door; step: how near to it is near
+    walkers: { bush: 0.65, two: 0.5, away: 13, apart: 5.5 },      // how often somebody walks in the bush, how often two; where they are when he comes, and how far off they stay
+    party: { from: [15, 26], wait: 45, short: 7, led: 16, step: 1.5 },
   },
   // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time; miss: until one that is on somewhere else, and that nobody knows of, gives way to one where the hero is; heard: the same when somebody at home has only spoken of it
   happen: { first: 240, pause: [360, 540], wait: 1500, keep: 600, miss: 240, heard: 600 },

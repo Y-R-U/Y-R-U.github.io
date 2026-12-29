@@ -173,7 +173,7 @@ async function start() {
       await forge.build(here, forge.meshes(nest), turn, { whole: false }); if (scene !== here) return; here.add(nest); wild = { stays: true, group: nest, bear: w.bear, update: (...a) => w.update(...a), dispose() { w.dispose(); nest.removeFromParent(); } };
     }
     if (s.place.folk && crowd !== 'off') {
-      const f = await s.place.folk({ camera, surface, world: s.world, player, twin: s.twin, lighting: { adopt, addBody: s.lighting.addBody }, quality, labels: hudRoot, warm: save.data.folk?.gardener || 0, turn, busy: game.tapUsed, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false }), say: (text, kind, index, who = 'gardener') => game.say(who, text, kind, index), data: save.data, door: s.built.door, custody: game.after, sound: (n, d) => game.sound(n, d), seen: () => s.seen });
+      const f = await s.place.folk({ camera, surface, world: s.world, player, rig, twin: s.twin, lighting: { adopt, addBody: s.lighting.addBody }, quality, labels: hudRoot, warm: save.data.folk?.gardener || 0, turn, busy: game.tapUsed, prepare: o => forge.build(here, forge.meshes(o), turn, { whole: false }), say: (text, kind, index, who = 'gardener') => game.say(who, text, kind, index), data: save.data, door: s.built.door, custody: game.after, sound: (n, d) => game.sound(n, d), noise: (n, at) => game.noise?.(n, at), found: id => game.found(id), choose: (l, f) => game.ui.ways(l, f, true), seen: () => s.seen });
       if (scene !== here) { f.dispose(); return; } here.add(f.group); wild = s.folk = f; for (const n of f.gardener?.list || []) if (save.data.story?.walks?.done?.merv) { n.def.label = n.label = 'Merv'; n.tag.textContent = 'Merv'; }
     }
   }

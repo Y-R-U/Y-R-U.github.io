@@ -22,7 +22,7 @@ export function createNav({ world, halfW, halfD, cell = 0.2 }) {
     if (at >= rects.length) { [space, next] = [next, space]; at = -1; dirty = false; stamp++; }
   }
   const nav = {
-    W, D, cell, get stamp() { return stamp; },
+    W, D, cell, get stamp() { return stamp; }, get dirty() { return dirty; },
     check() { const p = print(); if (p !== sum) { sum = p; dirty = true; at = -1; } },
     tick() { if (dirty) build(40); },
     ready() { nav.check(); while (dirty) build(1e9); },

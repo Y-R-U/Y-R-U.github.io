@@ -24,7 +24,7 @@ export const OFFICERS = [
 ];
 // where they stand: x, z, which way they look
 export const SPOTS = {
-  desk: [-2.8, 4.25, 0], kettle: [-0.45, 1.5, Math.PI], printer: [-5.25, 4.8, -S], files: [-0.45, 2.6, S], counter: [-3.2, 3.95, 0], rota: [-4.2, 1.75, Math.PI], bars: [1.75, 3.2, S], gate: [1.7, 4.05, S], bars2: [1.75, 0.9, S], board: [1.85, 7.2, S], street: [-1.2, 9.7, 0], yardDoor: [1.5, -2.2, Math.PI], phone: [1.4, 2.35, -S], cooler: [0.95, 6.45, Math.PI],
+  desk: [-2.8, 4.25, 0], kettle: [-0.45, 1.5, Math.PI], printer: [-5.25, 4.8, -S], files: [-0.45, 2.6, S], counter: [-3.2, 3.95, 0], rota: [-4.2, 1.75, Math.PI], bars: [1.75, 3.2, S], gate: [1.7, 4.05, S], bars2: [1.75, 0.9, S], board: [1.85, 7.2, S], street: [-1.2, 9.7, 0], yardDoor: [1.5, -2.2, Math.PI], phone: [1.4, 2.35, -S], ring: [1.22, 2.3, -S], cooler: [0.95, 6.45, Math.PI],
 };
 export const ROUND = { sergeant: ['desk', 'desk', 'kettle', 'gate', 'desk', 'rota', 'desk', 'files'], constable: ['bars', 'printer', 'cooler', 'board', 'kettle', 'phone', 'bars', 'street', 'yardDoor', 'files'] };
 // Voices: assets/voice/sergeant and assets/voice/constable, `<group>_<n>`; after a change: tools/story/voice.py make --set sergeant (or constable)
@@ -60,3 +60,39 @@ export const VISITS = {
 export const CALLER = { sergeant: ["Well, look at that. In by the front door. Sit down, love, I'll find the good mugs.", "Visiting hours. We haven't got any. So you're right on time."], constable: ["You came back! On purpose! Sarge, look who came on purpose!", "Hello! Have you lost something? Do you want to look through the box? There's a good umbrella."] };
 // at the bars, looking out
 export const GATE = ["It opens when we've all calmed down, love. Me included. Have a word with Tim. He's dying for somebody to have a word with.", "Nearly. Fold that blanket, eat something, sit a minute. I've never yet kept anybody who could sit a minute.", "I've got the key in my hand, look. I'm only waiting for your shoulders to come down."];
+// Ink and paper, the lost property box, the radio, and the one who lives here and is not on the list. By how often he has been; [who, text], one after the other. Subtitles only, not recorded
+export const FINDS = {
+  prints: [
+    [['constable', "Roll it. Don't press it. Roll it. There. That's a lovely one."], ['constable', "Now give him legs. That's a hedgehog. That's very good, that. That's evidence."]],
+    [['sergeant', "Tim did a whole farm in thumbs. It was meant to be his paperwork."], ['hero', "I gave mine horns. It's a cow now."]],
+    [['constable', "You're a swirl! I'm loops. Sarge is a swirl. I'm quite outnumbered."], ['hero', "The swirl has whiskers now. It looks like it knows something."]],
+    [['sergeant', "I've had yours up by the kettle, love. Under the rota. It's the only thing on that wall that's on time."]],
+  ],
+  lost: [
+    [['hero', "One boot. A left one. Somebody walked home and never noticed."], ['constable', "It's been here since before me. Have it. It's nice to see it going out."]],
+    [['hero', "A pocket watch. It's still going. Nobody's wound it."], ['sergeant', "That's been ticking in there since March. I thought it was Tim. Take it, love."]],
+    [['hero', "A trombone. Half a trombone. The quiet half."], ['constable', "We rang all the orchestras. Both of them."]],
+    [['hero', "The umbrella's gone. There's a card. It says: thank you, it was mine, I'd only forgotten I had one."]],
+  ],
+  radio: [
+    [['Control', "Hello, station? There's a cow on the bypass. Over."], ['constable', "Say received. Go on. Everybody wants to say received."], ['hero', "Received."], ['Control', "Ooh. New voice. Over."]],
+    [['Control', "About the cow. The cow's fine. The bypass has had a bit of a day. Over."], ['sergeant', "Tell her goodnight from me. She likes that. She'll say, is it that late?"], ['Control', "Is it that late? Over."]],
+    [['Control', "Is that you with the nice manners? The other one just breathes. Over."], ['constable', "I don't breathe! I mean. I do. I do it normally."]],
+    [['Control', "No cows. I only wanted to hear somebody say received. Over."], ['hero', "Received."], ['Control', "Lovely. Over and out."]],
+  ],
+  tortoise: [
+    [['hero', "It's a tortoise. He looks as if I'm the one who's been missing."], ['hero', "He's sitting on something. He thinks about it. He lets me have it."], ['sergeant', "Found him, have you? Don't tell the noticeboard. He can't stand a fuss."]],
+    [['hero', "He was in the other corner of the building last time. Nobody has seen him move."], ['sergeant', "I've clocked him. Eleven years. I've never once clocked him."]],
+    [['hero', "Hello again. He blinks. It takes a while. It's worth it."], ['constable', "Is he real? I thought he was a doorstop. I've been moving him about. I've been saying sorry to him."]],
+    [['hero', "He's got a bit of lettuce. Cheese and pickle lettuce. So somebody knows."], ['constable', "What? No. Which lettuce?"]],
+  ],
+};
+// where he is this time: x, z, which way he looks
+export const TORTOISE = [[-2.5, -2.3, 0.9], [5.86, 1.95, -2.2], [-5.86, 10.05, 1.9], [-1.75, -10.05, 0.3]];
+// once, the second or third time he is here: somebody is allowed to answer the telephone
+export const PHONE = [
+  { noise: 'phone', wait: 2.2 }, ['constable', "It's ringing. Sarge. Sarge, it's ringing."], ['sergeant', "So it is. Third week. That one's yours."], { go: ['constable', 'ring'], noise: 'phone', wait: 3.4 }, { run: 'ear', wait: 0.9 },
+  ['constable', "Police station. This is the police. This is Tim."], ['constable', "Nan. Nan, this is the number for emergencies."], ['sergeant', "First call he's ever answered. He's been practising on the stapler."], ['constable', "No, it's quiet. Yes, I'm wearing it. Nan, there aren't forty of us."],
+  ['constable', "She wants to know, is the one with the nice manners there. That's you. I think that's you."], ['constable', "She says hello. She says eat something. She says that to everybody, but she means it."], { run: 'down', wait: 0.6 },
+  ['sergeant', "Write it in the book, Tim. Somebody rang, and somebody answered."], ['constable', "That's the whole job, isn't it? Sarge? That's the whole job."], ['sergeant', "Most of it, love. The rest is biscuits."],
+];

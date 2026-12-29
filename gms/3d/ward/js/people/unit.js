@@ -42,6 +42,7 @@ export const PEOPLE = [
 ];
 // where they like to be: x, z, which way they look; for a seat the place of the feet, in front of it. sit: the thing under them, how high it is, how far back the hips go, how far they lean. bend: hands in the earth. play: strings
 export const SPOTS = {
+  song1: { at: [-2.55, -4.75, -0.91] }, song2: { at: [-1.45, -3.55, -S] }, song3: { at: [-2.45, -2.15, -2.2] },
   desk: { at: [1.3, -9.4, 0] }, kettle: { at: [1.3, -5.25, Math.PI], cup: true }, board: { at: [-2.6, -7.0, 0] }, doorway: { at: [7.7, -7.72, 0.9] }, terrace: { at: [-0.4, 0.7, 0], cup: true }, lounge: { at: [-0.6, -3.4, -S], cup: true },
   easel: { at: [5.28, -2.62, 2.5 + Math.PI] }, table: { at: [4.95, -3.6, S] }, shelf: { at: [7.6, -5.3, Math.PI] }, light: { at: [6.4, -1.75, 0] }, peek: { at: [4.6, -2.75, -S] }, outside: { at: [4.75, 1.1, S] },
   beans: { at: [-5.0, 4.95, Math.PI], bend: true }, carrots: { at: [-7.75, 7.0, Math.PI], bend: true }, cabbages: { at: [-5.0, 7.0, Math.PI], bend: true }, tomatoes: { at: [7.3, 9.4, S], bend: true }, timetable: { at: [-6.37, 8.9, Math.PI] }, compost: { at: [-7.4, 9.95, 0] }, rest: { at: [2.2, -0.22, 0], sit: ['bench1', 0.475, 0.36, 0.08], cup: true },
@@ -110,3 +111,44 @@ export const BOARD = ["The board says: today is calm. Under that: says who?", "I
 export const CALLER = ["Hello! Come in, the kettle's on. You don't need to sign anything. I've lost the thing you sign.", "A visitor. We'd have tidied. We wouldn't, but we'd have talked about it."];
 // at the front door while he stays there
 export const DOOR = ["It opens after a few good days. A good day's breakfast, something with your hands, and a chat. That's the whole system.", "Not today. Today's for toast and the garden. I'll tell you the minute it's your day, and I'll carry the bag."];
+// Eggs, tomatoes, a game that can be won, and a piece that was missing. By how often he has been; [who, text], one after the other. Subtitles only, not recorded
+export const FINDS = {
+  eggs: [
+    [['hero', "Two eggs. Still warm. One of the hens is looking at me."], ['walter', "That'll be Brenda. She counts them. She's never been wrong yet."]],
+    [['hero', "One egg, and one table tennis ball."], ['walter', "The ball's Mrs Patel's. She's been sitting on it since Easter. We don't like to say."]],
+    [['hero', "Three. One of them's white. Nobody here is a white hen."], ['walter', "I don't ask. A platform with an extra passenger is still a full platform."]],
+    [['hero', "No eggs. Just straw, and four hens looking innocent."], ['walter', "Nothing due before the ten past. Try the ten past."]],
+  ],
+  kitchen: [["desmond", "Look at that. Breakfast's stopped being a rumour."], ["desmond", "Oh, well done. I'll do them soft. I only know the one way, and it's soft."], ["desmond", "A white one. I'll put it at the back. I don't want the others asking."], ["desmond", "In my hands, still warm. Twenty-six years, and that's the best bit of the form."]],
+  tomato: [
+    [['hero', "It's warm. It smells of the whole summer at once."], ['walter', "You took the crooked one. Good. The crooked ones have had an interesting time."]],
+    [['walter', "That one wasn't due until Thursday."], ['walter', "Go on, then. I'll alter the timetable."]],
+    [['hero', "There's a label on the best one. It says: hers."], ['walter', "That was my wife's rule. The first one's hers, the rest is for whoever's standing here. You're standing here."]],
+    [['hero', "They're all still green. He has written them a card. It says: no hurry."], ['walter', "Well. There isn't."]],
+  ],
+  piece: [['hero', "A piece of a jigsaw. It's sky. It's been under here so long it has its own weather."]],
+  jigsaw: [['hero', "It goes in. It makes a small, very good noise."], ['desmond', "Nine hundred and ninety-nine. And one."], ['desmond', "I'm going to sit down for a minute. Here. I was saving this. I didn't know what for."]],
+};
+// after the piece is in, instead of a board of the day, once
+export const WHOLE = "It says: jigsaw, one thousand pieces. Not free. Not to anybody. We're just looking at it.";
+// a game that can be won. Each move: what she says and does, what one may answer, and which answer keeps her honest
+export const GAME = {
+  moves: [
+    { say: "Your move. I haven't touched a thing.", ask: ["Take the grape", "Why are there four kings?", "Move the button"], right: 1, yes: "Four? So there are. How they multiply. All right, I'll take one off.", no: "Good. Good, good. I didn't expect that to work." },
+    { say: "I was here. This piece was here. Ask anyone.", ask: ["Ask Desmond", "Say sorry", "Pull a face"], right: 0, yes: "Not Desmond. Desmond writes things down. Very well, it was there.", no: "How charming. It costs you a piece." },
+    { say: "Is that a hen, behind you?", ask: ["Look round", "Don't look round", "Say: which hen?"], right: 1, yes: "Hm. In Porto everybody looked round.", no: "No. No hen. But look, now I'm on the last row." },
+    { say: "I shall now hum. It means nothing.", ask: ["Hum along", "Watch her left hand", "Put the kettle on"], right: 1, yes: "The left one. Who told you about the left one?", no: "A pretty tune, no? It covers the sound of a piece going home." },
+    { say: "Shall we call it a draw? You look tired.", ask: ["Call it a draw", "I'm not tired", "Offer her a biscuit"], right: 1, yes: "No. You aren't, are you? What a pity.", no: "Lovely. I was three moves from losing." },
+    { say: "Whose turn is it? I believe it's mine. Again.", ask: ["Let her", "It's mine", "Turn the board round"], right: 1, yes: "Is it? Well. You were listening. People don't.", no: "Too kind. Three in a row. It's hardly sport." },
+  ],
+  won: [["ines", "You win."], ["ines", "Don't look so surprised, it ages you. Take this. I had it up my sleeve. I have everything up my sleeve."]],
+  again: ["You win. That's twice. I'm telling people you cheat.", "You win again. I shall need a bigger sleeve.", "You win. I'm beginning to enjoy it, and I resent that."],
+  lost: ["I win. Sit there a moment and admire it. I do.", "Mine, I think. You were nearly dangerous.", "I win. You left me one chance, and I had only cheated for two."],
+};
+// once, the second or third time he is here: the song has an ending
+export const SONG = [
+  ['desmond', "Kit. Is it done?"], ['kit', "It's done. Nobody clap until it's done. Walter."], ['walter', "I'll wait for the signal."], { go: ['wren', 'song1'] }, { go: ['walter', 'song2'] }, { go: ['desmond', 'song3'], wait: 3.2 }, { run: 'play', wait: 1.6 },
+  ['Kit, singing', "I left a gap for you to come in by."], ['Kit, singing', "It isn't very wide, but then, nor am I."], ['Kit, singing', "The kettle's on. The door's on the latch."], ['Kit, singing', "And nobody minds if the words don't match."], { act: ['walter', 'offer', 1, 3], wait: 0.6 },
+  ['walter', "Is that it?"], ['kit', "Nearly."], { wait: 1.2 }, ['Kit, singing', "So come in by the gap."], { run: 'stop', wait: 1.1 }, ['kit', "That's it. That's the end. It's got one now."],
+  ['wren', "I'm not crying. It's the turpentine."], ['ines', "In Lisbon they'd have thrown flowers. Somebody throw him a satsuma."], ['walter', "Dead on time. I don't say that to everybody."],
+];

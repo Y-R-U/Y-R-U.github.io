@@ -7,7 +7,8 @@ import { LIGHT, SKY } from './look.js';
 import { propBuilder } from '../kit.js';
 import { defineKinds } from '../real.js';
 import { PROPS } from './props.js';
-import { buildShell } from './shell.js';
+import { buildShell, frontLeaf } from './shell.js';
+import { createFrontDoor } from './door.js';
 
 const CUTS = [...WALLS.map(w => ({ id: w.id, axis: w.axis, at: (w.line[0] + w.line[1]) / 2 })), { id: 'fw', axis: 'x', at: -7.3 }, { id: 'fe', axis: 'x', at: 7.3 }, { id: 'fs', axis: 'z', at: 11.5 }];
 const buildProp = propBuilder(PROPS, KINDS_HOME);
@@ -32,15 +33,15 @@ export default {
   build({ quality = 'high' } = {}) {
     defineKinds(KINDS_HOME, PROPS);
     const s = buildShell({ quality }), hosts = {}; for (const h of ['day', 'night', 'yard']) { const g = new THREE.Group(); g.name = h; g.userData.lightHost = h; hosts[h] = g; }
-    const sky = s.root.getObjectByName('sky');
+    const sky = s.root.getObjectByName('sky'), fd = frontLeaf(), front = createFrontDoor(fd.leaf); s.root.add(fd.group);
     return {
-      group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp,
+      front, group: s.root, floor: s.floor, ceiling: s.ceiling, hosts, solids: solids(), buildProp,
       cutWalls: CUTS.map(c => ({ ...c, group: s.groups[c.id] })),
       hostOf: p => p.on ? s.groups[p.on] : hosts[ROOMS[roomAt(p.x, p.z)].host],
       lightWalls: px => s.light.map(r => ({ ...r, px: r.px.map(v => v * px / 1024) })),
       portalBox(id) { const o = OPENINGS.find(q => q.id === id), w = WALLS.find(q => q.id === o.wall), z = w.axis === 'z'; return new THREE.Box3(new THREE.Vector3(z ? o.at - o.w / 2 : w.line[0], o.y0, z ? w.line[0] : o.at - o.w / 2), new THREE.Vector3(z ? o.at + o.w / 2 : w.line[1], o.y1, z ? w.line[1] : o.at + o.w / 2)); },
       // indoors the grass is only a colour behind glass; the ground and the sky stay, because they fill every window
-      update({ here, seen, third, camera }) { s.grass.visible = seen.has('yard') && (third || here === 'yard' || camera.position.distanceTo(DOOR) < 4.5); s.yardFloor.visible = seen.has('yard'); sky.visible = seen.has('yard') && (!third || camera.position.y < 2.6);
+      update({ here, seen, third, camera }) { s.grass.visible = seen.has('yard') && (third || here === 'yard' || camera.position.distanceTo(DOOR) < 4.5); s.yardFloor.visible = seen.has('yard'); sky.visible = (seen.has('yard') || front.ajar && seen.has('hall')) && (!third || camera.position.y < 2.6); fd.group.visible = seen.has('hall') && (!third || camera.position.z > -11.4);
         // low part, side trees, back. One piece, and its ball reaches far into the house: the box tells better when it is all behind the camera
         if (hosts.yard.visible) hosts.yard.visible = (view.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), YARD.some(b => view.intersectsBox(b)));
         // from the yard the back rooms are only seen over the top of the wall before them: too low a picture, and they need not be drawn

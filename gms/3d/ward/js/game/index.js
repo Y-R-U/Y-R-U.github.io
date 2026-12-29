@@ -175,7 +175,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   function level(dt) { if (story()) sky = 4; else if ((sky -= dt) < 0 || rig.pitch < 0) sky = 0; if (rig.view === 'first' && twin?.world === 'real' && lookT > 0.8 && !player.hold && !story() && !tidy && (player.speed > 0.6 || sky && rig.pitch > 0) && Math.abs(rig.pitch + 0.05) > (sky ? 0.02 : 0.1)) rig.pitch += (-0.05 - rig.pitch) * (1 - Math.exp(-dt * 1.7)); }
   const game = {
     tell, sound,
-    quality, bag, setSlot, get audio() { return audio; }, parts: { rig, player }, get book() { return book; }, get paused() { return paused; },
+    quality, bag, setSlot, get audio() { return audio; }, parts: { rig, player, input }, get book() { return book; }, get paused() { return paused; },
     get fight() { return fight; }, episode, skills, harm, ui, save, pops, tips, record, lair, tune: TUNE, get stage() { return stage; }, get busy() { return busy; }, get offer() { return offer; }, get aside() { return side; }, thin, will,
     // the story hands over a button: see unlock.js for the names; 'all' for tests. unlocked(name): has the hero met it
     unlock: (name, o) => { if (name === 'all') will.met(); return unlocks.give(name, o); }, get compass() { return compass; },
