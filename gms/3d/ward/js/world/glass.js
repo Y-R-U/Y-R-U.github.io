@@ -1,0 +1,7 @@
+// The picture in the looking-glass: the street behind the car, every second frame and only while the glass itself can be seen.
+import * as THREE from 'three';
+export function createRearView({ renderer, scene, car, hide = [] }) {
+  const cam = new THREE.PerspectiveCamera(13, 320 / 84, 1, 120), p = new THREE.Vector3(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.12), q = new THREE.Quaternion(), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.03, 0, 0)); let n = 0; const st = { on: true, calls: 0, triangles: 0 };
+  st.update = camera => { if (!st.on || !car.glassy.visible || ++n % 2) return; car.glassy.getWorldPosition(ball.center); if (!fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(ball)) return;
+    car.body.localToWorld(p.set(0, 1.25, -2.5)); cam.position.copy(p); car.group.getWorldQuaternion(q); cam.quaternion.copy(q).multiply(turn); cam.updateMatrixWorld(); const was = renderer.getRenderTarget(), seen = hide.map(o => o.visible), auto = renderer.autoClear, c = renderer.info.render.calls, t = renderer.info.render.triangles; hide.forEach(o => { o.visible = false; }); renderer.autoClear = true; renderer.setRenderTarget(car.view); renderer.render(scene, cam); renderer.setRenderTarget(was); renderer.autoClear = auto; hide.forEach((o, i) => { o.visible = seen[i]; }); st.calls = renderer.info.render.calls - c; st.triangles = renderer.info.render.triangles - t; }; return st;
+}

@@ -1,0 +1,9 @@
+// Pictures of the drive at given moments. PORT=... node tools/world/look.mjs <CHROME port> <out folder> <WxH> <view:time[:yaw[:pitch]]> ...
+// view: in (from the seat), out (behind the car), or at=x,y,z,yaw,pitch (free camera, the car at `time`)
+import { openPage, sleep } from '../lib_cdp.mjs';
+import fs from 'node:fs';
+const [port, out, size, ...list] = process.argv.slice(2), [w, h] = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+const p = await openPage(+port, { w, h, dpr: 2 }); await p.cache(false); await p.go('index.html?place=drive&quality=' + (process.env.Q || 'high') + '&fresh=1'); if (!await p.until('window.__ready === true', 60000)) console.log('NOT READY'); await p.ev(`document.documentElement.classList.toggle('bare', ${!process.env.HUD}); (() => { const s = document.createElement('style'); s.textContent = '.bare body > *:not(:has(canvas)):not(canvas) { }'; document.head.append(s); })()`); await sleep(500);
+for (const item of list) { const [view, t, yaw = '0', pitch = view === 'out' ? '-0.22' : '0'] = item.split(':');
+  const r = await p.ev(`(async () => { const d = __drive; d.paused = true; d.seek(${t}); d.seat.free = ${view.startsWith('at=') ? JSON.stringify(view.slice(3).split(',').map(Number)) : 'null'}; d.seat.force = ${view === 'out' ? 1 : 0}; d.seat.look = [${yaw}, ${pitch}]; await d.whole(); d.seat.snap = true; for (let i = 0; i < 40; i++) await new Promise(requestAnimationFrame); const s = __ward.stats(); return JSON.stringify({ calls: s.calls, tris: s.triangles, tiles: d.town.live.size, x: +d.ride.x.toFixed(1), z: +d.ride.z.toFixed(1) }); })()`); const f = `${out}/${(process.env.TAG || '')}${view.startsWith('at=') ? 'at' + list.indexOf(item) : view}_${t}_${yaw}.png`; await p.shot(f); console.log(f, r); }
+for (const l of new Set(p.log)) console.log(l.slice(0, 900)); await p.close(); process.exit(0);

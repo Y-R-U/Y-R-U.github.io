@@ -17,6 +17,8 @@ import { prepareLight } from './light/radiance.js';
 // stage.js turns such a description into a playable scene.
 const PLACES = { ward: () => import('./ward/index.js'), home: () => import('./home/index.js'),
   bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js') };
+// The real drive home (docs/WORLD.md): only with ?place=drive as long as DRIVE is off
+export const DRIVE = false; if (DRIVE || new URLSearchParams(globalThis.location?.search || '').get('place') === 'drive') PLACES.drive = () => import('./drive/index.js');
 // Some places work out their land when their modules are first read. early(): those modules one at a time, with a frame between them, while another place is played (the long ones wait by themselves between frames)
 const LAND = { bush: [() => import('./bush/plan.js'), () => import('./bush/layout.js')], park: [() => import('./park/plan.js'), () => import('./park/layout.js')],
   road: [() => import('./park/plan.js'), () => import('./road/layout.js')] };
