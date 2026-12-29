@@ -23,8 +23,10 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   // who is about just now; the parents and the staff arrive after the place has opened
   function gather() {
     let c = id() === 'home' ? game.family?.() : id() === 'ward' ? npcs() : id() === 'park' ? stage.folk?.gardener : id() === 'road' ? stage.folk?.crew : id() === 'bush' ? folk?.ready?.crew : null; if (id() === 'park' && c && folk?.ready) c = both(c, folk.ready.crew); const l = c && WHO[id()].map(k => c.of(k)).filter(Boolean); if (!c || !l.length) return false; if (l.length === list.length && l.every((n, i) => n === list[i])) return true; crew = c; list = l;
-    for (const n of list) { if (n.crowd) continue; const own = id() === 'ward' && CAST.find(c => c.id === n.id) || n.def; n.crowd = { act: null, k: 0, was: null, till: 0, shove: 0, sx: 0, sz: 0, follow: 0, base: { x: own.x, z: own.z, yaw: own.yaw, pose: n.def.pose, opts: n.def.opts } }; if (n.own) { const old = n.own.update; n.own.update = (m, s) => { old?.call(n.own, m, s); if (n.crowd) pose(n, s); }; n.crowd.off = () => { n.own.update = old; }; } } return true;
+    for (const n of list) { if (n.crowd) continue; const own = id() === 'ward' && CAST.find(c => c.id === n.id) || n.def; n.crowd = { act: null, k: 0, was: null, till: 0, shove: 0, sx: 0, sz: 0, follow: 0, base: { x: own.x, z: own.z, yaw: own.yaw, pose: n.def.pose, opts: n.def.opts } }; if (n.own) { const old = n.own.update; n.own.update = (m, s) => { old?.call(n.own, m, s); if (n.crowd) pose(n, s); }; n.crowd.off = () => { n.own.update = old; }; } } if (!phone) makePhone(true); return true;
   }
+  // there before anybody rings, or its shader would be built in the frame it is first seen in
+  function makePhone(soon) { const s = stage, m = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.145, 0.07), new THREE.MeshStandardMaterial({ color: '#1d2226', roughness: 0.4 })); m.castShadow = m.receiveShadow = false; phone = { o: m, of: null }; s.lighting.adopt(m); if (soon) forge.build(s.scene, forge.meshes(m), turnWhile(() => stage === s), { whole: false }).catch(e => { if (e !== CANCELLED) console.error('ward: the telephone', e); }); }
   // two sets of people treated as one
   const both = (a, b) => { const of = n => n.of === b ? b : a; return { of: k => a.of(k) || b.of(k), go: (n, ...r) => of(n).go(n, ...r), place: (n, ...r) => of(n).place(n, ...r), pose: (n, ...r) => of(n).pose(n, ...r) }; };
   // strangers out for a walk; made once everything else here is
@@ -126,7 +128,7 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })); o.castShadow = o.receiveShadow = false; o.userData.dynamic = true; stage.lighting.adopt(o); o.position.set(n.def.x + 0.62, 0.70, n.def.z); throwOver = { o, k: 0, x: n.def.x }; stage.scene.add(o);
   }
   function hold(n, B, k) {
-    if (!phone) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.145, 0.07), new THREE.MeshStandardMaterial({ color: '#1d2226', roughness: 0.4 })); m.castShadow = m.receiveShadow = false; phone = { o: m, of: null }; stage.lighting.adopt(m); }
+    if (!phone) makePhone();
     if (phone.of !== n) { phone.of = n; n.o.add(phone.o); } n.o.updateWorldMatrix(true, false); B.middle_01_r.updateWorldMatrix(true, false); B.head.updateWorldMatrix(true, false); v.setFromMatrixPosition(B.middle_01_r.matrixWorld); n.o.worldToLocal(v); w.setFromMatrixPosition(B.head.matrixWorld); n.o.worldToLocal(w); phone.o.visible = k > 0.5; const g = Math.sign(v.x - w.x) || -1; phone.o.position.set(w.x + g * 0.094, w.y + 0.01, w.z + 0.04); phone.o.rotation.set(-0.45, 0, g * -0.10);
   }
 

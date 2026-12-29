@@ -2,7 +2,7 @@
 // gaps between frames, all that is not needed yet (settle).
 // A Home refresh finishes graphics setup under the loading screen before movement starts.
 // Later journeys (go): the picture of the place, its real view standing still under a bar until everything is ready (ripen), then it comes alive. A place that was left a short time ago is still there (js/places/kept.js).
-import { prepareExits } from './places/prefetch.js';
+import { prepareExits, paintExits } from './places/prefetch.js';
 import * as THREE from 'three';
 import { EYE_HEIGHT, PLAYER_RADIUS } from './layout.js';
 import { createSettings, createResolution } from './engine/settings.js';
@@ -26,7 +26,7 @@ import { heroIs, heroNow } from './people/index.js';
 import { context } from './audio/context.js';
 
 const boot = window.__boot, query = new URLSearchParams(location.search), $ = s => document.querySelector(s), mark = n => performance.mark('ward:' + n);
-const breathe = () => turn(true);
+const breathe = () => turn(true), openAir = place => Object.values(place.rooms).every(r => r.open);
 const WORDS = { ward: { rooms: 'Painting the walls', things: 'Making the beds', light: 'Letting the daylight in', ready: 'Signing you in' }, home: { rooms: 'Moving the walls', things: 'Finding the furniture', light: 'Letting the afternoon in', ready: 'Wiping your feet' }, bush: { rooms: 'Growing the trees', things: 'Laying the track', light: 'Letting the morning in', ready: 'Tying your laces' }, park: { rooms: 'Mowing the lawn', things: 'Putting out the benches', light: 'Letting the afternoon in', ready: 'Finding the gate' }, road: { rooms: 'Digging the hole', things: 'Putting the cones out', light: 'Letting the morning in', ready: 'Walking round the hole' }, station: { rooms: 'Rain on the roof', things: 'Somebody finds a blanket', light: 'Turning the lamps down', ready: 'The kettle clicks off' }, unit: { rooms: 'Opening the curtains', things: 'Somebody puts the kettle on', light: 'The rain moves off', ready: 'Toast, by the smell of it' } };
 
 async function start() {
@@ -98,13 +98,13 @@ async function start() {
       progress: async (step, k, part) => { say(k, words[step] + (part === undefined ? '' : ` ${Math.round(part * 100)}%`)); if (part === undefined) { mark(step); await breathe(); } } });
     if (asked) { mark('waiting'); heroIs(await asked); mark('asked'); work.covered = true; if (save.data.place && known(save.data.place) !== place.id) { s.dispose(); stage = null; return enter(await loadPlace(save.data.place), 'start', say); } }
     const { twin, lighting, cutaway } = s, saved = at === 'saved' && save.data.place === place.id && save.data.at, spot = saved || spotOf(place, at), body = player.enter(scene, s.world, spot);
-    rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; const adopt = lighting.adopt; lighting.adopt = (o, opts) => { twin.paintPerson(o); return adopt(o, opts); };
+    rig.setPlace(place.bounds, openAir(place)); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; const adopt = lighting.adopt; lighting.adopt = (o, opts) => { twin.paintPerson(o); return adopt(o, opts); };
     lighting.setPlayer(body.object);
     // nothing that falls over may land on anyone
     const people = () => [{ x: player.pos.x, z: player.pos.z, r: PLAYER_RADIUS + 0.03 }, ...(npcs?.list || []).filter(n => n.here).map(n => ({ x: n.def.x, z: n.def.z, r: 0.3 })), ...game.bodies(), ...(story?.bodies() || []), ...(wild?.bodies?.() || [])];
     s.people = people; folkNow = () => people().slice(1); twin.start({ scene, renderer, camera, physics: s.world, player, cutaway, people, keyTarget: s.lighting.keyTarget, relight: place.relight }); stage = s;
     // whoever was met over there stands here for a moment, and runs for home
-    let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.keeper; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw, kind: k.mob.kind } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw, fright.kind); fright = null; } } }); s.mark(); s.home = place;
+    let fright = null; if (place.keeper) twin.on(ev => { const k = game.fight.host; if (ev.type === 'switch' && ev.to === 'real') { if (ev.phase === 'start') fright = k?.met && (!k.rival || k.gone) ? { x: k.mob.x, z: k.mob.z, yaw: k.mob.yaw, kind: k.mob.kind } : null; else if (ev.phase === 'end' && fright && wild && !place.rival) { wild.bear.put(fright.x, fright.z, fright.yaw); wild.bear.flee(); fright = null; } else if (ev.phase === 'end' && fright && wild?.thief) { wild.thief(player.pos, rig.yaw, fright.kind); fright = null; } } }); s.mark(); s.home = place;
     await game.enter(s, body); await story?.enter(s);
     const all = twin.sim.world === 'magic' || worldNow() === 'magic', third = chosen === 'third' && !story?.active && !story?.eyes && !game.faint.eyes;
     if (all || third || story?.active || story?.needs) { await say(0.84, 'Waking the others'); if (travels && !all && !story?.active && !story?.needs) await clothe(s, turn); else await flesh(s, turn); if (all) {
@@ -146,7 +146,7 @@ async function start() {
   async function back(h, at) {
     const place = h.s.home, was = left(place), s = h.s = Object.defineProperties({}, Object.getOwnPropertyDescriptors(h.s)); ripe = null; ({ scene, mirror, wild } = h); unpack(h.uniforms); unpackLook(h.look); pool.unpack(h.people); forge.unpack(h.made); s.place = place;
     s.back({ world: worldOf(place, was), away: save.away(place.id) }); const spot = spotOf(place, at), body = player.back(h.body, s.world, spot), here = scene; stage = s; bodily = s; folkNow = () => s.people().slice(1);
-    rig.setPlace(place.bounds); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; await game.enter(s, body); await story?.enter(s); if (h.looks !== heroNow()) await redress();
+    rig.setPlace(place.bounds, openAir(place)); rig.yaw = spot.yaw ?? 0; rig.pitch = 0; await game.enter(s, body); await story?.enter(s); if (h.looks !== heroNow()) await redress();
     await folk(s, here, turn); mark('people'); await game.arm(turn); mark('armed'); if (s.twin.open) { await story?.grown?.(s); mark('grown'); await game.warm(forge, turn, mirror?.target); mark('open'); } await game.settle(turn); await story?.settle?.(turn);
     size.w = 0; resize(true); applyFx(); rig.setView(rig.view); s.lighting.setView?.(rig.view); rig.snap(); rig.update(0, player.pos, player.bob); player.update(0, { x: 0, y: 0 }, rig.yaw);
     await renderer.compileAsync(scene, camera); game.begin(); save.write(); snap = true; step(0); draw1(); mark('seen'); ripe = s; return s;
@@ -189,9 +189,10 @@ async function start() {
   // All the work that is left, while the place stands still
   async function ripen(s, bar) {
     const now = turnWhile(() => stage === s && !lost);
-    try { await flesh(s, now); bar.reach('people'); await other(s, now, bar); bar.reach('open'); await s.twin.pieces(now); await game.settle(now); await story?.settle?.(now); await renderer.compileAsync(scene, camera); ripe = s; mark('settled'); bar.reach('settled'); }
+    try { await flesh(s, now); bar.reach('people'); await other(s, now, bar); bar.reach('open'); await s.twin.pieces(now); await game.settle(now); await story?.settle?.(now); await renderer.compileAsync(scene, camera); ripe = s; await exitsPainted(s, now); mark('settled'); bar.reach('settled'); }
     catch (e) { if (e !== CANCELLED) console.error('ward: not everything could be made ready', e); if (stage === s && !s.twin.open) s.twin.close(); }
   }
+  const exitsPainted = (s, turn) => paintExits(s.place.doors, quality, turn, id => kept.has(id));
   // What can wait, in the order in which it may be wanted.
   function settle(s, next) {
     // still: also waits while a scene is told at home, unless the scene itself needs the other world
@@ -300,7 +301,7 @@ async function start() {
       boot.step(text, fraction, 800);
     } });
     if (!lost) { snap = true; step(0); draw1(); }
-  }
+  } else if (stage.place.id !== 'ward') await exitsPainted(stage, turn);
 
   window.__ward = { story, forge, get settled() { return settled; }, get kept() { return kept; },
     get scene() { return scene; }, camera, renderer, player, rig, input, walk, settings, game, supports, step, setView: choose, act, stats, go, draw: draw1,

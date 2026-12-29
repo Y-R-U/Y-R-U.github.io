@@ -1,6 +1,7 @@
 // Prepare unattached props only. Mounting another live world here would overwrite
 // the active world's lighting, terrain, player and simulation registries.
 import { detail, setDetail } from '../props/geo.js';
+import { early, placeIds } from './index.js';
 
 const pending = new Map();
 const idle = () => new Promise(resolve => {
@@ -15,19 +16,37 @@ export function takeProps(place, quality) {
   return new Map();
 }
 
+function entryOf({ id, placements }, quality) { const e = pending.get(id) || { quality, placements, items: new Map(), bytes: 0 }; pending.set(id, e); return e; }
+function make(place, p, quality) { const old = detail(); try { return place.buildProp(p.type, { quality, variant: p.variant }); } finally { setDetail(old); } }
+function weigh({ object }) { let n = 0; object.traverse(o => { if (o.geometry) n += [o.geometry.index, ...Object.values(o.geometry.attributes)].reduce((s, a) => s + (a?.array.byteLength || 0), 0); }); return n; }
+const keep = (e, p, made) => { e.items.set(p, made); return weigh(made); };
+const budget = quality => (navigator.deviceMemory <= 2 || quality === 'low') ? 0 : (navigator.deviceMemory <= 4 ? 6 : 12) * 1048576;
+const off = new URLSearchParams(location.search).get('ahead') === 'off';
+// Too long for a frame, so they are made while the bar is still up: pictures that props of a place need and that are painted in one go, and the first of these props.
+const PAINTED = { bush: ['bleaf', 'bsign'], park: ['pleaf', 'psign', 'phedge'], road: ['rsign'], home: ['wood', 'art'] };
+const LONG = { ward: ['bed', 'sink'], park: ['topiary'] };
+export async function paintExits(doors, quality, turn, skip = () => false) {
+  if (off || !budget(quality)) return;
+  for (const to of new Set(doors.map(d => d.to))) {
+    if (!PAINTED[to] && !LONG[to] || !placeIds.includes(to) || skip(to)) continue;
+    try {
+      const place = await early(to, turn), { mat } = await import('./kit.js'); for (const name of PAINTED[to] || []) { mat(name); await turn(true); }
+      if (LONG[to]) { await place.prepare?.().things; const e = entryOf(place, quality); for (const type of LONG[to]) { const p = place.placements.find(q => q.type === type); if (p && !e.items.has(p)) { e.bytes += keep(e, p, make(place, p, quality)); await turn(true); } } }
+    } catch (e) { if (typeof e === 'symbol') throw e; console.warn('Exit pictures', to, e); }
+  }
+}
+
 export async function prepareExits(exits, quality, active) {
-  const limit = (navigator.deviceMemory <= 2 || quality === 'low') ? 0 :
-    (navigator.deviceMemory <= 4 ? 6 : 12) * 1048576;
+  const limit = budget(quality);
   for (const id of pending.keys()) if (!exits.has(id)) pending.delete(id);
-  if (!limit || new URLSearchParams(location.search).get('ahead') === 'off') return;
+  if (!limit || off) return;
   let total = 0;
   for (const e of pending.values()) total += e.bytes;
   for (const place of exits.values()) {
     if (!active() || total >= limit) return;
     const { id, placements, buildProp } = place;
     if (!buildProp) continue;
-    const e = pending.get(id) || { quality, placements, items: new Map(), bytes: 0 };
-    pending.set(id, e);
+    const e = entryOf(place, quality);
     try {
       await place.prepare?.().things;
       let start = -Infinity;
@@ -39,16 +58,7 @@ export async function prepareExits(exits, quality, active) {
           if (slot && slot.timeRemaining() < 2) continue;
           start = performance.now();
         }
-        const old = detail();
-        let result;
-        try { result = buildProp(p.type, { quality, variant: p.variant }); }
-        finally { setDetail(old); }
-        let bytes = 0;
-        result.object.traverse(o => {
-          if (!o.geometry) return;
-          bytes += o.geometry.index?.array.byteLength || 0;
-          for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
-        });
+        const result = make(place, p, quality), bytes = weigh(result);
         if (total + bytes > limit) return;
         e.items.set(p, result);
         total += bytes;

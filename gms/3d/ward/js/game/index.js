@@ -33,8 +33,8 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   const skills = createSkills(D.skills, (s, level) => { if (s.id === 'gathering') bag.refresh(); ui.gain('level', s.name, level); book?.news(s.id); tell('level', { skill: s.id, level }); sound('level', s.id); for (const d of SPELLS) if (d.skill === s.id && d.level === level) ui.gain('learnt', d.name); }), harm = createHarm(D.harm);
   const unlocks = createUnlocks({ data: D, old: !save.isNew, show: (n, shown) => { const i = ui.lock(unlocks.has); if (shown) ui.born(n); if (n === 'tool') fight.plain = false; if (n === 'book' && twin?.world === 'magic') book?.show(true); return i; }, note: t => ui.note(t, true), sound: (n, d) => sound(n, d) });
   const said = {
-    hit: r => { sound('hit', r); if (r.dealt >= 0.5) pops.hurt(r.mob, r.dealt, r.heavy || r.defeated, rig.camera, size.w, size.h); }, thing: e => { episode.touched(e.id); sound('smash', e); }, beaten: m => { const l = skills.level, boss = !!m.def?.boss;
-      const find = loot(m.kind, boss, l('gathering'));
+    hit: r => { sound('hit', r); if (r.dealt >= 0.5) pops.hurt(r.mob, r.dealt, r.heavy || r.defeated, rig.camera, size.w, size.h); }, thing: e => { episode.touched(e.id); sound('smash', e); }, beaten: m => { const l = skills.level, boss = !!m.def?.boss || !!m.prize;
+      const find = loot(m.prize ? 'strong' : m.kind, boss, l('gathering'));
       const count = (boss && step(l, 'gathering', 'crown') || Math.random() < second(l)) ? 2 : 1;
       let kept = 0;
       for (let i = 0; i < count; i++) if (bag.add(find)) kept++; else bag.leave(find, 1, m);
@@ -53,8 +53,8 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   };
   // the bear of the ring. game.on('say', { who, group, index, text }): every line he speaks, for a voice to be put to it
   said.keeper = e => {
-    const foe = !!fight.keeper?.rival, who = fight.keeper?.mob.kind || 'keeper'; sound(who + ':' + e.type, e); tell('keeper', e); lair.on(e);
-    if (e.type === 'line') { ui.line(fight.keeper.mob.def.name, e.text); tell('say', { who, group: e.when, index: e.index, text: e.text }); }
+    const foe = !!e.at?.rival, who = e.at?.kind || 'keeper'; sound(who + ':' + e.type, e); tell('keeper', e); lair.on(e);
+    if (e.type === 'line') { ui.line((e.at || fight.host.mob).def.name, e.text); tell('say', { who, group: e.when, index: e.index, text: e.text }); }
     if (foe) return;
     if (e.type === 'dodge') { pops.word(MISSED[missed++ % MISSED.length], 'miss', { x: e.bear.x, y: land.at(e.bear.x, e.bear.z) + 2.6, z: e.bear.z }, rig.camera, size.w, size.h); tips.say('open'); }
     if (e.type === 'respect') { episode.beat(); skills.gain('will', 60); skills.gain('beastlore', 40); }
@@ -123,8 +123,8 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     if (!real && !fight.engaged && !fight.down && !game.happen.peace() && !game.happen.offer(p)?.top) {
       const s = fight.sleepers.find(q => { const t = twin.sim.get(q.twin); return t && t.step < 3 && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach + 2; }), t = s && twin.sim.get(s.twin), k = fight.keeper; if (s) tips.say('king');
       if (s && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach) return rouse(dt, { text: 'Wake him', hold: true, wake: s.twin }, () => { sound('wake', s); fight.wake(s.twin); });
-      if (k?.asleep && !k.rival && !challenger()) { const d = Math.hypot(k.mob.x - p.x, k.mob.z - p.z); if (d > TUNE.keeper.near + 3) greeted = false; else if (d < TUNE.keeper.near && !greeted) { greeted = true; tell('keeper', { type: 'talk', what: 'talk', level: fighter(), need: TUNE.keeper.challenge }); } }
-      else if (k?.asleep && k.near(p)) return rouse(dt, { text: k.offer || 'Wake him', hold: true, wake: 'keeper', keeper: true, foe: k.rival }, () => { if (!k.rival || k.solo) { for (const m of [...fight.mobs.list]) if (!k.guests || !m.guest) { if (m.twin) twin.veil(m.twin, false); if (k.guests) fight.mobs.remove(m); } if (!k.guests) fight.mobs.clear(); } k.wake(); if (!k.rival) { const x = p.x - k.mob.x, z = p.z - k.mob.z, d = Math.hypot(x, z) || 1, back = Math.max(0, TUNE.keeper.room - d); player.push(x / d * back, z / d * back); } });
+      const h = fight.host; if (h?.asleep && !h.rival && !challenger()) { const d = Math.hypot(h.mob.x - p.x, h.mob.z - p.z); if (d > TUNE.keeper.near + 3) greeted = false; else if (d < TUNE.keeper.near && !greeted) { greeted = true; tell('keeper', { type: 'talk', what: 'talk', level: fighter(), need: TUNE.keeper.challenge }); } }
+      if (k?.asleep && k.near(p) && (k.rival || challenger())) return rouse(dt, { text: k.offer || 'Wake him', hold: true, wake: 'keeper', keeper: true, foe: k.rival }, () => { if (!k.rival || k.solo) { for (const m of [...fight.mobs.list]) if (!k.guests || !m.guest) { if (m.twin) twin.veil(m.twin, false); if (k.guests) fight.mobs.remove(m); } if (!k.guests) fight.mobs.clear(); } k.wake(); if (!k.rival) { const x = p.x - k.mob.x, z = p.z - k.mob.z, d = Math.hypot(x, z) || 1, back = Math.max(0, TUNE.keeper.room - d); player.push(x / d * back, z / d * back); } });
     }
     // what a happening asks for comes before mess lying next to it; a thumb that is already at work goes on
     const ask = fight.engaged || fight.down || holding && !offer?.first && !offer?.low ? null : game.happen.offer(p), first = ask?.low ? null : ask;

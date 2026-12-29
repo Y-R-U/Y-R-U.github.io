@@ -16,7 +16,7 @@ export async function createWalks(K) {
   const { rec, D, game, player, rig, ops, sound } = K, F = new THREE.Vector3(), V = new THREE.Vector3(), L = await fetch(new URL('./lines.json', import.meta.url)).then(r => r.json()); K.learn(L, 'walks');
   const done = rec.done, life = createLife(Object.entries(L.scenes.marjorie).map(([id, l]) => ({ id, ...l })), rec.said ||= {}); for (const k of ['mumdaily', 'daddaily']) K.home().lines.push(...Object.entries(L.scenes[k]).map(([id, l]) => ({ id, ...l })));
   let stage = null, cast = null, offs = [], t = 0, tick = 0, ready = false, making = null, trial = null, soon = 0, mute = null, sitting = false, props = {}, hand = null, busyTill = 0;
-  const at = () => stage?.place.id, hero = () => player.pos, clock = () => D.clock, beat = () => rec.how === 'won' && !!done.old, next = () => at() === 'bush' ? BUSH.find(s => !done[s] && (s !== 'stranger' || beat())) : ROAD.find(s => !done[s]), bear = () => K.wild()?.bear, folk = () => stage?.folk, merv = () => folk()?.gardener, M = () => merv()?.of('gardener'), marj = () => cast?.of('stranger'), keeper = () => game.fight.keeper;
+  const at = () => stage?.place.id, hero = () => player.pos, clock = () => D.clock, beat = () => rec.how === 'won' && !!done.old, next = () => at() === 'bush' ? BUSH.find(s => !done[s] && (s !== 'stranger' || beat())) : ROAD.find(s => !done[s]), bear = () => K.wild()?.bear, folk = () => stage?.folk, merv = () => folk()?.gardener, M = () => merv()?.of('gardener'), marj = () => cast?.of('stranger'), keeper = () => game.fight.host;
   const family = () => K.home().family, watch = () => K.eye(), feel = (n, mood) => { if (n) { n.mood = mood; n.person.face?.feel(mood); } }, toward = n => Math.atan2(hero().x - n.def.x, hero().z - n.def.z);
   const RINGED = { how: () => at() === 'park' ? rec.how2 : rec.how, told: () => rec.tone.thursday, merv: () => rec.tone.merv, did: null };
   const holds = name => { if (name === 'ready') return game.challenger; const [a, b] = name.split(':'); if (!b) return undefined; if (a === 'works') return !!D.places.park && !!D.places.road === (b === 'seen'); if (a === 'did') return b === 'headlock' ? !!done.bin && rec.how2 !== 'passed' : !!done[b === 'track' ? 'bridge' : b]; return a in RINGED ? RINGED[a]() === b : undefined; };
@@ -118,6 +118,7 @@ export async function createWalks(K) {
     const [a, b] = [c.steps.findIndex(x => x.say), c.steps.findIndex(x => x.do === 'oldSleeps')]; return [...c.steps.slice(0, a), { do: i === PESTER.length ? 'breathes' : 'turnsAway' }, { wait: i === PESTER.length ? 2.2 : 3.2 }, ...c.steps.slice(b)];
   }
   function met(e) {
+    if (e.at?.kind === 'log') return;
     if (e.type === 'talk' && at() === 'bush' && !K.running() && !stage.twin.switching) { if (!done.old) { if (done.ring) begin('old'); } else if (nag < PESTER.length + 4) begin('mock'); return; }
     if (!trial || K.running() && e.type !== 'pass') return; const T = trial; if (e.type === 'wake') { T.woke = true; T.at = T.home = 0; }
     if (T.bear) { if (e.type === 'respect') T.how = 'won'; if (e.type === 'pass') T.at = t + 3.3; if (e.type === 'out' && !T.how) T.how = 'lost'; if (e.type === 'sleep') { T.at = t + 0.9; T.how ||= 'passed'; } } else { if (e.type === 'flee') { T.how = 'won'; T.home = t + 5.5; } if (e.type === 'sleep' && !T.how) T.home = t + 4; }

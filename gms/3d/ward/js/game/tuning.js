@@ -32,7 +32,7 @@ export const TUNE = {
   faint: { sink: 1.5, lie: [2.4, 0.9], rise: [1.5, 1.1], again: 600, patience: 4.5, words: 2.2 },
   // too strong for the hero (js/game/dire.js): so many levels above what suits him (cast.js, fit) for one alone, for each of two, three, four that keep together within `near` metres. Measured with bots.js: there he mostly loses.
   // boss: below this hero level he does as well. see: from how far the hero remarks on it, metres; every: seconds before the same camp is worth another remark
-  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4, foreman: 13, swan: 12 }, see: 13, every: 900 },
+  dire: { over: [7.5, 4.8, 2.8, 2.2], near: 8, boss: { king: 10, emperor: 4, foreman: 13, swan: 12, log: 9 }, see: 13, every: 900 },
   hero: { health: 100, perLevel: 1.2, regenAfter: 6, regen: 4, wake: 0.6, venomRate: 1.6, taken: 0.85, pushed: 0.55, radius: 0.24 },
   pace: 1.2,                          // how much quicker feet are in the other world
   strike: {
@@ -69,6 +69,8 @@ export const TUNE = {
   foes: { near: 11, far: 18, rise: 0.36, later: [8, 0.27], big: 0.3, kinds: 0.6 },
   // fires that belong to somebody (positions: CAMPS in js/skins/magic/bush/scenery.js). Near one, those who come are its owners: how many, and between which levels, though never more than the hero is ready for
   // from the hero's overall level `grow` on they keep up with him: around the level that suits him plus `lean` (below nought: many and easy, well above: few and hard), `late` of them; `lean` comes on over the first four levels
+  // a company far too strong, in the same corner for good (js/game/strong.js). show, near: from how far their fire is seen and they are there; again: minutes they stay away once beaten; lump: experience on top for each; dmg, hp: times what others of their level have, so that there is time to walk away
+  strong: { show: 42, near: 19, leash: 4.5, dmg: 0.72, hp: 1.3, sight: 5.5, hearing: 2.4, again: 20, lump: 260, bush: { x: -29, z: -1.5, who: [['thorn', 18], ['rat', 17], ['rat', 16]] }, park: { x: 32.5, z: 17, who: [['thorn', 18], ['rat', 17], ['thorn', 17]] }, road: { x: 28, z: 0.5, who: [['thorn', 20], ['rat', 18], ['thorn', 18]] } },
   camps: { grow: 6, near: 15, round: 7.5, bush: [{ id: 'gully', x: 1.5, z: 7.8, n: [2, 3], level: [2, 3], lean: -2, late: [3, 4] }, { id: 'ford', x: 15.9, z: -0.1, n: [2, 3], level: [2, 3], lean: -0.5, late: [2, 3] }, { id: 'grove', x: -19.1, z: -12.5, n: [2, 3], level: [3, 5], lean: 0.6, late: [2, 3] }, { id: 'upper', x: 6.2, z: -18.7, n: [2, 3], level: [3, 5], lean: 2.5, late: [2, 2] }],
     // two small fires in the yard at home, once there is a choice to make: `reach`: only from so near; anywhere else whoever likes comes. mix: not all of one kind
     home: [{ id: 'hedge', x: -5.7, z: 8.3, round: 9, reach: 3.4, mix: true, level: [1, 3], lean: -2, late: [3, 4] }, { id: 'shed', x: 5.7, z: 8.0, round: 9, reach: 3.4, mix: true, level: [2, 5], lean: 2.2, late: [2, 2] }],

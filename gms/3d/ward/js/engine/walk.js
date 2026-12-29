@@ -23,7 +23,7 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
     for (let t = 0; t < 90; t += 0.06) {
       const nx = o.x + d.x * t, nz = o.z + d.z * t, y = o.y + d.y * t - land.at(nx, nz); if (y > WALL && d.y >= 0) return null; if (flat * t > FAR && rig.blend < 0.5) return { x, z };
       if (y < WALL) {
-        for (const c of crowd) if (y < 1.85 && y > 0 && Math.hypot(nx - c.x, nz - c.z) < c.r) return { x: c.x, z: c.z, at: c, near: 0.75 + c.r };
+        for (const c of crowd) if (y < (c.h || 1.85) && y > 0 && Math.hypot(nx - c.x, nz - c.z) < c.r) return { x: c.x, z: c.z, at: c, near: 0.75 + c.r };
         // a wall between the eyes and the hero has been cut away, so only those behind the hero's own room count
         let wall = false; for (const q of solid) if (y < q.h && rectDistance(q.r, nx, nz) <= 0) { if (!q.e) wall = true; if (!q.e && !inside && !q.r.h) continue; if (q.e && rectDistance(q.r, p.x, p.z) < s.world.radius * 0.5) continue; return { x, z, at: q.e ? { x: q.r.x, z: q.r.z } : null }; }
         inside ||= !wall && indoors && nx > b[0] && nx < b[2] && nz > b[1] && nz < b[3];

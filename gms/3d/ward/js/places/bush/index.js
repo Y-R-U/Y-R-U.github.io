@@ -21,6 +21,7 @@ addMaterial('bsign', () => new THREE.MeshStandardMaterial({ map: signs(plan), ve
 const LIZARDS = [[23.4, -22.6, 0.9], [-7.4, -19.9, -1.2], [4.4, 14.6, 2.0]].map(([x, z, yaw]) => { const k = plan.ROCKS.find(r => r.block && r.x === x && r.z === z), y = plan.landAt(x, z), top = y + k.r * k.sy * (1 - k.sink * 1.6) + k.r * k.sy * 0.93; return { at: [x, top, z], hide: [x + Math.sin(yaw + 2.4) * k.r * 1.15, y - 0.05, z + Math.cos(yaw + 2.4) * k.r * 1.15], yaw }; });
 const list = PLACEMENTS.filter(p => PROPS[p.type]), have = new Set(list.map(p => p.type + p.bay));
 const buildProp = propBuilder(PROPS, KINDS_BUSH);
+const LOGS = list.filter(p => p.type === 'hollowlog').map(p => ({ x: p.x, z: p.z, yaw: p.rot + Math.PI / 2 })), LAMP = list.findLast(p => p.type === 'termite'), NEST = LAMP.bay, ACROSS = (() => { const L = plan.PATHS.find(p => p.id === 'track').line, d = q => Math.hypot(q[0] - 4.6, q[1] + 17.3); let i = 1; for (let k = 1; k < L.length - 1; k++) if (d(L[k]) < d(L[i])) i = k; return { x: L[i][0], z: L[i][1], yaw: Math.atan2(L[i + 1][0] - L[i - 1][0], L[i + 1][1] - L[i - 1][1]) + Math.PI / 2 - 0.3 }; })();
 export default {
   buildProp,
   id: 'bush', title: 'Mulga Creek Walk', bounds: BOUNDS, seed: 11, relight: false, first: null,
@@ -32,6 +33,9 @@ export default {
   skin: async () => (await import('../../skins/magic/bush/index.js')).skin,
   // the bear who sleeps in the stone ring over there
   async keeper(o) { const [{ createGuardian }, { skin, MOON }] = await Promise.all([import('../../mobs/bear/index.js'), import('../../skins/magic/bush/index.js')]); await grown(() => import('../../mobs/bear/model.js').then(m => m.body)); return createGuardian({ ...o, groundAt, ...skin.keeper, light: skin.mobLight, shade: MOON }); },
+  // three logs between the creek and the track (js/mobs/log), a long way from the ring. Beaten, one of them lies across the track
+  async other(o) { const [{ createHollowLog }, { skin, MOON }] = await Promise.all([import('../../mobs/log/index.js'), import('../../skins/magic/bush/index.js')]); return createHollowLog({ ...o, groundAt, homes: LOGS, rest: ACROSS, light: skin.mobLight, shade: MOON }); },
+  lair: { id: 'log', lamp: 'termite' + NEST, leaves: t => 'hollowlog' + (t.lay + 1), rest: ACROSS, veil: ['hollowlog1', 'hollowlog2', 'hollowlog3'], blink: async () => (await import('./termites.js')).createTermites(), candle: async () => (await import('../../mobs/candle.js')).createCandle({ x: LAMP.x, y: groundAt(LAMP.x, LAMP.z) + 0.93, z: LAMP.z }) },
   mobs: [{ kind: 'thorn', twin: 'bottlebrush2', level: 2 }, { kind: 'rat', twin: 'parkbin2', level: 2 }, { kind: 'thorn', twin: 'teatree4', level: 3 }, { kind: 'mouse', twin: 'logbench3', level: 3 }, { kind: 'thorn', twin: 'bottlebrush4', level: 4 }, { kind: 'rat', twin: 'rotlog1', level: 4 },
     // near the four fires over there (skins/magic/bush/scenery.js): gully, ford, the grove, the upper track. The first six above are the first meeting, see js/game/tuning.js
     { kind: 'thorn', twin: 'dogwood5', level: 2 }, { kind: 'rat', twin: 'treefern2', level: 3 }, { kind: 'thorn', twin: 'dogwood10', level: 3 }, { kind: 'rat', twin: 'treefern6', level: 4 },

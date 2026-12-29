@@ -71,10 +71,10 @@ function lids(g, fold, red) {
 function flatLids(h, k) { h.save(); h.scale(k, k); h.filter = 'blur(1px)'; h.fillStyle = '#8080ff'; for (const [m, s] of [[300, 1], [212, -1]]) { h.beginPath(); for (let x = -16; x <= 19; x++) h.lineTo(m + s * x, lid(FOLD, x) - 0.5); for (let x = 19; x >= -16; x--) h.lineTo(m + s * x, lid(EDGE, x) + 1.5); h.fill(); } h.restore(); }
 // dark skin: the painted picture is far too deep to be lit; the cheeks get this colour and everything else keeps its distance to them
 const DEEP = { dark: [127, 96, 80], deep: [104, 78, 65] };
-function deepen(g, to) {
+async function deepen(g, to, turn = null) {
   const c = [0, 0, 0]; for (const [x, y] of [[236, 96], [150, 220], [330, 220]]) { const f = g.getImageData(x, y, 36, 24).data; for (let i = 0; i < f.length; i += 4) for (let j = 0; j < 3; j++) c[j] += f[i + j] * 4 / f.length / 3; }
   const L = to.map((t, j) => Uint8ClampedArray.from({ length: 256 }, (_, v) => t * (v / c[j]) ** (v > c[j] ? 0.8 : 0.72)));
-  for (const r of [[0, 0, 512, 340], [0, 340, 400, 172]]) { const d = g.getImageData(...r), p = d.data; for (let i = 0; i < p.length; i += 4) for (let j = 0; j < 3; j++) p[i + j] = L[j][p[i + j]]; g.putImageData(d, r[0], r[1]); }
+  for (const r of [[0, 0, 512, 340], [0, 340, 400, 172]]) { const d = g.getImageData(...r), p = d.data; for (let i = 0; i < p.length; i += 4) for (let j = 0; j < 3; j++) p[i + j] = L[j][p[i + j]]; g.putImageData(d, r[0], r[1]); await turn?.(); }
 }
 // an empty corner of the picture: upper row above, lower row below
 export const TEETH = [456, 102, 52, 44];
@@ -93,27 +93,27 @@ function badge(g, [x, y, w, h], name, role) {
 }
 
 // plain dark cloth and black shoes out of jeans: the folds stay, the wash goes
-function uniform(g, r, col) {
+async function uniform(g, r, col, turn = null) {
   const k = new THREE.Color(col).convertLinearToSRGB(), rgb = [k.r * 255, k.g * 255, k.b * 255];
-  for (const n of ['ll', 'lr']) { const d = g.getImageData(...r[n]), p = d.data; let sum = 0; for (let i = 0; i < p.length; i += 4) sum += p[i + 1]; sum /= p.length / 4; for (let i = 0; i < p.length; i += 4) { const l = Math.min(1.12, 0.45 + 0.55 * Math.sqrt(p[i + 1] / sum)); for (let j = 0; j < 3; j++) p[i + j] = rgb[j] * l; } g.putImageData(d, r[n][0], r[n][1]); }
+  for (const n of ['ll', 'lr']) { const d = g.getImageData(...r[n]), p = d.data; let sum = 0; for (let i = 0; i < p.length; i += 4) sum += p[i + 1]; sum /= p.length / 4; for (let i = 0; i < p.length; i += 4) { const l = Math.min(1.12, 0.45 + 0.55 * Math.sqrt(p[i + 1] / sum)); for (let j = 0; j < 3; j++) p[i + j] = rgb[j] * l; } g.putImageData(d, r[n][0], r[n][1]); await turn?.(); }
   tint(g, r.shoe, '#55565e');
 }
 export async function atlas({ sex, outfit, file, P, C, eyeCol, hairCol, skin, brow, stubble, aged, colors, lod, turn }) {
   const [src, tone] = SKINS[skin] || SKINS.light, tex = aged && src !== 'dark' ? 'old' : src === 'light' && sex === 'woman' ? 'fair' : src;
   const [sk, skn, cl, cln, br, st, lined] = await Promise.all([image(`skin_${sex}_${tex}`), image(`skin_${sex}_n`), image(`outfit_${sex}_${file}`), image(`outfit_${sex}_${file}_n`), image(`brow_${sex}`), image('stubble'), aged && src === 'dark' ? image(`skin_${sex}_old`) : null]);
-  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); await sockets(g, turn); await turn?.(); if (tex === 'old') await even(g, 0.55, 0.5, null, turn); else if (src === 'dark') await even(g, 0.5, 0.45, lined, turn); else if (sex === 'man' || src === 'medium') await even(g, 0.35, 0.4, null, turn); await turn?.(); lids(g, tex === 'fair' ? 0.22 : 0.1, tex === 'fair' ? 0.05 : 0.02); await turn?.(); if (src === 'dark') deepen(g, DEEP[skin]); else tint(g, [0, 0, 512, 512], tone);
-  if (sex === 'man' && stubble > 0) { g.globalAlpha = stubble; g.imageSmoothingEnabled = true; g.drawImage(mask(st, 0, src === 'dark' ? '#120d0b' : '#3c3632'), 0, 0, 512, 362); g.globalAlpha = 1; }
-  const [x0, y0, x1, y1] = P.brow[sex]; g.globalAlpha = 0.72; g.drawImage(mask(br, brow, src === 'dark' ? hairCol.clone().lerp(new THREE.Color('#1c130e'), 0.62) : hairCol, 1.1), x0, 512 - y1, x1 - x0, y1 - y0); g.globalAlpha = 1;
-  teeth(g, up(TEETH)); eye(g, up(P.rects.eye), eyeCol, src === 'dark');
-  g.drawImage(cl, 512, 0); const r = Object.fromEntries(Object.entries(C.rects).map(([k, v]) => [k, up(v, 512)]));
+  const c = canvas(1024, 512), g = c.getContext('2d'); g.drawImage(sk, 0, 0); await sockets(g, turn); await turn?.(); if (tex === 'old') await even(g, 0.55, 0.5, null, turn); else if (src === 'dark') await even(g, 0.5, 0.45, lined, turn); else if (sex === 'man' || src === 'medium') await even(g, 0.35, 0.4, null, turn); await turn?.(); lids(g, tex === 'fair' ? 0.22 : 0.1, tex === 'fair' ? 0.05 : 0.02); await turn?.(); if (src === 'dark') await deepen(g, DEEP[skin], turn); else tint(g, [0, 0, 512, 512], tone);
+  await turn?.(); if (sex === 'man' && stubble > 0) { g.globalAlpha = stubble; g.imageSmoothingEnabled = true; g.drawImage(mask(st, 0, src === 'dark' ? '#120d0b' : '#3c3632'), 0, 0, 512, 362); g.globalAlpha = 1; }
+  await turn?.(); const [x0, y0, x1, y1] = P.brow[sex]; g.globalAlpha = 0.72; g.drawImage(mask(br, brow, src === 'dark' ? hairCol.clone().lerp(new THREE.Color('#1c130e'), 0.62) : hairCol, 1.1), x0, 512 - y1, x1 - x0, y1 - y0); g.globalAlpha = 1;
+  await turn?.(); teeth(g, up(TEETH)); eye(g, up(P.rects.eye), eyeCol, src === 'dark');
+  await turn?.(); g.drawImage(cl, 512, 0); const r = Object.fromEntries(Object.entries(C.rects).map(([k, v]) => [k, up(v, 512)]));
   for (const k of ['front', 'back', 'sl', 'sr']) tint(g, [r[k][0], r[k][1] - 2, r[k][2], r[k][3] + 2], colors.top);      /* some corners lie just above their piece */ for (const k of ['ll', 'lr']) tint(g, r[k], colors.leg);
   if (colors.hood) tint(g, r.badge, colors.top); if (colors.shoe) tint(g, r.shoe, colors.shoe);
-  if (colors.uniform) uniform(g, r, colors.uniform);
+  if (colors.uniform) { await turn?.(); await uniform(g, r, colors.uniform, turn); }
   if (outfit === 'nurse') { badge(g, r.badge, colors.name, 'NURSE'); g.fillStyle = '#1f3e63'; g.fillRect(...r.lany); g.fillStyle = '#dfe7ec'; for (let i = 0; i < 9; i++) g.fillRect(r.lany[0] + 12 + i * 22, r.lany[1] + 4, 9, 2); }
   if (outfit === 'patient') { g.fillStyle = '#f2f3f1'; g.fillRect(...r.band); g.fillStyle = '#30383c'; g.font = '7px Arial'; g.fillText('BAY 3   014-882', r.band[0] + 30, r.band[1] + 9); for (let i = 0; i < 16; i++) g.fillRect(r.band[0] + 108 + i * 2.3, r.band[1] + 4, i % 3 ? 1 : 1.6, 6); }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   let normalMap = null;
-  if (lod !== 'low') { const n = canvas(768, 384), h = n.getContext('2d'); h.drawImage(skn, 0, 0); flatLids(h, skn.width / 512); h.drawImage(cln, 384, 0); normalMap = new THREE.CanvasTexture(n); normalMap.anisotropy = 4; }
+  await turn?.(); if (lod !== 'low') { const n = canvas(768, 384), h = n.getContext('2d'); h.drawImage(skn, 0, 0); flatLids(h, skn.width / 512); h.drawImage(cln, 384, 0); normalMap = new THREE.CanvasTexture(n); normalMap.anisotropy = 4; }
   return { map, normalMap, deep: src === 'dark' ? 1 : 0, px: 1024 * 512 + (normalMap ? 768 * 384 : 0) };
 }
 const hairTex = new Map();

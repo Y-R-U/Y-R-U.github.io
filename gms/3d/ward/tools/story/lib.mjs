@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function open({ port, out, who, way, tag, keep = false, dpr = 2 }) {
-  const [w, h] = way === 'landscape' ? [844, 390] : [390, 844], base = `http://127.0.0.1:${process.env.PORT || 8815}/gms/3d/ward/index.html`, T = Date.now();
+  const [w, h] = way === 'landscape' ? [844, 390] : [390, 844], base = `http://127.0.0.1:${process.env.PORT || 8815}/gms/3d/${process.env.DIR || 'ward'}/index.html`, T = Date.now();
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${base.replace('index.html', 'css/ward.css')}`, { method: 'PUT' })).json(), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; }); let id = 0; const wait = new Map(), g = { w, h, who, fails: 0, errors: [], asked: [], heard: [] };
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') g.errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) g.errors.push(m.params.args.map(a => a.value ?? a.description).join(' ')); else if (m.method === 'Network.requestWillBeSent') g.asked.push(m.params.request.url); };
   const send = g.send = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), ev = g.ev = async x => { const r = (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result; return r?.exceptionDetails ? null : r?.result.value; };

@@ -5,6 +5,7 @@ export { sleep, BASE };
 export async function openPage(port, { w = 384, h = 692, dpr = 2, context = false } = {}) {
   const B = `http://127.0.0.1:${port}`, wait = new Map(), log = [], net = [], url = {}, on = {}; let id = 0;
   const t = await (await fetch(B + '/json/new?about:blank', { method: 'PUT' })).json(), ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
+  ws.onclose = () => { if (wait.size) { console.log('FAIL the browser went away'); process.exit(1); } };
   ws.onmessage = e => { const m = JSON.parse(e.data), q = m.params; if (m.id) { wait.get(m.id)?.(m.result ?? { error: m.error }); wait.delete(m.id); return; } on[m.method]?.(q);
     if (m.method === 'Runtime.exceptionThrown') log.push('EXCEPTION ' + (q.exceptionDetails.exception?.description || q.exceptionDetails.text)); else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(q.type)) log.push(q.type + ' ' + q.args.map(a => a.value ?? a.description).join(' '));
     else if (m.method === 'Network.requestWillBeSent') { url[q.requestId] = { url: q.request.url.replace(/^.*\/gms\//, '').replace(/^3d\/ward\//, ''), t: q.timestamp, bytes: 0 }; net.push(url[q.requestId]); } else if (m.method === 'Network.loadingFinished' && url[q.requestId]) url[q.requestId].bytes = q.encodedDataLength; };

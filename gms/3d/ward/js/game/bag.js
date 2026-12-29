@@ -31,6 +31,7 @@ const rows = [
   ['coal','Royal Briquette','stone',3,{melee:20,heavy:18},'king'],
   ['hat','Hard Hat','helm',3,{armour:16,life:12},'foreman'],
   ['quill','Black Quill','feather',3,{thorns:35,dodge:6},'swan'],
+  ['knot','Warm Knot','knot',3,{drain:5,armour:10},'log'],
   ['soap','Sea Salt Soap','soap',1,{dodge:9},'queue'],
   ['card','Sunset Postcard','card',1,{life:16},'grout'],
   ['wick','Last Light','candle',2,{magic:18,heal:10},'lamps'],

@@ -55,7 +55,7 @@ export function createControls({ hud, on, look }) {
     let m = q, d = -v.z < 0 ? Math.hypot(v.x, v.z) : v.length(); if (d > 16) return; for (const t of toward) if (!t.m || d < t.d) { const a = t.m, b = t.d; t.m = m; t.d = d; if (!a) return; m = a; d = b; }
   }
   function point(f, camera, w, h) {
-    for (const t of toward) t.m = null; if (f.mobs && !f.down) { for (const q of f.mobs.list) consider(q, camera); if (f.keeper?.awake) consider(f.keeper.mob, camera); } const tall = h > w, L = 26, R = w - 26, T = Math.max(tall ? 128 : 66, under && under + 20), B = h - (tall ? 266 : 34);
+    for (const t of toward) t.m = null; if (f.mobs && !f.down) { for (const q of f.mobs.list) consider(q, camera); if (f.keeper?.awake && f.keeper.mob.up !== false) consider(f.keeper.mob, camera); } const tall = h > w, L = 26, R = w - 26, T = Math.max(tall ? 128 : 66, under && under + 20), B = h - (tall ? 266 : 34);
     for (const t of toward) {
       const m = t.m, hot = !!m && m.phase === 'wind'; if (t.on !== !!m) t.e.classList.toggle('on', t.on = !!m); if (!m) continue; if (t.hot !== hot) t.e.classList.toggle('hot', t.hot = hot);
       v.set(m.x, land.at(m.x, m.z) + 0.4, m.z).applyMatrix4(camera.matrixWorldInverse); const P = camera.projectionMatrix.elements, cx = (L + R) / 2, cy = (T + B) / 2, ahead = v.z < -0.05; let dx = ahead ? (v.x / -v.z * P[0] + 1) / 2 * w - cx : v.x, dy = ahead ? (1 - v.y / -v.z * P[5]) / 2 * h - cy : Math.abs(v.y) + 0.2; if (!dx && !dy) dy = 1;

@@ -67,6 +67,9 @@ export const UNDER = { grass: [], fern: [], herb: [], sticks: [], stone: [], shr
 // the way home stays open, and one can see up to the gate
 { const house = (x, z, m) => abs(x - HOUSE.x) < HOUSE.hw + m && abs(z - HOUSE.z) < HOUSE.hd + m, l = TREES.filter(t => laneDist(t.x, t.z) > 1.1 && !house(t.x, t.z, 1)); TREES.splice(0, 1e9, ...l); for (const k in UNDER) UNDER[k] = UNDER[k].filter(q => laneDist(q[0], q[2]) > (k === 'shrub' ? 1.5 : k === 'grass' ? 0.12 : 0.3) && !(k === 'shrub' && house(q[0], q[2], 0.4)) && !(k === 'shrub' && abs(q[0] + 36.9) < 0.7 && abs(q[2] - 21.75) < 4.2)); }
 put('trailsign', -26.6, 14.7, 0.35, 4);
+// three long ones between the track and the creek, and a mound. Last of all, so that nothing else has to move
+put('hollowlog', 3.9, -8.4, 0.35, 1); put('hollowlog', 8.4, -9.1, -0.62, 2); put('hollowlog', 5.8, -12.3, -0.15, 3); put('termite', 7.5, -5.9, 1, 1);
+{ const l = PLACEMENTS.filter(p => p.type === 'hollowlog'), on = (x, z, m) => l.some(p => { const c = cos(p.rot), s = sin(p.rot), a = x - p.x, b = z - p.z; return abs(a * c - b * s) < 1.6 + m && abs(a * s + b * c) < 0.42 + m; }); for (const k in UNDER) UNDER[k] = UNDER[k].filter(q => !on(q[0], q[2], k === 'shrub' ? 0.9 : k === 'fern' ? 0.3 : 0)); }
 export const SOLIDS = solids(TREES.filter(t => t.in));
 // The clearing after a big fight: tables over, a trail of beaten bushes towards the den side of the clearing.
 export const AFTERMATH = (() => {

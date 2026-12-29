@@ -34,7 +34,7 @@ export function createFaint({ save, game, player, rig, story, go, sound, npcs, a
     // a place stands: is this where the hero wakes?   before the story looks at its doors
     enter(s) {
       const q = D.faint, id = s.place.id; wakes = false; if (!q) return; if (q.wake === id) wakes = true; else if (id !== 'ward') { delete q.back; delete q.stay; } if (id === 'ward' && wakes) q.stay = 1; if (id !== q.wake) delete q.wake;
-      if (id === 'ward' && q.back) { const l = s.place.doors, e = l.find(d => d.to === 'home'); s.place = { ...s.place, doors: [{ ...e, id: 'back', to: q.back.place, at: { x: q.back.x, z: q.back.z, yaw: q.back.yaw }, way: WAY[q.back.place] || 'Back', back: true }, { ...e, way: 'Home' }] }; }
+      if (id === 'ward' && q.back) { const l = s.place.doors, e = l.find(d => d.to === 'home' || d.to === 'town'); s.place = { ...s.place, doors: [{ ...e, id: 'back', to: q.back.place, at: { x: q.back.x, z: q.back.z, yaw: q.back.yaw }, way: WAY[q.back.place] || 'Back', back: true }, { ...e, way: e.to === 'town' ? e.way : 'Home' }] }; }
       if (wakes) bedded(s);
     },
     leave() { if (looked) { looked.gaze = null; looked = null; } if (on === 'bed' || on === 'rise') { state(''); wakes = false; } },

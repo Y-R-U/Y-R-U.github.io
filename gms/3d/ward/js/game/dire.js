@@ -9,7 +9,7 @@ export function tooStrong(m, list, hero, T = TUNE.dire) {
   if (m.def?.boss || T.boss[m.kind]) return hero < (T.boss[m.kind] || 0) || m.level - fit(hero) >= T.over[0];
   const n = list.filter(q => q !== m && q.up !== false && Math.hypot(q.x - m.x, q.z - m.z) < T.near).length; return m.level - fit(hero) >= T.over[Math.min(n, T.over.length - 1)];
 }
-const camp = (place, m) => (TUNE.camps[place] || []).map(c => [c.id, Math.hypot(c.x - m.x, c.z - m.z)]).filter(c => c[1] < TUNE.camps.near).sort((a, b) => a[1] - b[1])[0]?.[0] || 'about';
+const camp = (place, m) => m.strong ? 'strong' : (TUNE.camps[place] || []).map(c => [c.id, Math.hypot(c.x - m.x, c.z - m.z)]).filter(c => c[1] < TUNE.camps.near).sort((a, b) => a[1] - b[1])[0]?.[0] || 'about';
 
 // say(text, group, index)   free(): nobody else is talking
 export function createDire({ save, skills, player, fight, say, free }) {

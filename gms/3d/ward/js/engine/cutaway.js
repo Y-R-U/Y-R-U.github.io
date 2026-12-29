@@ -28,7 +28,7 @@ function variant(src, uniforms, body, decl, key) {
 }
 // Keep a separate transparent material so shared surfaces outside the cut stay solid.
 function wallVariant(src) {
-  const m = src.clone();
+  const m = src.clone(); m.defines = { ...src.defines };
   m.onBeforeCompile = src.onBeforeCompile;
   m.customProgramCacheKey = () => src.customProgramCacheKey();
   m.transparent = true; m.depthWrite = false; m.forceSinglePass = true;

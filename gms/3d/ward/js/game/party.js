@@ -14,7 +14,7 @@ const GATES = { park: 'gate', road: 'start', bush: 'start' };
 export async function createParty({ who, cast, stage, game, player, rig, forge, turn, say, feel, calm, taken, left, caller }) {
   const id = stage.place.id, door = DOORS[id], home = id === 'home', { createFamily } = await import('../people/family.js'); await turn(true);
   const at = door ? door.out[0] : [stage.place.spawns.start.x, stage.place.spawns.start.z], crew = await createFamily({ cast: (await cast()).filter(c => who.includes(c.id)).map(c => ({ ...c, x: at[0], z: at[1] })), scene: stage.scene, camera: rig.camera, surface: document.querySelector('#view'), world: stage.world, player, quality: game.quality, labels: document.querySelector('#hud'), adopt: o => stage.lighting.adopt(o), turn, prepare: o => forge.build(stage.scene, forge.meshes(o), turn, { whole: false }) });
-  for (const n of crew.list) crew.show(n, false); crew.quiet = true; let outside = null; if (home) { const { buildOutside } = await import('../places/home/outside.js'); await turn(true); outside = buildOutside(); await turn(true); await forge.build(stage.scene, forge.meshes(outside), turn, { whole: false }); outside.visible = false; stage.scene.add(outside); }
+  for (const n of crew.list) crew.show(n, false); crew.quiet = true; let outside = null; if (home) { const { buildOutside } = await import('../places/home/outside.js'); await turn(true); outside = await buildOutside(turn); await turn(true); await forge.build(stage.scene, forge.meshes(outside), turn, { whole: false }); outside.visible = false; stage.scene.add(outside); }
   const [A, B] = crew.list, front = door?.front && stage.built.front, eyes = () => rig.camera.position, toward = n => Math.atan2(player.pos.x - n.def.x, player.pos.z - n.def.z), dist = n => far(player.pos, n.def.x, n.def.z);
   let phase = 'ready', t = 0, nav = null, jobs = [], word = 0, dt1 = 0, lead = null, next = 0, asked = 0; for (const n of crew.list) { n.crowd = { act: null, k: 0 }; n.taken = true; }
   const noise = name => game.noise?.(name, door ? { x: door.in[0], z: door.in[1] } : A.def), to = p => { phase = p; t = 0; };
@@ -30,12 +30,14 @@ export async function createParty({ who, cast, stage, game, player, rig, forge, 
   function appear(n, x, z, yaw) { crew.place(n, x, z, yaw); n.come = 0; n.person.setOpacity(0); n.gaze = eyes; feel(n, 'soft'); }
   const seen = (x, z) => { const a = Math.abs(wrap(Math.atan2(player.pos.x - x, player.pos.z - z) - rig.yaw)); return a < 0.75; };
 
+  // the hero stands in the gate himself: from behind him
+  const behind = i => { const [x, z] = far1(), q = stage.world.free(x, z) ? { x, z } : stage.world.nearestFree(x, z) || { x, z }; return { ...q, i }; };
   function begin() {
     to('door'); word = 0; if (door) { noise(home ? 'bell' : 'door'); return; }
     // outdoors somebody is seen on the path from the gate
     const g = stage.place.spawns[GATES[id]] || stage.place.spawns.start; phase = 'path'; way(() => [g.x, g.z], hero, path => {
       const l = path.length > 1 ? path : [[g.x, g.z], hero()], pts = []; let m = 0; for (let i = l.length - 1; i > 0; i--) { const [x1, z1] = l[i], [x0, z0] = l[i - 1], L = Math.hypot(x1 - x0, z1 - z0); for (let s = 0; s < L; s += 0.8) { const x = x1 + (x0 - x1) * s / L, z = z1 + (z0 - z1) * s / L; pts.push({ x, z, m: m + s, i }); } m += L; }
-      const can = pts.filter(q => q.m > T.from[0] && q.m < T.from[1]), q = can.find(c => !seen(c.x, c.z) && far(player.pos, c.x, c.z) > 9) || can.at(-1) || pts.at(-1); const rest = short(l.slice(q.i), 1.9); appear(A, q.x, q.z, Math.atan2(l[q.i][0] - q.x, l[q.i][1] - q.z)); crew.go(A, rest, { pace: 1.35 }); A.def.yaw = () => toward(A); to('come'); if (far(player.pos, q.x, q.z) > 6) say(A, 'seen', 1.2);
+      const can = pts.filter(q => q.m > T.from[0] && q.m < T.from[1]), q = can.find(c => !seen(c.x, c.z) && far(player.pos, c.x, c.z) > 9) || can.at(-1) || pts.at(-1) || behind(l.length - 1); const rest = short(l.slice(q.i), 1.9); appear(A, q.x, q.z, Math.atan2(l[q.i][0] - q.x, l[q.i][1] - q.z)); crew.go(A, rest, { pace: 1.35 }); A.def.yaw = () => toward(A); to('come'); if (far(player.pos, q.x, q.z) > 6) say(A, 'seen', 1.2);
     });
   }
   // he walks between them; the stick is still his

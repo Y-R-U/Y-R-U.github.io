@@ -82,7 +82,7 @@ export function createForge(renderer, camera) {
     for (const { o, m } of list) { if (!copies.has(m)) { const c = m.clone(); c.userData = m.userData; c.defines = m.defines && { ...m.defines }; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; copies.set(m, c); } items.push({ o, m: copies.get(m) }); }
     await build(scene, items, turn, { draw: false }); if (target) await build(scene, items, turn, { draw: false, target });
     const other = o => { if (!target) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.compile(o, camera, scene); renderer.setRenderTarget(was); };
-    for (const { o, m } of list) { await turn(); complete(m); held?.was.delete(m); const q = stand(o, m); other(q); renderer.compile(q, camera, scene); } more.forEach(complete); allComplete(); held = null;
+    for (const { o, m } of list) { await turn(); complete(m); held?.was.delete(m); const q = stand(o, m); asWhole(() => { other(q); renderer.compile(q, camera, scene); }); } more.forEach(complete); allComplete(); held = null;
     await build(scene, meshes(scene).filter(q => q.m.isShaderMaterial), turn); await turn(true); copies.forEach(c => c.dispose());
   }
   return { shelf, shelve, trim, drop, leave, pack, unpack, build, finish, hold, drawn, touch, meshes, stand };

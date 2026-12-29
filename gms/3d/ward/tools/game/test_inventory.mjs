@@ -6,8 +6,8 @@ import { relic } from '../../js/ui/relics.js';
 const skills = createSkills(), bag = createBag(null,skills);
 const here = {x:1,z:2};
 bag.enter('home', here);
-assert.equal(Object.keys(ITEMS).length,50);
-assert.equal(new Set(Object.keys(ITEMS).map(relic)).size,50);
+assert.equal(Object.keys(ITEMS).length,51);
+assert.equal(new Set(Object.keys(ITEMS).map(relic)).size,51);
 for (const id of Object.keys(ITEMS)) {
   const a=effects({id,n:1},1), b=effects({id,n:2},1), c=effects({id,n:999},1.5);
   assert.ok(Object.keys(a).length);
@@ -17,6 +17,7 @@ for (const id of Object.keys(ITEMS)) {
   }
 }
 assert.equal(loot('swan',true,1),'quill');
+assert.equal(loot('log',true,1),'knot');
 assert.equal(loot('foreman',true,1),'hat');
 assert.equal(bag.capacity,1); assert.equal(bag.stack,5);
 assert.equal(bag.places.length,15);

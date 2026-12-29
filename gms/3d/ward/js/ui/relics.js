@@ -12,7 +12,7 @@ const colours = {
   hammer:'ink', shell:'violet', ruby:'red', chime:'honey', ring:'blue', watch:'blue', plume:'blue',
   mushroom:'violet', book:'red', mail:'ink', draught:'red', frost:'blue', dagger:'violet', lantern:'honey',
   bone:'red', wings:'honey', sun:'honey', grimoire:'violet', lily:'honey', crown:'red', reaper:'red',
-  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green'
+  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green', knot:'honey'
 };
 export function relic(id) {
   if (cache.has(id)) return cache.get(id);
@@ -32,6 +32,7 @@ export function relic(id) {
   let b='';
   switch(art) {
     case 'sword': b=tilt(40,handle+path('M50 -4L61 17V54L50 64 39 54V17Z',blade)+path('M50 2V58L41 52V18Z','#fff9e0','none')+line('M50 6V52','#6889ab')+path('M24 47L42 51H58L76 47 70 59 50 63 30 59Z')+gem(50,57,6)+star(40,18,8));break;
+    case 'knot': b=path('M8 56Q12 38 30 34L25 16 43 27Q60 18 78 30L94 24 86 44Q96 66 78 78Q54 92 28 80 10 74 8 56Z',wood)+line('M16 54Q24 38 46 36T82 52M18 64Q34 80 58 78T84 60M27 24L36 34','#fdb761',2)+`<ellipse cx="51" cy="57" rx="25" ry="18" fill="${dark}" stroke="${shade}" stroke-width="2"/>`+path('M30 57Q40 44 52 47 66 43 73 57 64 72 50 70 38 72 30 57Z',paint)+path('M41 57Q49 50 61 57 52 65 41 57Z',light,'none')+line('M50 47L46 40M66 50L74 44M34 63L27 69',mid,3)+star(77,22,8);break;
     case 'heart': b=path('M50 87L13 51 10 31 23 17 40 18 50 28 60 18 77 17 90 31 87 51Z')+path('M50 80L18 48 16 33 26 22 39 24 50 35 61 24 74 22 84 33 82 48Z',paint)+path('M50 78L32 46 49 37 69 46Z',mid,'none')+path('M19 47L32 46 50 78ZM69 46L82 46 50 78Z',dark,'none')+line('M21 35L28 27 36 28','white',4)+star(73,28,9);break;
     case 'wand': b=tilt(37,shaft+path('M50 1L59 20 80 24 65 39 69 59 50 50 31 59 35 39 20 24 41 20Z')+path('M50 12L56 25 70 27 59 37 62 49 50 43 38 49 41 37 30 27 44 25Z',paint)+star(50,32,13)+line('M44 60H56M44 66H56','#ffd378',4))+star(34,22,8)+star(80,67,6);break;
     case 'vial': b=tilt(id==='draught'?24:-16,path('M39 8H61L58 25H42Z',wood)+path('M38 19H62V29H59V36C94 51 85 91 50 91S6 51 41 36V29H38Z',silver)+path('M25 56Q33 48 50 55T76 53C89 95 10 95 25 56Z',paint)+line('M24 56Q34 50 50 55T76 53',light,3)+line('M31 50Q36 43 43 42M28 61L30 69','white',4)+path('M37 27H63V34H37Z')+gem(54,33,5)+dot(60,69,4,light,'none')+dot(50,61,2,light,'none')+star(71,45,8));break;

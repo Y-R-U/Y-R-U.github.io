@@ -9,6 +9,7 @@
 import { TUNE } from './tuning.js';
 import { newStay, enough, night, ready, tried } from './stay.js';
 import { due } from './react.js';
+import { reach, outOf } from './reach.js';
 const round = v => Math.round(v * 100) / 100;
 
 // c: { place, left, tidied, seen, carried, total, done }
@@ -90,7 +91,7 @@ export function createAfter({ save, game, harm, player, story, npcs = () => null
     // something of the day was done: breakfast, art, garden, talk
     did(what, how) { const s = A.stay; if (how === 'paint') A.painted = (A.painted || 0) + 1; if (!s || s.free) return; if (what === 'talk') { if (t - talkAt < T.out.talk.gap) return; talkAt = t; s.said = (s.said || 0) + 1; if (s.said < 2) return; s.said = 0; } s.done[what] = true; },
     // a door that somebody else opens; the street works are only spoken of once the park is known
-    bars: d => d.to === 'road' && !d.back && !D.places.park || stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
+    bars: d => stage?.place.id === 'town' ? !reach(D, d.to) : d.to === 'town' && !outOf(D, stage?.place.id) || d.to === 'road' && !d.back && !D.places.park || stage?.place.id === 'unit' && d.id === 'front' && !!A.stay && !stage.folk?.door.open,
     // the hero was struck down: what he has broken is weighed now, and either somebody fetches him for it (then this says who) or he wakes in the ward and nothing further follows. to: where he would wake
     verdict(to) {
       if (!before || !stage) return null; const c = weigh(), r = judge(c); wait = before = null; if (c.left + c.tidied > 0) { A.load = r.carry; A.at = clock(); } A.last = { ...r, ...c };

@@ -12,6 +12,7 @@ export const KINDS_BUSH = {
   deadwood:    { hp: 28,  mode: 'topple', h: 2.0, solid: 0.35, shove: 0.04, turn: 0.3, light: true, rects: () => box(0.24, 0.24) },
   termite:     { hp: 70,  mode: 'fixed',  rects: v => box([0.62, 0.8, 0.5][v - 1], [0.62, 0.8, 0.5][v - 1]) },
   rotlog:      { hp: 55,  mode: 'fixed',  rects: () => box(1.5, 0.42) },
+  hollowlog:   { hp: 130, mode: 'cloth',  rects: () => box(2.9, 0.70) },       // in two halves nobody has to go round it
   mapboard:    { hp: 90,  mode: 'topple', h: 2.0, solid: 0.8, shove: 0.03, turn: 0.04, falls: [3, 1], rects: () => box(1.9, 0.2) },
   infoboard:   { hp: 50,  mode: 'topple', h: 1.2, shove: 0.03, turn: 0.1, falls: [3, 1], rects: () => box(0.8, 0.16) },
   trailsign:   { hp: 30,  mode: 'topple', h: 1.5, solid: 0.35, shove: 0.02, turn: 0.4, light: true, rects: () => box(0.16, 0.16) },

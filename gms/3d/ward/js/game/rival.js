@@ -13,8 +13,8 @@ export function createRival({ boss, player, ring = () => {}, tell }) {
   };
   const strike = (amount, dir, who) => { const was = b.dignity, r = boss.hit(amount, dir, who); return r.courtier !== undefined ? null : { mob, dealt: Math.max(0, was - b.dignity), dir, broken: !!r.lost, defeated: r.beaten }; };
   const api = {
-    mob, boss, rival: true, offer: X.offer, solo: X.solo, guests: X.guests, get met() { return met; }, get awake() { return b.up; }, get asleep() { return b.state === 'court'; }, get gone() { return AWAY.has(b.state); },
-    near: p => boss.near(p), wake() { if (b.state !== 'court') return false; met = true; rose = 0; return boss.begin(); },
+    mob, boss, rival: true, offer: X.offer, solo: X.solo, guests: X.guests, get met() { return met; }, get awake() { return b.up || !!b.hidden; }, get asleep() { return b.state === 'court'; }, get gone() { return AWAY.has(b.state); },
+    near: p => boss.near(p), wake() { if (b.state !== 'court') return false; met = true; rose = 0; return boss.begin(player.pos); },
     on(e) { if (e.type === 'wake') ring(1); if (e.type === 'sleep' || e.type === 'fled') ring(0); tell(e.type, { ...e, at: mob }); },
     // everybody of his whom a blow meets; what comes back is what it did to him
     blow(amount, dir, x, z, r, o) { let got = null, any = false; for (const who of boss.overlap(x, z, r, o)) { any = true; got = strike(amount, dir, who) || got; } return any && { hit: got }; },
@@ -30,7 +30,7 @@ export function createRival({ boss, player, ring = () => {}, tell }) {
     // He is all neck close up. While he gets up the hero steps back and looks at him; on a tall screen the eyes stay further off than the sword
     frame(dt, camera, rig, free) {
       const p = player.pos, x = p.x - b.x, z = p.z - b.z, d = Math.hypot(x, z) || 1, first = rig.view === 'first'; rose += dt;
-      if (b.state === 'rise') { if (d < X.room) { const k = Math.min(X.room - d, 3.4 * dt); player.push(x / d * k, z / d * k); } if (first && rose < 1.8) { const y = Math.atan2(x, z) - rig.yaw, k = 1 - Math.exp(-dt * 4); rig.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k; rig.pitch += (0.02 - rig.pitch) * k; } }
+      if (b.state === 'rise' && !b.wrong) { if (d < X.room) { const k = Math.min(X.room - d, 3.4 * dt); player.push(x / d * k, z / d * k); } if (first && rose < 1.8) { const y = Math.atan2(x, z) - rig.yaw, k = 1 - Math.exp(-dt * 4); rig.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k; rig.pitch += (0.02 - rig.pitch) * k; } }
       const court = b.state === 'court', want = (b.up || court || X.solo && b.state === 'bare') && first && camera.aspect < 0.8 ? Math.min(X.back[court ? 0 : 1], Math.max(0, X.apart[court ? 0 : 1] - d)) : 0; back += (want - back) * (1 - Math.exp(-dt * 3)); if (back < 0.01) return;
       let k = back; const inside = k => !free(p.x + Math.sin(rig.yaw) * k, p.z + Math.cos(rig.yaw) * k) || Math.hypot(p.x + Math.sin(rig.yaw) * k - b.x, p.z + Math.cos(rig.yaw) * k - b.z) < Math.min(d, X.inside); while (k > 0.1 && inside(k)) k -= 0.2; if (k < back) back = Math.max(0, k); camera.position.x += Math.sin(rig.yaw) * back; camera.position.z += Math.cos(rig.yaw) * back; camera.position.y += back * 0.1; camera.updateMatrixWorld();
     },

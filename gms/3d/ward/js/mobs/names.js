@@ -2,4 +2,5 @@
 import { KINDS } from './data.js';
 import { EMPEROR } from './ibis/data.js';
 import { FOREMAN } from './foreman/data.js';
-export const NAMES = { mouse: KINDS.mouse.name, rat: KINDS.rat.name, thorn: KINDS.thorn.name, king: KINDS.king.name, emperor: EMPEROR.name, foreman: FOREMAN.name };
+import { LOG } from './log/data.js';
+export const NAMES = { mouse: KINDS.mouse.name, rat: KINDS.rat.name, thorn: KINDS.thorn.name, king: KINDS.king.name, emperor: EMPEROR.name, foreman: FOREMAN.name, log: LOG.name };

@@ -3,15 +3,17 @@ import * as THREE from 'three';
 import { audio } from '../../audio/index.js';
 import { makePerson } from '../../people/index.js';
 import { createBlobShadow } from '../../engine/blob.js';
-import { ROADS, EDGE, LOTS, LIMITS, POLES, BLOCKS, frameOf, heightAt, rng, clamp } from '../../world/map.js';
+import { ROADS, DOORS, EDGE, LOTS, LIMITS, POLES, BLOCKS, frameOf, heightAt, rng, clamp } from '../../world/map.js';
 import { houseX, houseWidth } from '../../world/street.js';
 import { patch } from '../../world/shading.js';
 import { floorAt } from '../../world/walk.js';
 import { PASSERS } from '../../world/passers.js';
-import { NOTES, ENDSAY } from '../../world/notes.js';
+import { NOTES, ENDSAY, SHUT } from '../../world/notes.js';
 import { createArm } from '../../world/arms.js';
 import { createDogs, createBirds, createWater } from '../../world/beasts.js';
 import { createStreetSound } from '../../world/street_sound.js';
+import { reach } from '../../game/reach.js';
+import { TUNE } from '../../game/tuning.js';
 import { now } from './now.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs, exp, sign } = Math, TAU = 2 * PI, wrap = a => atan2(sin(a), cos(a)), off = (f, lx, lz) => ({ x: f.x + cos(f.yaw) * lx + sin(f.yaw) * lz, z: f.z - sin(f.yaw) * lx + cos(f.yaw) * lz });
 const who = id => PASSERS.find(p => p.id === id).who, V = { sex: 'woman', outfit: 'visitor', skin: 'light', hair: 'ponytail01' }, line = (road, s, side, d) => { const R = ROADS[road], p = R.line.at(clamp(s, 0, R.line.len - 0.01), side * (R.hw + d)); return { x: p.x, z: p.z }; };
@@ -30,7 +32,7 @@ const CAST = [
 ];
 // their painted cloth and skin at 0.7 of the size each way: half the memory, and hardly to be seen on somebody across a fence
 function lighter(root) { const done = new Set(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'aoMap', 'emissiveMap']) { const t = m[k], i = t?.image; if (!t?.isCanvasTexture || done.has(t) || i.width < 400) continue; done.add(t); const c = document.createElement('canvas'); c.width = Math.round(i.width * 0.7 / 4) * 4; c.height = Math.round(i.height * 0.7 / 4) * 4; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); t.dispose(); t.image = c; t.needsUpdate = true; } }); return done.size; }
-export async function createFolk({ camera, world, player, twin, quality, turn, prepare, say }) {
+export async function createFolk({ camera, world, player, twin, quality, turn, prepare, say, data }) {
   const T = now.world, group = new THREE.Group(), list = [], few = T.few[1], small = (o, k = 'street') => { o.traverse(m => { if (m.isMesh) { m.castShadow = false; for (const x of [].concat(m.material)) patch(x, { key: k }); } }); twin.paintPerson?.(o, true); }; group.name = 'folk'; group.userData.dynamic = true;
   for (const d of CAST.slice(0, few)) { const { person } = await makePerson('blend', { ...d.who, quality, turn }, false); await turn(true); lighter(person.object); small(person.object); const shadow = createBlobShadow(); shadow.material.opacity = 0.8; shadow.material.color.set('#000'); group.add(person.object, shadow); const p = d.at || d.legs?.[0].at || line(d.road, d.s, d.side, d.d || (EDGE.verge + EDGE.path) / 2), n = { d, person, shadow, o: person.object, x: p.x, z: p.z, yaw: 0, s: d.s, dir: sign(d.v || 1), speed: 0, step: 0, t: d.legs ? 3 : 0, arm: null, k: 0, rect: { x: p.x, z: p.z, hw: 0.2, hd: 0.2, s: 0, c: 1, tag: 'npc', h: 1.7 }, owed: 0, skip: 0 }; if (d.look) n.yaw = atan2(d.look.x - n.x, d.look.z - n.z); if (d.hose || d.legs) n.arm = createArm(person, 'r'); T.space.world.add(n.rect); list.push(n); await turn(true); }
   const dogs = createDogs(), water = createWater(), spr = off(SPRAY.f, lawn(SPRAY), -3.0), R = rng(3); spr.y = heightAt(spr.x, spr.z) + 0.12; water.uniforms.spr.value.set(spr.x, spr.y, spr.z, 1);
@@ -60,7 +62,7 @@ export async function createFolk({ camera, world, player, twin, quality, turn, p
   void audio; void houseX; void houseWidth; void BLOCKS;
   return { group, list, dogs: [mine, guard], birds, water, sound, notes: NOTES, bodies: () => list.map(n => ({ x: n.x, z: n.z, r: 0.26 })), update() {},
     // something to read or look at, within reach
-    offer(p) { let b = null, d0 = 1.35; for (const n of NOTES) { const d = hypot(n.sx - p.x, n.sz - p.z); if (d < min(d0, n.reach || 1.2)) { d0 = d; b = n; } } return b && { text: b.text, need: 0.12, at: { x: b.x, z: b.z }, done: () => speak(b.id, b.say) }; },
+    offer(p) { const shut = DOORS.find(d => !reach(data, d.to) && hypot(d.x - p.x, d.z - p.z) < TUNE.door); if (shut) return { text: SHUT[shut.id].text, icon: 'door', need: 0.12, at: { x: shut.x, z: shut.z }, done: () => speak('shut_' + shut.id, SHUT[shut.id].say) }; let b = null, d0 = 1.35; for (const n of NOTES) { const d = hypot(n.sx - p.x, n.sz - p.z); if (d < min(d0, n.reach || 1.2)) { d0 = d; b = n; } } return b && { text: b.text, need: 0.12, at: { x: b.x, z: b.z }, done: () => speak(b.id, b.say) }; },
     dispose() { T.listeners.length = 0; T.others = null; sound.dispose(); for (const n of list) { world.remove(n.rect); n.person.dispose?.(); n.shadow.geometry.dispose(); n.shadow.material.map.dispose(); n.shadow.material.dispose(); } lead.geometry.dispose(); lead.material.dispose(); dogs.dispose(); birds.dispose(); water.dispose(); group.removeFromParent(); } };
 }
 void TAU;

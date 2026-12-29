@@ -7,28 +7,29 @@ import { TUNE } from './tuning.js';
 // no page, no three.js from here to `createLair`: Node can test it
 export function createTimer(data, id, minutes = TUNE.lair.minutes) {
   const all = data.lairs ||= {}, r = all[id] ||= { back: 0, won: 0 }, long = minutes * 60; if (!(r.back <= data.clock + long)) r.back = 0;
-  return { get won() { return r.won; }, get from() { return r.from; }, set from(v) { r.from = v; }, get left() { return Math.max(0, r.back - data.clock); }, get here() { return r.back <= data.clock; }, get share() { return Math.min(1, Math.max(0, (r.back - data.clock) / long)); },
+  return { get won() { return r.won; }, get lay() { return r.lay || 0; }, set lay(v) { if (v !== undefined) r.lay = v; }, get from() { return r.from; }, set from(v) { r.from = v; }, get left() { return Math.max(0, r.back - data.clock); }, get here() { return r.back <= data.clock; }, get share() { return Math.min(1, Math.max(0, (r.back - data.clock) / long)); },
     get says() { return this.here ? 'Here' : this.left <= TUNE.lair.soon * 60 ? 'Any minute' : 'Back soon'; }, beaten() { r.won++; r.back = data.clock + long; }, set(seconds) { r.back = data.clock + seconds; } };
 }
 export function createLair({ data, hud, fight, player, hero = () => 1 }) {
   const tag = document.createElement('div'), v = new THREE.Vector3(); tag.id = 'lair'; tag.hidden = true; hud.append(tag); let stage = null, twin = null, L = null, timer = null, blink = null, wax = null, told = '', at = '', arrived = false, due = 0;
-  const far = o => Math.hypot(o.x - player.pos.x, o.z - player.pos.z), boss = () => { const k = fight().keeper, b = k?.boss; return b && b.stay && (!L?.on || k.mob.kind === L.id) ? b : null; }, whole = e => !!e && e.step < 2 && e.fall < 0;
+  const far = o => Math.hypot(o.x - player.pos.x, o.z - player.pos.z), leaves = () => typeof L.leaves === 'function' ? L.leaves(timer) : L.leaves, boss = () => { const f = fight(), b = L?.on || L?.rest ? f.bossOf?.(L.id) : f.keeper?.boss; return b && b.stay ? b : null; }, whole = e => !!e && e.step < 2 && e.fall < 0;
   const api = {
     get timer() { return timer; }, get blink() { return blink; },
     enter(s) { stage = s; twin = s.twin; L = s.place.lair || null; timer = L && createTimer(data, L.id, L.minutes); arrived = true; },
-    async grow(forge, turn) { if (L?.candle && !wax) { const s = stage, c = await L.candle(); await forge.build(s.scene, forge.meshes(c.object), turn); if (stage !== s) { c.dispose(); return; } c.object.visible = false; wax = c; s.scene.add(c.object); } if (!L?.blink || blink) return; const s = stage, b = await L.blink(); await forge.build(s.scene, forge.meshes(b.object), turn); if (stage !== s) { b.dispose(); return; } blink = b; s.scene.add(b.object); },
+    async grow(forge, turn) { if (L?.candle && !wax) { const s = stage, c = await L.candle(); await forge.build(s.scene, forge.meshes(c.object), turn); if (stage !== s) { c.dispose(); return; } c.object.visible = false; wax = c; s.scene.add(c.object); } if (!L?.blink || blink) return; const s = stage, b = await L.blink(); if (b.lit) s.lighting.adopt(b.object); await forge.build(s.scene, forge.meshes(b.object), turn); if (stage !== s) { b.dispose(); return; } blink = b; s.scene.add(b.object); },
     on(e) {
-      if (!L || L.on && fight().keeper?.mob.kind !== L.id) return; const away = { x: Math.sin(player.heading), z: Math.cos(player.heading) };
-      if (e.type === 'bare') { timer.beaten(); if (L.thing) twin.hit(L.thing, 999, away, 'player'); for (const id of L.over || []) if (!twin.sim.get(id)?.step) twin.hit(id, 30, away, 'player'); }
-      if (e.type === (L.over ? 'bare' : 'fled')) { const q = twin.sim.get(L.leaves); if (q) { if (q.step) twin.repair(q.id, 'time', true); q.x = e.x; q.z = e.z; twin.hit(q.id, 999, away, 'player'); } }
+      if (!L || (L.on || L.rest) && e.at?.kind !== L.id) return; const away = { x: Math.sin(player.heading), z: Math.cos(player.heading) };
+      if (e.type === 'bare') { timer.beaten(); timer.lay = e.i; if (L.thing) twin.hit(L.thing, 999, away, 'player'); for (const id of L.over || []) if (!twin.sim.get(id)?.step) twin.hit(id, 30, away, 'player'); }
+      if (e.type === (L.over || L.rest ? 'bare' : 'fled')) { const q = twin.sim.get(leaves()), at = L.rest || e; if (q) { if (q.step) twin.repair(q.id, 'time', true); q.x = at.x; q.z = at.z; if (L.rest) q.rot = at.yaw - Math.PI / 2; twin.hit(q.id, 999, away, 'player'); if (L.rest) q.due = twin.sim.t + timer.left + 60; } }
     },
     update(dt, camera, w, h) {
       if (!L || !stage) return; const over = twin.world === 'magic', b = boss(), lamp = twin.sim.get(L.lamp), here = timer.here, e = L.thing && twin.sim.get(L.thing), ok = whole(lamp) && (!L.on || L.on(data));
       // somebody puts his things straight while nobody looks
-      if (here && (due -= dt) < 0) { due = 1; for (const q of [e, twin.sim.get(L.leaves)]) if (q?.step && (arrived || far(q) > 15)) twin.repair(q.id, 'time', true); arrived = false; }
+      if (here && (due -= dt) < 0) { due = 1; for (const q of [e, twin.sim.get(leaves())]) if (q?.step && (arrived || far(q) > 15)) twin.repair(q.id, 'time', true); arrived = false; }
+      if (b && L.veil && over) for (const id of L.veil) if (twin.isVeiled(id) !== (b.state !== 'fled')) twin.veil(id, b.state !== 'fled');
       if (b) { if (L.on && !timer.won && !b.b.up) timer.from = hero(); b.stay(here, b.levelOf(timer.won, timer.from), timer.won); }
-      if (over && L.on && !twin.isVeiled(L.leaves)) twin.veil(L.leaves, true); if (wax || b) { const c = wax || b.candle || {}; c.on = ok; c.left = timer.share; c.here = here && !(wax && !b); wax?.update(dt, over || twin.switching); if (b && L.thing && over && twin.isVeiled(L.thing) !== (b.state !== 'fled')) twin.veil(L.thing, b.state !== 'fled'); }
-      blink?.update(dt, over || twin.switching || !ok ? null : lamp, here ? 0 : 1 - timer.share, here);
+      if (over && L.on && !twin.isVeiled(leaves())) twin.veil(leaves(), true); if (wax || b) { const c = wax || b.candle || {}; c.on = ok; c.left = timer.share; c.here = here && !(wax && !b); wax?.update(dt, over || twin.switching); if (b && L.thing && over && twin.isVeiled(L.thing) !== (b.state !== 'fled')) twin.veil(L.thing, b.state !== 'fled'); }
+      blink?.update(dt, over || twin.switching ? null : L.rest ? timer.won && twin.sim.get(leaves()) : ok ? lamp : null, here ? 0 : 1 - timer.share, here);
       let show = ''; if (over && (b || wax) && ok && !twin.switching && !b?.b.up && far(lamp) < TUNE.lair.close) { v.set(lamp.x, land.at(lamp.x, lamp.z) + 1.32, lamp.z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1.1) show = b?.b.state === 'sit' ? 'Listening' : here && !b ? 'Any minute' : timer.says; }
       if (show !== told) { tag.hidden = !show; tag.textContent = told = show; tag.classList.toggle('here', here); } if (show) { const p = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(0)}px,${Math.max(120, (1 - v.y) / 2 * h).toFixed(0)}px)`; if (p !== at) tag.style.transform = at = p; }
     },
