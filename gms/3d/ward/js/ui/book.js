@@ -1,5 +1,7 @@
 // The book: skills, spells and inventory. One button opens it, only in the magical world; time stands still while it is open.
 import { SKILLS, TABLE, MAX } from '../game/skills.js';
+import { heroLevel } from '../game/level.js';
+import { routeHint, SITE_LEVEL, DOCKS_LEVEL } from '../game/reach.js';
 import { TUNE } from '../game/tuning.js';
 import { SPELLS, SPELL } from '../spells/defs.js';
 import { inventory } from './inventory.js';
@@ -21,7 +23,39 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const { skills } = game, missing = id => id === 'ice_shard' && skills.level('embercraft') < TUNE.unlock.ice ? `Embercraft ${TUNE.unlock.ice}` : 'Comes by itself', learnt = () => SPELLS.filter(d => skills.can(d) && game.spellKnown(d.id));
 
   const seen = id => { if (!news[id]) return; delete news[id]; dot(); game.save.write(); }, dot = () => b.classList.toggle('new', SKILLS.some(s => news[s.id]));
-  const grid = () => `${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Total level ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.id = 'heroBadge';
+  hud.querySelector('#fight').append(badge);
+  // Combat uses whole skill levels. Round away floating point noise at the gates.
+  const score = () => Math.round(heroLevel(skills.level) * 100);
+  function updateBadge() {
+    const level = Math.floor(score() / 100);
+    badge.textContent = 'Lv ' + level;
+    badge.setAttribute('aria-label', 'Character level ' + level + '. Show progress');
+  }
+  function character() {
+    const value = score(), level = Math.floor(value / 100), percent = level === MAX ? 100 : value % 100;
+    const D = game.save.data;
+    const routes = [
+      ['station', 'Police station', TUNE.next.station], ['unit', 'Garden unit', TUNE.next.unit],
+      ['site', 'Unfinished flats', SITE_LEVEL, 'foreman'], ['docks', 'Shipping docks', DOCKS_LEVEL, 'lord']
+    ].filter(([to,,need,boss]) => !D.places?.[to] && !(boss && D.lairs?.[boss]?.won) && level < need);
+    const weights = [['Striking', 50], ['Higher of Embercraft and Frostcraft', 20], ['Warding', 15], ['Shaping', 10], ['Mending', 5]];
+    return `<details class="heroLevel">
+      <summary><b>Character level ${level}</b><span>${level === MAX ? 'Maximum' : percent + '% to ' + (level + 1)}</span>
+      <i><u style="width:${percent}%"></u></i></summary>
+      <div><p>Each full skill level adds its share to your character level.</p>
+      ${weights.map(([name,n]) => `<div>${name}<strong>${n}%</strong></div>`).join('')}
+      ${routes.length ? '<h3>Upcoming locations</h3>' : ''}
+      ${routes.map(([to,name]) => `<p><b>${name}</b><br>${routeHint(D, to, level)}</p>`).join('')}</div>
+    </details>`;
+  }
+  badge.addEventListener('click', () => {
+    if (api.open('skills')) root.querySelector('.heroLevel').open = true;
+  });
+  updateBadge();
+  const grid = () => `${character()}${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Combined skill levels ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>
     <section class="skillRoad"><h3>Next upgrades</h3>${SKILLS.map(s=>({s,goal:unlocks(s.id).find(u=>!u.stuck&&u.level>skills.level(s.id))}))
       .filter(o=>o.goal).sort((a,b)=>(a.goal.level-skills.level(a.s.id))-(b.goal.level-skills.level(b.s.id))).slice(0,3)
       .map(({s,goal})=>`<button class="${s.id}" data-skill="${s.id}"><span>${s.name} ${goal.level}</span> ${goal.spell?MAGIC[goal.spell][0]:goal.text}</button>`).join('')}</section>`;
@@ -105,9 +139,9 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   }
   const api = {
     get isOpen() { return !root.hidden; }, button: b,
-    open(t = null, s = null) { if (b.hidden) return false; trading = t === 'shop'; if (t) tab = t; else if (tab === 'shop') tab = 'pockets'; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
+    open(t = null, s = null) { if (b.hidden) return false; updateBadge(); trading = t === 'shop'; if (t) tab = t; else if (tab === 'shop') tab = 'pockets'; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
     close(quietly = false) { if (root.hidden) return; pack.dismiss(); root.hidden = true; onOpen(false); if (!quietly) sound('book:close'); },
-    show(yes) { b.hidden = !yes; dot(); if (!yes) api.close(true); }, news(id) { news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
+    show(yes) { badge.hidden = b.hidden = !yes; if (yes) updateBadge(); dot(); if (!yes) api.close(true); }, news(id) { updateBadge(); news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
   };
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';

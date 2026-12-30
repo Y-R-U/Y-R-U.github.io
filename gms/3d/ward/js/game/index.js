@@ -24,7 +24,7 @@ import { createLair } from './lair.js';
 import { createHappen } from './happen.js';
 import { step, second, tells, known } from './figures.js';
 import { nextLine } from './next.js';
-import { waysFrom } from './ways.js';
+import { travelList } from './ways.js';
 const MISSED = ['Missed!', 'Nope!', 'Rude!', 'Over there!', 'So close!'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // a way out without words of its own
@@ -81,23 +81,32 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
 
   function magic(yes) { ui.magic(yes); book?.show(yes && unlocks.has('book')); ui.offer(null); ui.aside(null); offer = side = null; tidy = null; holding = false; player.pace = yes ? TUNE.pace : 1; pops.clear(); if (yes) { bag.full = !!bag.goods.flask; unlocks.give('book', { quiet: true }); book?.show(true); dire.visit(stage.place.id); fight.plain = !unlocks.has('tool'); fight.start(); extras = 0; if (!story()) unlocks.visit(); } else fight.stop(); if (yes) zoom = rig.zoom > TUNE.zoom ? { back: rig.zoom, to: TUNE.zoom, at: rig.zoom, tilt: TUNE.tilt, lean: rig.tilt } : null; else if (zoom) { zoom.to = zoom.back; zoom.tilt = zoom.lean; zoom.free = false; } }
   // one way out, or several to choose from
-  function out(from = offer) { const l = from?.doors; if (!l) return; if (l.length < 2) return leave(l[0]); if (from.more) return elsewhere(from); ui.ways(l.map(d => d.way || d.text), i => leave(l[i])); }
-  // and to every place he knows; not from the other world, nor while somebody keeps him
-  function elsewhere(from = offer?.doors ? offer : side) { if (!from?.more) return; const l = waysFrom(D, stage.place.id, from.doors); ui.ways(l, i => leave(l[i])); }
-  const more = (real, doors) => real && !doors[0]?.climb && !stage.place.sealed && !!doors.length && !game.after.kept && !story() && waysFrom(D, stage.place.id, doors).length > doors.length;
+  function out(from = offer) {
+    if (from?.lockedOnly) return elsewhere(from);
+    const l = from?.doors;
+    if (!l) return;
+    if (l.length === 1) return leave(l[0]);
+    if (from.more) return elsewhere(from);
+    ui.ways(l.map(d => d.way || d.text), i => leave(l[i]));
+  }
+  function elsewhere(from = offer?.doors ? offer : side) {
+    if (!from?.more && !from?.lockedOnly) return;
+    const choices = travelList(D, stage.place.id, from.doors || [], from.barred, from.trips);
+    ui.ways(choices, i => { if (!choices[i].locked) leave(choices[i]); });
+  }
   // stairs and hoists lead to another floor of the same place: a moment of dark, no loading
   async function climb(door) {
-    if (busy) return; const s = stage, to = s.place.spawns[door.at], pause = n => new Promise(r => setTimeout(r, n)); busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; player.hold = true; player.autorun = false; ui.dark(1, 0.35); sound(door.lift ? 'lift' : 'stairs'); tell('climb', door.at);
+    if (busy) return; const s = stage, to = s.place.spawns[door.at], pause = n => new Promise(r => setTimeout(r, n)); busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; player.hold = true; player.autorun = false; ui.dark(1, 0.35); sound(door.lift ? 'lift' : 'stairs'); tell('climb', door.at);
     try { await pause(door.lift ? 1500 : 850); if (stage !== s) return; player.teleport(to.x, to.z); rig.yaw = to.yaw; rig.pitch = 0; player.face?.(to.yaw); rig.snap?.(); if (twin.world === 'magic' && !twin.switching && fight.active && !fight.down) fight.populate(thin.fixed); save.write(); await pause(180); } finally { busy = false; player.hold = false; if (stage === s) ui.dark(0, 0.55); }
   }
   // Several floors in one place: nobody comes from another one. js/mobs would put everybody into the largest connected piece, here it has to be the hero's
   const nearSpot = nav => (x, z, R) => { const L = stage.place.storey; if (L(x, z) !== L(player.pos.x, player.pos.z)) return nav.nearestFree(x, z, R); const ok = nav.reach(player.pos.x, player.pos.z, 0.3), good = (a, b) => nav.room(a, b) >= R && ok(a, b); if (good(x, z)) return { x, z }; for (let r = 0.2; r < 5; r += 0.2) for (let i = 0, n = Math.ceil(r * 14); i < n; i++) { const a = x + Math.sin(i / n * 6.2832) * r, b = z + Math.cos(i / n * 6.2832) * r; if (good(a, b)) return { x: a, z: b }; } return null; };
   const indoors = f => { const populate = f.populate; f.populate = o => { const L = stage?.place.storey, nav = f.mobs?.brain.nav; if (L && nav && !nav.floors) { nav.floors = true; nav.openSpot = nearSpot(nav); } populate(o); if (!L) return; const h = L(player.pos.x, player.pos.z); for (const m of [...f.mobs.list]) if (L(m.x, m.z) !== h) { if (m.twin) twin.veil(m.twin, false); f.mobs.remove(m); } }; return f; };
-  async function leave(door) { if (door.climb) return climb(door); if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; atDoor = ''; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
+  async function leave(door) { if (door.climb) return climb(door); if (busy) return; busy = true; ui.release(); ui.offer(null); ui.aside(null); offer = side = null; sound('door'); try { return await go(door.to, door.at); } finally { busy = false; } }
 
   // ---- putting things right by hand, in reality only
   // asked every frame at a door, worked out once
-  let atDoor = '', beyond = false; const farther = (real, doors) => { const k = `${stage.place.id}${doors[0].id}${doors.length}${real}${game.after.kept}`; if (k !== atDoor) { atDoor = k; beyond = more(real, doors); } return beyond; };
+
   // two rooms with a wall between them; regions of open land have none
   const apart = (a, b) => a !== b && !(stage.place.rooms[a]?.open && stage.place.rooms[b]?.open);
   // what lies there and can be put right from (x, z). Things on a wall between two rooms count for both
@@ -129,7 +138,7 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
   function chores(dt) {
     // a tap keeps going by itself until the stick is pushed anew
     if (!holding) latch = 0; else if (latch) { const m = input().movement(), push = Math.hypot(m.x, m.y ?? 0); if (latch === 1) { if (push < 0.2) latch = 2; } else if (push > 0.4) { latch = 0; holding = false; } }
-    tidied += dt; if (tidied > 4) row = 0; const p = player.pos, real = twin.world === 'real', doors = stage.place.doors.filter(d => d.to && d.at && !game.after.bars(d) && Math.hypot(d.x - p.x, d.z - p.z) < TUNE.door), e = real ? mess(holding || tidied < 0.6) : null;
+    tidied += dt; if (tidied > 4) row = 0; const p = player.pos, real = twin.world === 'real', e = real ? mess(holding || tidied < 0.6) : null;
     if (!real && !fight.engaged && !fight.down && !game.happen.peace() && !game.happen.offer(p)?.top) {
       const s = fight.sleepers.find(q => { const t = twin.sim.get(q.twin); return t && t.step < 3 && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach + 2; }), t = s && twin.sim.get(s.twin), k = fight.keeper; if (s) tips.say('king');
       if (s && Math.hypot(t.x - p.x, t.z - p.z) < TUNE.wake.reach) return rouse(dt, { text: 'Wake him', hold: true, wake: s.twin }, () => { sound('wake', s); fight.wake(s.twin); });
@@ -138,11 +147,29 @@ export function createGame({ quality, rig, player, input, hud, surface, save, go
     }
     // what a happening asks for comes before mess lying next to it; a thumb that is already at work goes on
     const ask = fight.engaged || fight.down || holding && !offer?.first && !offer?.low ? null : game.happen.offer(p), first = ask?.low ? null : ask;
-    waking = 0; const way = doors.length && !fight.engaged ? { text: doors.length > 1 ? 'Go out' : doors[0].text || doors[0].way || LEADS[doors[0].to] || 'Leave', door: doors[0], doors, more: farther(real, doors) } : null;
+    waking = 0;
+    let way = null;
+    if (!fight.engaged && !fight.down) {
+      const place = stage.place, doors = [], barred = [];
+      const preview = real && !game.after.kept && !story();
+      const near = d => d.to && d.at && Math.hypot(d.x - p.x, d.z - p.z) < TUNE.door;
+      for (const d of place.doors) if (near(d)) {
+        if (!game.after.bars(d)) doors.push(d);
+        else if (preview) barred.push(d);
+      }
+      if (preview && place.storyLocks) for (const d of place.storyLocks) if (near(d)) barred.push(d);
+      if (doors.length) {
+        const door = doors[0], trips = preview && !door.climb && !place.sealed;
+        way = { text: doors.length > 1 ? 'Go out' : door.text || door.way || LEADS[door.to] || 'Leave',
+          door, doors, barred, trips, more: trips || !!barred.length };
+      } else if (barred.length) {
+        way = { text: 'Locked', icon: 'lock', lockedOnly: true, barred };
+      }
+    }
     // a door waits a moment after the last thing was put right: the thumb may still be tapping
     offer = e ? { text: 'Tidy up', hold: true, id: e.id } : way && tidied > TUNE.tidy.door ? way : null; side = e ? way : null; ui.aside(side);
     // something of the place itself to do: js/places/unit/folk.js
-    if ((first || !offer) && !fight.engaged && !fight.down) { const o = first || real && stage.folk?.offer?.(p) || ask || game.happen.offer(p); if (o) { tidy = null; if (holding && gripped !== o.text) holding = false; if (holding) { player.autorun = false; if (o.at) player.aim(Math.atan2(p.x - o.at.x, p.z - o.at.z), 0.25); if (o.at && o.bend) lookDown(dt, o.at); if ((doing += dt) >= o.need) { doing = 0; holding = false; fight.bend = 0; ui.offer(null); o.done(); return; } } else doing = 0; fight.bend = o.bend && holding ? 1 : 0; offer = { text: o.text, hold: true, icon: o.icon, first: o === first, low: !!o.low }; ui.offer({ ...offer, k: doing / o.need }); return; } }
+    if ((first || !offer || offer.lockedOnly) && !fight.engaged && !fight.down) { const o = first || real && stage.folk?.offer?.(p) || ask || game.happen.offer(p); if (o) { tidy = null; if (holding && gripped !== o.text) holding = false; if (holding) { player.autorun = false; if (o.at) player.aim(Math.atan2(p.x - o.at.x, p.z - o.at.z), 0.25); if (o.at && o.bend) lookDown(dt, o.at); if ((doing += dt) >= o.need) { doing = 0; holding = false; fight.bend = 0; ui.offer(null); o.done(); return; } } else doing = 0; fight.bend = o.bend && holding ? 1 : 0; offer = { text: o.text, hold: true, icon: o.icon, first: o === first, low: !!o.low }; ui.offer({ ...offer, k: doing / o.need }); return; } }
     doing = 0; if (e && holding) putRight(dt, e, p); else { tidy = null; rest = 0; if (!e && holding && tidied > 0.6) { holding = false; latch = 0; } }
     fight.bend = e && holding ? 1 : 0; ui.offer(offer && { ...offer, k: tidy ? Math.min(1, tidy.t / tidy.need) : 0 });
   }

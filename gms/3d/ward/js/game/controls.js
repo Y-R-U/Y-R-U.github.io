@@ -6,6 +6,7 @@ import { SPELL } from '../spells/defs.js';
 const MOON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path class="rays" d="M16 1.500v4M16 26.500v4M1.500 16h4M26.500 16h4M5.700 5.700l2.900 2.900M23.400 23.400l2.900 2.900M26.300 5.700l-2.900 2.900M8.600 23.400l-2.900 2.900"/><g class="disc"><clipPath id="mooncut"><circle cx="16" cy="16" r="13"/></clipPath><circle class="m0" cx="16" cy="16" r="13"/><g clip-path="url(#mooncut)"><path class="s0" d="M11 12h.01M20.500 9.500h.01M18 20.500h.01M10.500 20h.01"/><g class="slide"><circle class="m1" cx="16" cy="16" r="13.600"/><path class="s1" d="M11 12h.01M20.500 9.500h.01M18 20.500h.01M10.500 20h.01"/></g></g><circle class="rim" cx="16" cy="16" r="13"/></g></svg>';
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, P = (...d) => d.map(x => `<path d="${x}"/>`).join('');
 const ICON = {
+  lock: P('M5 10H19V21H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'),
   hand: P('M7 12V6.500a1.300 1.300 0 0 1 2.600 0V11M9.600 10.500V4.800a1.300 1.300 0 0 1 2.600 0v5.700M12.200 10.500V5.500a1.300 1.300 0 0 1 2.600 0V11M14.800 11V7.500a1.300 1.300 0 0 1 2.600 0V14c0 4-2 6.500-5.500 6.500-3 0-4.400-1.600-5.600-4L4.500 13c-.6-1.400 1-2.300 1.900-1.200L7.500 13.500'),
   read: P('M4 6.500c3-1.500 5.500-1.200 8 .5v12c-2.500-1.700-5-2-8-.5zM20 6.500c-3-1.500-5.500-1.200-8 .5v12c2.500-1.700 5-2 8-.5z'),
   sword: P('M19.500 4.500l-9.300 9.300M19.500 4.500l-.6 3.600-7.400 7.400M19.500 4.500l-3.600.6-7.400 7.400', 'M6.500 11.500l6 6M8.600 15.400l-4.100 4.100'), cup: P('M5 9h11v5.500a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z', 'M16 10.500h1.500a2.500 2.500 0 0 1 0 5H16', 'M8.500 6c-.8-1 .8-1.500 0-2.800M12.500 6c-.8-1 .8-1.500 0-2.800'), leaf: P('M12 21v-9', 'M12 12c0-4 3-6.500 8-6.500 0 4.500-3 7-8 6.500z', 'M12 15.500c0-3-2.500-5-7.500-5 0 3.600 2.800 5.600 7.500 5z'), brush: P('M20 4l-8.500 9', 'M11.500 13c1.600.2 2.600 1.400 2.400 3-.4 3-3.900 4.500-8.400 3.700 1.800-.9 1.500-2.100 2-3.700.5-1.800 2.200-3.200 4-3z'), piece: P('M6 9.500c0-1.700 2.700-3 6-3s6 1.300 6 3-2.700 3-6 3-6-1.300-6-3z', 'M6 9.500v5c0 1.700 2.700 3 6 3s6-1.300 6-3v-5'), note: P('M9 17.500V5.500l10-2v11.500', 'M9 17.500a2.500 2.200 0 1 1-5 0 2.500 2.200 0 0 1 5 0zM19 15a2.500 2.200 0 1 1-5 0 2.500 2.200 0 0 1 5 0z'), broom: P('M20 4l-8.500 8.500', 'M12.800 9.600l3.600 3.600-1.800 2.600c-2 2.900-5 4.400-10 4.200 1.700-1.200 2-2.200 2.200-3.700.4-2.900 1.800-4.700 3.400-5.400z', 'M8.200 17.200l2.300-2.800M11.500 18l1.500-2.200'), door: P('M6 20.500V4.500h9v16M3.500 20.500h17', 'M12 12.200v.8M17.500 9l3 3-3 3M20 12h-3.500'),
@@ -44,7 +45,54 @@ export function createControls({ hud, on, look }) {
   function offerMore() { const s = !other.hidden && last.asideMore ? 'aside' : mode?.more && mode.doors.length < 2 ? 'use' : ''; if (last.more === s) return; last.more = s; far.hidden = !s; far.className = s; }
   // several ways out of one door: a short list over the button; walking off or a press elsewhere closes it
   const ways = make('div', '', '', hud); ways.id = 'ways'; ways.hidden = true; ways.setAttribute('role', 'group'); ways.setAttribute('aria-label', 'Where to?');
-  let stays = false; function openWays(list, pick, stay = false) { stays = stay; document.documentElement.classList.toggle('choosing', !!list && stay); ways.setAttribute('aria-label', stay ? 'Your move' : 'Where to?'); ways.innerHTML = ''; ways.hidden = !list; if (!list) return; ways.classList.toggle('many', list.length > 3); list.forEach((q, i) => { const b = make('button', q.next ? 'next' : '', '', ways); b.textContent = q.text || q; if (q.next) b.setAttribute('aria-label', q.text + ', next step'); b.dataset.way = i; let ready = false; b.addEventListener('pointerdown', () => { ready = true; }); b.addEventListener('pointerup', e => { const r = b.getBoundingClientRect(); if (ready && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { openWays(null); pick(i); } ready = false; }); b.addEventListener('click', e => { if (e.detail === 0) { openWays(null); pick(i); } }); b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }); }
+  let stays = false;
+  function openWays(list, pick, stay = false) {
+    stays = stay;
+    document.documentElement.classList.toggle('choosing', !!list && stay);
+    ways.setAttribute('aria-label', stay ? 'Your move' : 'Where to?');
+    ways.replaceChildren();
+    ways.hidden = !list;
+    if (!list) return;
+    ways.classList.toggle('many', list.length > 3);
+    ways.classList.toggle('routes', list.some(q => q.locked));
+    list.forEach((q, i) => {
+      const b = make('button', q.locked ? 'locked' : q.next ? 'next' : '', '', ways);
+      b.textContent = q.text || q;
+      if (q.next) b.setAttribute('aria-label', q.text + ', next step');
+      b.dataset.way = i;
+      if (q.locked) {
+        b.prepend(make('small', '', svg(ICON.lock) + ' Locked'));
+        const hint = make('span', 'routeHint', '', b);
+        hint.textContent = q.locked;
+        hint.hidden = list.length > 1;
+        b.setAttribute('aria-expanded', String(!hint.hidden));
+      }
+      function choose() {
+        if (!q.locked) { openWays(null); pick(i); return; }
+        const hint = b.lastElementChild, show = hint.hidden;
+        for (const other of ways.querySelectorAll('.locked')) {
+          other.lastElementChild.hidden = true;
+          other.setAttribute('aria-expanded', 'false');
+        }
+        if (show) {
+          hint.hidden = false;
+          b.setAttribute('aria-expanded', 'true');
+          b.scrollIntoView({block:'nearest'});
+        }
+      }
+      let ready = false;
+      b.addEventListener('pointerdown', () => { ready = true; });
+      b.addEventListener('pointercancel', () => { ready = false; });
+      b.addEventListener('pointerup', e => {
+        const r = b.getBoundingClientRect();
+        if (ready && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) choose();
+        ready = false;
+      });
+      b.addEventListener('click', e => { if (!e.detail) choose(); });
+      b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    });
+    ways.scrollTop = 0;
+  }
   addEventListener('pointerdown', e => { if (!ways.hidden && !e.target.closest?.('#ways, #bUse, #bAside, #bMore')) openWays(null); });
   function openPick(i) { const l = on.learnt(); pick.innerHTML = ''; for (const id of l) { const b = make('button', `fb sp ${SPELL[id].skill}${slots.some(s => s.dataset.id === id) ? '' : ' new'}`, svg(ICON[SPELL[id].icon] || ''), pick); b.dataset.id = id; b.setAttribute('aria-label', SPELL[id].name); let ready = false; b.addEventListener('pointerdown', () => { ready = true; }); b.addEventListener('pointerup', () => { if (ready) { on.slot(i, id); pick.hidden = true; } }); } pick.hidden = l.length < 2; }
   addEventListener('blur', () => drops.forEach(f => f()));
@@ -81,7 +129,7 @@ export function createControls({ hud, on, look }) {
       b.title = d.name + ' (' + b.dataset.key + (id === 'bubble_shield' ? ' or Z' : '') + ')';
     }); },
     // null, { text, hold, k 0..1 }
-    offer(m) { if (!m?.doors && !ways.hidden && other.hidden && !stays) openWays(null); if (m?.text !== mode?.text || !m !== !mode || m?.id !== mode?.id && !m.hold) { use.hidden = !m; if (m) { use.querySelector('span').textContent = m.text; use.firstElementChild.innerHTML = ICON[m.icon || (m.foe ? 'sword' : m.hold ? 'broom' : 'door')]; use.setAttribute('aria-label', m.text); } else if (holding && !mode?.id) { holding = false; on.hold(false); } } mode = m; if (m) set('use', use.lastElementChild.firstElementChild, 'strokeDashoffset', String(100 - Math.round((m.k || 0) * 100))); offerMore(); },
+    offer(m) { if (!ways.hidden && other.hidden && !stays && (!m?.doors && !m?.lockedOnly || m?.door !== mode?.door || m?.barred?.[0] !== mode?.barred?.[0])) openWays(null); if (m?.text !== mode?.text || !m !== !mode || m?.id !== mode?.id && !m.hold) { use.hidden = !m; if (m) { use.querySelector('span').textContent = m.text; use.firstElementChild.innerHTML = ICON[m.icon || (m.foe ? 'sword' : m.hold ? 'broom' : 'door')]; use.setAttribute('aria-label', m.text); } else if (holding && !mode?.id) { holding = false; on.hold(false); } } mode = m; if (m) set('use', use.lastElementChild.firstElementChild, 'strokeDashoffset', String(100 - Math.round((m.k || 0) * 100))); offerMore(); },
     // the way out while there is something to put right as well: a smaller button of its own
     aside(m) { last.asideMore = !!m?.more && m.doors.length < 2; if (!m === other.hidden && (!m || last.aside === m.text)) return; other.hidden = !m; last.aside = m?.text; if (m) { other.querySelector('span').textContent = m.text; other.setAttribute('aria-label', m.text); } },
     // null, or { mode, text, moon 0..1, shown 0..1, near, k, first }: the button round it is there only while there is a use for it
