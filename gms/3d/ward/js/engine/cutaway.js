@@ -60,6 +60,8 @@ export function createCutaway({ room, dims }) {
     { vec3 d = uHoleB - uHoleA; float L = length(d), t = dot(vCutW - uHoleA, d) / (L * L);
       float r = length(vCutW - uHoleA - d * t) / max(0.12 + 0.95 * t, 0.12);
       float k = (1.0 - smoothstep(0.62, 1.0, r)) * smoothstep(0.25, 0.6, (1.0 - t) * L) * smoothstep(0.95, 1.2, vCutW.y) * uHole;
+      // whatever hangs right before the camera, wherever in the picture it is: washing, a branch
+      k = max(k, (1.0 - smoothstep(0.42, 0.62, length(vCutW - uHoleA) / L)) * smoothstep(0.45, 0.65, vCutW.y - uHoleB.y + 1.0) * uHole);
       if (k > ${NOISE}) discard; }`;
   const see = { meshes: [], cache: new Map(), mode: '', group: null, make: m => variant(m, hole, HOLE, 'uniform vec3 uHoleA, uHoleB; uniform float uHole;', '|hole') };
 

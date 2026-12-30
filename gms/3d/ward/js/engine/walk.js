@@ -37,11 +37,34 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
     const p = player.pos, dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz) || 1; for (let k = Math.min(q.near || 0, l); k <= Math.min(l, 2.6); k += 0.08) { const x = q.x + dx / l * k, z = q.z + dz / l * k; if (nav.room(x, z) >= R) return { x, z }; }
     return nav.nearestFree(q.x, q.z, R);
   }
+  // In a corner tighter than the paths are drawn the nearest cell of the grid may lie behind a hedge. Way out: the nearest roomy spot in a straight line that the goal can be reached from
+  const lane = (w, x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.05); for (let i = 1; i <= n; i++) if (!w.open(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 0)) return false; return true; };
+  function outOf(nav, w, p, to, R) {
+    if (nav.room(p.x, p.z) >= R) return p; const ok = nav.reach(to.x, to.z, R);
+    for (let r = 0.06; r < 2.4; r += 0.06) for (let a = 0, n = Math.max(12, r * 40 | 0); a < n; a++) { const x = p.x + Math.cos(a / n * 6.2832) * r, z = p.z + Math.sin(a / n * 6.2832) * r; if (nav.room(x, z) >= R + 0.005 && ok(x, z) && lane(w, p.x, p.z, x, z)) return { x, z, first: true }; }
+    return p;
+  }
+  const search = (nav, w, p, to, R) => { const o = outOf(nav, w, p, to, R), s = nav.path(o.x, o.z, to.x, to.z, R); if (s.path) s.path = o.first ? [[p.x, p.z], [o.x, o.z], ...s.path.slice(1)] : s.path; return s; };
   function plan(g) {
     const w = stage().world, nav = navOf(w), R = w.radius + 0.03, q = g.follow ? { x: g.follow.x, z: g.follow.z, near: g.near } : g.q, to = stand(nav, q, R); if (!to) return false;
-    const p = player.pos, round = nav.path(p.x, p.z, to.x, to.z, R), across = overOf(w).path(p.x, p.z, to.x, to.z, R), s = round.reached && w.free(p.x, p.z, 0.01) && (!across.reached || long(round, p.x, p.z) < long(across, p.x, p.z) + 0.7) ? round : across; if (!s.path?.length) return false; g.path = s.path.slice(1); if (!g.path.length && s.reached) g.path = [[to.x, to.z]]; if (!g.path.length) return false; [g.x, g.z] = g.path.at(-1); return true;
+    const p = player.pos, round = search(nav, w, p, to, R), across = search(overOf(w), w, p, to, R), s = round.reached && w.free(p.x, p.z, 0.01) && (!across.reached || long(round, p.x, p.z) < long(across, p.x, p.z) + 0.7) ? round : across; if (!s.path?.length) return false;
+    // the way was open and is not any more: somebody has stopped in it
+    if (g.sure && !s.reached && !g.follow) return false;
+    g.path = s.path.slice(1); if (!g.path.length && s.reached) g.path = [[to.x, to.z]]; if (!g.path.length) return false; g.sure ||= s.reached; [g.x, g.z] = g.path.at(-1); return true;
   }
-  function start(q) { const g = { q, follow: q.follow, near: q.near, t: 0, quiet: 0, tries: 0, lx: player.pos.x, lz: player.pos.z, world: stage().twin.world }; if (!plan(g)) return false; go = g; player.autorun = false; shown = { x: g.x, z: g.z, k: 1 }; mark.className = ''; void mark.offsetWidth; mark.className = 'on'; return true; }
+  // Whoever stands in the way gets a moment, then the hero squeezes past; they are solid again as soon as he is clear of them
+  const past = new Map();
+  function squeeze(g) {
+    const w = stage().world, p = player.pos, l = w.rects.filter(r => r.tag === 'npc' && r.x < 900 && (rectDistance(r, p.x, p.z) < 1.1 || g.path.some(([x, z]) => rectDistance(r, x, z) < 1))); if (!l.length) return false;
+    for (const r of l) { past.set(r, { x: r.x, z: r.z, w }); r.x = r.z = 999; } return true;
+  }
+  // the only way there may lead past somebody
+  function throughFolk(g) { const had = !!g.path, l = stage().world.rects.filter(r => r.tag === 'npc' && r.x < 900).map(r => [r, r.x, r.z]); if (!l.length) return had; for (const [r] of l) r.x = r.z = 999; const h = { ...g }, ok = plan(h) && h.sure; for (const [r, x, z] of l) { r.x = x; r.z = z; } if (ok) Object.assign(g, h); return ok || had; }
+  function solidAgain() {
+    if (!past.size) return; const w = stage()?.world, p = player.pos;
+    for (const [r, o] of past) { if (r.x < 900 || o.w !== w || !w.rects.includes(r) || !people().some(q => Math.hypot(q.x - o.x, q.z - o.z) < 0.05)) { past.delete(r); continue; } if (Math.hypot(p.x - o.x, p.z - o.z) > w.radius + r.hw * 1.5 + 0.02 && (!go || Math.hypot(p.x - o.x, p.z - o.z) > 0.9)) { r.x = o.x; r.z = o.z; past.delete(r); } }
+  }
+  function start(q) { const g = { q, follow: q.follow, near: q.near, t: 0, quiet: 0, tries: 0, lx: player.pos.x, lz: player.pos.z, world: stage().twin.world }; plan(g); if (!g.sure && !throughFolk(g)) return false; go = g; player.autorun = false; shown = { x: g.x, z: g.z, k: 1 }; mark.className = ''; void mark.offsetWidth; mark.className = 'on'; return true; }
   function stop() { if (go && shown) mark.className = 'gone'; go = null; input.drive(null); }
 
   surface.addEventListener('pointerdown', e => { for (const t of taps.values()) t.alone = false; taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), alone: !taps.size, foe: foe.before() }); });
@@ -56,10 +79,10 @@ export function createWalk({ surface, hud, rig, player, input, stage, people, fo
     stop, touched, get going() { return go; },
     // before the player moves: which way the stick would have to point
     update(dt, looking) {
-      if (!go) return; const s = stage(), p = player.pos; if (input.pushed() || player.autorun || blocked() || s.twin.world !== go.world || go.follow && !foe.still(go.follow)) { stop(); return; }
+      solidAgain(); if (!go) return; const s = stage(), p = player.pos; if (input.pushed() || player.autorun || blocked() || s.twin.world !== go.world || go.follow && !foe.still(go.follow)) { stop(); return; }
       go.t += dt; if (go.follow && (go.again = (go.again || 0) + dt) > 0.4) { go.again = 0; if (Math.hypot(go.follow.x - p.x, go.follow.z - p.z) < go.near + 0.15 || !plan(go)) { stop(); return; } shown.x = go.x; shown.z = go.z; }
       // held up by something that was not there before: find another way, and give up in the end
-      if ((go.quiet += dt) > 0.6) { const far = Math.hypot(p.x - go.lx, p.z - go.lz); go.quiet = 0; go.lx = p.x; go.lz = p.z; if (far < 0.12 && (go.tries++ > 2 || !plan(go))) { stop(); return; } }
+      if ((go.quiet += dt) > 0.6) { const far = Math.hypot(p.x - go.lx, p.z - go.lz); go.quiet = 0; go.lx = p.x; go.lz = p.z; if (far > 0.5) go.tries = 0; else if (far < 0.12 && (go.tries++ > 5 || !plan(go) && !(go.tries > 1 && squeeze(go) && plan(go)) && go.tries > 3)) { stop(); return; } }
       while (go.path.length && Math.hypot(go.path[0][0] - p.x, go.path[0][1] - p.z) < (go.path.length > 1 ? 0.2 : 0.07)) go.path.shift();
       if (!go.path.length) { const at = go.q?.at; if (at) { const yaw = Math.atan2(p.x - at.x, p.z - at.z); player.aim(yaw, 0.5); if (rig.view === 'first' && !looking) turn = { to: yaw, t: 0.6 }; } stop(); return; }
       const [x, z] = go.path[0], dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz) || 1, m = go.path.length > 1 ? 1 : Math.min(1, Math.max(0.25, l / 0.4)); if (looking) go.eyes = true;

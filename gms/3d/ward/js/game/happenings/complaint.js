@@ -1,4 +1,4 @@
-// After the concert: one lantern after the other goes out over the bandstand, about every four minutes of play, and the band has one part less for each. js/game/tuning.js `complaint`.
+// After the concert: one lantern after the other goes out over the bandstand, about every two and a half minutes of play, and the band has one part less for each. js/game/tuning.js `complaint`.
 // Saved in its own part: { dark: how many are out, at: hour of the game's clock for the next one, quiet: the guests have taken theirs home }
 import { TUNE } from '../tuning.js';
 import { complaint, swanHere } from '../../places/park/tonight.js';

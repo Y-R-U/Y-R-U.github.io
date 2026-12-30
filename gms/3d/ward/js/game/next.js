@@ -1,6 +1,9 @@
 // Where the story goes on, in one plain line for the book. Read from the save, never guessed. No page, no three.js: Node can test it.
 // D: save.data.   here: id of the place.   Returns { text, to } (to: the place whose door leads on, or null) or null
 import { siteOpen } from './reach.js';
+import { heroLevel } from './level.js';
+import { levelFor } from './skills.js';
+import { TUNE } from './tuning.js';
 const WAY = { bush: 'through the garden gate', park: 'by the front door', road: 'by the front door', ward: 'by the front door' };
 const go = (here, to, name, more) => ({ to, text: here === to ? `You are there. ${more}` : here === 'home' ? `${name}, ${WAY[to]}. ${more}` : to === 'home' ? `Home. ${more}` : `${name}, from home, ${WAY[to]}. ${more}` });
 // the place the next step is in, or null if there is none or it is here
@@ -20,5 +23,25 @@ export function nextLine(D, here) {
   if (!w.morning) return go(here, 'home', 'Home', 'Sit still for a minute. It has been a long day');
   if (!been('bush')) return go(here, 'bush', 'The bush', 'You have not been');
   if (been('road') && !been('site') && siteOpen(D)) return { to: 'road', text: 'The unfinished flats, behind the street works. Somebody has left the gate open' };
+  const on = after(D, been); if (on) return go(here, ...on);
   return { to: null, text: 'Wherever you like. Bush, park, street works: you know the doors' };
+}
+
+// what is on once the story is told, the first that suits the hero. Each stands until it is done
+const FULL = 5;
+function after(D, been) {
+  const hero = heroLevel(id => levelFor(D.skills?.[id] || 0)), N = TUNE.next, won = id => D.lairs?.[id]?.won > 0, B = D.happen?.beside || {}, lost = B.lost || {}, pocket = lost.pocket || [], band = B.band || {}, dark = B.complaint?.dark || 0;
+  const PARK = ['park', 'The park'], l = [
+    [been('park') && pocket.some(id => id !== 'glove' && id !== 'knight'), ...PARK, 'You are carrying other people\'s things about. There is a box for that, on the bandstand'],
+    [been('park') && pocket.includes('glove'), ...PARK, 'Somebody there gardens with one cold hand'],
+    [been('park') && pocket.includes('knight'), ...PARK, 'There is a stone table with a game on it, one horse short'],
+    [!won('hose') && hero >= N.hose, 'home', 'Home', 'The tap by the lawn drips. It has started to sound like counting'],
+    [lost.in?.length >= FULL && !band.played, ...PARK, 'Somebody has been practising on the bandstand. It would be rude not to come'],
+    [!won('swan') && dark >= FULL && hero >= N.swan, ...PARK, 'Somebody is waiting at the bandstand. Somebody tall'],
+    [!won('log') && hero >= N.log, 'bush', 'The bush', 'Three old logs, off the track. One of them was further left yesterday'],
+    [!won('foreman') && hero >= N.foreman && been('road'), 'road', 'The street works', 'The mixer has been on its lunch break for a while now'],
+    [!won('swan') && dark > 0 && dark < FULL, ...PARK, 'The lanterns over the bandstand are going out, one at a time. Nobody has said anything'],
+    [lost.got > 0 && lost.in?.length < FULL, ...PARK, 'People keep losing things round here. The box on the bandstand has room for more'],
+  ];
+  const i = l.findIndex(q => q[0]); return i < 0 ? null : l[i].slice(1);
 }
