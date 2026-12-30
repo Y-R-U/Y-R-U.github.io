@@ -142,3 +142,4 @@ TUNE.meet.site = { start: 2, each: 7, most: 3, order: [] };
 TUNE.react.call.site = 9.6;
 TUNE.react.temper.nev = 0.8;
 TUNE.after.never.site = ['ward', 'station'];
+TUNE.dire.boss.lord = 17;

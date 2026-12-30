@@ -33,6 +33,7 @@ const rows = [
   ['quill','Black Quill','feather',3,{thorns:35,dodge:6},'swan'],
   ['knot','Warm Knot','knot',3,{drain:5,armour:10},'log'],
   ['nozzle','Brass Nozzle','nozzle',2,{heavy:18,haste:8},'hose'],
+  ['keys','Keys to Everything','keyring',4,{armour:14,crit:9,haste:9},'lord'],
   ['soap','Sea Salt Soap','soap',1,{dodge:9},'queue'],
   ['card','Sunset Postcard','card',1,{life:16},'grout'],
   ['wick','Last Light','candle',2,{magic:18,heal:10},'lamps'],

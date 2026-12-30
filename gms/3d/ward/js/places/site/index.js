@@ -1,6 +1,6 @@
 // The unfinished flats behind the street works, three floors in one place. Why, and the map: docs/SITE.md. Shape of this description: js/places/index.js.
 import * as THREE from 'three';
-import { BOUNDS, ROOMS, WALLS, OPENINGS, PORTALS, SUN, C, STEP, FLOORS, SPAWNS, DOORS, solids, roomAt, storey } from './plan.js';
+import { SEAT, BOUNDS, ROOMS, WALLS, OPENINGS, PORTALS, SUN, C, STEP, FLOORS, SPAWNS, DOORS, solids, roomAt, storey } from './plan.js';
 import { PLACEMENTS, WALL_MOUNTED, AFTERMATH } from './layout.js';
 import { KINDS_SITE } from './kinds.js';
 import { LIGHT, SKY } from './look.js';
@@ -8,6 +8,7 @@ import { propBuilder } from '../kit.js';
 import { defineKinds } from '../real.js';
 import { PROPS } from './props.js';
 import { buildShell } from './shell.js';
+import { FLOOR } from './court.js';
 
 const CUTS = ['n0', 's0', 'e0', 'w0', ...WALLS.map(w => w.id).filter(id => !['n0', 's0', 'e0', 'w0'].includes(id))].map(id => WALLS.find(w => w.id === id)).map(w => ({ id: w.id, i: w.i, axis: w.axis, at: (w.line[0] + w.line[1]) / 2 }));
 const buildProp = propBuilder(PROPS, KINDS_SITE), HOSTS = { f0: 'yard', f1: 'yard', f2: 'yard', day: 'day', night: 'night' }, OF = { f0: 0, day: 0, f1: 1, night: 1, f2: 2 };
@@ -19,6 +20,9 @@ export default {
   bars: (d, D) => !!d.lift && !D.site?.key,
   skin: async () => (await import('../../skins/magic/site/index.js')).skin,
   folk: async o => (await import('./folk.js')).createFolk(o),
+  // the top floor belongs to somebody
+  async other(o) { const [{ createLandlord }, { skin }, { volC, volD }, { BOX }] = await Promise.all([import('../../mobs/lord/index.js'), import('../../skins/magic/site/index.js'), import('../../skins/magic/site/light.js'), import('../../skins/magic/site/world.js')]); return createLandlord({ ...o, ...FLOOR, light: skin.mobLight, fires: { c: volC, d: volD, min: BOX.min, size: BOX.size }, seen: () => o.hero.z > 8.3 }); },
+  lair: { id: 'lord', thing: 'tarp1', lamp: 'tarp1', leaves: 'tarpmess1', rest: { x: -5.0, z: C[2] - 5.4, yaw: Math.PI / 2 }, hush: 'tarpmess1', yet: () => true, gone: true, creep: ['tarpfold1', 'tarpfold2', 'tarpfold3', 'tarpfold4'], candle: async () => (await import('../../mobs/candle.js')).createCandle({ x: SEAT.x - 0.55, y: 1.09, z: SEAT.z + 0.62 }) },
   // whoever lives in what: js/mobs. Only kinds that other places have too
   mobs: [{ kind: 'mouse', twin: 'brickstack1', level: 7 }, { kind: 'rat', twin: 'bucket1', level: 6 }, { kind: 'rat', twin: 'drum1', level: 7 }, { kind: 'mouse', twin: 'cablereel1', level: 7 }, { kind: 'rat', twin: 'drum4', level: 8 }, { kind: 'mouse', twin: 'officedesk1', level: 8 },
     { kind: 'mouse', twin: 'cablereel2', level: 8 }, { kind: 'rat', twin: 'bathtub1', level: 8 }, { kind: 'mouse', twin: 'brickstack3', level: 9 }, { kind: 'rat', twin: 'drum5', level: 9 },

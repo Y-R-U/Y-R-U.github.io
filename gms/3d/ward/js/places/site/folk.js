@@ -19,6 +19,7 @@ const LINES = {
   hoist: ["The hoist? Needs the key. I put the key somewhere sensible. With the fruit, I think. It looked safe with the fruit.", "Key's upstairs, in the flat that's finished. In the bowl. Nobody ever touches that fruit."],
   key: ["You found it, then. Hold on to the rail, and don't look at the cable. I never do."],
   broke: ["Oi! Somebody has to pick that up. It's going to be me, isn't it?", "That was standing up a minute ago. So was I."],
+  lord: ["The tarp's off again upstairs. I tied it. I tied it with my good knot."],
   helped: ["Well, look at that. You're hired. You'd have to talk to somebody. Not me.", "Straight, too. The last bloke never got it straight."],
 };
 // what one stops to read, and what the hero has to say to it. h: height
@@ -29,13 +30,13 @@ const READ = [
   { id: 'show', x: 3.45, h: 1.6, z: C[1] - 0.28, r: 1.2, icon: 'read', text: 'Read the sign', say: ["'Please remove your boots. Please do not remove the fruit.' One finished flat, and it has rules already."] },
   { id: 'bed', x: 7.1, h: 0.6, z: C[1] - 4.45, r: 1.5, icon: 'brush', text: 'Try the bed', say: ["The pillow still has its price on. It's the most expensive I've ever felt lying down."] },
   { id: 'bath', x: -6.2, h: 0.5, z: C[1] + 2.9, r: 1.3, icon: 'read', text: 'Look inside', say: ["There's a rubber duck in here with a hard hat on. It takes its job seriously."] },
-  { id: 'seat', x: SEAT.x, h: 0.6, z: SEAT.z, r: 1.5, icon: 'read', text: 'Read the sign', say: ["'Wet concrete. It remembers.' I believe it. It isn't even wet.", "It'll be a planter, I suppose. It looks like it's waiting for somebody, though."] },
+  { id: 'seat', x: SEAT.x, h: 0.6, z: SEAT.z, r: 1.5, icon: 'read', text: 'Read the sign', say: ["'Wet concrete. It remembers.' I believe it. It isn't even wet.", "It'll be a planter, I suppose. It looks like it's waiting for somebody, though."], tarp: ["Somebody's put it under a tarp. For a chair nobody's sat in, that's a lot of knots."] },
   { id: 'view', x: -7.3, h: 1.5, z: C[2] - 3.6, r: 1.2, icon: 'leaf', text: 'Look at the view', say: ["You can see our roof from here. Mum's got the kitchen light on.", "All those windows. In every one of them somebody is looking for their other sock."] },
 ];
 export async function createFolk({ camera, surface, world, player, twin, lighting, quality, labels, turn, prepare, say, busy, data, custody = null, rig = null, noise = () => {}, random = Math.random }) {
   const D = data.site ||= {}, read = D.read ||= {}, group = new THREE.Group(); group.name = 'folk'; group.userData.dynamic = true;
   const crew = await createFamily({ cast: CREW, scene: group, camera, surface, world, player, quality, labels, turn, prepare: null, adopt: o => { twin.paintPerson(o, true); lighting.adopt(o); } }); await turn(true); await prepare(group); crew.busy = busy;
-  const [nev] = crew.list, view = new THREE.Vector3(), eyes = () => view.copy(camera.position); let t = 0, quiet = 0, awake = 0, told = 0, done = {};
+  const [nev] = crew.list, view = new THREE.Vector3(), eyes = () => view.copy(camera.position); let t = 0, quiet = 0, awake = 0, told = 0, news = 0, done = {};
   const here = (x, z) => (z < -8.3 ? 0 : z < 8.3 ? 1 : 2) === (player.pos.z < -8.3 ? 0 : player.pos.z < 8.3 ? 1 : 2), chair = () => { const e = twin.sim.get('plasticchair1'); return !!e && !e.step && far(e, CHAIR.x, CHAIR.z) < 0.08; };
   function tell(text, group) { nev.talk = 1.2 + text.length * 0.05; quiet = nev.talk + 4; const from = t; nev.gaze = eyes; nev.mouth = () => t - from < text.length / 15 ? Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.2 * Math.sin(t * 21)) : 0; crew.stare(nev); say(text, group, 0, 'Nev'); }
   function speak(kind, force = false) { const l = LINES[kind]; if (api.quiet || !force && quiet > 0) return false; const i = turnOf('nev' + kind, l.length, { force, random }); if (i < 0) return false; tell(l[i], kind); return true; }
@@ -51,10 +52,11 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
     group, crew, nev, get quiet() { return crew.quiet; }, set quiet(q) { crew.quiet = q; }, bodies: () => crew.bodies(), sleep,
     offer(p) {
       if (api.quiet || doings.busy || nev.taken) return null; const b = twin.sim.get('fruitbowl1'); if (!D.key && b && far(p, b.x, b.z) < 1.35 && here(b.x, b.z)) return KEY;
-      const d = READ.find(q => !done[q.id] && far(p, q.x, q.z) < q.r && here(q.x, q.z)); return d ? { text: d.text, icon: d.icon, need: 0.9, at: { x: d.x, z: d.z }, done() { done[d.id] = 1; const i = read[d.id] = (read[d.id] || 0) + 1; say(d.say[(i - 1) % d.say.length], 'visit', 0, 'You'); } } : null;
+      const d = READ.find(q => !done[q.id] && far(p, q.x, q.z) < q.r && here(q.x, q.z)); return d ? { text: d.text, icon: d.icon, need: 0.9, at: { x: d.x, z: d.z }, done() { done[d.id] = 1; const i = read[d.id] = (read[d.id] || 0) + 1; const l = d.tarp && twin.sim.get('tarp1')?.state === 'here' ? d.tarp : d.say; say(l[(i - 1) % l.length], 'visit', 0, 'You'); } } : null;
     },
     update(dt) {
       t += dt; quiet -= dt; doings.update(dt); const n = nev, on = here(n.def.x, n.def.z); if (n.o.visible !== on) { n.o.visible = on; n.shadow.visible = on && !n.still; } key.visible = !D.key && here(5.6, 4.75);
+      const L = data.lairs?.lord; if (L && L.won > (L.told || 0) && on && !api.quiet && !n.taken && !(quiet > 0) && far(player.pos, n.def.x, n.def.z) < 5 && twin.world === 'real' && (news += dt) > 3) { news = 0; L.told = L.won; n.own.sleeps = false; awake = t; speak('lord', true); }
       if (n.talk > 0 && (n.talk -= dt) <= 0 && !n.taken) n.gaze = n.mouth = null;
       if (!n.taken) {
         if (n.still && !chair()) { rise(); crew.walk(n, STANDS.x, STANDS.z, { yaw: STANDS.yaw }); awake = t; }

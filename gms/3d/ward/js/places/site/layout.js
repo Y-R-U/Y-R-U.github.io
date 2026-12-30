@@ -1,5 +1,5 @@
 // What stands where, floor by floor; z is counted from the middle of a floor. Same style as js/places/station/layout.js. `on` = wall it hangs on (hides with it).
-import { C } from './plan.js';
+import { C, SEAT } from './plan.js';
 const P = Math.PI, E = P / 2, count = {}, list = []; let floor = 0;
 const put = (type, x, v, rot = 0, variant = 1, more = {}) => { count[type] = (count[type] || 0) + 1; list.push({ type, bay: count[type], x, z: C[floor] + v, rot, variant, place: 'site', ...more }); };
 
@@ -22,7 +22,8 @@ put('singlebed', 7.1, -4.45, 0); put('lamptable', 6.2, -5.3, 0, 2); put('drawers
 floor = 2;
 put('starters', -7.35, -5.1); put('starters', -2.2, -5.1); put('starters', 7.3, -5.1); put('starters', 7.3, 0.1); put('starters', -7.35, 5.1); put('starters', -1.6, 5.1); put('starters', 7.3, 5.1);
 put('formwork', 5.4, -4.95, 0, 1); put('formwork', 4.7, 5.0, P, 1); put('formwork', 7.2, -2.5, -E); put('rebar', 6.0, 2.6, E + 0.05); put('rebar', 1.6, 5.05, 0.03); put('rebar', -4.8, -5.05, 0.04); put('propjack', 4.3, -3.5); put('propjack', 4.8, -3.9, 0.5); put('propjack', 7.3, 1.2, 0.8);
-put('cementbags', 7.05, 3.7, E); put('mixer', -0.6, -4.6, 0.4); put('bucket', 0.05, -3.4, 0.7); put('drum', -3.2, 5.0, 1, 2); put('plasticchair', -7.1, 2.6, -E + 0.1, 1); put('esky', -7.2, 3.3, E); put('barrier', -7.35, 1.2, E); put('cone', -6.4, 5.0, 0); put('cone', 4.0, 0.9, 1); put('warnlight', -7.35, -3.3); put('worklight', 4.15, -1.6, -E); put('barrow', 5.2, 0.2, 0.9); put('pallet', 0.0, 4.1, 0.1); put('toolbox', 7.2, -0.75, E); put('ladder', -1.3, -3.5, 1.4);
+put('cementbags', 7.05, 3.7, E); put('mixer', -0.6, -4.6, 0.4); put('bucket', 0.05, -3.4, 0.7); put('drum', -3.2, 5.0, 1, 2); put('plasticchair', -7.1, 2.6, -E + 0.1, 1); put('esky', -7.2, 3.3, E); put('barrier', -7.35, 1.2, E); put('cone', -6.4, 5.0, 0); put('cone', 4.0, 0.9, 1); put('warnlight', -7.35, -3.3); put('worklight', 4.15, -1.6, -E); put('barrow', 5.9, -2.0, 0.9); put('pallet', 0.0, 4.1, 0.1); put('toolbox', 7.2, -0.75, E); put('ladder', -1.3, -3.5, 1.4);
+put('tarp', SEAT.x - 0.5, -1.2, E); for (const v of [1, 2, 3, 4]) put('tarpfold', SEAT.x - 0.5, -1.2, E, v); put('tarpmess', -5.0, -5.4);
 
 export const PLACEMENTS = list;
 export const WALL_MOUNTED = new Set(['wallpanel']);
