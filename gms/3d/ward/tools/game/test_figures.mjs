@@ -5,6 +5,7 @@ import { createSkills, SKILLS } from '../../js/game/skills.js';
 import { SPELLS, SPELL } from '../../js/spells/defs.js';
 import { FEELS } from '../../js/game/feels.js';
 import { unlocks } from '../../js/ui/guide.js';
+import { waysFrom } from '../../js/game/ways.js';
 import { nextLine } from '../../js/game/next.js';
 import { TUNE } from '../../js/game/tuning.js';
 const [port = '9261', out = '.'] = process.argv.slice(2), G = '__ward.game', g = await player({ port, out, size: [384, 692], query: 'fresh=1&story=off&npc=mobs&quality=low&place=home&at=yard' }), { ok, ev, until } = g, near = (a, b, d = 0.51) => Math.abs(a - b) <= d;
@@ -18,6 +19,22 @@ ok('no creature is harder all round', Object.values(FEELS).every(f => Object.val
   const D = (lv, more = {}) => ({ story: { done: 1, home: { done: all }, walks: { done: walks } }, places, skills: at(lv), ...more }), to = d => nextLine(d, 'ward').to, won = (...l) => ({ lairs: Object.fromEntries(l.map(k => [k, { won: 1 }])) }), beside = b => ({ happen: { beside: b } }), seen = beside({ slipper: { step: 3 }, egg: { step: 5 } });
   ok('after the story it names somebody who suits the hero, one after the other', to(D(7)) === 'home' && to(D(11, won('hose'))) === 'station' && to(D(11, { ...won('hose'), ...seen })) === 'bush' && to(D(14, { ...won('hose', 'log'), ...beside({ slipper: { step: 3 } }) })) === 'unit' && to(D(14, { ...won('hose', 'log'), ...seen })) === 'road' && to(D(16, { ...won('hose', 'log', 'foreman'), ...seen })) === 'road');
   ok('  in the flats: the key, the top, and he who sits there', [{}, { key: 1 }].every((site, i) => [/key/, /floor above/][i].test(nextLine(D(16, { ...won('hose', 'log', 'foreman'), ...seen, site, places: { ...places, site: 1 } }), 'site').text)) && to(D(16, { ...won('hose', 'log', 'foreman'), ...seen, site: { key: 1, top: 1 }, places: { ...places, site: 1 } })) === null && to(D(28, { ...won('hose', 'log', 'foreman'), ...seen, site: { key: 1, top: 1 }, places: { ...places, site: 1 } })) === 'site');
+  const errands = (slip, egg) => D(13, beside({ lost: { pocket: ['comb'] }, slipper: { step: slip }, egg: { step: egg } }));
+  ok('  a lost comb lets the station visit finish', /slipper/.test(nextLine(errands(0, 0), 'station').text) && to(errands(2, 0)) === 'station');
+  ok('  the egg gets home and back before the comb', /egg/.test(nextLine(errands(3, 0), 'unit').text) &&
+    [1, 2, 3, 4, 5].map(n => to(errands(3, n))).join() === 'unit,home,home,unit,park');
+  const flats = D(20, { places: { ...places, site: 1 }, site: {} });
+  const local = () => nextLine(flats, 'site');
+  ok('  level 20 still sees the key', /key/.test(local().text));
+  flats.site.key = 1;
+  ok('  upstairs before Harbour Road', /floor above/.test(local().text));
+  flats.site.top = 1;
+  ok('  the chair before Harbour Road', /chair/.test(local().text));
+  flats.lairs = won('lord').lairs;
+  ok('  Harbour Road via the flats, then the docks gate', to(flats) === 'site' && local().to === 'docks' &&
+    waysFrom(flats, 'site', [{ to: 'road' }, { to: 'docks' }]).find(d => d.next)?.to === 'docks');
+  delete flats.site.key;
+  ok('  a win opens the way even without the hoist key', local().to === 'docks');
   ok('  other things of the evening have their turn', /cold hand/.test(nextLine(D(7, beside({ lost: { pocket: ['glove'] } })), 'home').text) && /horse/.test(nextLine(D(7, beside({ lost: { pocket: ['knight'] } })), 'home').text) && to(D(7, beside({ lost: { pocket: ['comb'] } }))) === 'park' && to(D(8, { ...won('hose'), ...beside({ lost: { in: ['a', 'b', 'c', 'd', 'e'], got: 5 } }) })) === 'park' && /tall/.test(nextLine(D(9, { ...won('hose'), ...beside({ complaint: { dark: 5 }, band: { played: 1 }, lost: { in: ['a', 'b', 'c', 'd', 'e'], got: 5 } }) }), 'home').text)); }
 // ---- in the game
 await ev(`${G}.episode.auto=false,1`); await ev(`${G}.episode.call('magic',{reason:'test'}).then(()=>1)`); await until(`__ward.twin.world==='magic'&&!__ward.twin.switching`, 15000); await until(`!!${G}.fight.mobs`, 9000);

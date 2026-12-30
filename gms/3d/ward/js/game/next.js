@@ -23,12 +23,15 @@ export function nextLine(D, here) {
   if (!w.morning) return go(here, 'home', 'Home', 'Sit still for a minute. It has been a long day');
   if (!been('bush')) return go(here, 'bush', 'The bush', 'You have not been');
   if (here !== 'site' && been('road') && !been('site') && siteOpen(D)) return { to: 'road', text: 'The unfinished flats, behind the street works. Somebody has left the gate open' };
-  if (docksOpen(D) && !been('docks') && here !== 'docks') return { to: 'site', text: 'Shipping docks. Take Harbour Road from the ground floor gate at the unfinished flats' };
+  // Harbour Road can open on level alone while the player is still exploring the flats.
+  const on = after(D, been, here);
+  if (here === 'site' && on?.[0] === 'site' && !D.lairs?.lord?.won) return go(here, ...on);
+  if (docksOpen(D) && !been('docks') && here !== 'docks') return { to: here === 'site' ? 'docks' : 'site', text: 'Shipping docks. Take Harbour Road from the ground floor gate at the unfinished flats' };
   if (here === 'docks' && !D.docks?.signed) return { to: 'docks', text: 'Look for the tally board by the yellow gate. They are a shipment short' };
   if (here === 'docks' && !D.docks?.paid) return {to:'docks',text:D.docks?.wound
     ? 'Back at berth nine, put the clock crate right and report to the tally board'
     : 'Over there, wind the clock in the west stack. Look for the crate with a gold diamond'};
-  const on = after(D, been, here); if (on) return go(here, ...on);
+  if (on) return go(here, ...on);
   return { to: null, text: 'Wherever you like. Bush, park, street works: you know the doors' };
 }
 
@@ -40,18 +43,25 @@ function after(D, been, here) {
     [up && !top.key, ...SITE, 'The hoist wants a key. It is one floor up, in the bowl with the fruit'],
     [up && !top.top, ...SITE, 'There is a floor above that one, and nobody has been up to look'],
     [up && !won('lord') && hero >= N.lord, ...SITE, 'Somebody on the top floor has saved himself a chair. He says it is all his'],
-  ], l = [
+  ];
+  const station = [slip < 3 && hero >= N.station, 'station', 'The police station', ['They have got a slipper with your name in it. It is not empty', 'Somebody lives in your slipper. It would be polite to knock', 'Your slipper is free again. Somebody has to sign for it'][slip]];
+  const unit = [!egg && hero >= N.unit, 'unit', 'The garden unit', 'Walter is waiting for an egg. It is three days late'];
+  const l = [
     ...(here === 'site' ? flats : []),
+    // A stray find should not hide the next step of an errand already under way.
+    ...(here === 'station' ? [station] : []),
+    ...(here === 'unit' ? [unit] : []),
+    ...[['The egg wants a night somewhere warm. Walter says you have got a kitchen', 'unit', 'The garden unit'], ['There is an egg by the fridge. It could do with warm hands', 'home', 'Home'], ['There is somebody new by the fridge. She is quite yellow', 'home', 'Home'], ['Somebody in your pocket is expected there. She is late already', 'unit', 'The garden unit']].map(([text, to, name], i) => [egg === i + 1, to, name, text]),
+    ...(slip > 0 ? [station] : []),
     [been('park') && pocket.some(id => id !== 'glove' && id !== 'knight'), ...PARK, 'You are carrying other people\'s things about. There is a box for that, on the bandstand'],
     [been('park') && pocket.includes('glove'), ...PARK, 'Somebody there gardens with one cold hand'],
     [been('park') && pocket.includes('knight'), ...PARK, 'There is a stone table with a game on it, one horse short'],
     [!won('hose') && hero >= N.hose, 'home', 'Home', 'The tap by the lawn drips. It has started to sound like counting'],
     [lost.in?.length >= FULL && !band.played, ...PARK, 'Somebody has been practising on the bandstand. It would be rude not to come'],
     [!won('swan') && dark >= FULL && hero >= N.swan, ...PARK, 'Somebody is waiting at the bandstand. Somebody tall'],
-    [slip < 3 && hero >= N.station, 'station', 'The police station', ['They have got a slipper with your name in it. It is not empty', 'Somebody lives in your slipper. It would be polite to knock', 'Your slipper is free again. Somebody has to sign for it'][slip]],
+    station,
     [!won('log') && hero >= N.log, 'bush', 'The bush', 'Three old logs, off the track. One of them was further left yesterday'],
-    ...[['The egg wants a night somewhere warm. Walter says you have got a kitchen', 'unit', 'The garden unit'], ['There is an egg by the fridge. It could do with warm hands', 'home', 'Home'], ['There is somebody new by the fridge. She is quite yellow', 'home', 'Home'], ['Somebody in your pocket is expected there. She is late already', 'unit', 'The garden unit']].map(([text, to, name], i) => [egg === i + 1, to, name, text]),
-    [!egg && hero >= N.unit, 'unit', 'The garden unit', 'Walter is waiting for an egg. It is three days late'],
+    unit,
     [!won('foreman') && hero >= N.foreman && been('road'), 'road', 'The street works', 'The mixer has been on its lunch break for a while now'],
     ...(here === 'site' ? [] : flats),
     [!won('swan') && dark > 0 && dark < FULL, ...PARK, 'The lanterns over the bandstand are going out, one at a time. Nobody has said anything'],
