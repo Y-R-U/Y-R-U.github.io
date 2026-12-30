@@ -11,7 +11,7 @@ export function createLogBrain({ world = null, homes, rest = null, out = {}, dat
   const b = { x: homes[0].x, z: homes[0].z, y: 0, yaw: homes[0].yaw, vx: 0, vz: 0, spin: 0, state: 'court', t: 0, u: 0, time: 1, attack: null, name: null, side: 1, level: levelOf(0), max: 1, dignity: 1, hides: 0, how: '', def: D, radius: D.radius, size: 1, dist: 9, here: true, lies: 0, logs, sparks, homes, aim: { x: 0, z: 0, yaw: 0, len: 0, tree: false }, power: 1,
     get hp() { return b.dignity / b.max; }, get home() { return homes[b.lies]; }, get half() { return b.hides > 0; }, get hidden() { return b.state === 'sink' || b.state === 'hid'; }, get up() { return FIGHTS.has(b.state) || b.state === 'rise' || b.state === 'gloat'; }, get phase() { return b.state === 'wind' || b.state === 'strike' || b.state === 'recover' ? b.state : null; }, get act() { return b.name; }, get aware() { return b.up; }, get kind() { return 'log'; } };
   let breath = 0, struck = false, closest = 9, away = 0, now = 0; const cool = {}, touching = new Map(); let isThing = t => /\d/.test(t);
-  const tell = (type, o = {}) => out.event?.({ type, boss: b, ...o }), say = when => tell('line', { when, index: 0, text: LINES[when][0] });
+  const tell = (type, o = {}) => out.event?.({ type, boss: b, ...o }), say = (when, index = 0) => tell('line', { when, index, text: LINES[when][index] }); let nap = 0;
   const go = (state, more) => { b.state = state; b.t = b.u = 0; if (more) Object.assign(b, more); }, hurry = () => b.hides ? D.phase2.hurry : 1, none = { attack: null, name: null };
   // things in its way are knocked aside, trees and rock hold it
   const gap = (q, x, z) => { const dx = x - q.x, dz = z - q.z; if (abs(dx) > 1 + q.hw + q.hd || abs(dz) > 1 + q.hw + q.hd) return 9; const lx = abs(dx * q.c - dz * q.s) - q.hw, lz = abs(dx * q.s + dz * q.c) - q.hd; return lx <= 0 && lz <= 0 ? max(lx, lz) : hypot(max(lx, 0), max(lz, 0)); };
@@ -45,6 +45,8 @@ export function createLogBrain({ world = null, homes, rest = null, out = {}, dat
     lieAt(i) { b.first = i; if (b.state === 'court' && b.lies !== i || b.state === 'fled') { b.lies = i; home(); } },
     // for tests: this blow, now
     force(n) { for (const k in cool) cool[k] = 0; if (b.state === 'wind' || b.state === 'strike') go('face'); wind(n); }, vanish(h) { go('sink', none); void h; },
+    // somebody it does not get up for: it turns over and says why
+    doze(i = b.lies) { if (b.state !== 'court') return false; const q = logs[i >= 0 ? i : b.lies]; tell('knock', { x: q.x, z: q.z, i, own: i === b.lies }); tell('doze', { x: b.x, z: b.z }); say('doze', nap++ % LINES.doze.length); return true; },
     begin(i = b.lies) { if (b.state !== 'court') return false; fresh(); b.wrong = i !== b.lies; b.sure = !b.wrong; go('rise'); logs[b.lies].on = false; tell('wake'); if (b.wrong) tell('wrong', { i }); say('wake'); return true; },
     giveUp() { if (FIGHTS.has(b.state) || b.hidden || b.state === 'rise') { drop(); if (b.hidden) leave(); go('gloat', none); tell('gloat'); } },
     toss() { b.first = b.lies = rnd() * 3 | 0; home(); }, reset() { api.toss(); fresh(); lay(); go(b.here ? 'court' : 'fled'); },

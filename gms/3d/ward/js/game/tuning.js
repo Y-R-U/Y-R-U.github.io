@@ -122,7 +122,7 @@ export const TUNE = {
   // what is on once the story is told (js/game/happen.js), seconds of play: before the very first; pause: between the end of one and the next; wait: until one that nobody has touched gives way to another; keep: how long a moved thing is left alone at a time; miss: until one that is on somewhere else, and that nobody knows of, gives way to one where the hero is; heard: the same when somebody at home has only spoken of it
   happen: { first: 240, pause: [360, 540], wait: 1500, keep: 600, miss: 240, heard: 600 },
   // from which overall level on the first page of the book sends the hero to somebody (js/game/next.js)
-  next: { hose: 4, swan: 6, log: 10, foreman: 13 },
+  next: { hose: 4, swan: 6, station: 8, log: 10, unit: 11, foreman: 13, lord: 17 },
   // small things to find after a fight (js/game/happenings/lost.js), seconds of play: before the first; from one to the next; until one left lying turns up somewhere else
   lost: { first: 20, pause: [120, 180], gone: 240 },
   // the band: seconds from the last one who joins to the evening itself
@@ -143,3 +143,13 @@ TUNE.react.call.site = 9.6;
 TUNE.react.temper.nev = 0.8;
 TUNE.after.never.site = ['ward', 'station'];
 TUNE.dire.boss.lord = 17;
+// Merv's crate (js/game/shop.js). every: seconds of play until there are other finds in it; finds: how many; times: what one costs, in sale values at Gathering 2 (99 levels bring at most 2.94, so nobody can buy cheaper than he sells);
+// tiers: from which overall level on how rare they may be (js/game/bag.js, RARITY). goods: price, and how many one can have. cordial: share of full health; dock: seconds without venom; posy: what is left of the crossness at home
+TUNE.shop = {
+  every: 1200, finds: 4, times: 4, tiers: [[1, 0], [4, 1], [8, 2], [13, 3], [18, 4]],
+  goods: { cordial: { price: 30, most: 5, heal: 0.6 }, dock: { price: 20, most: 3, time: 180 }, posy: { price: 50, most: 1, left: 0.45 }, flask: { price: 450, most: 1 }, hook: { price: 1100, most: 1 } },
+};
+// What three skills learn by doing, beside what a spell teaches by itself (js/game/fight.js, index.js). Experience.
+// hop, shield: Warding, for each point of a blow that was hopped away from in time, or that the bubble took; step: for a blow stepped away from; most: no creature teaches more of it than this share of its strength, or one could stand there for ever
+// cold: Frostcraft, share of the strength of somebody beaten within `still` seconds of being struck by frost. tidy: Mending, for a thing of 40 points put right by hand; heal: for each point given back, `hurt`: the same when it began below `low` of full health, once for every creature beaten
+TUNE.teach = { hop: 3, shield: 3.5, step: 8, most: 0.45, cold: 0.2, still: 6, tidy: 13, heal: 1.1, hurt: 2.6, low: 0.4 };

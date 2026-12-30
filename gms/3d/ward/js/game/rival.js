@@ -14,7 +14,7 @@ export function createRival({ boss, player, ring = () => {}, tell }) {
   const strike = (amount, dir, who) => { const was = b.dignity, r = boss.hit(amount, dir, who); return r.courtier !== undefined ? null : { mob, dealt: Math.max(0, was - b.dignity), dir, cloth: !!r.cloth, broken: !!r.lost, defeated: r.beaten }; };
   const api = {
     mob, boss, rival: true, offer: X.offer, solo: X.solo, guests: X.guests, get met() { return met; }, get awake() { return b.up || !!b.hidden; }, get asleep() { return b.state === 'court'; }, get gone() { return AWAY.has(b.state); },
-    near: p => boss.near(p), wake() { if (b.state !== 'court') return false; met = true; rose = 0; return boss.begin(player.pos); },
+    near: p => boss.near(p), least: boss.least || 0, doze: () => boss.doze?.(player.pos), wake() { if (b.state !== 'court') return false; met = true; rose = 0; return boss.begin(player.pos); },
     on(e) { if (e.type === 'wake') ring(1); if (e.type === 'sleep' || e.type === 'fled') ring(0); tell(e.type, { ...e, at: mob }); },
     // everybody of his whom a blow meets; what comes back is what it did to him
     blow(amount, dir, x, z, r, o) { let got = null, any = false; for (const who of boss.overlap(x, z, r, o)) { any = true; got = strike(amount, dir, who) || got; } return any && { hit: got }; },

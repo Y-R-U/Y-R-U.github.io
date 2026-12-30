@@ -55,7 +55,7 @@ export async function createFolk({ camera, surface, world, player, twin, lightin
       const d = READ.find(q => !done[q.id] && far(p, q.x, q.z) < q.r && here(q.x, q.z)); return d ? { text: d.text, icon: d.icon, need: 0.9, at: { x: d.x, z: d.z }, done() { done[d.id] = 1; const i = read[d.id] = (read[d.id] || 0) + 1; const l = d.tarp && twin.sim.get('tarp1')?.state === 'here' ? d.tarp : d.say; say(l[(i - 1) % l.length], 'visit', 0, 'You'); } } : null;
     },
     update(dt) {
-      t += dt; quiet -= dt; doings.update(dt); const n = nev, on = here(n.def.x, n.def.z); if (n.o.visible !== on) { n.o.visible = on; n.shadow.visible = on && !n.still; } key.visible = !D.key && here(5.6, 4.75);
+      t += dt; quiet -= dt; doings.update(dt); if (!D.top && player.pos.z > 8.3) D.top = 1; const n = nev, on = here(n.def.x, n.def.z); if (n.o.visible !== on) { n.o.visible = on; n.shadow.visible = on && !n.still; } key.visible = !D.key && here(5.6, 4.75);
       const L = data.lairs?.lord; if (L && L.won > (L.told || 0) && on && !api.quiet && !n.taken && !(quiet > 0) && far(player.pos, n.def.x, n.def.z) < 5 && twin.world === 'real' && (news += dt) > 3) { news = 0; L.told = L.won; n.own.sleeps = false; awake = t; speak('lord', true); }
       if (n.talk > 0 && (n.talk -= dt) <= 0 && !n.taken) n.gaze = n.mouth = null;
       if (!n.taken) {

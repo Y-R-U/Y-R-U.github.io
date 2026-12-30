@@ -3,6 +3,7 @@ import { SKILLS, TABLE, MAX } from '../game/skills.js';
 import { TUNE } from '../game/tuning.js';
 import { SPELLS, SPELL } from '../spells/defs.js';
 import { inventory } from './inventory.js';
+import { shopPage } from './shop.js';
 import { SKILL_ICON, BOOK, icon } from './icons.js';
 import { GUIDE, unlocks } from './guide.js';
 import { MAGIC, describe } from './magic.js';
@@ -94,17 +95,17 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
       }
     };
   }
-  const pack = inventory(root, game, draw, sound);
+  const crate = shopPage(root, game, draw, sound, () => pack.dismiss()), pack = inventory(root, game, draw, sound, crate.kept); let trading = false;
   function draw(keep = false) {
     if (root.querySelector('.inspect')) pack.dismiss();
     if (tab === 'skills' && skill) seen(skill);
-    const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro()}</div></div>` : tab === 'spells' ? spells() : pack.render();
+    const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro()}</div></div>` : tab === 'spells' ? spells() : tab === 'shop' ? crate.render() : pack.render();
     root.classList.add("gear");
-    root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Inventory']].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
+    root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Inventory'], ...trading ? [['shop', 'The crate']] : []].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
   }
   const api = {
     get isOpen() { return !root.hidden; }, button: b,
-    open(t = null, s = null) { if (b.hidden) return false; if (t) tab = t; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
+    open(t = null, s = null) { if (b.hidden) return false; trading = t === 'shop'; if (t) tab = t; else if (tab === 'shop') tab = 'pockets'; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
     close(quietly = false) { if (root.hidden) return; pack.dismiss(); root.hidden = true; onOpen(false); if (!quietly) sound('book:close'); },
     show(yes) { b.hidden = !yes; dot(); if (!yes) api.close(true); }, news(id) { news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
   };
@@ -113,6 +114,8 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = null; } else if (d.skill) { skill = d.skill; } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
     else if (d.spell) return inspectSpell(d.spell,q);
     else if (d.cell) return pack.inspect(d.cell);
+    else if (d.ware) return crate.inspect(d.ware);
+    else if (d.use) { if (game.use(d.use)) s = 'set'; draw(true); sound('ui:' + s); return; }
     sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
   });
   // the page behind must not see these fingers, or it would stop the list from scrolling

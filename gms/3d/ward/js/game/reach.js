@@ -1,9 +1,12 @@
 // The town's doors: which places may be gone into yet. The same rules as `gate` in js/story/index.js, `open` in home and walks, `bars` in after.js and ways.js, read from the save. No page, no three.js: Node can test it.
 import { heroLevel } from './level.js';
 import { levelFor } from './skills.js';
+import { TUNE } from './tuning.js';
 const free = new URLSearchParams(globalThis.location?.search || '').get('story') === 'off';
 // the gate behind the street works: once the Foreman has been beaten, or from hero level 18 on. The same without a story
 export const siteOpen = D => !!D.places?.site || D.lairs?.foreman?.won > 0 || heroLevel(id => levelFor(D.skills?.[id] || 0)) > 17.99;
+// the station and the unit, once the story is told: somebody there has a reason to ask for him (js/game/happenings/slipper.js, egg.js)
+export const invited = (D, to) => !!D.story?.walks?.done?.morning && TUNE.next[to] !== undefined && heroLevel(id => levelFor(D.skills?.[id] || 0)) >= TUNE.next[to];
 export function reach(D, to, all = free) {
   const S = D.story; if (all || !S) return true; const h = S.home?.done || {}, w = S.walks?.done || {}, been = p => !!D.places?.[p], home = !!(S.done && (h.ride || h.door || been('home'))), out = !!(h.gate || h.walk || been('bush') || been('park'));
   switch (to) {
@@ -13,7 +16,7 @@ export function reach(D, to, all = free) {
     case 'park': return home && (S.walks ? !!w.air || been('park') : out);
     case 'road': return home && been('park');
     case 'site': return home && been('road') && siteOpen(D);
-    case 'station': case 'unit': return home && !!h.walk && been(to);
+    case 'station': case 'unit': return home && !!h.walk && (been(to) || invited(D, to));
     default: return true;
   }
 }

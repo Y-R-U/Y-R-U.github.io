@@ -26,6 +26,7 @@ export function createHollowLog({ scene, world = null, groundAt = () => 0, homes
     if (e.type === 'found') { along(e, (x, z) => { leaves(x, z, 5, [0, 2.6, 0], 2.2); embers(x, y(x, z) + 0.6, z, 2, [0, 2.0, 0]); }); wave(e.x, e.z, 2.4, 0.7); }
     if (e.type === 'knock') { chips(e.x, y(e.x, e.z) + 0.6, e.z, 3, [0, 1.4, 0], 1.2); leaves(e.x, e.z, 2); }
     if (e.type === 'chip') { const d = e.dir || { x: s, z: c }, l = hypot(d.x, d.z) || 1, dx = d.x / l, dz = d.z / l, h = g + 0.75; view.flash({ x: dx, z: dz }); chips(b.x - dx * 0.4, h, b.z - dz * 0.4, 3 + min(5, e.amount / 70), [dx * -1.2, 2.0, dz * -1.2]); embers(b.x - dx * 0.4, h, b.z - dz * 0.4, e.soft ? 6 : 2, [dx * -0.8, 1.6, dz * -0.8]); }
+    if (e.type === 'doze') { along(e.boss, (x, z) => { leaves(x, z, 3, [0, 1.1, 0], 0.9, 0.7); dust(x, z, 1, 0.3, 0.4, 0.4, 0.3); }); view.heave?.(); }
     if (e.type === 'snap') { chips(e.x, y(e.x, e.z) + 0.5, e.z, 3, [0, 1.6, 0]); wave(e.x, e.z, 1.0, 0.35, 0.7); }
     if (e.type === 'spit') { view.mark('mouth', A); embers(A.x, A.y, A.z, 14, [s * 3, 2.6, c * 3], 1.6); }
     if (e.type === 'land') { const h = y(e.x, e.z); wave(e.x, e.z, e.r + 0.2, 0.6); embers(e.x, h + 0.15, e.z, 12, [0, 2.6, 0], 2.2, 1.2); chips(e.x, h + 0.2, e.z, 4, [0, 2.4, 0]); leaves(e.x, e.z, 3); dust(e.x, e.z, 2, 0.5); }
@@ -39,7 +40,7 @@ export function createHollowLog({ scene, world = null, groundAt = () => 0, homes
   // while they lie there one has to go round them, all three alike; as wide as the ones of js/places/bush/kinds.js
   const bars = world?.add ? b.logs.map(() => world.add({ x: 999, z: 999, hw: 1.45, hd: 0.35, s: 0, c: 1, h: 0.75, tag: 'log' })) : [], block = () => { const lie = on() && b.state === 'court'; bars.forEach((r, i) => { const q = b.logs[i], up = lie && q.on && q.up > 0.5; r.x = up ? q.x : 999; r.z = up ? q.z : 999; r.s = -cos(q.yaw); r.c = sin(q.yaw); }); };
   const boss = {
-    object: view.object, view, brain, b, mob: b, motes, den, lines: LINES, triangles: view.triangles, levelOf, span: { r: 2.0, h: 1.9 }, as: { kind: 'log', offer: 'Knock on it', solo: true, guests: true, room: 4.0, back: [1.6, 1.7], apart: [4.2, 4.4], inside: 2.2, lump: LOG.lump }, get state() { return b.state; }, giveUp: brain.giveUp, stay: brain.stay,
+    object: view.object, view, brain, b, mob: b, motes, den, lines: LINES, triangles: view.triangles, levelOf, span: { r: 2.0, h: 1.9 }, as: { kind: 'log', offer: 'Knock on it', solo: true, guests: true, room: 4.0, back: [1.6, 1.7], apart: [4.2, 4.4], inside: 2.2, lump: LOG.lump }, get state() { return b.state; }, giveUp: brain.giveUp, stay: brain.stay, least: LOG.hero, doze: p => brain.doze(boss.at(p)),
     at(p) { let i = -1, d = LOG.near; if (b.state === 'court') for (const q of b.logs) { const a = sin(q.yaw), c = cos(q.yaw), f = max(-1.3, min(1.3, (p.x - q.x) * a + (p.z - q.z) * c)), e = hypot(p.x - q.x - a * f, p.z - q.z - c * f) + 0.7; if (e < d) { d = e; i = q.i; } } return i; }, near: p => boss.at(p) >= 0, begin: p => brain.begin(p ? max(0, boss.at(p)) : b.lies),
     reset() { brain.reset(); view.place(); }, hit(amount, dir, who) { if (who?.i !== undefined) { brain.hitLog(who.i); return { courtier: true }; } return brain.hit(amount, dir); },
     balls: () => b.up ? line(b, 0.80 + (view.c.up || 0) * 0.8, 0.55) : [],

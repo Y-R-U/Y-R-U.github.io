@@ -15,7 +15,7 @@ const cell = (key, s, active=false) => {
     ${image(s.id)}${active?'<i>✓</i>':''}${s.n>1?`<b>×${s.n}</b>`:''}</button>`;
 };
 
-export function inventory(root, game, redraw, sound) {
+export function inventory(root, game, redraw, sound, kept = () => '') {
   const {bag} = game, get = k => k.startsWith('@') ? bag.floor[+k.slice(1)] : bag.slots[k];
   const buffs = s => Object.entries(effects(s,bag.good));
   const summary = s => buffs(s).map(([id,v])=>pct(v)+' '+EFFECT[id][0].toLowerCase()).join(' · ');
@@ -41,6 +41,7 @@ export function inventory(root, game, redraw, sound) {
       </div>
       ${active.length>1?`<div class="totalBuffs">${Object.entries(bag.stats).filter(([,n])=>n).map(([id,n])=>`<span><b>${pct(n)}</b> ${EFFECT[id][0]}</span>`).join('')}</div>`:''}
     </section>
+    ${kept()}
     <section class="satchel">
       <h3>Backpack <span>${Object.keys(slots).length} / ${places.length}</span><strong class="wallet" aria-label="${bag.coins} coins">${money(bag.coins)}</strong></h3>
       <div class="relicGrid">${places.map(k=>cell(k,slots[k],active.includes(k))).join('')}</div>

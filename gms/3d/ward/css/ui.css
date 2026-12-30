@@ -199,3 +199,20 @@
 #hud #book .skillRoad button:last-child,#hud #book .page.idle button:last-child { border:none; }
 #book .skillRoad span,#book .page.idle b { color:var(--c); font-weight:650; }
 #book .page.idle .does { margin-bottom:9px; color:#acbcd6; }
+
+/* Merv's crate, and what was bought there */
+#book .body.shop { padding:12px 14px; font:13px/1.4 system-ui,sans-serif; }
+#book .shop .prices { position:sticky; top:-12px; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; margin:-12px -14px 10px; padding:11px 14px; color:#3a2a1a; background:linear-gradient(#f3e6c5,#e2cfa1); box-shadow:0 3px 8px #0007; }
+#book .shop .prices p { flex:1 1 100%; font:500 15px/1.35 "Bradley Hand","Segoe Print",Georgia,serif; } #book .shop .prices b { font:700 15px "Bradley Hand","Segoe Print",Georgia,serif; }
+#book .shop .prices .wallet { color:#fff0c4; background:#2b2036; padding:3px 11px; border-radius:12px; }
+#book .shop h3,#book .kept h3 { display:flex; align-items:baseline; gap:8px; margin:0 0 7px; color:var(--cream); font:600 17px Georgia,serif; } #book .shop h3 small { margin-left:auto; color:#b3c0dc; font:500 12px system-ui; }
+#book .shop section { padding-bottom:13px; } #book .kept { padding-bottom:14px; } #book .shop footer { color:#acbad3; font-size:12px; text-align:center; }
+.wares { display:grid; gap:6px; }
+#hud #book .ware { display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; min-height:58px; padding:5px 11px 5px 7px; text-align:left; border-radius:11px; font:500 13px/1.3 system-ui; color:#e7e8f9; border:1px solid color-mix(in srgb,var(--hue) 45%,#1a1c30); background:radial-gradient(ellipse at 0 50%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 55%),linear-gradient(150deg,#242d44,#12162a); }
+#hud #book button.ware:active { filter:brightness(1.25); }
+#book .ware img { width:46px; height:46px; flex:none; filter:drop-shadow(0 3px 2px #070922b0); } #book .ware span { flex:1; min-width:0; } #book .ware b { color:#fff2d8; font:600 15px/1.25 Georgia,serif; } #book .ware small { color:#b9c8de; font:12px/1.35 system-ui; } #book .ware em { flex:none; font:700 14px system-ui; color:#ffdb7d; }
+#book .ware.dear em { color:#c39a86; } #book .ware.gone { opacity:.45; }
+#hud #book .ware [data-use] { flex:none; min-height:44px; max-width:112px; padding:0 13px; border-radius:9px; font:700 13px/1.2 system-ui; color:#281910; background:linear-gradient(#fff0b5,#f1b852); } #hud #book .ware [data-use]:disabled { color:#aeb6cc; background:#1b2036; border:1px solid #5b6280; }
+#book .offer .note { font:italic 14px/1.4 Georgia,serif; color:#e9d9b4; }
+@media (orientation:landscape) { #book .shop .wares,#book .kept .wares { grid-template-columns:1fr 1fr; } #book .shop .prices { flex-wrap:nowrap; } #book .shop .prices p { flex:0 1 auto; } #book .kept { grid-column:1/-1; } }
+@media (min-width:620px) and (max-height:500px) { #book .offer .ledger { grid-column:1; margin:4px 0; padding:4px 10px; } #book .offer .ledger p { padding:2px 4px; } #book .offer header img { width:64px; } }

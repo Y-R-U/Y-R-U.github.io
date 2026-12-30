@@ -2,6 +2,7 @@
 // It has strength, not health. At half and at a quarter of it, it lies down among other logs again.
 export const LOG = {
   name: 'The Hollow Log', radius: 0.95, height: 1.35, size: 1, seed: 11,
+  hero: 10,                                                              // for anybody whose overall level is lower it does not get up
   level: { from: 12, step: 2, most: 16, health: 0.065, dmg: 0.015 },      // the first time, more for each time it was beaten, no further than; how much each level above the first adds
   strength: 2080, walk: 1.55, turn: 2.5, keep: 3.0, near: 2.3,           // near: how close to one of the three one has to stand to knock
   pen: [1.0, -14.0, 14.2, -4.9],                                         // where it may go: x0, z0, x1, z1
@@ -18,5 +19,5 @@ export const LOG = {
   hide: { sink: 1.15, up: 0.75, wait: 7.5, sure: 0.5, at: [2.9, 5.6], apart: 3.0 },      // wait: then it comes by itself; at: how far from the hero the three come up
   times: { rise: 2.5, wrong: 1.7, gloat: 3.0, bare: 2.6, lie: 2.4 }, furniture: 40, gone: 6, lump: 900,     // lump: experience on top for beating it
 };
-export const LINES = { wake: ['You sat on me. On Tuesday.'], stuck: ['This is not how I pictured it.'], beaten: ["I'm going to lie down. I was lying down."] };
+export const LINES = { doze: ["Was that a knock? I took it for weather. Come back when there's more of you.", "Still you. Still asleep. We could both work on that.", "I've had heavier leaves. Good night."], wake: ['You sat on me. On Tuesday.'], stuck: ['This is not how I pictured it.'], beaten: ["I'm going to lie down. I was lying down."] };
 export const levelOf = won => Math.min(LOG.level.most, LOG.level.from + LOG.level.step * (won || 0));

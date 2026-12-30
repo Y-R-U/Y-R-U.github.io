@@ -1,5 +1,6 @@
 // Small illustrated objects, shared between the inventory and the inspection glass.
 import { ITEMS } from '../game/bag.js';
+import { GOODS } from '../game/shop.js';
 const cache = new Map();
 const hues = {
   green:['#ceff83','#42cf82','#075852'], red:['#ffd595','#ff475a','#81113e'],
@@ -12,11 +13,12 @@ const colours = {
   hammer:'ink', shell:'violet', ruby:'red', chime:'honey', ring:'blue', watch:'blue', plume:'blue',
   mushroom:'violet', book:'red', mail:'ink', draught:'red', frost:'blue', dagger:'violet', lantern:'honey',
   bone:'red', wings:'honey', sun:'honey', grimoire:'violet', lily:'honey', crown:'red', reaper:'red',
-  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green', knot:'honey', nozzle:'blue', keys:'red'
+  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green', knot:'honey', nozzle:'blue', keys:'red',
+  cordial:'honey', dock:'green', posy:'red', flask:'blue', hook:'honey'
 };
 export function relic(id) {
   if (cache.has(id)) return cache.get(id);
-  const {art,tier} = ITEMS[id], [light,mid,dark] = hues[colours[id] || 'green'];
+  const {art,tier} = ITEMS[id] || GOODS[id], [light,mid,dark] = hues[colours[id] || 'green'];
   const gold='url(#g)', silver='url(#s)', paint='url(#p)', wood='url(#w)', ivory='#fff2c7', shade='#21162b';
   const path=(d,f=gold,s=shade,w=2)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
   const line=(d,c=ivory,w=2)=>path(d,'none',c,w);
@@ -61,6 +63,11 @@ export function relic(id) {
     case 'bell': b=tilt(20,dot(50,15,9)+dot(50,76,11)+path('M13 72C33 61 13 20 50 20S67 60 87 72Q50 84 13 72Z')+path('M18 64H82L88 73H12Z')+line('M42 30Q33 38 34 52',ivory,5)+gem(51,57,6));break;
     case 'lamp': b=dot(50,19,13)+dot(50,19,7,shade)+path('M20 32H80L70 81H30Z',paint)+line('M27 32L37 80M73 32L63 80',wood,5)+path('M15 34L38 17H62L85 34ZM28 79H72L81 89H19Z')+star(50,57,19);break;
     case 'candle': b=path('M33 38H66V85H33Z',silver)+path('M30 50V36H70V59Q65 71 59 59V49Q55 38 44 51Z',ivory)+path('M49 36Q28 23 54 3Q52 14 62 20Q67 31 49 36Z',paint)+path('M20 81H80L73 93H27Z')+star(50,26,8);break;
+    case 'cordial': b=tilt(8,path('M42 8H58V22H42Z',wood)+path('M41 20H59V34Q78 40 78 58V86Q78 94 70 94H30Q22 94 22 86V58Q22 40 41 34Z',silver)+path('M27 58Q38 52 50 58T73 57V84Q73 89 68 89H32Q27 89 27 84Z',paint)+path('M30 62H70V80H30Z',ivory)+group('translate(50 71)',[0,72,144,216,288].map(a=>group('rotate('+a+')',dot(0,-4.4,2.6,'#fff'))).join('')+dot(0,0,2.2))+line('M46 24V34M28 52Q31 43 40 40','white',3));break;
+    case 'dock': b=group('rotate(-30 50 60)',path('M50 92Q22 66 32 24Q39 6 50 4Q61 6 68 24Q78 66 50 92Z',paint)+line('M50 96V14M50 70L36 56M50 54L35 38M50 38L40 26M50 70L64 56M50 54L65 38M50 38L60 26',ivory,2.4))+group('rotate(24 50 70) translate(16 12) scale(.72)',path('M50 92Q22 66 32 24Q39 6 50 4Q61 6 68 24Q78 66 50 92Z',mid)+line('M50 96V14M50 70L36 56M50 54L35 38M50 70L64 56M50 54L65 38',light,2.4));break;
+    case 'posy': b=line('M50 90L30 44M50 90V40M50 90L70 44M46 90L40 40M54 90L61 40','#57a552',4)+path('M22 50Q50 66 78 50L62 95H38Z',ivory)+path('M50 58Q64 58 78 50L62 95H50Z','#d9c79a','none')+line('M36 74Q50 82 64 74',mid,5)+[[29,33,13],[71,33,13],[50,22,15],[42,44,12],[61,45,12]].map(([x,y,r])=>dot(x,y,r,paint)+line(`M${x-r*.5} ${y}Q${x} ${y-r*.8} ${x+r*.5} ${y}Q${x} ${y+r*.7} ${x-r*.15} ${y}`,light,2.2)).join('')+path('M15 48Q8 40 14 32Q24 36 24 47Z','#67bd5e')+path('M85 48Q92 40 86 32Q76 36 76 47Z','#67bd5e');break;
+    case 'flask': b=tilt(-10,path('M36 6H64V24H36Z',silver)+path('M32 22H68V32H32Z',gold)+path('M30 31H70V88Q70 95 62 95H38Q30 95 30 88Z',paint)+path('M30 44H70V52H30ZM30 74H70V82H30Z',ivory)+line('M37 34V90',light,4)+line('M42 10V20','white',3)+path('M70 42Q88 44 86 60Q84 74 70 72V64Q77 64 78 58Q78 51 70 50Z',gold))+star(24,24,8);break;
+    case 'hook': b=path('M26 8H74V30Q74 40 50 44Q26 40 26 30Z',wood)+dot(36,18,3.4)+dot(64,18,3.4)+path('M44 26H56V58Q58 74 70 70Q78 66 76 52L86 50Q92 74 74 82Q46 90 44 62Z')+line('M48 30V62Q50 76 62 79',ivory,3)+dot(81,48,6)+star(24,64,9)+star(20,88,5);break;
     default: throw Error(art);
   }
   const gradient=(name,c)=>`<linearGradient id="${name}" x2=".7" y2="1">${c.map((v,i)=>`<stop offset="${i/(c.length-1)}" stop-color="${v}"/>`).join('')}</linearGradient>`;

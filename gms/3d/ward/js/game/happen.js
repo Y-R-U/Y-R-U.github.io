@@ -18,7 +18,9 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
   save.part(d => { d.happen = R; });
   const twin = () => stage.twin, clock = () => D.clock, over = () => enabled ?? !!D.story?.walks?.done?.morning, load = () => fetching ||= import('./happenings/index.js').then(m => { set = m; }), of = id => set.HAPPENINGS.find(h => h.id === id), known = p => p === 'home' || !!D.places?.[p] || p === stage?.place.id;
   const far = (x, z) => Math.hypot(player.pos.x - x, player.pos.z - z), level = () => set.heroLevel(game.skills.level), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const free = () => !!stage && twin().open && !twin().switching && !story() && !game.talking?.() && !game.busy && !game.paused && !game.after.busy && !game.after.waiting && !game.faint.on;
+  // a place that has only the one side is as ready as it will ever be
+  const able = () => twin().open || twin().never;
+  const free = () => !!stage && able() && !twin().switching && !story() && !game.talking?.() && !game.busy && !game.paused && !game.after.busy && !game.after.waiting && !game.faint.on;
   const real = () => twin().world === 'real', calm = () => free() && real() && !game.episode.sensing && !player.hold;
   const part = id => S[id] ||= {};
   const C = {
@@ -50,7 +52,7 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
   };
   let quietTill = 0;
   // now: it goes with something that has just been done. It is said while somebody is on the way to the hero, too; if somebody else is speaking it waits for the end, up to ten seconds
-  const wait = [], turn = () => !!stage && twin().open && !twin().switching && !story() && !game.talking?.() && !game.busy && !game.paused && !game.faint.on && ['', 'You'].includes(game.ui.speaking);
+  const wait = [], turn = () => !!stage && able() && !twin().switching && !story() && !game.talking?.() && !game.busy && !game.paused && !game.faint.on && ['', 'You'].includes(game.ui.speaking);
   function once(id, f, now = false, s = R.now?.s) {
     if (!s || (s.said ||= {})[id]) return true; if (now) { if (!turn()) { if (!wait.some(q => q.id === id)) wait.push({ id, f, s, t: t + 10, world: twin().world }); return true; } }
     else if (!free() || t < quietTill || game.ui.speaking || !real() && (game.episode.sensing || game.thin.hold > 0)) return false;
@@ -78,7 +80,7 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
     enter(s) { stage = s; s.place.arrive?.(s.twin, D); still = 0; asked = 0; look = 1; off = [s.twin.on(ev => { run?.event?.(ev); for (const q of side) q.run.event?.(ev); }), game.on('sound', e => { run?.heard?.(e); for (const q of side) q.run.heard?.(e); })]; },
     leave() { wait.length = 0; shut(); shutSide(); set && [...set.HAPPENINGS, ...set.BESIDE].forEach(h => h.gone?.()); off.forEach(f => f()); off = []; stage = null; },
     // whatever belongs to it is made behind the loading, never in front of the hero
-    async grow(forge, turn) { const s = stage; s.place.arrive?.(s.twin, D); await game.after.grow(forge); if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
+    async grow(forge, turn) { const s = stage; s.place.arrive?.(s.twin, D); if (s.place.skin) await game.after.grow(forge); if (!over()) return; await load(); await turn(); if (stage !== s) return; for (const h of [...set.HAPPENINGS, ...set.BESIDE]) if (stage === s && h.grow && (where(h).places.includes(s.place.id) || h.also?.includes(s.place.id))) await h.grow({ stage: s, forge, turn, game, state: part }); if (stage === s) { open(); openSide(); } },
     crew() { if (set && over() && !run) open(); for (const q of side) if (q.run.crew?.()) return true; return !!run?.crew?.(); }, stay: () => !!run?.stay?.() || side.some(q => q.run.stay?.()), peace: () => side.some(q => q.run.peace?.()), spared: id => !!run?.spared?.(id), offer(p) { let o = run?.offer?.(p) || null, low = null; for (const q of side) { if (o) break; const x = q.run.offer?.(p); if (x?.low) low = x; else o = x; } return o || low; },
     // after everybody has moved
     late(dt) { game.after.late(dt); run?.late?.(dt); for (const q of side) q.run.late?.(dt); },
@@ -86,7 +88,7 @@ export function createHappen({ save, game, player, rig, story, force = null }) {
       if (!stage || game.paused) return; t += dt; late(); if (!over()) { if (run) shut(); if (side.length) shutSide(); return; } if (!set) { load(); return; } run?.update(dt); for (const q of side) q.run.update(dt);
       // somebody at home has heard about it; once more in case nobody was near
       if (R.now && stage.place.id === 'home' && set.HOME.some(l => l.on === hint()) && calm() && (asked += dt) > 9 && (R.now.told || 0) < 2) { asked = -40; R.now.told = (R.now.told || 0) + 1; game.tell('today', hint()); }
-      still = calm() && !game.fight.engaged ? still + dt : 0; if ((look -= dt) > 0) return; look = 0.5; const n = R.now;
+      still = calm() && twin().open && !game.fight.engaged ? still + dt : 0; if ((look -= dt) > 0) return; look = 0.5; const n = R.now;
       if (n) { if (!run && twin().open) open(); if (clock() - n.at > T.wait && calm() && (!run || (run.unseen?.() ?? true))) end([60, 180]); else if (missed(n) && calm() && set.HAPPENINGS.some(h => h.id !== n.id && where(h).places.includes(stage.place.id) && level() >= (h.level || 0))) end([20, 40]); return; }
       if (still < 4) return; if (forced) { const id = forced; forced = null; api.start(id); return; }
       if (R.next === undefined) { R.next = clock() + T.first; return; } if (clock() < R.next) return;

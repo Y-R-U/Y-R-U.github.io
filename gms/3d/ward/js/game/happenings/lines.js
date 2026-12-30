@@ -27,5 +27,10 @@ export const HOME = [
   { id: 'hp_swan_dad', who: 'dad', on: 'today:swan', text: "A swan can break a man's arm, you know. Everybody says so. I've never met the man." },
   { id: 'hp_swan1_mum', who: 'mum', on: 'over:swan', text: "That swan's gone back to its own side, Mrs Pruitt says. She's taking the credit." },
   { id: 'hp_swan1_dad', who: 'dad', on: 'over:swan', text: "Merv rang. He wanted to know if we'd lost any bread. I said, how much bread." },
+  // something of the hero's at the station; an egg in the garden of the unit
+  { id: 'hp_station_mum', who: 'mum', on: 'today:station', text: "The station rang. Nothing's wrong. They've got your old slipper. She said there's no hurry, he's asleep. I didn't ask who." },
+  { id: 'hp_station_dad', who: 'dad', on: 'today:station', text: "They've got an old slipper of yours at the police station. Your mum's name tape. It's stood up in court before, that tape." },
+  { id: 'hp_unit_dad', who: 'dad', on: 'today:unit', text: "Walter rang, from the garden. He's waiting for an egg. He'd like somebody to wait with." },
+  { id: 'hp_unit_mum', who: 'mum', on: 'today:unit', text: "Pop in on Walter if you're passing, love. He's got an egg that's late. He's being very brave about it." },
   { id: 'hp_lost_mum', who: 'mum', on: 'today:lost', text: "Is that yours? No. Well, somebody'll be missing it. Merv has a crate, on the bandstand, bless him." },
 ];

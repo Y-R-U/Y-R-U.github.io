@@ -179,7 +179,7 @@ async function start() {
   }
   // The other world of this place and everything a fight takes, down to the last shader. Only then may the world change.
   async function other(s, turn, bar = null) {
-    if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); return; } const here = scene; await game.arm(turn); forge.hold(here);
+    if (s.twin.open || s.twin.never) return; if (!s.place.skin) { s.twin.close(); await game.happen.grow(forge, turn); return; } const here = scene; await game.arm(turn); forge.hold(here);
     if (await s.grow(turn, game.shine)) {
       mark('grown'); bar?.reach('grown'); await story?.grown?.(s); await forge.finish(here, turn, s.cutaway.variants ? s.cutaway.variants().map(v => v.m) : [], mirror?.target); mark('finished'); bar?.reach('finished');
       if (s.cutaway.variants) await forge.build(here, s.cutaway.variants(), turn); await forge.build(here, s.twin.waves(), turn); if (mirror) await forge.build(here, [...forge.meshes(here), ...s.twin.waves()], turn, { draw: false, target: mirror.target }); mark('waves'); if (!travels) bar?.reach('waves');

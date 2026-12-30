@@ -6,7 +6,7 @@ export const RARITY = [
   ['Mythic', '#ff994f'], ['Legendary', '#ffdc69']
 ];
 export const SELL_LEVEL = 2;
-const VALUES = [10, 25, 60, 140, 350];
+export const VALUES = [10, 25, 60, 140, 350];
 export const EFFECT = {
   life: ['Maximum health', 'Raises your health limit. Rest or heal to fill the extra space.'],
   armour: ['Damage blocked', 'Reduces incoming hits before your shield absorbs damage.'],
@@ -101,12 +101,15 @@ export function effects(s, good) {
 }
 export function createBag(saved, skills) {
   const slots = {}, ground = structuredClone(saved?.ground || {}), active = [];
-  const stats = {}, level = skills.level;
+  const stats = {}, level = skills.level, goods = {};
+  for (const [id, g] of Object.entries(TUNE.shop.goods)) { const n = saved?.goods?.[id]; if (Number.isSafeInteger(n) && n > 0) goods[id] = Math.min(n, g.most); }
   let zone, position, coins = Number.isSafeInteger(saved?.coins) && saved.coins>0 ? saved.coins : 0;
   const api = {
-    slots, active, stats, version: 0,
+    // goods: what comes from the crate and is no find: { id: how many }, js/game/shop.js. full: the flask, once for every visit over there
+    slots, active, stats, goods, full: false, version: 0,
     get coins() { return coins; },
     get tradeBonus() { return Math.max(0,level('gathering')-SELL_LEVEL)*2; },
+    spend(n) { if (!Number.isSafeInteger(n) || n < 0 || n > coins) return false; coins -= n; return true; },
     price(id,n=1) {
       if (!Object.hasOwn(ITEMS,id) || level('gathering')<SELL_LEVEL || !Number.isSafeInteger(n) || n<1) return 0;
       return Math.floor(VALUES[ITEMS[id].tier] * n * (100 + api.tradeBonus) / 100);
@@ -129,7 +132,7 @@ export function createBag(saved, skills) {
     get places() { return ['pocketL','pocketR','hand', ...Array.from({length:api.pack-3}, (_,i) => 'pack'+i)]; },
     get nextPack() { return TUNE.bag.pack.find(([l]) => level('shaping') < l); },
     get locks() { return UNLOCKS.filter(([id,l]) => level(id)<l); },
-    get capacity() { return 1 + UNLOCKS.length - api.locks.length; },
+    get capacity() { return 1 + UNLOCKS.length - api.locks.length + (goods.hook ? 1 : 0); },
     get floor() { return ground[zone] || []; },
     enter(id, at) { zone=id; position=at; api.version++; },
     refresh() {
@@ -203,7 +206,7 @@ export function createBag(saved, skills) {
       }
       api.refresh();
     },
-    toJSON: () => structuredClone({slots,active,ground,coins})
+    toJSON: () => structuredClone({slots,active,ground,coins,goods})
   };
   for (const k of api.places) {
     const s=(saved?.slots || saved)?.[k];

@@ -1,0 +1,13 @@
+// node tools/game/measure_skills.mjs [port] [fights] [place]: what a fight teaches, skill by skill, before and after the numbers of TUNE.teach. Scripted players (bots.js) in the real game, against whoever really comes. The stretch from the end of the story to the gate is then put together by sim_skills.mjs, which reads what this prints with `json`.
+import fs from 'node:fs';
+import { player } from './lib.mjs';
+const [port = '9271', runs = '14', place = 'bush'] = process.argv.slice(2), g = await player({ port, query: `fresh=1&npc=mobs&quality=low&place=${place}&at=${{ bush: 'upper', road: 'start', park: 'lawn', home: 'yard' }[place]}&story=off&happen=none` }), { ev, ok } = g;
+await ev(`(async()=>{__ward.game.episode.auto=false;await __ward.game.episode.call('magic',{});return 1})()`); await ev(fs.readFileSync(new URL('./bots.js', import.meta.url), 'utf8'));
+const OLD = { hop: 0, shield: 1.4, step: 3, most: 1e9, cold: 0, tidy: 5, hurt: 1.1 }, SK = ['striking', 'warding', 'embercraft', 'frostcraft', 'mending', 'shaping', 'beastlore'], out = {};
+console.log(`| hero | player | numbers | ${SK.join(' | ')} | beaten | strength of theirs |\n|---|---|---|${SK.map(() => '---|').join('')}---|---|`);
+const ROWS = [9, 14, 19].map(l => [l, 'natural']); if (place === 'bush') ROWS.push([14, 'log']); if (place === 'road') ROWS.push([16, 'foreman']);
+for (const [level, who] of ROWS) for (const skill of who === 'natural' ? ['care', 'mid', 'high'] : ['care', 'mid']) for (const [when, T] of [['before', OLD], ['after', null]]) {
+  const r = await ev(`(()=>{const G=__ward.game,E=G.tune.teach,keep=window.E0||={...E};Object.assign(E,keep,${JSON.stringify(T || {})});const sum={},S=${JSON.stringify(SK)};let n=0,hp=0,won=0;for(const s of S)sum[s]=0;const off=G.on('beaten',m=>{n++;hp+=m.max||0});for(let i=0;i<${runs};i++){for(const s of [...S,'will','gathering'])G.skills.set(s,${level});const x0=S.map(s=>G.skills.xp(s));const r=Bots.fight({skill:'${skill}',${who === 'natural' ? 'natural:30+i' : `who:'${who}'`},level:${level},seed:i+1,max:${who === 'natural' ? 120 : 240}});S.forEach((s,k)=>sum[s]+=G.skills.xp(s)-x0[k]);won+=r.won}off();return {sum,n,hp,won}})()`);
+  const per = Object.fromEntries(SK.map(s => [s, Math.round(r.sum[s] / runs)])); (out[who === 'natural' ? level : who] ||= {})[skill + ' ' + when] = { per, n: r.n / runs, hp: r.hp / runs, won: r.won / runs }; console.log(`| ${who === 'natural' ? level : `${level}, ${who}`} | ${skill} | ${when} | ${SK.map(s => per[s]).join(' | ')} | ${(r.n / runs).toFixed(1)} | ${Math.round(r.hp / runs)} |`);
+}
+console.log('json ' + JSON.stringify(out)); ok('all fights played', true); await g.end();
