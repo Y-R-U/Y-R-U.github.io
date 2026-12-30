@@ -1,4 +1,4 @@
-// Dev server for phones on the LAN. Serves ONLY this game and the shared three.js folder.
+// Dev server for phones on the LAN. Serves ONLY this game and the shared three.js and account folders.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ const GMS = path.resolve(GAME, '../..');
 const link = await import(path.join(os.homedir(), 'cc/phonelink/link.mjs')).then(m => m.createLink({ name: 'ward' }), () => null);
 const PORT = +(process.env.PORT || 8815);
 const TYPES = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.wasm':'application/wasm' };
-const ROOTS = [[ '/gms/3d/ward/', GAME ], [ '/gms/lib/', path.join(GMS, 'lib') ]];
+const ROOTS = [[ '/lib/auth/', path.resolve(GMS, '../lib/auth') ], [ '/gms/3d/ward/', GAME ], [ '/gms/lib/', path.join(GMS, 'lib') ]];
 const packed = new Map();
 http.createServer((req, res) => {
   if (link?.handle(req, res)) return;

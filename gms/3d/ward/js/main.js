@@ -78,6 +78,10 @@ async function start() {
   let folkNow = () => [], ran = false, pinned = 0;
   // the place is built while the player reads and chooses
   const told = !crowd && !query.has('place') && query.get('story') !== 'off' && query.get('dev') !== '1', known = id => placeIds.includes(id) ? id : id === 'town' ? 'home' : 'ward';
+  // The account connection must never hold up a local game or touch a test save.
+  if (told && !['fresh','scene','test','soak','dev','at','happen','locks','check'].some(k => query.has(k))) {
+    import('./cloud.js').then(m => m.connect(save, () => { if (ready && !travelling) stage?.twin.save(); })).catch(() => {});
+  }
   let first = loadPlace(known(query.get('place') || save.data.place)), asked = null;
   if (told) asked = import('./story/index.js').then(({ createStory }) => { story = createStory({ save, game, rig, player, input: () => input, surface, hud: hudRoot, npcs: () => npcs, wild: () => wild, renderer, forge, boot, dress: redress }); game.view = v => { if (v === 'first') setView(v); }; return story.before(); });
   else heroIs(save.data.story?.hero);
