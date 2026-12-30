@@ -75,3 +75,22 @@ export function relic(id) {
   const src='data:image/svg+xml,'+encodeURIComponent(svg);
   cache.set(id,src); return src;
 }
+
+// Data-URL SVGs are parsed on the main thread. Let the layout and controls
+// paint first, then spread first-time decodes over the book's opening motion.
+export function thumbnail(id) {
+  const source=cache.get(id);
+  return `<img alt="" draggable="false" decoding="async" ${source ? `src="${source}"` : `data-art="${id}"`}>`;
+}
+export function illustrate(root) {
+  const images=root.querySelectorAll('img[data-art]');
+  if (!images.length) return;
+  let i=0;
+  function batch() {
+    if (root.hidden || !images[i].isConnected) return;
+    const end=Math.min(i+2, images.length);
+    for (;i<end;i++) images[i].src=relic(images[i].dataset.art);
+    if (i<images.length) requestAnimationFrame(batch);
+  }
+  requestAnimationFrame(batch);
+}

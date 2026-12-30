@@ -4,9 +4,10 @@ import { heroLevel } from '../game/level.js';
 import { routeHint, SITE_LEVEL, DOCKS_LEVEL } from '../game/reach.js';
 import { TUNE } from '../game/tuning.js';
 import { SPELLS, SPELL } from '../spells/defs.js';
+import { illustrate } from './relics.js';
 import { inventory } from './inventory.js';
 import { shopPage } from './shop.js';
-import { SKILL_ICON, BOOK, icon } from './icons.js';
+import { SKILL_ICON, BOOK, icon, whole as num } from './icons.js';
 import { GUIDE, unlocks } from './guide.js';
 import { MAGIC, describe } from './magic.js';
 import { now, known, tells, suits } from '../game/figures.js';
@@ -14,7 +15,6 @@ import { NAMES } from '../mobs/names.js';
 const p = d => `<path d="${d}"/>`, ART = {
   close: p('M6 6l12 12M18 6L6 18'), back: p('M15 5l-7 7 7 7'),
 };
-const num = n => Math.floor(n).toLocaleString('en-GB');
 
 export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const b = document.createElement('button'), root = document.createElement('section'); b.type = 'button'; b.id = 'bBook'; b.innerHTML = `${icon(BOOK)}<i></i>`; b.setAttribute('aria-label', 'Your book: skills, spells, inventory'); b.hidden = true;
@@ -136,6 +136,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     const at = keep ? root.querySelector('.body')?.scrollTop || 0 : 0, body = tab === 'skills' ? `<div class="two${skill ? ' deep' : ''}"><div class="left">${grid()}</div><div class="right">${skill ? page(skill) : intro()}</div></div>` : tab === 'spells' ? spells() : tab === 'shop' ? crate.render() : pack.render();
     root.classList.add("gear");
     root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Inventory'], ...trading ? [['shop', 'The crate']] : []].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
+    if (tab === 'pockets' || tab === 'shop') illustrate(root);
   }
   const api = {
     get isOpen() { return !root.hidden; }, button: b,
@@ -150,7 +151,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     else if (d.cell) return pack.inspect(d.cell);
     else if (d.ware) return crate.inspect(d.ware);
     else if (d.use) { if (game.use(d.use)) s = 'set'; draw(true); sound('ui:' + s); return; }
-    sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
+    sound('ui:' + s); draw(!d.tab && !d.skill && !('back' in d)); if (!e.detail) root.querySelector(d.skill ? ".back" : "[aria-selected=true]")?.focus({ preventScroll: true });
   });
   // the page behind must not see these fingers, or it would stop the list from scrolling
   for (const t of ['touchmove', 'pointerdown', 'wheel']) root.addEventListener(t, e => e.stopPropagation(), { passive: true });

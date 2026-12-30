@@ -12,6 +12,8 @@ ok('a spell goes on a button', await ev(`${G}.fight.slots[1]`) === 'fireball' &&
 ok('locked spells can be inspected', await ev(`!!document.querySelector('.magicGlass') && !document.querySelector('[data-equip]')`));
 await g.press('#book .dismiss'); await sleep(120);
 await g.press('#book [data-tab=pockets]'); await sleep(100); f = await fits(); ok('inventory fits', !f.bad.length, f);
+ok('inventory pictures finish loading', await g.until(`(()=>{const imgs=[...document.querySelectorAll('#book .satchel img')];return imgs.length>=2 && imgs.every(i=>i.complete && i.naturalWidth>0)})()`,3000));
+await g.shot('inventory');
 const pack = G + '.bag', slot = k => '#book .satchel [data-cell='+k+']';
 await g.press(slot('pocketR')); await sleep(120);
 ok('inspect without consuming', await ev(`document.querySelector('.inspect').innerText.includes('Maximum health') && ${pack}.slots.pocketR.n===1`));

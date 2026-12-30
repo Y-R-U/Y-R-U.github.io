@@ -14,3 +14,7 @@ export const SKILL_ICON = {
 };
 export const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const BOOK = p('M12 6.500C10 4.700 6.800 4.200 3.500 4.800v13.500c3.300-.6 6.500-.1 8.500 1.700 2-1.800 5.200-2.300 8.500-1.700V4.800C17.200 4.200 14 4.700 12 6.500zM12 6.500V20', 0) + p('M16 8.500l.7 1.700 1.800.3-1.300 1.200.3 1.800-1.500-.9-1.600.9.4-1.800-1.300-1.200 1.800-.3z', 1);
+
+// The book displays whole XP and coins with English thousands separators.
+// Avoid starting Intl on the first tap and constructing it for every price.
+export const whole = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

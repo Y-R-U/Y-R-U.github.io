@@ -2,13 +2,14 @@
 import { ITEMS, RARITY, EFFECT, effects, SELL_LEVEL } from '../game/bag.js';
 import { GOODS, CARDS, NO, cost } from '../game/shop.js';
 import { TUNE } from '../game/tuning.js';
-import { relic } from './relics.js';
-const pct = n => '+' + +(100 * n).toFixed(1) + '%', coin = '<i class="goldPiece" aria-hidden="true">✦</i>', money = n => `${coin} ${n.toLocaleString('en-AU')}`;
+import { whole } from './icons.js';
+import { relic, thumbnail } from './relics.js';
+const pct = n => '+' + +(100 * n).toFixed(1) + '%', coin = '<i class="goldPiece" aria-hidden="true">✦</i>', money = n => `${coin} ${whole(n)}`;
 const image = id => `<img alt="" draggable="false" src="${relic(id)}">`, hue = id => GOODS[id]?.hue || RARITY[ITEMS[id].tier][1], name = id => (GOODS[id] || ITEMS[id]).name;
 export function shopPage(root, game, redraw, sound, dismiss) {
   const { bag, shop } = game, powers = id => Object.entries(effects({ id, n: 1 }, bag.good)), what = id => GOODS[id]?.what || powers(id).map(([k, v]) => `${pct(v)} ${EFFECT[k][0].toLowerCase()}`).join(' · '), held = id => bag.goods[id] || 0;
   const why = id => { const n = shop.no(id); return n && NO[n](n === 'poor' ? cost(id) - bag.coins : id); };
-  const row = id => { const n = shop.no(id), done = n === 'sold' || n === 'have' && GOODS[id]?.last; return `<button type="button" class="ware${done ? ' gone' : ''}${n === 'poor' ? ' dear' : ''}" data-ware="${id}" style="--hue:${hue(id)}" aria-label="${name(id)}, ${done ? 'not for sale' : cost(id) + ' coins'}">${image(id)}<span><b>${name(id)}${held(id) > 1 ? ` ×${held(id)}` : ''}</b><small>${what(id)}</small></span><em>${done ? n === 'sold' ? 'Sold' : 'Yours' : money(cost(id))}</em></button>`; };
+  const row = id => { const n = shop.no(id), done = n === 'sold' || n === 'have' && GOODS[id]?.last; return `<button type="button" class="ware${done ? ' gone' : ''}${n === 'poor' ? ' dear' : ''}" data-ware="${id}" style="--hue:${hue(id)}" aria-label="${name(id)}, ${done ? 'not for sale' : cost(id) + ' coins'}">${thumbnail(id)}<span><b>${name(id)}${held(id) > 1 ? ` ×${held(id)}` : ''}</b><small>${what(id)}</small></span><em>${done ? n === 'sold' ? 'Sold' : 'Yours' : money(cost(id))}</em></button>`; };
   const part = (title, ids, more = '') => `<section><h3>${title}${more && `<small>${more}</small>`}</h3><div class="wares">${ids.map(row).join('')}</div></section>`;
   function render() {
     const l = shop.open(), min = Math.max(1, Math.ceil(shop.left / 60)), ids = Object.keys(GOODS);
@@ -33,6 +34,6 @@ export function shopPage(root, game, redraw, sound, dismiss) {
     };
   }
   // in the inventory: what was bought and has not been used up
-  const kept = () => { const l = Object.keys(GOODS).filter(held); return l.length ? `<section class="kept"><h3>From the crate</h3><div class="wares">${l.map(id => { const g = GOODS[id], no = g.use && game.whyNot(id); return `<div class="ware" style="--hue:${g.hue}">${image(id)}<span><b>${g.name}${held(id) > 1 ? ` ×${held(id)}` : ''}</b><small>${id === 'posy' ? 'Take it home' : id === 'hook' ? 'One more active slot' : g.what}</small></span>${g.use ? `<button type="button" data-use="${id}"${no ? ' disabled' : ''}>${no || g.use}</button>` : ''}</div>`; }).join('')}</div></section>` : ''; };
+  const kept = () => { const l = Object.keys(GOODS).filter(held); return l.length ? `<section class="kept"><h3>From the crate</h3><div class="wares">${l.map(id => { const g = GOODS[id], no = g.use && game.whyNot(id); return `<div class="ware" style="--hue:${g.hue}">${thumbnail(id)}<span><b>${g.name}${held(id) > 1 ? ` ×${held(id)}` : ''}</b><small>${id === 'posy' ? 'Take it home' : id === 'hook' ? 'One more active slot' : g.what}</small></span>${g.use ? `<button type="button" data-use="${id}"${no ? ' disabled' : ''}>${no || g.use}</button>` : ''}</div>`; }).join('')}</div></section>` : ''; };
   return { render, inspect, kept };
 }

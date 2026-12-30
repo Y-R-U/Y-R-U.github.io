@@ -1,9 +1,10 @@
 import { ITEMS, RARITY, EFFECT, effects, SELL_LEVEL } from '../game/bag.js';
-import { relic } from './relics.js';
+import { whole } from './icons.js';
+import { relic, thumbnail } from './relics.js';
 
 const pct = n => '+' + +(100*n).toFixed(2) + '%';
 const coin = '<i class="goldPiece" aria-hidden="true">✦</i>';
-const money = n => coin + ' ' + n.toLocaleString('en-AU');
+const money = n => coin + ' ' + whole(n);
 const cap = text => text[0].toUpperCase() + text.slice(1);
 const image = id => `<img alt="" draggable="false" src="${relic(id)}">`;
 const colour = id => RARITY[ITEMS[id].tier][1];
@@ -12,7 +13,7 @@ const cell = (key, s, active=false) => {
   const item = ITEMS[s.id];
   return `<button class="relic${active?' lit':''}" data-cell="${key}" style="--hue:${colour(s.id)}"
     aria-label="${item.name}, ${RARITY[item.tier][0]}, ×${s.n}${active?', active':''}" title="${item.name}">
-    ${image(s.id)}${active?'<i>✓</i>':''}${s.n>1?`<b>×${s.n}</b>`:''}</button>`;
+    ${thumbnail(s.id)}${active?'<i>✓</i>':''}${s.n>1?`<b>×${s.n}</b>`:''}</button>`;
 };
 
 export function inventory(root, game, redraw, sound, kept = () => '') {

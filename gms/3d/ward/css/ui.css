@@ -51,7 +51,7 @@
 #book .relic.socket:before { display:none; }
 #hud #book .socketRow .relic { width:62px; font-size:22px; color:var(--cream); border-color:#ffdb8f; }
 #hud #book .relic.lit { box-shadow:inset 0 0 0 1px #ffdf90,0 0 13px #ffbd3430; border-color:#d99f51; }
-#book .relic img { width:84%;height:84%; position:absolute; pointer-events:none; filter:drop-shadow(0 4px 2px #070922b0); }
+#book .relic img { width:84%;height:84%; position:absolute; pointer-events:none; }
 #book .relic b,#book .relic i { position:absolute; font:800 11px system-ui; color:#fff; border-radius:6px; background:#101424eb; padding:1px 4px; bottom:2px;right:2px; }
 #book .relic i { top:-3px; left:-3px; bottom:auto;right:auto; border-radius:100%; color:#251809; background:linear-gradient(#fff6cb,#e5a63c); box-shadow:0 1px 4px #17101f; }
 #book .relic.lift { opacity:.28; }
@@ -117,7 +117,7 @@
 }
 
 /* Book glass, coin exchange and spell details */
-#book.gear { background:linear-gradient(135deg,#20273ced,#0e1325f5); backdrop-filter:blur(16px); }
+#book.gear { background:linear-gradient(135deg,#20273ced,#0e1325f5); }
 #book.gear .body { background:radial-gradient(ellipse at 20% -25%,#39415d80,transparent 65%),#101628d9; }
 #hud #book.gear nav button { font:650 14px system-ui; }
 #book.gear .page,#book.gear .total,#book.gear .next1 { font:13px/1.55 system-ui; color:#dfe7fb; }
@@ -210,7 +210,7 @@
 .wares { display:grid; gap:6px; }
 #hud #book .ware { display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; min-height:58px; padding:5px 11px 5px 7px; text-align:left; border-radius:11px; font:500 13px/1.3 system-ui; color:#e7e8f9; border:1px solid color-mix(in srgb,var(--hue) 45%,#1a1c30); background:radial-gradient(ellipse at 0 50%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 55%),linear-gradient(150deg,#242d44,#12162a); }
 #hud #book button.ware:active { filter:brightness(1.25); }
-#book .ware img { width:46px; height:46px; flex:none; filter:drop-shadow(0 3px 2px #070922b0); } #book .ware span { flex:1; min-width:0; } #book .ware b { color:#fff2d8; font:600 15px/1.25 Georgia,serif; } #book .ware small { color:#b9c8de; font:12px/1.35 system-ui; } #book .ware em { flex:none; font:700 14px system-ui; color:#ffdb7d; }
+#book .ware img { width:46px; height:46px; flex:none; } #book .ware span { flex:1; min-width:0; } #book .ware b { color:#fff2d8; font:600 15px/1.25 Georgia,serif; } #book .ware small { color:#b9c8de; font:12px/1.35 system-ui; } #book .ware em { flex:none; font:700 14px system-ui; color:#ffdb7d; }
 #book .ware.dear em { color:#c39a86; } #book .ware.gone { opacity:.45; }
 #hud #book .ware [data-use] { flex:none; min-height:44px; max-width:112px; padding:0 13px; border-radius:9px; font:700 13px/1.2 system-ui; color:#281910; background:linear-gradient(#fff0b5,#f1b852); } #hud #book .ware [data-use]:disabled { color:#aeb6cc; background:#1b2036; border:1px solid #5b6280; }
 #book .offer .note { font:italic 14px/1.4 Georgia,serif; color:#e9d9b4; }
