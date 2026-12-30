@@ -1,7 +1,7 @@
 // Everything on the site that can be broken. Named parts come loose from a damage step on; hidden ones are what falls out. Most kinds are those of the street, the station and the house.
 import * as THREE from 'three';
 import { addMaterial } from '../kit.js';
-import { rbox, box, lathe, cyl, tube, bends, ball, surf, rng, quad } from '../../props/geo.js';
+import { compact, rbox, box, lathe, cyl, tube, bends, ball, surf, rng, quad } from '../../props/geo.js';
 import { xf as xfm } from '../../props/geo.js';
 import { lump } from '../home/parts.js';
 import { PROPS as HOUSE } from '../home/props.js';
@@ -18,11 +18,18 @@ const crumbs = (k, n, c, s = 0.05, from = 2) => { for (let i = 0; i < n; i++) k.
 const BLUE = '#2f64a8', BLUED = '#234d86', RED = '#a5382a', seatTop = (x, z) => z < -0.92 && Math.abs(x) < 0.68 ? 2.34 : z < 0.44 && Math.abs(x) < 0.98 ? (Math.abs(x) > 0.40 ? 1.02 : 0.58) : 0.02;
 // up: how high its corners are held, back left, back right, front left, front right
 function sheet(k, up) {
-  const nu = 32, nv = 26, W = 1.06, Z0 = -1.50, Z1 = 0.86, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), at = (u, v) => {
+  // Sample the top corners and hems explicitly on the lighter cloth grid.
+  const lite = compact(), nu = lite ? 18 : 32, nv = lite ? 14 : 26, W = 1.06, Z0 = -1.50, Z1 = 0.86, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), at = (u, v) => {
     const a = (u - 0.5) * 2, side = Math.max(0, Math.abs(a) - 0.56) / 0.44, x0 = clamp(a / 0.56, -1, 1), b = v < 0.14 ? (0.14 - v) / 0.14 : 0, f = v > 0.72 ? (v - 0.72) / 0.28 : 0, m = clamp((v - 0.14) / 0.58, 0, 1), z0 = Z0 + (Z1 - Z0) * m, ease = q => q < 1 ? 1 - (1 - clamp((m - 0.12) / 0.88, 0, 1)) ** 3 : m, L = up[0] + (up[2] - up[0]) * ease(up[2]), R = up[1] + (up[3] - up[1]) * ease(up[3]), t = x0 * 0.5 + 0.5, top = L + (R - L) * t - 0.13 * (1 - x0 * x0) * sin(PI * m) + 0.020 * sin(x0 * 9 + m * 5);
     const drop = Math.max(side * (1.35 + 0.10 * sin(m * 17)), f * (1.30 + 0.10 * sin(x0 * 8)), b * 1.7), fold = (side ? 0.045 * side * sin(m * 21 + 1) : 0) + (f || b ? 0.04 * (f + b) * sin(x0 * 11) : 0), x = x0 * (W + 0.10 * side + 0.03 * (f + b)) + Math.sign(x0) * fold * (side ? 1 : 0), z = z0 + 0.10 * f - 0.04 * b + (f || b ? fold : 0), low = seatTop(x, z) + 0.022 + 0.018 * (1 + sin(x * 23 + z * 17));
     return [x, Math.max(low, top - drop), z]; };
-  const g = surf(at, nu, nv, { grid: { u: Array.from({ length: nu + 1 }, (_, i) => i / nu), v: Array.from({ length: nv + 1 }, (_, i) => i / nv) } }); k.solid(g, BLUE, null, null, null, 0.42); const hem = P => k.solid(tube(P.map(p => new THREE.Vector3(...p)), 0.011, { radial: 4 }), BLUED, null, null, null, 0.6); hem(Array.from({ length: 27 }, (_, i) => at(i / 26, 1))); for (const u of [0, 1]) hem(Array.from({ length: 21 }, (_, i) => at(u, i / 20)));
+  const samples = n => Array.from({ length: n + 1 }, (_, i) => i / n);
+  const u = samples(nu), v = samples(nv);
+  if (lite) { u[4] = 0.22; u[14] = 0.78; v[2] = 0.14; v[10] = 0.72; }
+  k.solid(surf(at, nu, nv, { grid: { u, v } }), BLUE, null, null, null, 0.42);
+  const hem = P => k.solid(tube(P.map(p => new THREE.Vector3(...p)), 0.011, { radial: 4 }), BLUED, null, null, null, 0.6);
+  hem((lite ? u : samples(26)).map(x => at(x, 1)));
+  for (const x of [0, 1]) hem((lite ? v : samples(20)).map(y => at(x, y)));
   for (const u of [0.02, 0.22, 0.5, 0.78, 0.98]) { const p = at(u, 0.985); k.metal(lathe([[0.010, 0], [0.022, 0.004], [0.022, 0.010]], 8), '#c9ccd0', [p[0], p[1] + 0.02, p[2] + 0.010], X90); } return at;
 }
 const stake = (k, x, z, h) => { k.solid(box(0.15, 0.008, 0.15), STEEL, [x, 0.004, z], null, null, 0.5, 0.6); k.solid(cyl(0.032, h * 0.62, 0.003, 8), RED, [x, 0, z], null, null, 0.5, 0.2); k.metal(cyl(0.023, h * 0.42, 0.002, 7), STEEL, [x, h * 0.58, z]); k.solid(cyl(0.044, 0.09, 0.004, 9), '#c9a02c', [x, h * 0.60, z], null, null, 0.5, 0.3); k.solid(box(0.17, 0.010, 0.17), STEEL, [x, h, z], null, null, 0.5, 0.6); }, flat = (k, x, z, h, yaw) => k.at([x, 0.05, z], [PI / 2, 0, yaw], () => stake(k, 0, 0, h)), cord = (k, P) => k.solid(tube(P.map(p => new THREE.Vector3(...p)), 0.007, { radial: 4 }), '#d8d2bd', null, null, null, 0.9);

@@ -1,4 +1,5 @@
 // What is written about the place: the board by the gate, marks on the formwork, signs on the walls, the drawings in the office. One sheet.
+import { printSheet } from '../sheets.js';
 import * as THREE from 'three';
 const W = 1024, HH = 512, F = '"Gill Sans","Avenir Next","Segoe UI",sans-serif', HAND = '"Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 const R = { board: [0, 0, 480, 350], plan: [490, 0, 300, 220], up: [800, 0, 220, 110], wet: [800, 120, 220, 130], hoist: [490, 230, 230, 160], floor0: [730, 260, 90, 110], floor1: [830, 260, 90, 110], floor2: [930, 260, 90, 110], show: [0, 360, 300, 140], tea: [310, 400, 170, 110], picture: [490, 400, 170, 110], stripes: [670, 380, 350, 50], rules: [670, 440, 350, 70] };
@@ -19,5 +20,5 @@ export function papers() {
   { const [a, b, w, h] = at('picture', '#d9cfb4'); const g = x.createLinearGradient(0, b, 0, b + h); g.addColorStop(0, '#e7b98a'); g.addColorStop(1, '#6d86a0'); x.fillStyle = g; x.fillRect(a + 12, b + 12, w - 24, h - 24); x.fillStyle = '#3f5a4c'; x.beginPath(); x.moveTo(a + 12, b + 80); x.quadraticCurveTo(a + 60, b + 40, a + 110, b + 76); x.quadraticCurveTo(a + 140, b + 60, a + w - 12, b + 74); x.lineTo(a + w - 12, b + h - 12); x.lineTo(a + 12, b + h - 12); x.fill(); }
   { const [a, b, w, h] = at('stripes', '#e8c21f'); x.fillStyle = '#16130c'; for (let i = -1; i < 9; i++) { x.beginPath(); x.moveTo(a + Math.max(0, i * 44), b + h); x.lineTo(a + Math.min(w, Math.max(0, i * 44 + 22)), b + h); x.lineTo(a + Math.min(w, i * 44 + 62), b); x.lineTo(a + Math.min(w, Math.max(0, i * 44 + 40)), b); x.fill(); } }
   { const [a, b, w, h] = at('rules', '#f4efe2'); t('NO ENTRY AFTER HOURS', a + w / 2, b + 26, 26, '#b8301f', F, 800, 'center'); t('Or at least shut the gate behind you.', a + w / 2, b + 52, 17, '#20303f', F, 500, 'center'); void h; }
-  made = new THREE.CanvasTexture(c); made.colorSpace = THREE.SRGBColorSpace; made.anisotropy = 8; return made;
+  made = printSheet(new THREE.CanvasTexture(c), 1); made.colorSpace = THREE.SRGBColorSpace; made.anisotropy = 8; return made;
 }

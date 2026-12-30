@@ -182,14 +182,18 @@ function lawn(quality) {
 }
 
 function sky() {
+  const lite = !originalProps;
   const g = new THREE.Group(); g.name = 'sky'; const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), mat('sky')); dome.renderOrder = -2; dome.frustumCulled = false; g.add(dome);
   // next door: lumpy trees, a roof, and ground, coloured by hand because no baked light reaches them
   const list = [], R = rng(31), sun = new THREE.Vector3(...SUN.dir).normalize(), v = new THREE.Vector3(), tone = (geo, base, fn) => { const n = geo.attributes.normal, p = geo.attributes.position, a = new Float32Array(n.count * 3), c = new THREE.Color(base); for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); const l = 0.42 + 0.9 * Math.max(0, v.dot(sun)) + 0.18 * v.y, k = l * (fn ? fn(p.getX(i), p.getY(i), p.getZ(i)) : 1); a.set([c.r * k * 1.12, c.g * k, c.b * k * 0.85], i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); list.push(geo); };
   const tree = (x, z, r, h, c) => {                      // crowns of large loose leaves round a dark middle, like the bushes but coarser
     const l = [], blobs = Array.from({ length: 6 }, (_, i) => [x + cos(i * 2.4) * r * 0.55 * Math.sqrt(R()), h + (i / 5 - 0.42) * r * 1.25, z + sin(i * 2.4) * r * 0.55 * Math.sqrt(R()), r * (0.62 - 0.05 * i)]), k = new THREE.Color(c), D = hypot(x, z);
-    for (let i = 0; i < 460; i++) { const b = blobs[i % 6], a = R() * 6.283, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), n = [cos(a) * q, u, sin(a) * q], m = b[3] * (0.86 + 0.2 * R()), li = 0.42 + 1.1 * Math.max(0, n[0] * sun.x + n[1] * sun.y + n[2] * sun.z) + 0.16 * u + 0.16 * R(), haze = Math.min(0.12, D / 260); const f = [k.r * li * 1.15, k.g * li, k.b * li * 0.8].map((v, j) => v + (SKY.dome.horizon[j] * 0.7 - v) * haze); l.push([b[0] + n[0] * m, b[1] + n[1] * m * 0.9, b[2] + n[2] * m, ...n, 0.42 * (0.7 + 0.6 * R()) * r / 2.4, 0.29 * r / 2.4, ...f]); }
+    // Keep the same random stream for every following tree and fence post.
+    const count = lite ? 300 : 460, span = lite ? 1.15 : 1;
+    for (let i = 0; i < count; i++) { const b = blobs[i % 6], a = R() * 6.283, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), n = [cos(a) * q, u, sin(a) * q], m = b[3] * (0.86 + 0.2 * R()), li = 0.42 + 1.1 * Math.max(0, n[0] * sun.x + n[1] * sun.y + n[2] * sun.z) + 0.16 * u + 0.16 * R(), haze = Math.min(0.12, D / 260); const f = [k.r * li * 1.15, k.g * li, k.b * li * 0.8].map((v, j) => v + (SKY.dome.horizon[j] * 0.7 - v) * haze); l.push([b[0] + n[0] * m, b[1] + n[1] * m * 0.9, b[2] + n[2] * m, ...n, span * 0.42 * (0.7 + 0.6 * R()) * r / 2.4, span * 0.29 * r / 2.4, ...f]); }
+    for (let i = count; i < 460; i++) { R(); R(); R(); R(); R(); }
     const g2 = leaves(l, i0++); g2.setAttribute('color', new THREE.Float32BufferAttribute(g2.userData.col, 3)); list.push(g2);
-    for (const b of blobs) tone(xf(lump(b[3] * 0.68, i0 + b[3] * 9, 0.6, 8), [b[0], b[1], b[2]]), new THREE.Color(c).multiplyScalar(0.8)); tone(xf(cyl(0.18, h, 0.01, 7), [x, 0, z]), '#4b3a2b');
+    for (const b of blobs) tone(xf(lump(b[3] * 0.68, i0 + b[3] * 9, 0.6, lite ? 6 : 8), [b[0], b[1], b[2]]), new THREE.Color(c).multiplyScalar(0.8)); tone(xf(cyl(0.18, h, 0.01, 7), [x, 0, z]), '#4b3a2b');
   }; let i0 = 90;
   [[-12, 3, 2.3, 3.4], [-13.5, 9, 2.8, 4.2], [-10, 16, 2.2, 3.1], [-3, 18, 2.8, 4.4], [3.5, 16.5, 2.0, 2.9], [11, 17, 3.0, 4.6], [13, 8, 2.4, 3.5], [12.5, 0.5, 2.1, 3.2], [-14, -10, 2.6, 3.9]].forEach(([x, z, r, h], i) => tree(x, z, r, h, ['#3f5f2a', '#4d6b2c', '#34552d', '#5a7034'][i % 4]));
   // a neighbour: courses of brick, a hipped roof laid in rows, gutter, windows with something behind them, a chimney. w, d: half of it, eaves included. wall: brick or boards
@@ -200,13 +204,27 @@ function sky() {
     put(xf(box(1.24 * w, 0.12, 0.2), [0, y1 + 0.02, 0]), tint(c, 1.15)); put(xf(rbox(2 * W, y0, 2 * D, 0.01), [0, y0 / 2, 0]), wall);
     for (let y = 1.15; y < y0 - 0.2; y += boards ? 0.22 : 0.17) put(xf(box(2 * W + 0.03, 0.025, 2 * D + 0.03), [0, y, 0]), tint(wall, boards ? 0.62 : 0.8));
     put(xf(box(2 * W + 0.05, 0.3, 2 * D + 0.05), [0, y0 - 0.14, 0]), tint(wall, 0.5)); for (const s of [-1, 1]) { put(xf(box(2 * w + 0.1, 0.16, 0.1), [0, y0, s * d]), '#d9d2c2'); put(xf(box(0.1, 0.16, 2 * d + 0.1), [s * w, y0, 0]), '#d9d2c2'); }
-    const pane = (px, pz, wide, turn) => { const f = (geo, p, col, fn) => { xf(geo, p); xf(geo, [px, 0, pz], [0, turn, 0]); put(geo, col, fn); }; f(box(wide + 0.16, 1.16, 0.08), [0, 1.86, 0], '#e8e0cf'); f(box(wide, 1.0, 0.1), [0, 1.86, 0], '#33424a'); f(box(wide * 0.24, 1.0, 0.105), [-wide * 0.38, 1.86, 0], '#c9b99a'); f(box(wide * 0.2, 1.0, 0.105), [wide * 0.4, 1.86, 0], '#c9b99a'); f(box(0.05, 1.0, 0.12), [0, 1.86, 0], '#e8e0cf'); f(box(wide + 0.3, 0.07, 0.2), [0, 1.31, 0.03], '#bdb29c'); };
+    // At yard distance only the outward faces of the window layers are visible.
+    const pane = (px, pz, wide, turn) => {
+      const side = Math.sign(turn ? px : pz);
+      const layer = (w, h, d, x, y, z, col) => {
+        const g = lite ? quad(w, h) : box(w, h, d);
+        xf(g, [x, y, z + (lite ? side * d / 2 : 0)], [0, lite && side < 0 ? PI : 0, 0]);
+        put(xf(g, [px, 0, pz], [0, turn, 0]), col);
+      };
+      layer(wide + 0.16, 1.16, 0.08, 0, 1.86, 0, '#e8e0cf');
+      layer(wide, 1, 0.10, 0, 1.86, 0, '#33424a');
+      layer(wide * 0.24, 1, 0.105, -wide * 0.38, 1.86, 0, '#c9b99a');
+      layer(wide * 0.20, 1, 0.105, wide * 0.4, 1.86, 0, '#c9b99a');
+      layer(0.05, 1, 0.12, 0, 1.86, 0, '#e8e0cf');
+      layer(wide + 0.3, 0.07, 0.2, 0, 1.31, 0.03, '#bdb29c');
+    };
     for (const s of [-1, 1]) { for (const q of [-0.55, 0.18, 0.66]) pane(q * W, s * D, q > 0.5 ? 0.8 : 1.5, 0); for (const q of [-0.45, 0.4]) pane(s * W, q * D, 1.3, PI / 2); }
     put(xf(box(0.62, 1.5, 0.5), [w * 0.42, y1 - 0.25, d * 0.28]), tint(wall, 0.78)); put(xf(box(0.74, 0.12, 0.62), [w * 0.42, y1 + 0.5, d * 0.28]), tint(wall, 0.6)); put(xf(cyl(0.1, 0.3, 0.01, 7), [w * 0.42, y1 + 0.55, d * 0.28]), '#8a4a35');
     put(xf(box(0.035, 1.5, 0.035), [-w * 0.4, y1 + 0.6, 0]), '#77797a'); for (let i = 0; i < 4; i++) put(xf(box(0.9 - i * 0.14, 0.025, 0.025), [-w * 0.4, y1 + 1.3 - i * 0.13, 0]), '#77797a');
   };
   house(2, 25, 6, 4, 0.05, '#7a4b3b', '#a97a5e'); house(-19, 7, 4.5, 6, 0.1, '#62676b', '#cfc4a6', true); house(20, 3, 4.5, 6, -0.1, '#7a4d3b', '#b98f6a'); for (let i = 0; i < 74; i++) tone(xf(box(0.14, 1.75 + 0.05 * R(), 0.02), [-10.2, 0.86, -12.6 + i * 0.15], [0, PI / 2, 0]), new THREE.Color('#8a7358').multiplyScalar(0.8 + 0.35 * R())); for (let i = 0; i < 5; i++) tree(-11.6 - (i % 2), -11.5 + i * 2.6, 1.25, 2.0 + 0.5 * (i % 3), i % 2 ? '#4d6b2c' : '#3f5f2a');
   const disc = lathe([[0, -0.06], [16, -0.06], [40, -0.06], [79, -0.06]], 40), a = new Float32Array(disc.attributes.position.count * 3), c0 = new THREE.Color(0.115, 0.165, 0.045), c1 = new THREE.Color(...SKY.dome.horizon); for (let i = 0; i < a.length / 3; i++) { const r = hypot(disc.attributes.position.getX(i), disc.attributes.position.getZ(i)), k = Math.min(1, Math.max(0, (r - 18) / 50)); c0.clone().lerp(c1, k).toArray(a, i * 3); } disc.setAttribute('color', new THREE.BufferAttribute(a, 3)); list.push(disc);
-  const far = new THREE.Mesh(merge(list.map(q => { for (const n of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) q.deleteAttribute(n); return q; })), mat('far')); far.name = 'far'; far.frustumCulled = false; g.add(far); return g;
+  const far = new THREE.Mesh(merge(list.map(q => { for (const n of Object.keys(q.attributes)) if (!['position', 'color'].includes(n)) q.deleteAttribute(n); return q; })), mat('far')); far.name = 'far'; far.frustumCulled = false; g.add(far); return g;
 }
 void surf; void plate; void rect; void abs;

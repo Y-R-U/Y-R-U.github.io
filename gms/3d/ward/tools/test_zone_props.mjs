@@ -15,7 +15,7 @@ const {Group}=await import('three');
 const {propBuilder}=await import('../js/places/kit.js');
 const {buildPlaceReal,defineKinds}=await import('../js/places/real.js');
 const {mergeTracked,write}=await import('../js/twin/batch.js');
-for(const zone of (process.argv[2]||'home,station,unit,bush,park,road').split(',')){
+for(const zone of (process.argv[2]||'home,station,unit,bush,park,road,site').split(',')){
  const base='../js/places/'+zone+'/';
  const {default:place}=await import(base+"index.js");
  const {PROPS,COARSE}=await import(base+'props.js');

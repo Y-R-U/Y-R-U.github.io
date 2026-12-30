@@ -119,3 +119,24 @@ Town and Drive now reserve 85 and 95 MiB before quality scaling, down from 400 e
 Counts cover all mesh children in the same Medium Home builder probe. The breakable log uses the compact zone test. Segment counts vary with the active geometry profile. The boss measured 6,208 in the Bush pose test. The Bush additions were in development locally at handover. Preserve the two separate damage parts, rig and all fourteen legs. Check with `node tools/test_zone_props.mjs bush` and `node tools/game/log_look.mjs 9474 /tmp/ward-log wide face,side` when those additions are present.
 
 The standalone car, finds, dog and creature edits are model changes. Only the breakable log switches back with `props=original` among the meshes listed here. Local pre-pass snapshot lives at `~/cc/ward-backups/ward-before-street-20261230-012551.tgz`. Compare individual files before restoring to protect later work.
+
+## Unfinished flats and yard
+
+30 December 2026. Compared with 91cccb44. These are mesh counts, including hidden damage stages in the prop totals. They do not all appear in one frame.
+
+| Geometry | Previous compact | New |
+| --- | ---: | ---: |
+| Site, 113 placements | 64,260 | 55,320 |
+| Tarp including three poses | 7,092 | 3,252 |
+| Road, 79 placements | 33,564 | 32,724 |
+| Home distant scenery, Medium | 22,420 | 14,124 |
+| Landlord body, High | 15,399 | 9,715 |
+| Door, chain and six poles, High | 9,658 | 6,294 |
+| Hosemaster, High | 8,247 | 5,977 |
+
+- Site cloth samples the supported corners and the hem. The cable reel on Road and Site uses a single winding profile. Home uses outward window faces and larger, fewer leaves. The prelit backdrop only uploads position and colour. Use `props=original` to compare the scenery, reels and tarp.
+- Site uses a 512 × 256 sheet, rising to the full 1024 × 512 within 2 m of readable faces. Use `propTextures=original` to keep the full sheet. Other zones retain their existing Fine sizes.
+- The Landlord's equipment draws only 4,158 triangles between pole attacks on High. Keep the door and chain before the pole indices in `kit()`. The simpler meshes keep all bones, chain links, keys and attacks. Boss revisions are independent of the prop switch.
+- Medium desktop Chrome at 692 × 384 and DPR 2 estimated Site entry at 76.5 → 74.0 MiB and Home yard at 74.2 → 72.9 MiB. The same yard view at x=1, z=3, yaw=3.1, pitch=0.14 drew 114,195 → 105,899 triangles in 23 calls. These are WebGL allocations and frame counters, not phone timings.
+- On Node 24 run `node tools/test_boss_meshes.mjs` and `node tools/test_zone_props.mjs`. For a disposable Chrome on debugging port 9474 run `node tools/test_zone_sheets.mjs 9474`. The browser combat tests are `tools/game/test_lord.mjs` and `tools/game/test_hose.mjs`.
+- Local backups under `~/cc/ward-backups/` are `ward-site-20261230-131049.tgz` and `home-shell-20261230-131049.js`. Compare individual files before restoring.

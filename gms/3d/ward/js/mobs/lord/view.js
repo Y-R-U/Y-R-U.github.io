@@ -70,7 +70,11 @@ export function createLordView({ groundAt = () => 0, pivot, fires = null } = {})
       }
       // ---- the door hangs from a long chain: high up and turning a little, or low and in a hurry
       { const h = D.hung, y0 = pivot.y, L = y0 + 14, s0 = D.s, low = 0.10 + 0.020 * s0 * s0, y = lerp(y0, low, h * h * (3 - 2 * h)), a = atan2(s0, L), yaw = lerp(0.5 + 0.10 * sin(t * 0.33), D.yaw, min(1, h * 2)), x = pivot.x + sin(D.yaw) * s0, z = pivot.z + cos(D.yaw) * s0; put('door', x, y, z, yaw, -a * 1.7 * h, 0.03 * sin(t * 0.7) * (1 - h)); const top = 2.36; Q.setFromEuler(E.set(-a * 1.7 * h, yaw, 0.03 * sin(t * 0.7) * (1 - h), 'YXZ')); v.set(0, top, 0).applyQuaternion(Q); put('chain', x + v.x, y + v.y, z + v.z, D.yaw, -a, 0); }
-      for (let i = 0; i < POLES; i++) { const q = s.poles[i], a = LORD.attacks.stamp; const come = s.name === 'stamp' && s.state === 'wind' ? ss(0.25, 0.65, s.u) : 1; if (!q.on || come <= 0) { hide('pole' + i); continue; } if (q.t < q.at) { put('pole' + i, q.x + 0.012 * sin(t * 41 + i), groundAt(q.x, q.z) + 1.95 + 8 * (1 - come), q.z, q.yaw, 0.03 * sin(t * 33 + i), 0.03 * cos(t * 37 + i)); continue; } const u = min(1, (q.t - q.at) / a.fall), rest = q.t - q.at - a.fall, gone = ss(1.15, 1.7, rest), wob = rest > 0 ? 0.10 * exp(-rest * 5) * sin(rest * 38) : 0; put('pole' + i, q.x, groundAt(q.x, q.z) - 0.16 * u + 1.95 * (1 - u * u) - 3.2 * gone, q.z, q.yaw, 0.07 * sin(i * 2.1) + wob, 0.09 * cos(i * 3.3)); }
+      // Skip the entire pole index range between attacks, including shadow passes.
+      const come = s.name === 'stamp' && s.state === 'wind' ? ss(0.25, 0.65, s.u) : 1;
+      const geo = things.geometry;
+      geo.setDrawRange(0, come > 0 && s.poles.some(q => q.on) ? geo.index.count : geo.userData.doorCount);
+      for (let i = 0; i < POLES; i++) { const q = s.poles[i], a = LORD.attacks.stamp; if (!q.on || come <= 0) { hide('pole' + i); continue; } if (q.t < q.at) { put('pole' + i, q.x + 0.012 * sin(t * 41 + i), groundAt(q.x, q.z) + 1.95 + 8 * (1 - come), q.z, q.yaw, 0.03 * sin(t * 33 + i), 0.03 * cos(t * 37 + i)); continue; } const u = min(1, (q.t - q.at) / a.fall), rest = q.t - q.at - a.fall, gone = ss(1.15, 1.7, rest), wob = rest > 0 ? 0.10 * exp(-rest * 5) * sin(rest * 38) : 0; put('pole' + i, q.x, groundAt(q.x, q.z) - 0.16 * u + 1.95 * (1 - u * u) - 3.2 * gone, q.z, q.yaw, 0.07 * sin(i * 2.1) + wob, 0.09 * cos(i * 3.3)); }
     },
     // where something of his is now, in the world
     mark(name, o) { const m = MARKS[name]; b.point(n[m[0]], m[1], o); return o.applyMatrix4(object.matrixWorld); },

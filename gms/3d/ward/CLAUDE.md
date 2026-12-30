@@ -1,6 +1,6 @@
 ## Ward optimisation handover · 30 December 2026
 
-See [PROP_BUDGET.md](PROP_BUDGET.md#street-and-creature-pass) for the Town and Drive texture sizes, cache test and mesh counts. Keep signs sharp and dispose street singletons on exit. Preserve the cheaper geometry when merging the async Home exterior and the in-progress Bush logs, den and termites. Run the zone damage tests when changing the log halves.
+See [PROP_BUDGET.md](PROP_BUDGET.md#unfinished-flats-and-yard) for the latest Site, Home, Road, Landlord and Hosemaster measurements. Keep the Landlord’s attack poles last in the equipment mesh so they can be skipped between attacks. Use `node tools/test_boss_meshes.mjs` and `node tools/test_zone_props.mjs` when changing those models. Site signs use Lite at distance and full resolution within 2 m. The [earlier street pass](PROP_BUDGET.md#street-and-creature-pass) covers Town and Drive caching.
 
 # Hospital room props
 
