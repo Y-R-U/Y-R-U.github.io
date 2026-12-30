@@ -4,6 +4,8 @@ import { levelFor } from './skills.js';
 import { TUNE } from './tuning.js';
 const free = new URLSearchParams(globalThis.location?.search || '').get('story') === 'off';
 // the gate behind the street works: once the Foreman has been beaten, or from hero level 18 on. The same without a story
+// The Harbour Road connection starts at the ground-floor gate of the flats.
+export const docksOpen = D => !!D.places?.docks || (!!D.places?.site && (D.lairs?.lord?.won > 0 || heroLevel(id => levelFor(D.skills?.[id] || 0)) >= 20 - 1e-6));
 export const siteOpen = D => !!D.places?.site || D.lairs?.foreman?.won > 0 || heroLevel(id => levelFor(D.skills?.[id] || 0)) > 17.99;
 // the station and the unit, once the story is told: somebody there has a reason to ask for him (js/game/happenings/slipper.js, egg.js)
 export const invited = (D, to) => !!D.story?.walks?.done?.morning && TUNE.next[to] !== undefined && heroLevel(id => levelFor(D.skills?.[id] || 0)) >= TUNE.next[to];
@@ -15,6 +17,7 @@ export function reach(D, to, all = free) {
     case 'bush': return home && out;
     case 'park': return home && (S.walks ? !!w.air || been('park') : out);
     case 'road': return home && been('park');
+    case 'docks': return home && docksOpen(D);
     case 'site': return home && been('road') && siteOpen(D);
     case 'station': case 'unit': return home && !!h.walk && (been(to) || invited(D, to));
     default: return true;

@@ -6,13 +6,13 @@ try {
   await p.go('index.html?quality=medium&story=off&fresh=1&place=home');
   assert(await p.until('window.__ready',60000),p.log.join());
   await p.ev('__ward.game.episode.auto=false;__ward.game.thin.enabled=false;1');
-  for(const id of ['home','station','unit','park','road','bush','site']){
+  for(const id of ['home','station','unit','park','road','bush','site','docks']){
     if(id!=='home')await p.ev("__ward.go('"+id+"','start').then(()=>true)");
     assert(await p.until('window.__ready',45000));
     const result=await p.ev(`(async()=>{
       const T=await import('three'), {placeSheets}=await import('./js/places/sheets.js');
       const scene=__ward.stage.scene, sheets=placeSheets(scene);
-      const group=sheets.groups.find(g=>g.name===({home:'art',station:'prints',unit:'paintings',park:'psign',road:'rsign',bush:'bsign',site:'siteart'})[__ward.stage.place.id]);
+      const group=sheets.groups.find(g=>g.name===({home:'art',station:'prints',unit:'paintings',park:'psign',road:'rsign',bush:'bsign',site:'siteart',docks:'dockprint'})[__ward.stage.place.id]);
       const mesh=group.meshes[0];
       const map=mesh.material.map,geo=mesh.geometry, eye=new T.PerspectiveCamera(60,1,.01,10);
       scene.updateMatrixWorld(true);
@@ -31,7 +31,7 @@ try {
       return [group.name,near,hold,far,map.image.width];
     })()`);
     console.log(id,result);
-    assert(Array.isArray(result)&&result[1]===result[2]&&result[1]===result[3]*(id==='site'?2:1.5)&&result[3]===result[4]);
+    assert(Array.isArray(result)&&result[1]===result[2]&&result[1]===result[3]*(['site','docks'].includes(id)?2:1.5)&&result[3]===result[4]);
   }
   assert.deepEqual(p.log.filter(l=>/^EXCEPTION|^error/.test(l)),[]);
 }finally{await p.close()}

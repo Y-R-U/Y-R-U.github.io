@@ -1,6 +1,6 @@
 // Where the story goes on, in one plain line for the book. Read from the save, never guessed. No page, no three.js: Node can test it.
 // D: save.data.   here: id of the place.   Returns { text, to } (to: the place whose door leads on, or null) or null
-import { siteOpen } from './reach.js';
+import { siteOpen, docksOpen } from './reach.js';
 import { heroLevel } from './level.js';
 import { levelFor } from './skills.js';
 import { TUNE } from './tuning.js';
@@ -23,6 +23,11 @@ export function nextLine(D, here) {
   if (!w.morning) return go(here, 'home', 'Home', 'Sit still for a minute. It has been a long day');
   if (!been('bush')) return go(here, 'bush', 'The bush', 'You have not been');
   if (here !== 'site' && been('road') && !been('site') && siteOpen(D)) return { to: 'road', text: 'The unfinished flats, behind the street works. Somebody has left the gate open' };
+  if (docksOpen(D) && !been('docks') && here !== 'docks') return { to: 'site', text: 'Shipping docks. Take Harbour Road from the ground floor gate at the unfinished flats' };
+  if (here === 'docks' && !D.docks?.signed) return { to: 'docks', text: 'Look for the tally board by the yellow gate. They are a shipment short' };
+  if (here === 'docks' && !D.docks?.paid) return {to:'docks',text:D.docks?.wound
+    ? 'Back at berth nine, put the clock crate right and report to the tally board'
+    : 'Over there, wind the clock in the west stack. Look for the crate with a gold diamond'};
   const on = after(D, been, here); if (on) return go(here, ...on);
   return { to: null, text: 'Wherever you like. Bush, park, street works: you know the doors' };
 }

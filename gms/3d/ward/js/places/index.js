@@ -16,7 +16,7 @@ import { prepareLight } from './light/radiance.js';
 //     air { fixed, drips, dome, motes, lamps(list) } see js/twin/air.js      enter({ scene, built, place, quality }) once the shell stands, leave()
 // stage.js turns such a description into a playable scene.
 const PLACES = { ward: () => import('./ward/index.js'), home: () => import('./home/index.js'),
-  bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js'), site: () => import('./site/index.js') };
+  bush: () => import('./bush/index.js'), park: () => import('./park/index.js'), station: () => import('./station/index.js'), unit: () => import('./unit/index.js'), road: () => import('./road/index.js'), site: () => import('./site/index.js'), docks: () => import('./docks/index.js') };
 // The real drive home (docs/WORLD.md): only with ?place=drive as long as DRIVE is off
 export const DRIVE = false; if (DRIVE || new URLSearchParams(globalThis.location?.search || '').get('place') === 'drive') PLACES.drive = () => import('./drive/index.js');
 // The town on foot (docs/WORLD.md): only with ?place=town, or ?town=1 for the story with the town in it, as long as TOWN is off. Then the doors of the other places lead into its streets

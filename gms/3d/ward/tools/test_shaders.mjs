@@ -1,6 +1,6 @@
 // PORT=... node tools/test_shaders.mjs <CHROME port> [place,place]: does every shader compile, at the start, in the other world, in third person. The game itself does not ask (js/main.js, checkShaderErrors)
 import { openPage, sleep } from './lib_cdp.mjs';
-const [port = '9251', only = 'ward,home,station,unit,bush,park,road,site'] = process.argv.slice(2), p = await openPage(+port); let bad = 0, seen = 0;
+const [port = '9251', only = 'ward,home,station,unit,bush,park,road,site,docks'] = process.argv.slice(2), p = await openPage(+port); let bad = 0, seen = 0;
 await p.before(`(()=>{const P=WebGL2RenderingContext.prototype,l=P.linkProgram,c=P.compileShader;window.__bad=[];window.__made=0;P.compileShader=function(s){c.call(this,s);__made++;if(!this.getShaderParameter(s,this.COMPILE_STATUS)){const t=this.getShaderSource(s)||'';__bad.push((t.match(/SHADER_NAME (\\S+)/)||[])[1]+': '+String(this.getShaderInfoLog(s)).slice(0,120))}};P.linkProgram=function(q){l.call(this,q);if(!this.getProgramParameter(q,this.LINK_STATUS))__bad.push('link: '+String(this.getProgramInfoLog(q)).slice(0,120))}})()`);
 const ok = (n, c, i = '') => { seen++; if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, i); }, faults = async n => { const l = JSON.parse(await p.ev('JSON.stringify(__bad.splice(0))')); ok(n, !l.length, l.length ? JSON.stringify(l) : await p.ev('__made') + ' shaders'); };
 for (const place of only.split(',')) {

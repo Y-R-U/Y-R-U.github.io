@@ -28,7 +28,7 @@ function change(name, fine, meshes) {
 
 export function placeSheets(scene) {
   if (textureMode !== 'auto') return null;
-  const labels = readableLabels(['art','prints','paintings','bsign','psign','rsign','siteart'], change, groups => {
+  const labels = readableLabels(['art','prints','paintings','bsign','psign','rsign','siteart','dockprint'], change, groups => {
     for (const g of groups) if (g.fine) change(g.name, false, g.meshes);
   });
   labels.collect(scene);

@@ -58,6 +58,7 @@ export const SPAWNS = {
 const stairs = (id, i, x, at, way, more) => ({ id, from: FLOORS[i][0], to: 'site', at, text: way, way, x, z: C[i] + STAIR.v1 + 0.35, w: STAIR.w, open: true, climb: true, ...more }), LIFTS = ['Hoist to the ground floor', 'Hoist to the first floor', 'Hoist to the top'];
 export const DOORS = [
   { id: 'gate', from: 'ground', to: 'road', back: true, at: 'flats', text: 'Back to the street works', way: 'Back to the street works', x: -7.6, z: C[0] + 3.4, w: 1.7, open: false },
+  { id: 'harbour', from: 'ground', to: 'docks', back: true, at: 'start', text: 'Shipping docks via Harbour Road', way: 'Shipping docks via Harbour Road', x: -7.6, z: C[0] + 3.4, w: 1.7, open: false },
   stairs('up0', 0, STAIR.up, 'first', 'Up the stairs'), stairs('down1', 1, STAIR.down, 'fromUp', 'Down the stairs'), stairs('up1', 1, STAIR.up, 'top', 'Up to the top'), stairs('down2', 2, STAIR.down, 'fromTop', 'Down the stairs'),
   ...[0, 1, 2].flatMap(i => [0, 1, 2].filter(j => j !== i).map(j => ({ id: `lift${i}${j}`, from: FLOORS[i][0], to: 'site', at: 'lift' + j, text: LIFTS[j], way: LIFTS[j], x: LIFT.x, z: C[i] + 5.35, w: LIFT.w, open: false, climb: true, lift: true }))),
 ];

@@ -72,6 +72,12 @@ export function createScene({ core, bank, music, groups }) {
         } else if (stage.place.id === 'road') {
           const p = player.pos; loop('street', 'street', realOut, 0.75); loop('breeze', 'breeze', realOut, 0.45); loop('air', 'real_air', realOut, 0);
           if ((next.bird -= 0.1) < 0) { next.bird = rnd(3, 9); play('bird', { gain: rnd(0.35, 0.8), rate: vary(0.1), out: realOut, at: { x: p.x + rnd(-6, 6), z: p.z + rnd(-6, 6) } }); }
+        } else if (stage.place.id === 'docks') {
+          loop('street', 'street', realOut, 0.28); loop('breeze', 'breeze', realOut, 0.92);
+          if ((next.far -= 0.1) < 0) {
+            next.far = rnd(6, 15);
+            play('metal_knock', { gain: 0.4, rate: rnd(0.44, 0.65), out: realOut, at: { x: rnd(-9, 12), z: -10 } });
+          }
         } else if (stage.place.id === 'site') {         // the street from below, wind that grows with every floor, something loose in the scaffold
           const p = player.pos, h = stage.place.storey(p.x, p.z), in_ = !stage.place.rooms[room]?.open; loop('street', 'street', realOut, [0.55, 0.42, 0.34][h] * (in_ ? 0.4 : 1)); loop('breeze', 'breeze', realOut, [0.42, 0.75, 1.5][h] * (in_ ? 0.25 : 1)); loop('air', 'real_air', realOut, in_ ? 0.4 : 0);
           if ((next.bird -= 0.1) < 0) { next.bird = rnd(5, 14); play('bird', { gain: rnd(0.25, 0.6), rate: vary(0.1), out: realOut, at: { x: p.x + rnd(-7, 7), z: p.z + rnd(-7, 7) } }); }

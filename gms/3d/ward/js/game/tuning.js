@@ -153,3 +153,15 @@ TUNE.shop = {
 // hop, shield: Warding, for each point of a blow that was hopped away from in time, or that the bubble took; step: for a blow stepped away from; most: no creature teaches more of it than this share of its strength, or one could stand there for ever
 // cold: Frostcraft, share of the strength of somebody beaten within `still` seconds of being struck by frost. tidy: Mending, for a thing of 40 points put right by hand; heal: for each point given back, `hurt`: the same when it began below `low` of full health, once for every creature beaten
 TUNE.teach = { hop: 3, shield: 3.5, step: 8, most: 0.45, cold: 0.2, still: 6, tidy: 13, heal: 1.1, hurt: 2.6, low: 0.4 };
+
+// Berth Nine. The pier mouth eases the hero in, the outer moorings are harder.
+TUNE.thin.at.docks = [[0,6],[-9,1.5],[10,-3],[0,-5.8]];
+TUNE.meet.docks = {start:2,each:7,most:4,order:[]};
+TUNE.camps.docks = [
+  {id:'gate',x:0,z:6,reach:5,round:8,n:[2,2],level:[9,11],late:[2,2],lean:1},
+  {id:'west',x:-10,z:1,reach:7,round:8,n:[2,3],level:[10,12],late:[2,3],lean:2},
+  {id:'east',x:10,z:1,reach:7,round:8,n:[2,3],level:[11,13],late:[2,3],lean:3},
+  {id:'apron',x:0,z:-7,reach:8,round:11,n:[2,3],level:[12,14],late:[3,4],lean:4},
+];
+TUNE.react.call.docks=9.6;
+TUNE.after.never.docks=['ward','station'];

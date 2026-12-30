@@ -85,6 +85,13 @@ export const REACT = {
   },
   kel: { 1: ['Oi oi! You all right there?'], 2: ["Jo. Jo, leave the tea."], 3: ["We'll be in the van. We'll be in the van with the doors shut."], ask2: ['You want to see somebody about that, mate. I mean it nicely.'], ask3: ['Not today, pal.'],
     ring: ["Yeah, hello. The hole on the main road. No, not the hole. There's somebody in a bad way."], told: ["I've rung somebody for you, mate. I'd want somebody to ring for me."], fair: ['Stay out of the hole till they come, eh?'], off: ["I've told them you've come round. You have, haven't you?"], here: ['There they are. Mind the cones, officer.'], gone: ['Somebody came for you. They got a ticket.'], left: ["That's him off. Didn't even look at the hole. Nobody looks at the hole."] },
+  nell: {
+    1: ['Mind the freight, mate. I just counted that.'], 2: ['Gus, stop the crane. Have a look down here.'], 3: ['Everybody off the wharf. Now.'],
+    noise: ['What went over?'], ask2: ['Forget the cargo. Are you all right?'], ask3: ['Give us a bit of room, will you?'],
+    ring: ['Harbour Road, berth nine. Can you send somebody down here?'], told: ['Help is coming. Stay away from the edge.'],
+    fair: ['Give them a minute to get through the gate.'], off: ['I rang back. They know you are all right.'],
+  },
+  gus: { 1: ['That had a fragile sticker on it.'], 2: ['Nell, I reckon we should knock off.'], 3: ['I am getting behind the truck.'], ask2: ['Need a hand there?'], ask3: ['Not just now, mate.'] },
   nev: { 1: ["Whoa. Whoa, there. Was that you or the scaffold?", "Steady on, mate. I had my eyes shut and I still saw that."], 2: ["I'm going to stand over here for a bit. By the big door.", "Thirty years on sites. I've not seen anybody argue with a cement bag like that."], 3: ["No. No, I'm getting my bag. I've got a wife, and she likes me."], noise: ["You all right in there? That didn't sound like the building."],
     ask2: ["Is there somebody at home for you, mate? I'd ring them. I would."], ask3: ["You stay that side. I'll stay this side. That's fair on both of us."],
     ring: ["Hello, love. The flats behind the roadworks. No, they're not finished. There's a young person here who isn't well."], told: ["I've rung somebody, mate. You'd have done it for me."], fair: ["Sit on the good bags. We'll wait together."], off: ["I told them it's passed. It has, hasn't it? You've got your colour back."], here: ["That's them. Mind the gate, it sticks."], gone: ["Somebody came for you. They had to climb over the sand."], left: ["That's them gone. They asked when we'd be finished. Everybody asks."] },
