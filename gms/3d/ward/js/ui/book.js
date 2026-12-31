@@ -34,6 +34,21 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     badge.textContent = 'Lv ' + level;
     badge.setAttribute('aria-label', 'Character level ' + level + '. Show progress');
   }
+  function daylightProgress(level) {
+    const rows = [
+      [TUNE.dayBook, 'Read the book', 'Open Skills, Spells and Inventory in daylight.'],
+      [TUNE.dayMend, 'Mend at a distance', `Mending ${SPELL.mend_object.level} · Face a damaged object within ${TUNE.dayMend.range} m.`],
+      ...Object.entries(TUNE.daySpells).map(([id, rule]) => {
+        const spell = SPELL[id];
+        return [rule, 'Prepare ' + spell.name, game.isPrepared(id) ? 'Ready for the dark.' :
+          game.spellKnown(id) && skills.can(spell) ? 'Prepare once under Spells in daylight.' : 'Learn the spell first.'];
+      })
+    ].filter(([rule]) => level >= rule.glimpse);
+    if (!rows.length) return '';
+    return '<h3>Daylight abilities</h3>' + rows.map(([rule, title, detail]) =>
+      `<p><b>${title}</b><br>${level < rule.level ? 'I can sense it. Character level ' + rule.level + ' to use it.<br>' : ''}${detail}</p>`
+    ).join('');
+  }
   function character() {
     const value = score(), level = Math.floor(value / 100), percent = level === MAX ? 100 : value % 100;
     const D = game.save.data;
@@ -47,6 +62,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
       <i><u style="width:${percent}%"></u></i></summary>
       <div><p>Each full skill level adds its share to your character level.</p>
       ${weights.map(([name,n]) => `<div>${name}<strong>${n}%</strong></div>`).join('')}
+      ${daylightProgress(level)}
       ${routes.length ? '<h3>Upcoming locations</h3>' : ''}
       ${routes.map(([to,name]) => `<p><b>${name}</b><br>${routeHint(D, to, level)}</p>`).join('')}</div>
     </details>`;

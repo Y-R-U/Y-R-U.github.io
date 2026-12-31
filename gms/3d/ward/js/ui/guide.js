@@ -1,4 +1,4 @@
-// The book's opinion of each skill. Only ever read in the magical world. Spells are added by themselves from js/spells/defs.js.
+// The book's opinion of each skill. Spells are added by themselves from js/spells/defs.js.
 // at: [level, what you get]; stuck: a page that will not open yet, shown without saying what is on it.
 import { SPELLS } from '../spells/defs.js';
 import { UNLOCKS, SELL_LEVEL } from '../game/bag.js';
@@ -10,8 +10,8 @@ export const GUIDE = {
   striking: { line: 'Melee damage and maximum health', does: 'Your first two swings are quick. The third hits hardest. Keep attacking to finish the combo.', grows: 'Hit creatures with your weapon to train Striking.', at: [[1, 'Two quick, one heavy. The third one knocks them back']] },
   warding: { line: 'Protection and evasion', does: 'Increase maximum health, strengthen shields and unlock more active gear.', grows: 'Hop away from a blow at the last moment, step out of its way, or let a shield take it.', at: [] },
   embercraft: { line: 'Fire damage and light', does: 'Rapid sparks hit individual targets. Fireballs burn an area. Flame waves sweep through groups.', grows: 'Cast Embercraft spells. Hitting creatures earns extra experience.', at: [] },
-  frostcraft: { line: 'Ice damage and crowd control', does: 'Hit a single enemy with a shard, slow a crowd with a ring or freeze a charging enemy.', grows: 'Hit creatures with frost, and beat them soon after, while they are still cold.', at: [] },
-  mending: { line: 'Healing and repairs', does: 'Restore health, recover faster after combat and repair damaged objects.', grows: 'Repair objects, by hand or with magic, and heal. Healing when badly hurt teaches most.', at: [] },
+  frostcraft: { line: 'Ice damage and crowd control', does: 'Hit a single enemy with a shard, slow a crowd with a ring or freeze a charging enemy.', grows: `Hit with frost, then finish the creature within ${TUNE.teach.still} seconds for bonus XP. The last blow can be a weapon strike.`, at: [] },
+  mending: { line: 'Healing and repairs', does: 'Restore health, recover faster after combat and repair damaged objects.', grows: `Tidy up or mend broken objects. Healing below ${Math.round(TUNE.teach.low * 100)}% health earns extra XP once, then you need another victory to earn that bonus again.`, at: [] },
   gathering: { line: 'Better loot and higher sale prices', does: 'Earn more coins, find extra items and unlock more active slots. Gathering, Shaping and Warding together raise your stack limit.', grows: 'Earn experience from new finds, even with a full backpack.', at: [[1, 'One active item and a backpack'], [SELL_LEVEL, 'Sell finds for coins', 'Open any item in Inventory. Each further Gathering level adds 2% of its base price.']] },
   beastlore: { line: 'Enemy weaknesses and damage', does: 'Learn which attacks work best on each creature. Every level increases your damage against creatures.', grows: 'Defeat creatures to earn Beastlore experience.', at: [[1, 'Names. It is only polite'], [5, 'You can tell exactly how much fight is left in them']] },
   will: { line: 'Time in the magical world', does: 'Gain more control over when you enter and leave magic. Higher levels unlock new ways to stay longer.', grows: 'Earn experience by spending time in the magical world.', at: [], stuck: [50, 65] },
