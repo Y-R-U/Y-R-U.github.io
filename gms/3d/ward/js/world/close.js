@@ -82,7 +82,7 @@ export function createClose({ town, quality = 'high' }) {
   const from = (e, x, z) => max(0, hypot(e.t.x - x, e.t.z - z) - 14);
   function finish(e, k) { const g = k.geometry(), m = new THREE.Mesh(g, material('hard')); m.position.set(e.t.x, 0, e.t.z); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.name = 'close:' + e.t.id; group.add(m); live.set(e.t.id, { e, m }); stats.made++; }
   const drop = q => { q.m.removeFromParent(); q.m.geometry.dispose(); live.delete(q.e.t.id); };
-  const next = (x, z) => { let b = null, d0 = REACH; for (const e of town.live.values()) if (!live.has(e.t.id) && busy?.e !== e) { const d = from(e, x, z); if (d < d0) { d0 = d; b = e; } } return b; };
+  const next = (x, z) => { let b = null, d0 = REACH; for (const e of town.live.values()) if (!e.t.place && !live.has(e.t.id) && busy?.e !== e) { const d = from(e, x, z); if (d < d0) { d0 = d; b = e; } } return b; };
   return { group, live, stats,
     async fill(x, z, turn) { for (;;) { const e = next(x, z); if (!e) return; const it = closeTile(e); let r; do { r = it.next(); await turn(); } while (!r.done); finish(e, r.value); } },
     update(camera, x, z, ms) {
