@@ -23,9 +23,14 @@ const THINGS = [
 function home(k, h) {
   const { l, f, hx, half, y, out, entry: [ex, ey, ez, ew] } = h, R = rng(l.seed + 500);
   k.at(f.x, 0, f.z, f.yaw, () => {
-    // at the front line: the number on the letterbox, a newspaper, a row of bricks along the bed, the latch
+    // at the front line: the number on the letterbox, a newspaper, a row of bricks along the bed, the hinges
     if (h.box) { const x = h.box.x, b = h.box.brick; if (b) { digits(k, l.no, x, 0.44, 0.072, 0.17); k.mat(S.metal, '#c9a95c').box(x - 0.14, 0.72, 0.058, x + 0.14, 0.82, 0.068, 'z'); k.mat(S.dark, '#181818').box(x - 0.11, 0.75, 0.066, x + 0.11, 0.79, 0.072, 'z'); } else { digits(k, l.no, x, 0.985, 0.246, 0.085); k.mat(S.plain, '#b3261e').box(x + 0.13, 1.06, 0.02, x + 0.145, 1.22, 0.06, ''); } if (R() < 0.5) k.mat(S.plain, '#e4e0d2').tube([[x - 0.05, b ? 0.78 : 1.115, 0.02], [x - 0.02, b ? 0.79 : 1.12, b ? 0.2 : 0.36]], 0.03, 7, true); }
-    const gate = h.gate; if (gate !== undefined && l.fence !== 'low') { k.mat(S.metal, '#8a8f8c').box(gate + 0.36, 0.72, -0.07, gate + 0.5, 0.76, -0.03, '').tube([[gate + 0.42, 0.74, -0.03], [gate + 0.42, 0.74, 0.02], [gate + 0.36, 0.74, 0.02]], 0.009, 4); for (const q of [0.25, 0.8]) k.box(gate - 0.55, q, -0.08, gate - 0.36, q + 0.04, -0.05, ''); }
+    const gate = h.gate;
+    if (gate !== undefined && l.fence !== 'low' && l.fence !== 'none') {
+      // Fixed hinge brackets stay on the post as the gate swings.
+      k.mat(S.metal, '#767c78');
+      for (const y of [0.25, 0.8]) k.box(gate - 0.58, y, -0.14, gate - 0.49, y + 0.06, -0.05, '');
+    }
     if (R() < 0.45) { k.mat(S.brick, '#9a5a42'); for (let x = -l.w / 2 + 0.5; x < l.w / 2 - 0.5; x += 0.24) if (abs(x - (gate ?? 0)) > 0.8 && !(l.drive && abs(x - l.dx) < l.dw / 2 + 0.3)) k.at(x, 0, -1.25, 0.5 * (R() - 0.5), () => k.box(-0.1, -0.1, -0.05, 0.1, 0.08 + 0.05 * R(), 0.05, 'y')); }
     // stepping stones or the drive's own history
     if (l.drive) { const gx = l.dx; k.mat(S.dark, '#2e2c2a'); for (let i = 0; i < 3; i++) disc(k, gx + (R() - 0.5) * 0.7, 0.056 + i * 0.001, -3 - R() * 3, 0.1 + 0.16 * R(), 9); k.mat(S.metal, '#7d8285'); for (let i = 0; i < 9; i++) k.box(gx - l.dw / 2 + 0.1 + i * (l.dw - 0.2) / 9, 0.05, 0.5, gx - l.dw / 2 + 0.28 + i * (l.dw - 0.2) / 9, 0.062, 0.62, 'y'); }

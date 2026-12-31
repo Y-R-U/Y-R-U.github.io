@@ -63,13 +63,13 @@ for (const [name, w, h] of [['portrait', 384, 692], ['landscape', 824, 330]]) {
   await tap('#bSprint'); b = await S();
   ok('run alone stays still', !b.auto && b.sp < 0.02 && await ev("document.querySelector('#bSprint').getAttribute('aria-pressed')==='true'"));
   await down(1, ...L); await glide({ 1: [0, -60] }); await sleep(300); b = await S();
-  ok('stick runs', b.sp > 2.8 && !b.auto, b.sp.toFixed(2));
+  ok('stick runs', b.sp > 3.8 && !b.auto, b.sp.toFixed(2));
   await shot('run_' + name);
   await tap('#bSprint', 5); await sleep(230); b = await S();
   ok('switch to walking with stick held', b.sp > 1.6 && b.sp < 2.1, b.sp.toFixed(2));
   await up(1); await reset('first');
   await tap('#bRun'); await tap('#bSprint'); await sleep(300); b = await S();
-  ok('auto-move runs', b.auto && b.sp > 2.8, b.sp.toFixed(2));
+  ok('auto-move runs', b.auto && b.sp > 3.8, b.sp.toFixed(2));
   await tap('#bSprint'); await sleep(250); b = await S();
   ok('auto-move still walks', b.auto && b.sp > 1.6 && b.sp < 2.1, b.sp.toFixed(2));
   await reset('first');
@@ -142,7 +142,7 @@ await key('keyDown', 'KeyR'); await sleep(50); ok('R auto-run', (await S()).auto
 if (want('soak')) {
 console.log('-- collision soak');
 const soak = `(()=>{const w=__ward,W=w.world;let worst=-9,out=0,dist=0,seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;w.player.autorun=false;w.pose({x:.6,z:3.2,view:'first'});const cells=new Set();
-for(let i=0;i<60000;i++){if(i%45===0){w._m={x:R()*2-1,y:R()*2-1,active:true,run:R()>.4};w._y=R()*6.28}const p=w.player.pos,x=p.x,z=p.z;const dt=[.0083,.0167,.05,.1][i>>8&3];const s=Math.sin(w._y),c=Math.cos(w._y),v=w._m.run?3.1:1.9;W.move(p,(w._m.x*c-w._m.y*s)*v*dt,(-w._m.x*s-w._m.y*c)*v*dt);const d=W.depth(p.x,p.z);worst=Math.max(worst,d);if(d>1e-4)out++;dist+=Math.hypot(p.x-x,p.z-z);cells.add(Math.round(p.x*4)+','+Math.round(p.z*4))}return {worst,out,dist:Math.round(dist),cells:cells.size}})()`;
+for(let i=0;i<60000;i++){if(i%45===0){w._m={x:R()*2-1,y:R()*2-1,active:true,run:R()>.4};w._y=R()*6.28}const p=w.player.pos,x=p.x,z=p.z;const dt=[.0083,.0167,.05,.1][i>>8&3];const s=Math.sin(w._y),c=Math.cos(w._y),v=w._m.run?4.1:1.9;W.move(p,(w._m.x*c-w._m.y*s)*v*dt,(-w._m.x*s-w._m.y*c)*v*dt);const d=W.depth(p.x,p.z);worst=Math.max(worst,d);if(d>1e-4)out++;dist+=Math.hypot(p.x-x,p.z-z);cells.add(Math.round(p.x*4)+','+Math.round(p.z*4))}return {worst,out,dist:Math.round(dist),cells:cells.size}})()`;
 let r = await ev(soak); ok('60k random steps never overlap', r.out === 0, JSON.stringify(r));
 await ev('__ward.world.enabled=false'); r = await ev(soak); await ev('__ward.world.enabled=true'); ok('the same check fails with collision off', r.out > 0, JSON.stringify(r));
 const live = await ev(`(async()=>{const w=__ward;w.pose({x:.6,z:3.2,view:'third'});w.player.autorun=true;let worst=-9,n=0;for(let i=0;i<4000;i++){if(i%50===0)w.rig.yaw+=(Math.random()-.5)*4;w.step([.0167,.1][i>>7&1]);worst=Math.max(worst,w.world.depth(w.player.pos.x,w.player.pos.z));n++}w.player.autorun=false;return {worst,n}})()`);

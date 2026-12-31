@@ -50,7 +50,7 @@ export default {
       update(dt, camera) {
         U.bTime.value = (U.bTime.value + dt) % 3600; if (!ready) return; if (hero.o) { hero.x = hero.o.position.x; hero.z = hero.o.position.z; hero.y = hero.o.position.y; } if (cam !== camera) { cam = camera; was = camera.far; } if (camera.far !== 640) { camera.far = 640; camera.updateProjectionMatrix(); } jump(); mine.refresh(hero.x, hero.z);
         flow.update(dt, hero, world.others?.() || []); { let i = 0; for (const c of flow.cars) if (i < 4 && hypot(c.x - hero.x, c.z - hero.z) < 24) Object.assign(blocks[i++], { x: c.x, z: c.z, s: sin(c.yaw), c: cos(c.yaw) }); while (i < 4) { blocks[i].x = 1e4; blocks[i++].z = 1e4; } }
-        guard(camera, dt); const fx = -sin(camera.rotation.y), fz = -cos(camera.rotation.y); town.update(camera, hero.x, hero.z, 1.6, hero.x + fx * 34, hero.z + fz * 34); close.update(camera, hero.x, hero.z, town.stats.wait ? 0 : 1.2); traffic.update(0, camera, null); U.bEye.value.set(hero.x, hero.y + 1, hero.z, 0);
+        guard(camera, dt); const fx = -sin(camera.rotation.y), fz = -cos(camera.rotation.y); town.update(camera, hero.x, hero.z, 1.6, hero.x + fx * 34, hero.z + fz * 34); town.gates(hero.x, hero.z, dt); close.update(camera, hero.x, hero.z, town.stats.wait ? 0 : 1.2); traffic.update(0, camera, null); U.bEye.value.set(hero.x, hero.y + 1, hero.z, 0);
         sun.update(hero.x, hero.z, hero.y); sun.body(world.scene, hero.x, hero.y, hero.z, third && !!hero.o?.visible); for (const f of world.listeners) f(dt, camera);
       },
       dispose() { sun.dispose(); },

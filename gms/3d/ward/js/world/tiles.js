@@ -23,7 +23,7 @@ export function createTown({ quality = 'high' } = {}) {
   const dist = (t, x, z) => hypot(t.x - x, t.z - z);
   function finish(t, { k, g }) {
     const h = k.geometry(), l = g.n ? leafGeometry(g) : null, mesh = (geo, m, to) => { const o = new THREE.Mesh(geo, m); o.position.set(t.x, 0, t.z); o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; o.name = t.id; to.add(o); return o; };
-    const e = { t, hard: mesh(h, material('hard'), group), sunHard: mesh(h, depth('hard'), casters.hard), leaves: null, sunLeaves: null, near: null, trees: byTile.get(t.id), solids: k.solids, floors: k.floors, homes: k.homes || [], window: k.window }; if (l) { e.leaves = mesh(l, material('cut'), group); e.sunLeaves = mesh(l.clone(), depth('cut'), casters.cut); const p = l.userData.parts; e.sunLeaves.geometry.setDrawRange(p[0], p[1] - p[0]); e.sunLeaves.geometry.userData = {}; } live.set(t.id, e); stats.made++; return e;
+    const e = { t, hard: mesh(h, material('hard'), group), sunHard: mesh(h, depth('hard'), casters.hard), leaves: null, sunLeaves: null, near: null, trees: byTile.get(t.id), gates: k.gates || [], solids: k.solids, floors: k.floors, homes: k.homes || [], window: k.window }; if (l) { e.leaves = mesh(l, material('cut'), group); e.sunLeaves = mesh(l.clone(), depth('cut'), casters.cut); const p = l.userData.parts; e.sunLeaves.geometry.setDrawRange(p[0], p[1] - p[0]); e.sunLeaves.geometry.userData = {}; e.sunLeaves.geometry.setAttribute("position", l.attributes.position); } live.set(t.id, e); stats.made++; return e;
   }
   function drop(e) { for (const o of [e.hard, e.leaves, e.sunHard, e.sunLeaves]) if (o) { o.removeFromParent(); o.geometry.dispose(); } live.delete(e.t.id); stats.dropped++; }
   const next = (x, z) => { let best = null, d0 = far; for (const t of TILES) if (!live.has(t.id) && busy?.t !== t) { const d = dist(t, x, z); if (d < d0) { d0 = d; best = t; } } return best; };
@@ -33,6 +33,9 @@ export function createTown({ quality = 'high' } = {}) {
   }
   const api = {
     group, casters, live, stats, shapes, sets,
+    gates(x, z, dt) {
+      for (const e of live.values()) if (e.near) for (const gate of e.gates) swingGate(e, gate, x, z, dt);
+    },
     // everything round a point, behind a loading picture
     async fill(x, z, turn, reach = far) { for (;;) { const t = next(x, z); if (dead || !t || dist(t, x, z) > reach) break; const it = buildTile(t); let r; do { r = it.next(); await turn(); } while (!r.done); finish(t, r.value); await turn(); } },
     // the nearest tile that is missing within 45 m, all at once; false when there is none
@@ -49,4 +52,35 @@ export function createTown({ quality = 'high' } = {}) {
     dispose() { dead = true; busy = null; for (const e of [...live.values()]) drop(e); for (const k in sets) for (const s of [...sets[k].l, sets[k].sun]) s.g.dispose(); shapes.flat().forEach(g => g.dispose()); },
   };
   return api;
+}
+
+// Rotate just the gate's vertices inside the street batch. Restore from the closed
+// pose every time so the packed normals never accumulate rounding errors.
+function swingGate(tile, gate, x, z, dt) {
+  const { c, s, start, end } = gate, dx = x - gate.x, dz = z - gate.z;
+  const across = Math.abs(dx * c - dz * s), depth = dx * s + dz * c;
+  if (across > 1.25 || Math.abs(depth) > 1.85) gate.target = 0;
+  else if (!gate.target && across < 0.85 && Math.abs(depth) < 1.48)
+    gate.target = (gate.angle || depth) < 0 ? -1 : 1;
+  if (gate.angle === gate.target) return;
+  const step = Math.min(dt, 0.1) * 4;
+  gate.angle += Math.max(-step, Math.min(step, gate.target - gate.angle));
+  const a = gate.angle * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+  const hx = gate.x - tile.t.x - c * 0.5, hz = gate.z - tile.t.z + s * 0.5;
+  const attrs = (gate.hard ? tile.hard : tile.leaves).geometry.attributes;
+  const pos = attrs.position, normal = attrs.normal.data;
+  gate.rest ||= pos.array.slice(start * 3, end * 3);
+  gate.normals ||= normal.array.slice(start * 4, end * 4);
+  for (let i = start; i < end; i++) {
+    const j = (i - start) * 3, k = (i - start) * 4;
+    const u = gate.rest[j] - hx, v = gate.rest[j + 2] - hz;
+    pos.array[i * 3] = hx + ca * u + sa * v;
+    pos.array[i * 3 + 2] = hz - sa * u + ca * v;
+    normal.array[i * 4] = Math.round(ca * gate.normals[k] + sa * gate.normals[k + 2]);
+    normal.array[i * 4 + 2] = Math.round(-sa * gate.normals[k] + ca * gate.normals[k + 2]);
+  }
+  // An offscreen tile can wait several frames for its next GPU upload.
+  if (!pos.updateRanges.some(r => r.start === start * 3)) pos.addUpdateRange(start * 3, (end - start) * 3);
+  if (!normal.updateRanges.some(r => r.start === start * 4)) normal.addUpdateRange(start * 4, (end - start) * 4);
+  pos.needsUpdate = normal.needsUpdate = true;
 }

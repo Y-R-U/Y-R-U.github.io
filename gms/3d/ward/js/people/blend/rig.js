@@ -47,13 +47,13 @@ export function createRig(names, J, info, rnd) {
   function locomotion(dt, speed, talkOn) {
     const s = st; s.t += dt; if (speed > 0.02) s.v = speed; s.amp += ((speed > 0.05 ? 1 : 0) - s.amp) * (1 - Math.exp(-dt * 11)); s.talk += ((talkOn ? 1 : 0) - s.talk) * (1 - Math.exp(-dt * 4));
     if (s.amp < 0.004) { s.amp = 0; s.phase = 0; }
-    const v = s.v, k = legLen / 0.80, run = sm(2.1, 3.0, v), stance = lerp(0.62, 0.42, sm(1.0, 3.0, v)) - run * (0.06 + 0.045 * sm(3.1, 3.85, v)), A = 0.74 * k * (1 - Math.exp(-v / 0.95)), T = A / (Math.max(v, 0.05) * stance);
+    const v = s.v, k = legLen / 0.80, run = sm(2.1, 3.0, v), stance = lerp(0.62, 0.42, sm(1.0, 3.0, v)) - run * (0.06 + 0.06 * sm(3.1, 4.1, v) + 0.04 * sm(4.1, 5.0, v)), A = 0.74 * k * (1 - Math.exp(-v / 0.95)), T = A / (Math.max(v, 0.05) * stance);
     if (speed > 0.02) s.phase = (s.phase + dt / T) % 1;
     const a = s.amp, i = 1 - a, t = s.t, ph = s.phase * 2 * PI, breath = Math.sin(t * 1.55), sh = side0 * lerp(0.35, 1, 0.5 + 0.5 * Math.tanh(2.5 * Math.sin(t * 0.21 + seedP))) , w = i * sh * (Math.sin(t * 0.13 + seedP * 2) > -0.55 ? 1 : -1 * 1);
     s.w = (s.w ?? w) + (w - (s.w ?? w)) * (1 - Math.exp(-dt * 1.6)); const ws = s.w * i;
     const swayX = a * -0.016 * (1 - run * 0.4) * Math.sin(ph + 0.9) * -1 + ws * 0.032 + i * 0.003 * Math.sin(t * 0.8), drop = a * (0.022 + 0.020 * run + (0.015 + 0.016 * run) * Math.cos(ph * 2 - 0.55 - 0.85 * run)) + i * 0.008;
     const tw = a * lerp(0.10, 0.17, run) * Math.cos(ph), roll = ws * 0.045 + a * 0.03 * Math.sin(ph + 0.9);
-    const P = loco, lean = a * (0.02 + 0.14 * run);
+    const P = loco, lean = a * (0.02 + 0.21 * run);
     P.begin(new V3(swayX, -drop, 0), quat(lean * 0.5, -tw, roll));
     ['l', 'r'].forEach((n, idx) => {
       const g = n === 'l' ? 1 : -1, u = (s.phase + idx * 0.5) % 1; let z, lift = 0, p;
@@ -63,9 +63,11 @@ export function createRig(names, J, info, rnd) {
         // Follow through after toe-off, then bring the foot back under the moving hip before contact.
         const sweep = q * q * (3 - 2 * q) - run * q * (1 - q) * (1 - 2 * q) * (1 - stance) / stance;
         z = A * (sweep - 0.5);
-        lift = arc * lerp(0.035, 0.195 + 0.085 * Math.cos(q * PI), run) + arc * arc * 0.012;
+        lift = arc * lerp(0.035, 0.235 + 0.11 * Math.cos(q * PI), run) + arc * arc * 0.012;
         p = lerp(0.78, -0.26 * (1 - run), Math.min(1, q * 1.2)) + run * arc * (1 - q) * 0.55;
       }
+      // Shift the whole running stride back without changing planted foot speed.
+      z -= run * k * 0.095;
       const free = i * clamp(-g * ws, 0, 1);            // the unloaded leg: foot a little forward and out, knee soft
       leg(P, n, lerp(g * footX * 0.98, g * footX * 0.62, a) + g * free * 0.022, foot0[n].z + z * a + free * 0.045 - i * 0.012, lift * a, p * a * clamp(v / 1.2, 0.35, 1), g * lerp(0.05 + 0.10 * free, 0.03, a), g * free * 0.10);
     });

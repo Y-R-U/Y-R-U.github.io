@@ -1,4 +1,5 @@
 // The town on foot in the browser. PORT=... node tools/world/town_test.mjs <CHROME port> [part] [WxH]
+//   gates  walk through both types of front gate in each direction
 //   walk   along every street on both sides at walking pace, reckoned faster than it is shown: never stuck, never without a street (not counted in the first 10 steps after the test's own jump to the start), budgets
 //   look   turns round at ten places in both views and both ways of holding the phone: triangles, draw calls, memory
 //   cars   steps in front of them, stands there, goes away again: they stop, sound the horn once, drive on, touch nobody
@@ -16,6 +17,35 @@ const TOOLS = `(async () => { const M = await import('./js/world/map.js'), S = a
   // on foot to (x, z) in reckoned time; answers the metres that are missing
   async to(x, z, { run = false, show = 24, stop = 0.5, most = 900 } = {}) { const p = W.player.pos; let path = null, n = 0, lx = p.x, lz = p.z, stuck = 0; while (Math.hypot(p.x - x, p.z - z) > stop && n < most) { if (!path || !path.length || n % 60 === 0) { const nav = W.world.nav(true, p), q = nav.nearestFree(x, z, 0.27) || { x, z }; path = nav.path(p.x, p.z, q.x, q.z, 0.27).path || [[x, z]]; path = path.slice(1); if (!path.length) path = [[q.x, q.z]]; } while (path.length > 1 && Math.hypot(path[0][0] - p.x, path[0][1] - p.z) < 0.25) path.shift(); const [a, b] = path[0]; W.rig.yaw = Math.atan2(p.x - a, p.z - b); W.input.drive({ x: 0, y: 1 }); const m = W.input.movement(); void m; W.step(0.05); if (this.each) this.each(); if (++n % show === 0) { W.draw(); this.note(); await this.frame(); } if (n % 80 === 0) { if (Math.hypot(p.x - lx, p.z - lz) < 0.3) stuck++; lx = p.x; lz = p.z; if (stuck > 2) break; } } W.input.drive(null); return Math.hypot(p.x - x, p.z - z); } }; return 1; })()`;
 const mb = () => p.ev('Math.round([...__ward.stage.weigh([__ward.player.character.object])].reduce((a, b) => a + b[1], 0) / 1e6)');
+if (part === 'gates') {
+  await open(); await p.ev(TOOLS);
+  const runs = await js(`async () => {
+    const W = __ward, p = W.player.pos, result = [];
+    const gates = [...__town.town.live.values()].flatMap(t => t.gates)
+      .sort((a,b) => Math.hypot(a.x,a.z) - Math.hypot(b.x,b.z));
+    for (const hard of [false, true]) {
+      const g = gates.find(q => q.hard === hard);
+      const depth = () => (p.x-g.x)*g.s + (p.z-g.z)*g.c;
+      W.pose({ x:g.x+2.3*g.s, z:g.z+2.3*g.c, view:'first' });
+      for (const side of [1, -1]) {
+        W.rig.yaw = Math.atan2(side*g.s, side*g.c);
+        let open = false;
+        for (let i = 0; i < 90 && depth()*side > -2.1; i++) {
+          W.input.drive({x:0,y:1}); W.step(.05);
+          if (Math.abs(depth()) < .2 && g.angle === side) open = true;
+        }
+        W.input.drive(null);
+        for (let i=0; i<12; i++) W.step(.05);
+        W.draw(); await __t.frame();
+        result.push({hard,side,open,closed:g.angle===0,crossed:depth()*side < -1.9});
+      }
+    }
+    return result;
+  }`);
+  console.log(runs);
+  if (runs?.length !== 4 || runs.some(r => !r.open || !r.closed || !r.crossed)) fail('front gate crossing');
+  errors();
+}
 if (part === 'walk') { await open(); await p.ev(TOOLS); const which = process.env.ROADS?.split(',') || ['banksia', 'jubilee', 'wattle', 'mulga'];
   for (const id of which) for (const side of [1, -1]) { const r = await js(`async () => { const { M } = __t, W = __ward, R = M.ROADS['${id}'], L = R.line.len, a = { banksia: 78, jubilee: 9 }['${id}'] ?? 14, b = L - ({ banksia: 7, jubilee: 14 }['${id}'] ?? 3), at = s => R.line.at(s, ${side} * (R.hw + 3.4)), q = at(a); const lates = []; let late = 0, y = null, jump = 0, off = [], n = 0; __t.max = { calls: 0, tris: 0 }; W.pose({ x: q.x, z: q.z, yaw: 0 }); W.step(0.02); await __town.whole(); __t.each = () => { const T = __town, h = T.hero; n++; if (n > 10) for (const t of T.tiles()) if (Math.hypot(t.x - h.x, t.z - h.z) < 100 && !T.town.live.has(t.id)) { late++; (lates.length < 6) && lates.push([n, t.id]); } if (y !== null && Math.abs(h.y - y) > 0.16) jump = Math.max(jump, Math.abs(h.y - y)); y = h.y; }; for (let s = a + 7; s < b; s += 7) { const p = at(s); if (M.atCorner('${id}', ${side}, s, 3)) continue; const d = await __t.to(p.x, p.z, { stop: 0.8 }); if (d > 1.6) { off.push([s | 0, +d.toFixed(1), W.player.pos.x.toFixed(1), W.player.pos.z.toFixed(1)]); W.pose({ x: p.x, z: p.z }); } } __t.each = null; return { n, late, lates, jump: +jump.toFixed(2), off, ...__t.max, worst: [+__town.town.stats.worst.toFixed(1), +__town.close.stats.worst.toFixed(1)], live: [__town.town.live.size, __town.close.live.size] }; }`); console.log(id, side > 0 ? 'one side ' : 'the other', JSON.stringify(r)); if (r.off?.length) fail('stuck: ' + JSON.stringify(r.off)); if (r.late) fail('street missing within 100 m: ' + r.late); if (r.jump > 0.25) fail('the ground jumps: ' + r.jump); if (r.calls > 110) fail('calls ' + r.calls); if (r.tris > 330000) fail('triangles ' + r.tris); if (!(r.n > 100)) fail('did not walk'); errors(); } }
 if (part === 'look') { for (const [W, H] of [[w, h], [h, w]]) { await p.size(W, H, 2); await open(); await p.ev(TOOLS); const r = await js(`async () => { const W = __ward, D = Math.PI / 180, all = []; for (const [n, x, z] of [['home', -0.8, -14.4], ['corner', 140, -12], ['crossing', 150, -26], ['mulga', 150, -160], ['hill', 150, -230], ['shops', 152, -400], ['lights', 141, -392], ['oval', 160, -500], ['hospital', 190, -640], ['west', -70, -22]]) for (const v of ['first', 'third']) { __t.max = { calls: 0, tris: 0 }; W.setView(v); W.pose({ x, z, yaw: 0, zoom: 0.55 }); await __town.whole(); for (let i = 0; i < 24; i++) { W.rig.yaw = i * 15 * D; for (let k = 0; k < 3; k++) await __t.frame(); __t.note(); } all.push([n, v, __t.max.calls, __t.max.tris]); } return all; }`); let c = 0, t = 0; for (const q of r) { c = Math.max(c, q[2]); t = Math.max(t, q[3]); if (q[2] > 110) fail('calls ' + q); if (q[3] > 330000) fail('triangles ' + q); } const m = await mb(); console.log(W + 'x' + H, 'most calls', c, 'most triangles', t, r.filter(q => q[3] === t || q[2] === c).join(' | '), 'MB', m); if (m > 90) fail('memory ' + m); errors(); } }

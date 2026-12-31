@@ -2,7 +2,7 @@ import { land } from './land.js';
 import { Group } from 'three';
 import { createBlobShadow } from './blob.js';
 import { createHero } from '../people/index.js';
-const WALK = 1.9, RUN = 3.1;
+const WALK = 1.9, RUN = 4.1;
 
 // One player for the whole game. The body is made anew for each place, because its materials are built into that place's light.
 // Moves and nods like a body until the real one has been made.
