@@ -1,3 +1,4 @@
+import { watchMix } from './context.js';
 // Soft music for the other world, made up as it goes along: a pad, a thumb piano that remembers its own tunes, and a pulse that wakes when something is after you.
 const BPM = 92, STEP = 60 / BPM / 4, semi = n => 2 ** (n / 12), pick = a => a[Math.random() * a.length | 0];
 // semitones from A. Chords: root of the bass, then the notes above it
@@ -27,7 +28,7 @@ export function createMusic({ core, bank }) {
     feel(k, isBoss = false) { want = k; boss = isBoss; },
     // makes room for somebody else's music: 0 none .. 1 all of it
     aside(k) { aside?.gain.setTargetAtTime(1 - k, core.ctx.currentTime, 0.5); },
-    start() { if (on || !core.running || !bank.has('i_pad')) return false; const c = core.ctx; if (!out) { out = c.createGain(); tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200; aside = c.createGain(); tone.connect(out).connect(aside).connect(core.bus.music); } on = true; step = 0; heat = want; at = c.currentTime + 1.2; out.gain.cancelScheduledValues(c.currentTime); out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(0.95, c.currentTime + 3); return true; },
+    start() { if (on || !core.running || !bank.has('i_pad')) return false; const c = core.ctx; if (!out) { out = c.createGain(); tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200; aside = c.createGain(); tone.connect(out).connect(aside).connect(core.bus.music); watchMix('music', out, aside, core.bus.music); } on = true; step = 0; heat = want; at = c.currentTime + 1.2; out.gain.cancelScheduledValues(c.currentTime); out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(0.95, c.currentTime + 3); return true; },
     stop(seconds = 0.8) { if (!on) return; on = false; const c = core.ctx; out.gain.setTargetAtTime(0, c.currentTime, seconds / 3); const old = [...live]; setTimeout(() => { for (const s of old) try { s.stop(); } catch { /* had finished */ } }, seconds * 1000 + 200); },
     update() { if (!on || !core.running) return; const now = core.ctx.currentTime; if (at < now) at = now + 0.05; let n = 0; while (at < now + 0.28 && n++ < 3) { beat(at); at += STEP; } },
   };

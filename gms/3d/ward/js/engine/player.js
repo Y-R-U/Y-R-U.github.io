@@ -15,7 +15,7 @@ export function createPlayer() {
   let world = null, character = null, shadow = null, vx = 0, vz = 0, heading = 0, speed = 0, turn = null;
   const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
   return {
-    pos, bob, autorun: false, blob: true, hold: false, pace: 1,
+    pos, bob, autorun: false, sprint: false, blob: true, hold: false, pace: 1,
     get character() { return character; }, get heading() { return heading; }, get speed() { return speed; }, get world() { return world; },
     // at: { x, z, yaw }. Returns the body so that light and skins can be told about it.
     enter(scene, w, at) {
@@ -37,7 +37,7 @@ export function createPlayer() {
     // knocked back: metres it will slide
     push(x, z) { shove.x += x * 7; shove.z += z * 7; },
     update(dt, move, yaw) {
-      let mx = move.x, my = move.y, low = world.under(pos.x, pos.z), high = low.h, top = (move.run ? RUN : WALK) * this.pace * (1 - Math.min(0.45, high * 1.3));
+      let mx = move.x, my = move.y, low = world.under(pos.x, pos.z), high = low.h, top = (this.sprint || move.run ? RUN : WALK) * this.pace * (1 - Math.min(0.45, high * 1.3));
       if (this.autorun) { if (move.active) { const l = Math.hypot(mx, my); mx /= l; my /= l; } else my = 1; }
       if (this.hold) mx = my = 0;
       const s = Math.sin(yaw), c = Math.cos(yaw), tx = (mx * c - my * s) * top, tz = (-mx * s - my * c) * top;

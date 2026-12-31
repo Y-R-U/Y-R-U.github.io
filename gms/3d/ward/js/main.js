@@ -250,7 +250,15 @@ async function start() {
   }
   function act(a) {
     if (a === 'view') choose((viewSoon || rig.view) === 'first' ? 'third' : 'first');
-    else if (a === 'autorun') { player.autorun = !player.autorun; hud.setAutorun(player.autorun); }
+    else if (a === 'autorun') {
+      player.autorun = !player.autorun;
+      hud.setAutorun(player.autorun);
+      hud.toast(player.autorun ? 'Auto-move on' : 'Auto-move off', 900, true);
+    } else if (a === 'sprint') {
+      player.sprint = !player.sprint;
+      hud.setSprint(player.sprint);
+      hud.toast(player.sprint ? 'Run on' : 'Run off', 900, true);
+    }
     else if (a === 'fullscreen') hud.fullscreen();
     else if (a === 'settings') hud.openPanel();
     else if (a === 'close') hud.openPanel(false);

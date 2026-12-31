@@ -1,9 +1,11 @@
+import { monitorSounds, soundReadout } from '../audio/context.js';
 import { nativeDpr } from './settings.js';
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 
 export function createHud({ settings: S, act, supports, builtLevel, stats }) {
   const btn = { view: $('#bView'), autorun: $('#bRun'), fullscreen: $('#bFull'), settings: $('#bCog') };
+  if ($('#bSprint')) btn.sprint = $('#bSprint');
   const stick = $('#stick'), knob = $('#knob'), panel = $('#panel'), toastEl = $('#toast'), fps = $('#fps');
   let toastTimer = 0, home = null, dark = false;
 
@@ -24,7 +26,8 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  const toast = (text, ms = 5000) => {
+  const toast = (text, ms = 5000, movement = false) => {
+    toastEl.classList.toggle('movement', movement);
     toastEl.textContent = text; toastEl.classList.add('on'); clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms);
   };
@@ -81,9 +84,9 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     body.append(help);
   }
   range('Look sensitivity', 'sens', 30, 250, () => Math.round(S.raw.sens * 100), v => S.setPref('sens', v / 100), v => `${v}%`);
-  seg('Show frame rate', bool, () => S.raw.showFps, v => S.setPref('showFps', v), 'showFps');
+  seg('Frame rate & sounds', bool, () => S.raw.showFps, v => S.setPref('showFps', v), 'showFps');
 
-  const refresh = () => { rows.forEach(f => f()); $('#reloadRow').hidden = S.level() === builtLevel; fps.hidden = !S.raw.showFps; };
+  const refresh = () => { rows.forEach(f => f()); $('#reloadRow').hidden = S.level() === builtLevel; fps.hidden = !S.raw.showFps; monitorSounds(!fps.hidden); };
   $('#bReload').addEventListener('click', () => { const u = new URL(location.href); u.searchParams.delete('quality'); location.replace(u); if (u.href === location.href) location.reload(); });
   $('#bReset').addEventListener('click', () => S.reset());
   $('#bClose').addEventListener('click', () => openPanel(false));
@@ -95,10 +98,10 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     if (!panel.hidden && S.adaptive()) rows.forEach(f => f());
     if (fps.hidden) return;
     const s = stats();
-    fps.textContent = `${s.fps.toFixed(0)} fps  ${s.ms.toFixed(1)} ms  worst ${s.worst.toFixed(1)}\n${s.calls} draws  ${(s.triangles / 1000).toFixed(1)}k tris\n${s.width} × ${s.height}`;
-  }, 500);
+    fps.textContent = `${s.fps.toFixed(0)} fps  ${s.ms.toFixed(1)} ms  worst ${s.worst.toFixed(1)}\n${s.calls} draws  ${(s.triangles / 1000).toFixed(1)}k tris\n${s.width} × ${s.height}\n${soundReadout()}`;
+  }, 250);
 
-  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast(S.raw.mouseLook ? 'Click to look, Esc to release, 1–4 spells, Z shield' : 'WASD to walk, drag to look, V for view, R auto-run, F full screen', 7000); }
+  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast(S.raw.mouseLook ? 'Click to look, Esc to release, 1–4 spells, Z shield' : 'WASD to walk, drag to look, V for view, R auto-move, Shift to run, F full screen', 7000); }
 
   function homePos() {
     if (!home) { const t = stick.style.transform; stick.style.transform = 'none'; const r = stick.getBoundingClientRect(); stick.style.transform = t; home = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -116,6 +119,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     onDark(v) { if (v !== dark) { dark = v; root.classList.toggle('dark', v); } },
     relayout() { home = null; },
     setView(v) { root.classList.toggle('third', v === 'third'); btn.view.setAttribute('aria-pressed', v === 'third'); btn.view.setAttribute('aria-label', v === 'third' ? 'Switch to first person' : 'Switch to third person'); },
+    setSprint(v) { btn.sprint?.setAttribute('aria-pressed', v); },
     setAutorun(v) { btn.autorun.setAttribute('aria-pressed', v); },
   };
 }

@@ -7,7 +7,7 @@
 .more { position: absolute; right: 16px; bottom: 12px; width: 9px; height: 9px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); opacity: 0; } .wait .more { opacity: .85; animation: more 1s infinite alternate; } @keyframes more { to { translate: 0 4px; } }
 .magic #hud #said { background: rgba(20, 16, 46, .86); box-shadow: 0 0 0 1.5px rgba(214, 240, 138, .45); }
 /* in a scene nobody walks: words go to the bottom, thumbs' work away */
-.scene #hud #said { top: auto; bottom: calc(var(--b) + 14px); } .scene #stick, .scene #hud #bRun, .scene #hud #bView, .scene #hud #bUse, .telling #hud #bUse { display: none; }
+.scene #hud #said { top: auto; bottom: calc(var(--b) + 14px); } .scene #stick, .scene #hud :is(#bRun, #bSprint), .scene #hud #bView, .scene #hud #bUse, .telling #hud #bUse { display: none; }
 #answers { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--b) + 10px); width: min(560px, calc(100vw - 28px)); display: grid; gap: 8px; }
 #hud #answers button { min-height: 52px; padding: 10px 18px; border-radius: 16px; text-align: left; font-size: 17px; line-height: 1.3; font-weight: 550; color: #10292c; background: rgba(250, 254, 253, .93); box-shadow: 0 2px 12px rgba(10, 30, 34, .25); touch-action: none; } #hud #answers button.down { background: #cfeae5; }
 #hud #answers button.quiet { background: rgba(12, 28, 32, .72); color: #e6f2f0; font-style: italic; } .asking #said { visibility: hidden; }
@@ -22,7 +22,7 @@
 #title { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 1.3s; } #title.on { opacity: 1; } #title h1 { margin: 0; font-size: clamp(56px, 16vmin, 120px); font-weight: 300; letter-spacing: .18em; text-indent: .18em; color: #fff; text-shadow: 0 2px 30px rgba(8, 34, 38, .75), 0 0 3px rgba(8, 34, 38, .5); }
 
 /* the lesson: controls appear as they are taught, the one being talked about glows */
-[data-known=look] #fight, [data-known=look] #stick, [data-known=look] #bRun { visibility: hidden; } [data-known] #hud .fb, [data-known] #life, [data-known=walk] #foe { visibility: hidden; } [data-known=look] #hud #bView, [data-known] #hud #bRun { visibility: hidden; }
+[data-known=look] #fight, [data-known=look] #stick, [data-known=look] :is(#bRun, #bSprint) { visibility: hidden; } [data-known] #hud .fb, [data-known] #life, [data-known=walk] #foe { visibility: hidden; } [data-known=look] #hud #bView, [data-known] #hud :is(#bRun, #bSprint) { visibility: hidden; }
 [data-known=hit] #hud #bHit, [data-known=spell] #hud #bHit, [data-known=spell] #hud #bSp0, [data-known=hit] #life, [data-known=spell] #life { visibility: visible; }
 [data-teach=stick] #stick { opacity: 1; animation: teach .8s infinite alternate; } [data-teach=hit] #bHit, [data-teach=spell] #bSp0, [data-teach=heal] #bSp3 { animation: teach .55s infinite alternate; }
 @keyframes teach { from { box-shadow: 0 0 0 2px #fff6, 0 0 6px #ffe28a55; } to { box-shadow: 0 0 0 5px #ffe28a, 0 0 34px 8px #ffd35caa; } }

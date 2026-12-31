@@ -18,6 +18,14 @@ async function page(port, out) {
   ok('silent until touched', !await ev(`${A}.running`)); await g.down(1, 200, 300); await sleep(80); ok('a finger going down is not enough', !await ev(`${A}.running`)); await g.up(1); ok('letting go is', await g.until(`${A}.running`, 3000));
   await ev('fr.length=0'); const t0 = Date.now(); ok('all sounds arrive', await g.until(`${A}.bank.missing().length===0`, 20000), `${Date.now() - t0} ms, ${await ev(`(${A}.bank.bytes/1e6).toFixed(2)`)} MB`); await sleep(300); const hitch = await ev('Math.max(0,...fr)'); console.log('     longest frame while they were made', hitch.toFixed(1), 'ms');
   ok('the ward can be heard', await g.until(`${A}.stats.loops.includes('air')`, 4000) && !await ev(`${A}.music.playing`)); const heard = await ev(`${A}.stats.heard`); await g.down(1, 76, 760); await g.move(1, 76, 715); await sleep(1500); await g.up(1); ok('so can feet', await ev(`${A}.stats.heard`) > heard);
+  const panel = "document.querySelector('#fps').textContent";
+  await ev('__ward.settings.setPref("showFps",true);1');
+  ok('debug shows a playing loop', await g.until(`/Loops .*real_air/.test(${panel})`, 2000));
+  await ev(`${A}.play('far_monitor',{rate: 2, every: 0})`);
+  ok('debug names the current sound', await g.until(`/Now .*far_monitor/.test(${panel})`, 1500));
+  ok('short sounds stay in recent history', await g.until(`/Last .*far_monitor/.test(${panel})`, 3000));
+  await ev('__ward.settings.setPref("showFps",false);1');
+  ok('debug can be hidden', await ev("document.querySelector('#fps').hidden"));
   const silent = await ev(`(()=>{const h=${A}.stats.heard;${G}.skills.gain('mending',200);return ${A}.stats.heard===h})()`); ok('a level in reality makes no sound', silent);
   await ev(`void ${G}.episode.call('magic',{warn:3})`); await sleep(2300); const s = await ev(`({...${A}.stats,u:__ward.twin.unease})`); ok('before the change the real room thins out', s.u > 0.3 && s.real < 0.6, s.real);
   ok('then the other world has its own air', await g.until(`__ward.twin.world==='magic'&&!__ward.twin.switching`, 9000) && await g.until(`${A}.stats.magic===1&&${A}.stats.loops.includes('magic')`, 3000)); ok('and music', await g.until(`${A}.music.playing&&${A}.music.notes>0`, 6000));

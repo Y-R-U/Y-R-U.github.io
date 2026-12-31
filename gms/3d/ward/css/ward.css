@@ -24,17 +24,21 @@ html #hud .hb[aria-pressed=true] { color: #fff; } .hb[aria-pressed=true]::before
 #topbar { position: absolute; top: max(calc(var(--t) - 4px), env(safe-area-inset-top)); right: max(calc(var(--r) - 6px), env(safe-area-inset-right)); display: flex; }
 #hud #bView { position: absolute; right: calc(var(--r) - 4px); bottom: calc(var(--b) + 8px); width: 56px; height: 56px; }
 html #hud #bView[aria-pressed=true] { color: var(--ink); } #bView[aria-pressed=true]::before { background: var(--glass); }
-#hud #bRun { position: absolute; left: calc(var(--l) + 34px); bottom: calc(var(--b) + 136px); }
-#bRun b { position: absolute; bottom: 1px; width: 14px; height: 4px; border-radius: 2px; background: rgba(90, 120, 120, .6); transition: .18s; }
-#bRun[aria-pressed=true] b { background: #ffd35c; width: 20px; }
+#hud :is(#bRun, #bSprint) { position: absolute; left: calc(var(--l) + 34px); bottom: calc(var(--b) + 136px); }
+#hud #bSprint { left: calc(var(--l) + 88px); }
+:is(#bRun, #bSprint) b { position: absolute; bottom: 1px; width: 14px; height: 4px; border-radius: 2px; background: rgba(90, 120, 120, .6); transition: .18s; }
+:is(#bRun, #bSprint)[aria-pressed=true] b { background: #ffd35c; width: 20px; }
 #stick { position: absolute; left: var(--l); bottom: var(--b); width: 120px; height: 120px; border-radius: 50%; opacity: .45; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1.5px rgba(23, 56, 58, .5), inset 0 0 0 1px rgba(23, 56, 58, .22); transition: opacity .25s, background .25s; }
 #stick.on { opacity: 1; background: rgba(255, 255, 255, .16); }
 #knob { position: absolute; left: 35.5px; top: 35.5px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1.5px rgba(23, 56, 58, .4); }
 #stick.on #knob { background: rgba(250, 254, 253, .72); }
 #stick:not(.on) #knob { transition: transform .15s; }
-.mouse #stick { display: none; } .mouse #hud #bRun { bottom: calc(var(--b) + 16px); left: var(--l); }
-#fps { position: absolute; left: var(--l); top: var(--t); margin: 0; padding: 6px 10px; border-radius: 9px; background: rgba(16, 38, 40, .72); color: #e9fbf6; font: 500 12px/1.4 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.mouse #stick { display: none; } .mouse #hud :is(#bRun, #bSprint) { bottom: calc(var(--b) + 16px); left: var(--l); } .mouse #hud #bSprint { left: calc(var(--l) + 54px); }
+#fps { position: absolute; pointer-events: none; white-space: pre-wrap; overflow-wrap: anywhere; max-width: calc(100vw - var(--l) - var(--r) - 104px); left: var(--l); top: var(--t); margin: 0; padding: 6px 10px; border-radius: 9px; background: rgba(16, 38, 40, .72); color: #e9fbf6; font: 500 11px/1.27 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
 #toast { position: absolute; left: 50%; top: calc(var(--t) + 66px); transform: translate(-50%, -8px); width: max-content; max-width: min(420px, 84vw); padding: 11px 16px; border-radius: 14px; background: rgba(16, 48, 50, .86); color: #fff; text-align: center; opacity: 0; transition: .25s; }
+#toast.movement { top: auto; left: var(--l); bottom: calc(var(--b) + 195px); transform: none; padding: 5px 10px; font-size: 12px; }
+.mouse #toast.movement { bottom: calc(var(--b) + 75px); }
+#toast.movement.on { transform: none; pointer-events: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 #panel { position: absolute; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: rgba(247, 251, 250, .95); border: 1px solid #fff; box-shadow: 0 8px 34px rgba(16, 48, 50, .28); padding: 0 16px 14px; border-radius: 20px;

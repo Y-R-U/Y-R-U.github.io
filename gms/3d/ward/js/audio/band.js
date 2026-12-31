@@ -1,3 +1,4 @@
+import { watchMix } from './context.js';
 // The band on the bandstand: a small lame waltz in A minor for a comb, a bell, a tin of peas, a funnel and a lid. Made as it goes along, a few oscillators at a time.
 const semi = n => 440 * 2 ** (n / 12), BAR = 6;
 // eighths, semitones from the A above middle C, _ = goes on. Sixteen bars; the second time round the end is different
@@ -28,7 +29,7 @@ export function createBand(core) {
     beat() { if (!core.running) return 0; const now = core.ctx.currentTime; let r = 0; for (const b of beats) if (b[0] <= now) { if (b[1] % 2 === 0) r = Math.max(r, b[1] ? 1 : 2); beats.delete(b); } return r; },
     // who plays; loud 0..1; from -1 left to 1 right; far 0 beside it .. 1 across the town; quick: speed
     play(who, loud, from = 0, away = 0, quick = 1) {
-      if (!core.running) return false; const c = core.ctx; parts = who; speed = quick; if (!out) { out = c.createGain(); low = c.createBiquadFilter(); low.type = 'lowpass'; pan = c.createStereoPanner ? c.createStereoPanner() : null; out.gain.value = 0; out.connect(low); (pan ? low.connect(pan) : low).connect(core.bus.music); }
+      if (!core.running) return false; const c = core.ctx; parts = who; speed = quick; if (!out) { out = c.createGain(); low = c.createBiquadFilter(); low.type = 'lowpass'; pan = c.createStereoPanner ? c.createStereoPanner() : null; out.gain.value = 0; out.connect(low); (pan ? low.connect(pan) : low).connect(core.bus.music); watchMix('band', out, core.bus.music); }
       if (!on) { on = true; at = c.currentTime + 0.1; if (c.currentTime - stopped > 8) step = 0; } k = loud; out.gain.setTargetAtTime(loud, c.currentTime, 0.25); low.frequency.setTargetAtTime(9000 * (700 / 9000) ** away, c.currentTime, 0.25); pan?.pan.setTargetAtTime(from, c.currentTime, 0.15); return true;
     },
     again() { step = 0; }, stop(s = 0.5) { if (!on) return; on = false; beats.clear(); stopped = core.ctx.currentTime; out.gain.setTargetAtTime(0, core.ctx.currentTime, s / 3); },

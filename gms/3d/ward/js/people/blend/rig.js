@@ -47,18 +47,25 @@ export function createRig(names, J, info, rnd) {
   function locomotion(dt, speed, talkOn) {
     const s = st; s.t += dt; if (speed > 0.02) s.v = speed; s.amp += ((speed > 0.05 ? 1 : 0) - s.amp) * (1 - Math.exp(-dt * 11)); s.talk += ((talkOn ? 1 : 0) - s.talk) * (1 - Math.exp(-dt * 4));
     if (s.amp < 0.004) { s.amp = 0; s.phase = 0; }
-    const v = s.v, k = legLen / 0.80, run = sm(2.1, 3.0, v), stance = lerp(0.62, 0.42, sm(1.0, 3.0, v)), A = 0.74 * k * (1 - Math.exp(-v / 0.95)), T = A / (Math.max(v, 0.05) * stance);
+    const v = s.v, k = legLen / 0.80, run = sm(2.1, 3.0, v), stance = lerp(0.62, 0.42, sm(1.0, 3.0, v)) - run * (0.06 + 0.045 * sm(3.1, 3.85, v)), A = 0.74 * k * (1 - Math.exp(-v / 0.95)), T = A / (Math.max(v, 0.05) * stance);
     if (speed > 0.02) s.phase = (s.phase + dt / T) % 1;
     const a = s.amp, i = 1 - a, t = s.t, ph = s.phase * 2 * PI, breath = Math.sin(t * 1.55), sh = side0 * lerp(0.35, 1, 0.5 + 0.5 * Math.tanh(2.5 * Math.sin(t * 0.21 + seedP))) , w = i * sh * (Math.sin(t * 0.13 + seedP * 2) > -0.55 ? 1 : -1 * 1);
     s.w = (s.w ?? w) + (w - (s.w ?? w)) * (1 - Math.exp(-dt * 1.6)); const ws = s.w * i;
-    const swayX = a * -0.016 * (1 - run * 0.4) * Math.sin(ph + 0.9) * -1 + ws * 0.032 + i * 0.003 * Math.sin(t * 0.8), drop = a * (0.022 + 0.040 * run + (0.015 + 0.016 * run) * Math.cos(ph * 2 - 0.55)) + i * 0.008;
+    const swayX = a * -0.016 * (1 - run * 0.4) * Math.sin(ph + 0.9) * -1 + ws * 0.032 + i * 0.003 * Math.sin(t * 0.8), drop = a * (0.022 + 0.020 * run + (0.015 + 0.016 * run) * Math.cos(ph * 2 - 0.55 - 0.85 * run)) + i * 0.008;
     const tw = a * lerp(0.10, 0.17, run) * Math.cos(ph), roll = ws * 0.045 + a * 0.03 * Math.sin(ph + 0.9);
-    const P = loco, lean = a * (0.02 + 0.10 * run);
+    const P = loco, lean = a * (0.02 + 0.14 * run);
     P.begin(new V3(swayX, -drop, 0), quat(lean * 0.5, -tw, roll));
     ['l', 'r'].forEach((n, idx) => {
       const g = n === 'l' ? 1 : -1, u = (s.phase + idx * 0.5) % 1; let z, lift = 0, p;
       if (u < stance) { const q = u / stance; z = A * (0.5 - q); p = q < 0.16 ? -0.26 * (1 - q / 0.16) * (1 - run) : q > 0.52 ? 0.78 * ((q - 0.52) / 0.48) ** 1.7 : 0; }
-      else { const q = (u - stance) / (1 - stance), e = q * q * (3 - 2 * q); z = A * (e - 0.5); lift = Math.sin(q * PI) * lerp(0.035, 0.15, run) + Math.sin(q * PI) ** 2 * 0.012; p = lerp(0.78, -0.26 * (1 - run), Math.min(1, q * 1.2)); }
+      else {
+        const q = (u - stance) / (1 - stance), arc = Math.sin(q * PI);
+        // Follow through after toe-off, then bring the foot back under the moving hip before contact.
+        const sweep = q * q * (3 - 2 * q) - run * q * (1 - q) * (1 - 2 * q) * (1 - stance) / stance;
+        z = A * (sweep - 0.5);
+        lift = arc * lerp(0.035, 0.195 + 0.085 * Math.cos(q * PI), run) + arc * arc * 0.012;
+        p = lerp(0.78, -0.26 * (1 - run), Math.min(1, q * 1.2)) + run * arc * (1 - q) * 0.55;
+      }
       const free = i * clamp(-g * ws, 0, 1);            // the unloaded leg: foot a little forward and out, knee soft
       leg(P, n, lerp(g * footX * 0.98, g * footX * 0.62, a) + g * free * 0.022, foot0[n].z + z * a + free * 0.045 - i * 0.012, lift * a, p * a * clamp(v / 1.2, 0.35, 1), g * lerp(0.05 + 0.10 * free, 0.03, a), g * free * 0.10);
     });
@@ -68,7 +75,7 @@ export function createRig(names, J, info, rnd) {
     for (const [n, g] of [['l', 1], ['r', -1]]) {
       const sw = a * g * Math.cos(ph - 0.12) * lerp(0.30, 0.62, run) * clamp(v / 1.2, 0.3, 1), fl = a * (0.10 + 1.05 * run) + a * Math.max(0, -sw) * 0.55, act = g === side0 ? 1 : 0.55, ge = tk * act;
       P.set('clavicle_' + n, quat(0, -g * 0.02 * a, g * (0.010 * breath * i + 0.05 * run * a)));
-      P.set('upperarm_' + n, quat(sw - i * 0.015 + 0.02 * Math.sin(t * 0.7 + g) * i - ge * (0.22 + 0.10 * Math.sin(t * 1.3 + g)), -g * ge * 0.10, -g * (0.165 - 0.05 * run * a - (g * ws > 0 ? 0 : 0.02))));
+      P.set('upperarm_' + n, quat(sw + 0.33 * run * a - i * 0.015 + 0.02 * Math.sin(t * 0.7 + g) * i - ge * (0.22 + 0.10 * Math.sin(t * 1.3 + g)), -g * ge * 0.10, -g * (0.165 - 0.05 * run * a - (g * ws > 0 ? 0 : 0.02))));
       P.set('lowerarm_' + n, quat(-fl - ge * (0.95 + 0.28 * Math.sin(t * 1.7 + g * 0.8 + seedP)) , -g * (0.24 - 0.2 * ge + 0.10 * run * a + ge * (0.25 + 0.18 * Math.sin(t * 2.3 + g))), g * 0.02));
       P.set('hand_' + n, quat(-0.03 + ge * 0.12 * Math.sin(t * 2.9 + g), g * ge * 0.5, g * (0.03 + ge * 0.10 * Math.sin(t * 2.1)))); curl(P, n, 0.06 + 0.30 * run * a - 0.22 * ge + 0.03 * Math.sin(t * 0.5 + g), 0.05);
     }

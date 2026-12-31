@@ -1,3 +1,4 @@
+import { watchSound } from '../audio/context.js';
 import { audio } from '../audio/index.js';
 // Spoken lines. Files are fetched for one scene at a time and unpacked a few lines ahead, away from the main thread. No file, no sound card or no permission
 // yet: get() answers null and the scene goes on with its subtitles.
@@ -25,7 +26,7 @@ export function createVoice() {
     ahead(ids) { if (!ctx) return; for (const k of clips.keys()) if (!ids.includes(k) && now?.id !== k) clips.delete(k); for (const k of ids) if (raw.has(k) && !clips.has(k)) clips.set(k, raw.get(k).then(b => b && ctx.decodeAudioData(b.slice(0))).then(b => b && { id: k, buffer: b, env: envelope(b) }).catch(() => null)); },
     async get(id, wait = 700) { if (!api.running || !audio.volume.voice) return null; if (!clips.has(id)) { if (!raw.has(id)) return null; clips.set(id, null); clips.delete(id); api.ahead([...clips.keys(), id]); } return Promise.race([clips.get(id), new Promise(r => setTimeout(r, wait, null))]); },
     play(c, { pan = 0, gain = 1 } = {}) {
-      api.stop(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = c.buffer; let end = g; if (pan && ctx.createStereoPanner) { end = ctx.createStereoPanner(); end.pan.value = pan; g.connect(end); } g.gain.value = gain; src.connect(g); end.connect(muffle); const at = ctx.currentTime + 0.02; src.start(at); api.played.push(c.id);
+      api.stop(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = c.buffer; let end = g; if (pan && ctx.createStereoPanner) { end = ctx.createStereoPanner(); end.pan.value = pan; g.connect(end); } g.gain.value = gain; src.connect(g); end.connect(muffle); const at = ctx.currentTime + 0.02; src.start(at); watchSound("voice " + c.id, src, at, g, audio.voices); api.played.push(c.id);
       audio.duck(true); const h = { id: c.id, seconds: c.buffer.duration, get t() { return Math.max(0, ctx.currentTime - at); }, get ended() { return ctx.currentTime - at >= c.buffer.duration; }, level() { const i = (ctx.currentTime - at) * RATE; return i < 0 || i >= c.env.length ? 0 : c.env[i | 0]; }, stop() { if (h.gone) return; h.gone = true; audio.duck(false); g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); try { src.stop(ctx.currentTime + 0.12); } catch { /* had finished */ } } };
       return now = h;
     },

@@ -59,6 +59,20 @@ for (const [name, w, h] of [['portrait', 384, 692], ['landscape', 824, 330]]) {
   ok('two fingers: walk + look', b.yaw < a.yaw - 0.1 && b.pitch > a.pitch && b.sp > 0.1);
   await up(2); await up(1); await sleep(350); b = await S(); ok('release stops', b.sp < 0.02 && b.d.roles.length === 0);
 
+  await reset('third'); await sleep(750);
+  await tap('#bSprint'); b = await S();
+  ok('run alone stays still', !b.auto && b.sp < 0.02 && await ev("document.querySelector('#bSprint').getAttribute('aria-pressed')==='true'"));
+  await down(1, ...L); await glide({ 1: [0, -60] }); await sleep(300); b = await S();
+  ok('stick runs', b.sp > 2.8 && !b.auto, b.sp.toFixed(2));
+  await shot('run_' + name);
+  await tap('#bSprint', 5); await sleep(230); b = await S();
+  ok('switch to walking with stick held', b.sp > 1.6 && b.sp < 2.1, b.sp.toFixed(2));
+  await up(1); await reset('first');
+  await tap('#bRun'); await tap('#bSprint'); await sleep(300); b = await S();
+  ok('auto-move runs', b.auto && b.sp > 2.8, b.sp.toFixed(2));
+  await tap('#bSprint'); await sleep(250); b = await S();
+  ok('auto-move still walks', b.auto && b.sp > 1.6 && b.sp < 2.1, b.sp.toFixed(2));
+  await reset('first');
   await tap('#bRun'); await sleep(300); b = await S(); ok('auto-run on', b.auto && b.sp > 1 && await ev(`document.querySelector('#bRun').getAttribute('aria-pressed')==='true'`));
   await down(1, ...L); await glide({ 1: [0, 50] }); await sleep(200); a = await S(); await sleep(150); b = await S(); ok('stick overrides auto-run direction', b.z > a.z + 0.1);
   await tap('#bRun', 5); b = await S(); ok('button works while the stick is held', !b.auto); await up(1);
