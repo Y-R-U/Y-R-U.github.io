@@ -1,4 +1,4 @@
-// Numbers and words that jump out of a fight, and experience that flies off to the book. Only used in the magical world.
+// Numbers and words that jump out of a fight, and experience that flies off to the book. Daylight mending uses the same pool.
 import { land } from '../engine/land.js';
 import * as THREE from 'three';
 import { SKILL_ICON, icon } from './icons.js';
@@ -23,6 +23,19 @@ export function createPops(hud) {
   const ROWS = [[[0, -64]], [[-43, -62], [43, -62]], [[-43, -58], [43, -58], [0, -94]], [[-43, -58], [43, -58], [-43, -94], [43, -94]], [[-43, -58], [43, -58], [-43, -94], [43, -94], [0, -130]]], TOP = [90, 88, 120, 120, 156], SIDE = [42, 85, 85, 85, 85];
   const T = (x, y, s = 1) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${s})`;
   return {
+    mend(p,camera,w,h) {
+      v.set(p.x,p.y,p.z).project(camera);
+      if (Math.abs(v.x)>1 || Math.abs(v.y)>1 || v.z>1) return;
+      const x=(1+v.x)*w/2, y=(1-v.y)*h/2;
+      for (let i=0;i<(still.matches?1:7);i++) {
+        const a=i*2.4, r=still.matches?0:22+i*4;
+        show('✦','w mended',[
+          {transform:T(x+Math.cos(a)*r,y+Math.sin(a)*r,.6),opacity:0},
+          {transform:T(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,1),opacity:1,offset:.45},
+          {transform:T(x,y,.9),opacity:0},
+        ],650,i*24);
+      }
+    },
     // what a blow took
     hurt(m, n, big, camera, w, h) { const q = at(m.x, land.at(m.x, m.z) + Math.min(1.5, m.def.height * m.size * 0.8), m.z, camera, w, h, big ? 58 : 50, big ? 64 : 58, 14); if (!q) return; const s = turn++ % 2 ? 1 : -1, d = s * (18 + turn * 7 % 14), k = big ? 1.5 : 1; show(String(Math.max(1, Math.round(n))), big ? 'n big' : 'n', [{ transform: T(q[0], q[1], 0.4 * k), opacity: 1 }, { transform: T(q[0] + d * 0.6, q[1] - 34, 1.25 * k), opacity: 1, offset: 0.16 }, { transform: T(q[0] + d, q[1] - 42, k), opacity: 1, offset: 0.5 }, { transform: T(q[0] + d * 1.2, q[1] - 30, 0.8 * k), opacity: 0 }], 720); },
     word(text, cls, p, camera, w, h) { const q = p ? at(p.x, p.y, p.z, camera, w, h, text.length * 5 + 8, 58, 14) : [w / 2, h * 0.4]; if (q) show(text, 'w ' + cls, [{ transform: T(q[0], q[1], 0.6), opacity: 0 }, { transform: T(q[0], q[1] - 16, 1.08), opacity: 1, offset: 0.15 }, { transform: T(q[0], q[1] - 30, 1), opacity: 1, offset: 0.7 }, { transform: T(q[0], q[1] - 46, 1), opacity: 0 }], 1100); },

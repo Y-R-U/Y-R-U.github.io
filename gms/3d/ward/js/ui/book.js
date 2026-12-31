@@ -95,6 +95,9 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   function inspectSpell(id, trigger) {
     const d=SPELL[id], ready=usable(d), [kind,how,tip]=MAGIC[id];
     const info=describe(d,skills,game.bag.stats);
+    const day=TUNE.dayMend;
+    const daylight=id==='mend_object' && score()>=day.glimpse*100
+      ? `<p><strong>Daylight · Character ${day.level} + Mending ${d.level}</strong><br>Face a broken object up to ${day.range} m away and tap Mend. No slot needed. Wait ${day.cooldown} seconds between repairs. Up close, use Tidy up.</p>` : '';
     const modal=document.createElement('div');
     modal.className='inspect magicGlass '+d.skill;
     modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true'); modal.setAttribute('aria-label',d.name);
@@ -104,7 +107,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     modal.innerHTML=`<article>
       <button class="dismiss" data-cancel aria-label="Close details">×</button>
       <header><i>${spellIcon(id)}</i><div><div class="grade">${school(d)} · Level ${d.level}</div><h2>${d.name}</h2></div></header>
-      <div class="explain"><strong>${kind}</strong><p>${how}</p><p class="tip">${tip}</p></div>
+      <div class="explain"><strong>${kind}</strong><p>${how}</p><p class="tip">${tip}</p>${daylight}</div>
       <div class="spellStats">${info.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
       <div class="spellAssign">${ready && choice>=0 ? `<p>Choose a spell slot</p><div class="slots">${sockets()}</div><div class="lootActions"><button data-equip data-apply></button></div>`:
         `<p>${ready?'Unlock a slot to equip this spell':skills.can(d)?requirement(d):'Preview · Requires '+requirement(d)}</p>`}</div>

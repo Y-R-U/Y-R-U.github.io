@@ -12,7 +12,7 @@ import { heroLevel } from './level.js';
 import { createTips } from './tips.js';
 import { createPops } from '../ui/pops.js';
 import { rectDistance } from '../mobs/nav.js';
-import { SPELLS } from '../spells/defs.js';
+import { SPELL, SPELLS } from '../spells/defs.js';
 import { TUNE } from './tuning.js';
 import { createAfter } from './after.js';
 import { createThin } from './thin.js';
@@ -82,6 +82,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
   function magic(yes) { ui.magic(yes); book?.show(yes && unlocks.has('book')); ui.offer(null); ui.aside(null); offer = side = null; tidy = null; holding = false; player.pace = yes ? TUNE.pace : 1; pops.clear(); if (yes) { bag.full = !!bag.goods.flask; unlocks.give('book', { quiet: true }); book?.show(true); dire.visit(stage.place.id); fight.plain = !unlocks.has('tool'); fight.start(); extras = 0; if (!story()) unlocks.visit(); } else fight.stop(); if (yes) zoom = rig.zoom > TUNE.zoom ? { back: rig.zoom, to: TUNE.zoom, at: rig.zoom, tilt: TUNE.tilt, lean: rig.tilt } : null; else if (zoom) { zoom.to = zoom.back; zoom.tilt = zoom.lean; zoom.free = false; } }
   // one way out, or several to choose from
   function out(from = offer) {
+    if (from?.mend) return mend(from.mend);
     if (from?.lockedOnly) return elsewhere(from);
     const l = from?.doors;
     if (!l) return;
@@ -115,6 +116,68 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
   function mess(on) {
     let best = null, s0 = 9; const p = player.pos, yaw = rig.view === 'first' ? rig.yaw : player.heading - Math.PI, room = stage.place.roomAt(p.x, p.z);
     for (const e of twin.sim.list()) { if (!e.step) continue; const d = within(e, p.x, p.z, room); if (d === null) continue; const a = Math.abs(wrap(Math.atan2(p.x - e.x, p.z - e.z) - yaw)); if (!on && a > 1.7 && d > 0.3) continue; const s = Math.max(0, d) + a * 0.7 - (tidy?.id === e.id ? 3 : 0); if (s < s0) { s0 = s; best = e; } } return best;
+  }
+  // Daylight repairs are a separate tap outside arm's reach. Never take over a door,
+  // a chore or a conversation. Check sight again on release, including floor changes.
+  const daylight = TUNE.dayMend, repairSpell = SPELL.mend_object;
+  function sees(a, b, self = null) {
+    const place = stage.place;
+    if (place.storey && place.storey(a.x, a.z) !== place.storey(b.x, b.z)) return false;
+    if (apart(place.roomAt(a.x, a.z), place.roomAt(b.x, b.z))) return false;
+    // Segment against each oriented collision box. Ignore the witness and the
+    // target itself. A single pass also catches walls thinner than a step.
+    const dx = (b.x - a.x) / 2, dz = (b.z - a.z) / 2;
+    for (const r of stage.world.rects) {
+      if (r === self || r.tag === b.id || r.low || !r.hw || !r.hd) continue;
+      const x = a.x + dx - r.x, z = a.z + dz - r.z;
+      if (Math.abs(x) > Math.abs(dx) + r.hw + r.hd || Math.abs(z) > Math.abs(dz) + r.hw + r.hd) continue;
+      const u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c;
+      if (Math.abs(x*r.c - z*r.s) <= r.hw + Math.abs(u) &&
+          Math.abs(x*r.s + z*r.c) <= r.hd + Math.abs(v) &&
+          Math.abs(x*dz - z*dx) <= r.hw*Math.abs(v) + r.hd*Math.abs(u)) return false;
+    }
+    return true;
+  }
+  function distantRepair() {
+    if (!stage || busy || paused || story() || twin.switching || twin.world !== 'real' || player.hold ||
+        holding || game.faint.on || game.after.busy || game.talking?.() || D.clock < (D.mendReady || 0)) return null;
+    const level = Math.round(heroLevel(skills.level)*100)/100;
+    if (level < daylight.glimpse) return null;
+    const p = player.pos, yaw = rig.view === 'first' ? rig.yaw : player.heading - Math.PI;
+    let target = null, best = Infinity;
+    for (const e of twin.sim.list()) {
+      if (!e.step || e.state === 'away') continue;
+      const dx = p.x-e.x, dz = p.z-e.z, d = Math.hypot(dx,dz);
+      if (d > daylight.range || d <= TUNE.tidy.reach) continue;
+      const angle = Math.abs(wrap(Math.atan2(dx,dz)-yaw)), score = angle*3 + d;
+      if (angle < .65 && score < best && sees(p,e)) { best = score; target = e; }
+    }
+    if (!target) return null;
+    const locked = level < daylight.level || !skills.can(repairSpell);
+    return { text: locked ? 'Mend?' : 'Mend', icon: locked ? 'lock' : 'mend', locked, mend: target.id };
+  }
+  function mend(id) {
+    const current = distantRepair();
+    if (current?.mend !== id) return;
+    if (current.locked) return ui.glimpse(`I can feel how it fits together. To mend it from here I need character level ${daylight.level} and Mending ${repairSpell.level}.`);
+    const e = twin.sim.get(id), at = { x:e.x, z:e.z, y:land.at(e.x,e.z)+.65 };
+    const crowd = game.after.crowd;
+    const witness = !ui.speaking && !crowd?.busy && D.clock >= (D.mendRemark || 0) && crowd?.list.find(n => {
+      if (!n.label || !n.o?.visible || n.taken || n.talk > 0) return false;
+      const p = n.def, dx = at.x-p.x, dz = at.z-p.z, d = Math.hypot(dx,dz);
+      return d < 6 && dx*Math.sin(n.o.rotation.y)+dz*Math.cos(n.o.rotation.y) > d*.25 && sees(p, e, n.rect);
+    });
+    if (!twin.repair(id,'player')) return ui.glimpse('Something is in the way.');
+    D.mendReady = D.clock + daylight.cooldown;
+    skills.gain('mending', TUNE.teach.tidy * e.max / 40);
+    sound('cast', { id: repairSpell.id });
+    pops.mend(at,rig.camera,size.w,size.h);
+    tell('tidy',id); episode.lull(); tidied = 0;
+    if (witness) {
+      D.mendRemark = D.clock + 60;
+      game.say(witness.label, 'Hang on. You were standing over there.', 'daylight', 0);
+    }
+    save.write();
   }
   // a tap finishes one thing by itself, a held finger goes on with whatever is in reach. kept: let go after a tap
   let gripped = null;      // what the thumb went down for: it does not run on into something else
@@ -170,6 +233,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
     offer = e ? { text: 'Tidy up', hold: true, id: e.id } : way && tidied > TUNE.tidy.door ? way : null; side = e ? way : null; ui.aside(side);
     // something of the place itself to do: js/places/unit/folk.js
     if ((first || !offer || offer.lockedOnly) && !fight.engaged && !fight.down) { const o = first || real && stage.folk?.offer?.(p) || ask || game.happen.offer(p); if (o) { tidy = null; if (holding && gripped !== o.text) holding = false; if (holding) { player.autorun = false; if (o.at) player.aim(Math.atan2(p.x - o.at.x, p.z - o.at.z), 0.25); if (o.at && o.bend) lookDown(dt, o.at); if ((doing += dt) >= o.need) { doing = 0; holding = false; fight.bend = 0; ui.offer(null); o.done(); return; } } else doing = 0; fight.bend = o.bend && holding ? 1 : 0; offer = { text: o.text, hold: true, icon: o.icon, first: o === first, low: !!o.low }; ui.offer({ ...offer, k: doing / o.need }); return; } }
+    if (!offer && real && !fight.down) offer = distantRepair();
     doing = 0; if (e && holding) putRight(dt, e, p); else { tidy = null; rest = 0; if (!e && holding && tidied > 0.6) { holding = false; latch = 0; } }
     fight.bend = e && holding ? 1 : 0; ui.offer(offer && { ...offer, k: tidy ? Math.min(1, tidy.t / tidy.need) : 0 });
   }

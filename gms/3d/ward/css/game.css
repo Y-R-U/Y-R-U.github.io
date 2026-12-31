@@ -83,3 +83,5 @@ html.fainting #hud > *:not(#line) { opacity: 0 !important; pointer-events: none 
 @media (orientation: portrait) {
   #hud:has(.glimpse) #toast:not(.movement) { left: 58%; max-width: 72vw; }
 }
+
+#pops .w.mended { color: #fff1ae; text-shadow: 0 0 4px #9e5300, 0 0 12px #ffca47; }
