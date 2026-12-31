@@ -33,12 +33,22 @@ export function createCompass({ hud, game, player, rig, story }) {
     const at = `translate(${(x0 + sx * m).toFixed(0)}px,${(y0 + sy * m + (o === arrows[1] && a && Math.abs(Math.atan2(a.x - player.pos.x, a.z - player.pos.z) - Math.atan2(dx, dz)) < 0.35 ? 34 * (y0 + sy * m > y0 ? -1 : 1) : 0)).toFixed(0)}px)`; if (o.at !== at) o.e.style.transform = o.at = at; const turn = (Math.atan2(sy, sx) * 57.3).toFixed(0); if (o.turn !== turn) { o.turn = turn; o.e.querySelector('.tip').setAttribute('transform', `rotate(${turn} 15 15)`); } void real;
   }
   // walls and big things, seen from above; drawn anew every few seconds, since things fall over
+  let cx = 0, cz = 0;
   function survey(magic) {
+    // Cache just the neighbourhood. Leave enough margin to turn in place or walk 50m.
+    if (stage.place.streetMap) {
+      ppm = 1.5; cx = player.pos.x; cz = player.pos.z;
+      base.width = base.height = 360;
+      b.setTransform(ppm, 0, 0, ppm, 180 - cx * ppm, 180 - cz * ppm);
+      stage.place.streetMap(b);
+      return;
+    }
+    cx = cz = 0;
     const B = stage.place.bounds; ppm = SIZE / 2 / L.map.far[stage.place.rooms[stage.place.roomAt(player.pos.x, player.pos.z)]?.open ? 1 : 0]; const w = Math.min(1400, Math.ceil(B.w * ppm) + 8), h = Math.min(1400, Math.ceil(B.d * ppm) + 8); if (base.width !== w) base.width = w; if (base.height !== h) base.height = h; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w, h); b.setTransform(ppm, 0, 0, ppm, w / 2, h / 2); b.strokeStyle = magic ? '#d9b05a66' : '#17383a66'; b.lineWidth = 0.18; b.strokeRect(-B.w / 2, -B.d / 2, B.w, B.d);
     for (const q of stage.world.rects) { if (!q || q.x > 900 || q.tag === 'npc') continue; const thing = q.tag && stage.twin.sim.get(q.tag); if (q.hw < 0.22 && q.hd < 0.22 && thing) continue; b.save(); b.translate(q.x, q.z); b.transform(q.c ?? 1, -(q.s ?? 0), q.s ?? 0, q.c ?? 1, 0, 0); b.fillStyle = magic ? thing ? '#8f86b0aa' : '#e6d4a4' : thing ? '#7a969399' : '#2f5557'; b.fillRect(-q.hw, -q.hd, q.hw * 2, q.hd * 2); b.restore(); }
   }
   function paint(magic) {
-    const y = rig.yaw, cs = Math.cos(y), sn = Math.sin(y), R = SIZE / 2, i0 = magic ? 1 : 0; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, SIZE, SIZE); k.setTransform(cs, sn, -sn, cs, R, R); k.drawImage(base, -base.width / 2 - player.pos.x * ppm, -base.height / 2 - player.pos.z * ppm); k.setTransform(1, 0, 0, 1, 0, 0);
+    const y = rig.yaw, cs = Math.cos(y), sn = Math.sin(y), R = SIZE / 2, i0 = magic ? 1 : 0; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, SIZE, SIZE); k.setTransform(cs, sn, -sn, cs, R, R); k.drawImage(base, -base.width / 2 - (player.pos.x - cx) * ppm, -base.height / 2 - (player.pos.z - cz) * ppm); k.setTransform(1, 0, 0, 1, 0, 0);
     for (let i = 0; i < n; i++) dot(all[i].type, all[i].x, all[i].z, i0, R, cs, sn, true); if (magic && game.will.has('who') && game.fight.mobs) for (const m of game.fight.mobs.list) if (m.up) dot('mob', m.x, m.z, 1, R, cs, sn, false);
     k.fillStyle = magic ? '#fff4d0' : '#0f2c2e'; k.beginPath(); k.moveTo(R, R - 11); k.lineTo(R + 7, R + 8); k.lineTo(R, R + 4); k.lineTo(R - 7, R + 8); k.fill();
   }
@@ -46,14 +56,14 @@ export function createCompass({ hud, game, player, rig, story }) {
   function dot(type, x, z, i, R, cs, sn, rim) { const dx = (x - player.pos.x) * ppm, dz = (z - player.pos.z) * ppm; let sx = dx * cs - dz * sn, sy = dx * sn + dz * cs; const d = Math.hypot(sx, sy), e = R - 10; if (d > e) { if (!rim) return; sx *= e / d; sy *= e / d; } k.fillStyle = COLOR[type][i]; k.strokeStyle = i ? '#0e1026' : '#fff'; k.lineWidth = 2; k.beginPath(); if (type === 'door') k.rect(R + sx - 5, R + sy - 5, 10, 10); else if (type === 'lair') { k.moveTo(R + sx, R + sy - 8); k.lineTo(R + sx + 8, R + sy + 6); k.lineTo(R + sx - 8, R + sy + 6); k.closePath(); } else k.arc(R + sx, R + sy, type === 'mob' ? 4.5 : 6, 0, 6.283); k.fill(); k.stroke(); }
   return {
     get arrows() { return arrows; }, get known() { return all.slice(0, n); }, get map() { return seen; },
-    enter(s) { stage = s; look = plan = idle = 0; n = 0; a = c = null; }, leave() { stage = null; n = 0; for (const o of arrows) o.e.classList.remove('on'), o.on = false; box.hidden = true; box.classList.remove('on'); seen = false; },
+    enter(s) { stage = s; look = plan = tick = idle = 0; n = 0; a = c = null; }, leave() { stage = null; n = 0; for (const o of arrows) o.e.classList.remove('on'), o.on = false; box.hidden = true; box.classList.remove('on'); seen = false; },
     update(dt, w, h) {
-      if (!stage) return; const tw = stage.twin, magic = tw.world === 'magic', f = game.fight, quiet = tw.open && !tw.switching && !story() && !game.busy && !game.paused && !f.engaged && !f.target && !f.down && !game.faint.on && !player.hold;
-      if ((look -= dt) <= 0) { look = 0.25; if (tw.open) gather(); }
+      if (!stage) return; const tw = stage.twin, magic = tw.world === 'magic', f = game.fight, active = tw.open || !!stage.place.streetMap, quiet = active && !tw.switching && !story() && !game.busy && !game.paused && !f.engaged && !f.target && !f.down && !game.faint.on && !player.hold;
+      if ((look -= dt) <= 0) { look = 0.25; if (active) gather(); }
       // arrows: a moment of nothing else to do
       idle = quiet && !game.offer && !game.ui.speaking ? idle + dt : 0; if (idle > L.sense.idle) choose(w, h); else a = c = null; draw(arrows[0], a, w, h, !magic); draw(arrows[1], c, w, h, !magic);
       const show = quiet && game.will.shows('map'); if (show !== seen) { seen = show; if (show) { box.hidden = false; plan = 0; } box.classList.toggle('on', show); } if (!show) return;
-      if (was !== magic) { was = magic; plan = 0; } if ((plan -= dt) <= 0) { plan = 3; survey(magic); } if ((tick -= dt) <= 0) { tick = 0.066; paint(magic); }
+      if (was !== magic) { was = magic; plan = 0; } if ((plan -= dt) <= 0 || stage.place.streetMap && far(cx, cz) > 50) { plan = stage.place.streetMap ? Infinity : 3; survey(magic); } if ((tick -= dt) <= 0) { tick = 0.066; paint(magic); }
     },
   };
 }

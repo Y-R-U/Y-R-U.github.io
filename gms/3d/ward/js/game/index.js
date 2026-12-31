@@ -277,7 +277,10 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
   }
   let beatenHere = 0, quietly = 0, compass = null, asked = false;
   // fetched when the first use for it comes: a step of Will, or a door that has just opened
-  function guide(dt, w, h) { if (compass) compass.update(dt, w, h); else if (!asked && will.haze && twin.open) { asked = true; import('./compass.js').then(m => { compass = m.createCompass({ hud, game, player, rig, story }); if (stage) compass.enter(stage); }); } }
+  async function ensureBook(turn) {
+    if (!book) { const { createBook } = await import('../ui/book.js'); await turn?.(); book = createBook({ hud, game, spellIcon, sound: n => sound(n), onOpen: on => { paused = on; will.press(false); ui.release(); holding = false; input()?.releaseAll(); hud.classList.toggle('reading', on); } }); }
+  }
+  function guide(dt, w, h) { if (compass) compass.update(dt, w, h); else if (!asked && will.haze && (twin.open || stage.place.streetMap && (will.has("map") || will.has("sense")))) { asked = true; import('./compass.js').then(m => { compass = m.createCompass({ hud, game, player, rig, story }); if (stage) compass.enter(stage); }); } }
 
   // a tap chooses whom to fight
   const taps = new Map(); surface.addEventListener('pointerdown', e => { const w = surface.clientWidth, h = surface.clientHeight; taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), yaw: rig.yaw, pitch: rig.pitch, tilt: rig.tilt, stick: e.pointerType !== 'mouse' && (h > w ? e.clientX < w * 0.5 && e.clientY > h * 0.45 : e.clientX < w * 0.45 && e.clientY > h * 0.22) }); }); surface.addEventListener('pointercancel', e => taps.delete(e.pointerId));
@@ -323,13 +326,14 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
       delete record.owed;
       twin = s.twin; npcs = null; heard = false; if (quiet) { stage.place = { ...stage.place, mobs: [] }; episode.auto = false; }
       s.cast = stage.place.mobs || []; person = body; game.faint.enter(s); episode.enter(s); dire.visit(s.place.id); thin.enter(s); will.enter(s); lair.enter(s); compass?.enter(s); game.after.enter(s); game.happen.enter(s); if (heard) audio.enter(game, s);
+      if (s.place.streetMap && unlocks.has('book')) await ensureBook();
       off = [twin.on(ev => { if (ev.type === 'switch') { if (ev.phase === 'start' && ev.to === 'magic') harm.episode(stage.place.id); will.onSwitch(ev); episode.onSwitch(ev); thin.onSwitch(ev); if (ev.phase === 'start') { beatenHere = 0; if (!story()) ui.hush(); } if (ev.phase === 'start' && ev.to === 'real') magic(false); if (ev.phase === 'end') { if (ev.to === 'magic') magic(true); save.write(); } sound('switch:' + ev.phase, ev.to); tell('switch', ev); } if (ev.type === 'hit' || ev.type === 'repair') harm.note(ev, D.clock); if (ev.type === 'repair') thin.mended(ev); }), game.on('say', d => { episode.lull(); will.said(d?.text); }), game.on('beaten', () => { beatenHere++; })];
     },
     body(b) { person = b; }, people(n) { npcs = n; npcs.busy = game.tapUsed; }, keep: () => real ? real.keep() : [],
     // everything for a fight in this place; it takes over once warm() is through
     async arm(turn) {
       const s = stage, { createFight, prepareFight } = await import('./fight.js'); await turn(true); if (!real) { await prepareFight(turn); real = indoors(createFight({ quality, player, rig, skills, bag, tell: (e, d) => said[e]?.(d), record, data: D })); await turn(true); } if (stage !== s) return;
-      await real.enter(s, person); real.crew = game.happen.crew; real.even = story; real.spared = game.happen.spared; if (!book) { const { createBook } = await import('../ui/book.js'); await turn(); book = createBook({ hud, game, spellIcon, sound: n => sound(n), onOpen: on => { paused = on; will.press(false); ui.release(); holding = false; input()?.releaseAll(); hud.classList.toggle('reading', on); } }); }
+      await real.enter(s, person); real.crew = game.happen.crew; real.even = story; real.spared = game.happen.spared; await ensureBook(turn);
     },
     // spells light up whatever is under root
     shine: root => real.fx.lights.patch(root),

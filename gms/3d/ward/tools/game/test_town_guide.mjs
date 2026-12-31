@@ -1,0 +1,33 @@
+// Run in a disposable profile. Reload from a real save with the streets as the first scene.
+import { player, sleep } from './lib.mjs';
+const [port='9277',out='/tmp',size='384x692'] = process.argv.slice(2);
+const query = 'place=town&wear=casual&quality=low&locks=1';
+const g = await player({port,out,size:size.split('x').map(Number),query:query+'&fresh=1'});
+const {ok,ev,until,press} = g;
+await sleep(650);
+await until('window.__ready && !!window.__town',60000);
+ok('fresh street has no map or book',await ev("!__ward.game.compass?.map && !document.querySelector('#bBook:not([hidden])')"));
+await ev(`(()=>{
+  const G=__ward.game; G.unlock('all');
+  for (const id of ['striking','warding','embercraft','frostcraft','shaping','mending','will']) G.skills.set(id,40);
+  Object.assign(G.save.data.will.got,{map:1,sense:1}); G.save.write(); return 1;
+})()`);
+await sleep(500);
+await g.reload(query);
+await ev('window.G=__ward.game,1');
+ok('map restored',await until('G.compass?.map'));
+ok('daylight only',await ev("!__ward.twin.open && !G.fight.engaged && !performance.getEntriesByType('resource').some(r=>r.name.endsWith('/fight.js'))"));
+await sleep(600); await g.shot('streets_'+size);
+await ev(`window.mapImage=()=>document.querySelector('#map canvas').toDataURL(),window.homeMap=mapImage(),Object.assign(__ward.player.pos,{x:210.6,z:-636.6}),1`);
+await sleep(900);
+ok('hospital neighbourhood replaces home',await ev("mapImage()!==homeMap && document.querySelector('#map canvas').getContext('2d').getImageData(0,0,176,176).data.filter((v,i)=>i%4===3 && v>0).length>1500"));
+await g.shot('hospitalmap_'+size);
+await ev("G.will.toggle('map'),1");
+ok('fold',await until('!G.compass?.map'));
+await ev("G.will.toggle('map'),1");
+ok('unfold',await until('G.compass?.map'));
+ok('book',await press('#bBook') && await until('G.book?.isOpen'));
+await sleep(400); await press('#book [data-tab=spells]'); await sleep(400);
+await g.shot('streetbook_'+size);
+ok('spell preparation',await ev("G.prepare('heal_swirl') && G.isPrepared('heal_swirl')"));
+await g.end();

@@ -1,6 +1,7 @@
 // The town on foot (docs/WORLD.md): the streets of js/world with the hero in them. The shape of this description: js/places/index.js. Reality only: there is no other world here, so nothing can change over.
 import * as THREE from 'three';
-import { TREES, TILES, DOORS, ROADS, BLOCKS, frameOf } from '../../world/map.js';
+import { SOUTH, TREES, TILES, DOORS, ROADS, BLOCKS, frameOf } from '../../world/map.js';
+import { shopCount } from '../../world/houses.js';
 import { footprints } from '../../world/street.js';
 import { createTown } from '../../world/tiles.js';
 import { createSun } from '../../world/light.js';
@@ -15,6 +16,46 @@ import { now } from './now.js';
 const BOUNDS = { w: 640, d: 1800, h: 14, wall: 0.2 }, box = [-320, -900, 320, 900], { sin, cos, hypot, min, max, exp } = Math; let art = null, space = null, to = null;
 const JL = ROADS.jubilee.line, SHOPS = BLOCKS.find(b => b.kind === 'shops'), FRONT = (f => JL.near(f.x, f.z).d)(frameOf('jubilee', 1, (SHOPS.s0 + SHOPS.s1) / 2));
 export default {
+  streetMap(b) {
+    b.lineJoin = b.lineCap = 'round';
+    b.fillStyle = '#94bb94';
+    b.fillRect(SOUTH.west, SOUTH.back, SOUTH.east - SOUTH.west, 62);
+    for (const { line, hw } of Object.values(ROADS)) {
+      b.beginPath();
+      for (const [x, z] of line.P) b.lineTo(x, z);
+      b.strokeStyle = '#68898b'; b.lineWidth = hw * 2; b.stroke();
+    }
+    b.strokeStyle = '#f9e6b4'; b.lineWidth = 3;
+    b.beginPath(); b.moveTo(SOUTH.west, SOUTH.path); b.lineTo(SOUTH.east, SOUTH.path);
+    for (const q of BLOCKS) {
+      if (q.kind !== 'lane') continue;
+      const t = TILES.find(t => t.place === q.of);
+      if (!t) continue;
+      const f = frameOf(q.road, q.side, (q.s0 + q.s1) / 2, 0);
+      b.moveTo(f.x, f.z); b.lineTo(t.gate, SOUTH.path); b.lineTo(t.gate, SOUTH.gate);
+    }
+    b.stroke();
+    for (const t of TREES) {
+      b.fillStyle = t.kind === 'jac' ? '#917fa988' : '#48886488';
+      b.beginPath(); b.arc(t.x, t.z, 2, 0, 2 * Math.PI); b.fill();
+    }
+    // Keep the gap in the shopfronts, and the station forecourt.
+    b.fillStyle = '#865c4e';
+    for (const q of BLOCKS) {
+      if (q.kind !== 'shops' && q.kind !== 'station') continue;
+      const shops = q.kind === 'shops', width = shops ? (q.s1 - q.s0 - 6) / (shopCount + 1) : 16;
+      for (let i = 0; i <= (shops ? shopCount : 0); i++) {
+        if (i === 4) continue;
+        const f = frameOf(q.road, q.side, q.s0 + (shops ? 3 + width * (i + .5) : 32));
+        b.save(); b.translate(f.x, f.z); b.rotate(-f.yaw);
+        b.fillRect(-width / 2, shops ? -14 : -20, width - .5, 13); b.restore();
+      }
+    }
+    for (const f of footprints) {
+      b.save(); b.translate(f.x, f.z); b.rotate(-f.yaw);
+      b.fillStyle = '#355657'; b.fillRect(-f.w / 2, -f.d / 2, f.w, f.d); b.restore();
+    }
+  },
   id: 'town', title: 'The streets', bounds: BOUNDS, seed: 5, relight: false, first: null, map: null, sealed: true,
   rooms: { street: { box, cell: box, host: 'street', surface: 'stone', open: true } }, roomAt: () => 'street', groundAt: (x, z) => space ? space.groundAt(x, z) : floorAt(x, z),
   surfaceAt(x, z) { const q = street(x, z), v = q.v; return v < 0.2 || v > 2.55 && v < 4.25 ? 'stone' : v < 4.5 ? 'grass' : space?.near.floors.some(f => { const dx = x - f.x, dz = z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.hw && Math.abs(dx * f.s + dz * f.c) < f.hd; }) ? 'stone' : 'grass'; },
