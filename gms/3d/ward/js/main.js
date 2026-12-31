@@ -70,7 +70,7 @@ async function start() {
     lockError: () => hud.toast('Mouse look limited to the game window. Esc to release.'),
     onFire: () => game.fight.active && game.fight.attack(),
     isThird: () => rig.view === 'third', onStick: s => hud.stick(s), onAction: act });
-  const game = createGame({ quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), today: query.get('happen'), after: query.has('after') ? query.get('after') !== '0' : null });
+  const game = createGame({ toast: hud.toast, quality, rig, player, input: () => input, hud: hudRoot, surface, save, go, ahead: id => { loadPlace(id).catch(() => {}); }, quiet: crowd === 'off', story: () => !!(story?.running || story?.telling || story?.active), today: query.get('happen'), after: query.has('after') ? query.get('after') !== '0' : null });
   // a tap on a creature chooses it and, unless a fight is on, walks up to it; in a fight that takes a tap on the one already chosen
   const walk = createWalk({ surface, hud: hudRoot, rig, player, input, stage: () => travelling ? null : stage, people: () => folkNow(), thin: () => game.thin.open ? game.thin.at : null,
     foe: { before: () => game.fight.target, still: m => game.fight.target === m, of: (e, was) => !game.tapUsed(e) ? null : game.fight.target && (game.fight.target === was || !game.fight.engaged) ? game.fight.target : 'chosen' },

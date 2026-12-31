@@ -19,7 +19,7 @@ const make = (tag, cls, html = '', to = null) => { const e = document.createElem
 // on: { attack(), cast(i), hold(on), use(), learnt() -> ids, slot(i, id) }   look(dx, dy): a thumb that slides off a button turns the view
 const SLOT = ['spark_bolt', 'ice_shard', 'bubble_shield', 'heal_swirl']; let locks = () => true;
 export const spellIcon = id => svg(ICON[SPELL[id].icon] || '');
-export function createControls({ hud, on, look }) {
+export function createControls({ toast, hud, on, look }) {
   const root = document.documentElement, box = make('div', '', '', hud), life = make('div', '', '<i></i><b></b>', box), hurt = make('div', '', '', hud), fade = make('div', '', '', hud), tag = make('div', '', '<em></em><span></span><u><i></i></u>', box), note = make('div', '', '', hud), use = make('button', '', `${svg(ICON.broom)}<span></span><svg class="arc" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" pathLength="100"/></svg>`, hud);
   const toward = [0, 1, 2].map(() => ({ e: make('div', 'toward', svg('<path d="M3.500 4C10 5.500 16.500 8 21.500 12 16.500 16 10 18.500 3.500 20 7 15 7 9 3.500 4z"/>'), box), m: null, d: 0, on: false, hot: false, at: '' })); box.id = 'fight'; life.id = 'life'; hurt.id = 'hurt'; fade.id = 'fadeout'; tag.id = 'foe'; note.id = 'note'; use.id = 'bUse'; note.setAttribute('role', 'status'); box.hidden = use.hidden = tag.hidden = true;
   const hit = make('button', 'fb', svg(ICON.sword), box); hit.id = 'bHit'; hit.setAttribute('aria-label', 'Attack'); const slots = [0, 1, 2, 3].map(i => { const b = make('button', 'fb sp', `<s></s>${svg('')}`, box); b.id = 'bSp' + i; return b; }), pick = make('div', '', '', box); pick.id = 'learnt'; pick.hidden = true;
@@ -133,8 +133,15 @@ export function createControls({ hud, on, look }) {
     // the way out while there is something to put right as well: a smaller button of its own
     aside(m) { last.asideMore = !!m?.more && m.doors.length < 2; if (!m === other.hidden && (!m || last.aside === m.text)) return; other.hidden = !m; last.aside = m?.text; if (m) { other.querySelector('span').textContent = m.text; other.setAttribute('aria-label', m.text); } },
     // null, or { mode, text, moon 0..1, shown 0..1, near, k, first }: the button round it is there only while there is a use for it
+    glimpse(text) { toast(text, 3400); },
     will(m) {
-      if (last.will !== !!m) { last.will = !!m; moon.hidden = !m; } if (!m) { if (!wb.hidden) { wb.hidden = true; last.wmode = null; } return; } if (last.wmode !== m.mode) { last.wmode = m.mode; wb.hidden = !m.mode; moon.classList.toggle('press', !!m.mode); moon.classList.toggle('sun', m.mode === 'leave'); moon.classList.toggle('dark', m.mode === 'call'); if (m.mode) { wb.querySelector('span').textContent = m.text; wb.setAttribute('aria-label', m.text); wb.dataset.mode = m.mode; } if (m.first) { wb.classList.add('born'); setTimeout(() => wb.classList.remove('born'), 2600); } }
+      if (last.glimpse !== m?.hint) {
+        last.glimpse = m?.hint;
+        wb.classList.toggle('glimpse', !!m?.hint);
+        if (m?.mode) wb.setAttribute('aria-label', m.hint || m.text);
+      }
+      if (last.will !== !!m) { last.will = !!m; moon.hidden = !m; } if (!m) { if (!wb.hidden) { wb.hidden = true; last.wmode = null; } return; } if (last.wmode !== m.mode) { last.wmode = m.mode; wb.hidden = !m.mode; moon.classList.toggle('press', !!m.mode); moon.classList.toggle('sun', m.mode === 'leave'); moon.classList.toggle('dark', m.mode === 'call'); if (m.mode) { wb.querySelector('span').textContent = m.text; wb.setAttribute('aria-label', m.hint || m.text); wb.dataset.mode = m.mode; } }
+      if (m.first) { wb.classList.add('born'); setTimeout(() => wb.classList.remove('born'), 2600); }
       set('moon', slide, 'transform', `translateX(${(-27.4 * (1 - m.moon)).toFixed(1)}px)`); set('moonO', moon, 'opacity', (m.mode ? 1 : m.shown).toFixed(2)); if (last.near !== m.near) moon.classList.toggle('near', last.near = m.near); set('willK', wb.lastElementChild.firstElementChild, 'strokeDashoffset', String(100 - Math.round(m.k * 100)));
     },
     // which buttons there are: has(name). born: one more, with a flourish

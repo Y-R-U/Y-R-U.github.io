@@ -19,7 +19,7 @@ if (await part1('steps')) {
   ok('a new hero has none of it', await ev(`['read','stay','hold','call','leave'].every(s=>!${G}.will.has(s))`)); await ev(`${G}.episode.auto=false,1`); let shut = true;
   for (const [i, s] of STEP.entries()) {
     await learn(L[s].level - 1); await to('magic'); await rest(); await ev(`${G}.fight.mobs.clear(),1`); await sleep(9500); shut = !(await ev(`${G}.will.has('${s}')`)); ok(`${s}: shut at Will ${L[s].level - 1}`, shut);
-    if (s === 'stay') ok('no way back by choice yet', await step() === null);
+    if (s === 'stay') ok('no way back by choice yet', !await ev(G+'.will.mode'));
     await rest(); if (await ev(`__ward.twin.world`) !== 'magic') await to('magic'); await learn(L[s].level); ok(`${s}: open at Will ${L[s].level}`, await news(s)); await until(`document.querySelector('#note').className==='on'&&!document.querySelector('#note').textContent.startsWith('Will')&&document.querySelector('#note').textContent.startsWith('New')`, 9000); console.log('     says:', await ev(`document.querySelector('#note').textContent`)); if (i === 0) await sleep(700); await g.shot(`will_${size}_news_${s}`); const n = await ev(`Object.keys(${G}.will).length&&${G}.ui.waiting`); ok('nothing else is queued', n === 0, n);
     await rest(); await ev(`${G}.episode.auto=false,1`); await to('real');
   }
@@ -66,5 +66,20 @@ if (await part1('save')) {
 
 if (await part1('book')) {
   await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,stay:1,hold:1}),1`); await to('magic'); await ev(`${G}.book.open('skills','will'),1`); await sleep(400); const l = await ev(`[...document.querySelectorAll('.page.will li')].map(e=>(e.className+' '+e.innerText).replace(/\\s+/g,' '))`); console.log(l.join('\n')); ok('the page tells what is known and nothing more', l.some(t => t.startsWith('got') && t.includes('Not yet')) && !l.some(t => /Go over|arrow|small map/.test(t))); await ev(`document.querySelector('.page.will ol').scrollIntoView(),1`); await g.shot(`will_${size}_book`); await ev(`${G}.book.close(),1`);
+}
+if (part === 'preview' && await part1('preview')) {
+  const hero = l => ev(`['striking','warding','embercraft','frostcraft','shaping','mending'].forEach(id=>${G}.skills.set(id,${l})),1`);
+  await learn(4); await to('magic'); await rest();
+  await until("document.querySelector('#bWill.glimpse')!==null", 9000);
+  await press(B); ok('light hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 5')"));
+  await learn(9); await to('real'); await rest(); await hero(10);
+  await until("document.querySelector('#bBook.glimpse')!==null && document.querySelector('#bWill.glimpse')!==null", 9000);
+  await press(B); ok('dark hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 12')"));
+  await press('#bBook'); await sleep(350);
+  ok('book hint', await ev("!__ward.game.paused && document.querySelector('#toast').textContent.includes('level 13')"));
+  await g.shot('preview_'+size);
+  await hero(13); await sleep(200); await press('#bBook');
+  ok('book opens in daylight', await ev("__ward.game.paused && __ward.game.book.isOpen && __ward.twin.world==='real'"));
+  await press('#book [data-close]'); ok('resumes', await ev('!__ward.game.paused'));
 }
 await g.end();

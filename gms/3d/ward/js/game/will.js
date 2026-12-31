@@ -16,6 +16,9 @@ export function createWill({ save, skills, episode, thin, player, fight, ui, sto
   const D = save.data, W = D.will ||= { got: Object.fromEntries(Object.keys(OLD).filter(s => skills.level('will') >= OLD[s]).map(s => [s, 1])), hold: 0, call: 0, quiet: 1 };
   // over: how often the world has changed. Whoever has been over there before this was counted has seen enough
   W.over ??= skills.xp('will') > 0 ? 99 : 0; if (W.over >= L.near) W.near ??= 1; if (W.over >= L.haze) W.haze ??= 1;
+  const hints = { leave: `I can sense daylight, but I can’t get back on my own yet. Requires Will ${L.stay.level}.`,
+    call: `I can feel the dark just beyond reach. I’ll need Will ${L.call.level} to cross on my own.` };
+  let preview = null;
   let twin = null, mode = null, act = null, k = 0, gap = 2, chat = 0, moon = 0, shown = 0, show = 0, going = false;
   const has = s => s === 'leave' ? !!(W.got.leave || W.got.stay) : !!W.got[s], calm = () => { const f = fight(); return !f.engaged && !f.down && f.calm > L.leave.calm; }, most = () => L.hold.most * (has('firm') ? L.firm.most : 1);
   // hands: they are full, which only matters for going
@@ -47,11 +50,11 @@ export function createWill({ save, skills, episode, thin, player, fight, ui, sto
     pages: () => [...(W.near ? [{ level: 1, text: 'You notice when a change is near', more: 'Your ears go first' }] : []), ...(W.haze ? [{ level: 1, text: 'Thin places', more: 'Where the air trembles. Stand in it and see' }] : []), ...STEPS.map(s => has(s) ? { level: Math.min(L[s].level, skills.level('will')), text: PAGE[s][0], more: PAGE[s][1], id: s } : { level: L[s].level, text: SHUT, stuck: true })],
     // the arrow and the map can be put away
     shows: s => has(s) && !(W.off || {})[s], toggle(s) { const o = W.off ||= {}; if (o[s]) delete o[s]; else o[s] = 1; save.write(); },
-    press(on) { if (!on) return letGo(); if (act || !mode) return false; if (mode === 'hold' && !episode.keep(true)) return false; act = mode; k = 0; sound('target'); return true; },
+    press(on) { if (!on) return letGo(); if (preview) { ui.glimpse(hints[preview]); return false; } if (act || !mode) return false; if (mode === 'hold' && !episode.keep(true)) return false; act = mode; k = 0; sound('target'); return true; },
     // without a finger: at once, or for as long as it lasts
-    tap() { if (mode === 'hold') return api.press(true); if (mode) go(mode === 'call' ? 'magic' : 'real'); },
+    tap() { if (preview) return ui.glimpse(hints[preview]); if (mode === 'hold') return api.press(true); if (mode) go(mode === 'call' ? 'magic' : 'real'); },
     said(text = '') { chat = Math.max(chat, 2.6, 1.4 + text.length * 0.06); },
-    enter(s) { twin = s.twin; act = mode = null; k = shown = 0; going = false; chat = 0; }, leave() { act = mode = twin = null; shown = 0; ui.will(null); },
+    enter(s) { twin = s.twin; preview = act = mode = null; k = shown = 0; going = false; chat = 0; }, leave() { preview = act = mode = twin = null; shown = 0; ui.will(null); },
     onSwitch(ev) {
       act = null; k = 0; if (ev.phase === 'start' && ev.to === 'magic') { W.over++; if (W.over >= L.near && !W.near) W.near = 2; }
       if (ev.phase === 'end' && ev.to === 'real') { W.call = D.clock + (has('firm') ? L.firm.cool : L.call.cool); if (W.over >= L.haze) W.haze = 1; }
@@ -62,7 +65,11 @@ export function createWill({ save, skills, episode, thin, player, fight, ui, sto
       mode = act || wants(busy, hands);
       const real = twin.world === 'real', left = has('read') && !(real && api.plain) && !twin.switching && !story() && thin.allowed ? episode.left : null, to = left === null ? 0 : Math.min(1, Math.max(0, 1 - left / L.read.far[real ? 0 : 1])), on = to > 0 || show > 0 && !twin.switching; show -= dt;
       moon += (to - moon) * (1 - Math.exp(-dt * (shown < 0.05 ? 60 : 3))); shown += ((on ? 1 : 0) - shown) * (1 - Math.exp(-dt * (twin.switching ? 12 : 2.5)));
-      ui.will(mode || shown > 0.02 ? { mode, text: LABEL[mode], moon, shown, real, near: to > 0.85, k, first: !!mode && !W[mode + 'Met'] && !!(W[mode + 'Met'] = 1) } : null);
+      // A glimpse never enters the action state or consumes the first-use animation.
+      const next = real ? 'call' : 'leave';
+      preview = !mode && !has(next) && skills.level('will') >= L.glimpse[next] && (real ? base(busy) && !hands && !talking() : may(next, busy, hands)) ? next : null;
+      const visible = mode || preview;
+      ui.will(visible || shown > 0.02 ? { mode: visible, hint: hints[preview], text: LABEL[visible], moon, shown, real, near: to > 0.85, k, first: !!mode && !W[mode + 'Met'] && !!(W[mode + 'Met'] = 1) } : null);
     },
   };
   return api;

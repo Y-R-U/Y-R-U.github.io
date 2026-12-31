@@ -1,4 +1,4 @@
-// The book: skills, spells and inventory. One button opens it, only in the magical world; time stands still while it is open.
+// The book: skills, spells and inventory. One button opens it, later in daylight too; time stands still while it is open.
 import { SKILLS, TABLE, MAX } from '../game/skills.js';
 import { heroLevel } from '../game/level.js';
 import { routeHint, SITE_LEVEL, DOCKS_LEVEL } from '../game/reach.js';
@@ -138,11 +138,22 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     root.innerHTML = `<nav role="tablist">${[['skills', 'Skills'], ['spells', 'Spells'], ['pockets', 'Inventory'], ...trading ? [['shop', 'The crate']] : []].map(([id, t]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${tab === id}">${t}</button>`).join('')}<button type="button" class="x" data-close aria-label="Close the book">${icon(ART.close)}</button></nav><div class="body ${tab}">${body}</div>`; if (at) root.querySelector('.body').scrollTop = at;
     if (tab === 'pockets' || tab === 'shop') illustrate(root);
   }
+  const day = TUNE.dayBook, hint = `I can sense the pages here, but they won’t open in daylight until character level ${day.level}.`;
   const api = {
     get isOpen() { return !root.hidden; }, button: b,
-    open(t = null, s = null) { if (b.hidden) return false; updateBadge(); trading = t === 'shop'; if (t) tab = t; else if (tab === 'shop') tab = 'pockets'; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
+    open(t = null, s = null) { if (b.hidden) return false;
+      if (b.classList.contains('glimpse')) { game.ui.glimpse(hint); return false; }
+      updateBadge(); trading = t === 'shop'; if (t) tab = t; else if (tab === 'shop') tab = 'pockets'; skill = s; root.hidden = false; draw(); onOpen(true); sound('book:open'); return true; },
     close(quietly = false) { if (root.hidden) return; pack.dismiss(); root.hidden = true; onOpen(false); if (!quietly) sound('book:close'); },
-    show(yes) { badge.hidden = b.hidden = !yes; if (yes) updateBadge(); dot(); if (!yes) api.close(true); }, news(id) { updateBadge(); news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
+    daylight(allowed) {
+      const level = allowed ? score() / 100 : 0;
+      const visible = level >= day.glimpse, locked = visible && level < day.level;
+      if (b.hidden === visible || locked !== b.classList.contains('glimpse')) api.show(visible, locked);
+    },
+    show(yes, locked = false) {
+      b.classList.toggle('glimpse', locked);
+      b.setAttribute('aria-label', locked ? hint : 'Your book: skills, spells, inventory');
+      badge.hidden = b.hidden = !yes; if (yes) updateBadge(); dot(); if (!yes) api.close(true); }, news(id) { updateBadge(); news[id] = 1; dot(); }, refresh() { if (api.isOpen) draw(true); },
   };
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';

@@ -70,3 +70,16 @@ html.fainting #hud > *:not(#line) { opacity: 0 !important; pointer-events: none 
 #ways .locked svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2; }
 #ways .routeHint { display:block; padding-top:6px; color:#cfdcef; font:13px/1.4 system-ui; }
 #ways .routeHint[hidden] { display:none; }
+
+/* A glimpse still accepts a tap for its hint. */
+#hud #bBook.glimpse, #hud #bWill.glimpse { opacity: .78; filter: saturate(.45); }
+#bBook.glimpse i { display: none; }
+#hud button.glimpse::after {
+  content: ''; position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px;
+  border-radius: 50%; border: 1px solid #ebd096;
+  background: #262334 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23ffe5a8' stroke-width='2' d='M7 10V7a3 3 0 0 1 6 0v3'/%3E%3Crect fill='%23ffe5a8' x='5' y='9' width='10' height='7' rx='2'/%3E%3C/svg%3E") center/contain;
+}
+#hud:has(.glimpse) #toast:not(.movement) { top: calc(var(--t) + 94px); max-width: min(420px, 76vw); }
+@media (orientation: portrait) {
+  #hud:has(.glimpse) #toast:not(.movement) { left: 58%; max-width: 72vw; }
+}
