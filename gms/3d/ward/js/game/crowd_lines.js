@@ -4,6 +4,7 @@
 //   ring: into the telephone    told: to his face    fair: talked to while they wait    off: talked round    here: they are at the door    gone: he went out before they came
 export const REACT = {
   mum: {
+    daylight: ["I was going to glue that after tea.", "Do that again, love. Slowly this time."],
     1: ["Oh! Oh, my heart. It's me, love. It's only Mum.", 'Stop, stop, stop. There. Look at me. Hello.', "I've dropped the tea towel. That's all. I'm fine. Are you fine?"],
     2: ["That's twice I've called your name. You looked straight through me.", 'Your hands are shaking. So are mine. Look at us.', "Sit with me a minute. The washing-up isn't going anywhere.", 'What were you shouting at, love? I looked. I did look.'],
     3: ["I can't keep doing this. No, I can. I just need to stand here first.", "I was behind the door. I didn't know whether to come in. In my own house.", "I don't mind the mess. I've never minded the mess. It's your face.", "Don't tidy. Please don't tidy. Just be here for a second."],
@@ -21,6 +22,7 @@ export const REACT = {
     left: ["They were lovely. He wiped his feet twice. Stay like this a while, will you?", "Off they go. I've waved. I don't know why I waved."],
   },
   dad: {
+    daylight: ["Right. I’ll put the toolbox away, then.", "Can you do that with the guttering?"],
     1: ["Whoa. Whoa, mate. It's Dad. Easy.", 'Right. I nearly went through the ceiling, there.', 'Hang on. Hang on. Is it over? It\'s over.'],
     2: ['Look at me, mate. How many fingers? No, I\'m not joking.', "That was a long one. I was counting. I don't know why I count.", "I'm going to stand here for a bit. You carry on. I'm just standing."],
     3: ["No. Enough, now. Put it down. I don't care what it is.", "Your mum's in there crying. I can fix a chair. I can't fix that.", "I've said it's fine. I've said it every time. It isn't fine.", "You put it all back very nicely. I still saw it, mate."],
@@ -39,6 +41,7 @@ export const REACT = {
     left: ["Nice pair. He liked the lampshade. I've always said it's a good lampshade.", "They've gone. I said sorry for the bother. She said, what bother?"],
   },
   nurse: {
+    daylight: ["I’d just put in a maintenance request for that."],
     1: ["Hey, hey. It's Nina. You're on the ward. Nobody's going to touch you.", "Okay. Breathe out. That's it. I'll do it too."],
     2: ["That's not the first one this shift, is it? I'm going to stay where I can see you.", "I'm not writing yet. Look. Pen's in my pocket. Talk to me.", 'Come away from the beds for me. This way. Thank you.'],
     3: ["No. Stop there, please. Frank's behind me, and he's eighty-one.", "I'm on your side. I'm also on the side of everybody in those beds.", "I know you tidied up. I saw. Priya's still shaking."],
@@ -55,47 +58,57 @@ export const REACT = {
     whypark: ['Somebody rang from outside. They said you looked lost. They were nice about it.'],
   },
   doctor: {
+    daylight: ["Would you mind showing me how you did that?"],
     1: ["It's stopped. You're here. Take all the time you want."],
     2: ['I would rather hear about it than guess. Whenever you are ready.', "I was in the middle of a sentence. It can wait. It wasn't a good one."],
     3: ["This is hard on you. It's also hard on the people in this room. I have to look after both.", 'I am worried. I would like you to know that, because I say it very calmly.'],
     ask2: ["I'm going to stay close by. I walk very slowly anyway."], ask3: ["We need to do something differently. I don't yet know what. That's an honest answer."],
   },
   frank: {
+    daylight: ["Good. Now do my knee."],
     1: ['Oh! Oh, dear. Is it a fire?'], 2: ["Is it the war? It's not the war. Joan, tell me it's not the war.", "I've got my blanket. I'm all right. I've got my blanket."],
     3: ["Please don't. Please. I can't get up, you see.", 'Nurse? Nurse, could I sleep somewhere else tonight?'],
     ask2: ["You're the nice one, aren't you? You were nice at breakfast."], ask3: ["I'm not looking at you. I'm only looking at the ceiling. It's a very good ceiling."],
   },
   visitor: {
+    daylight: ["Did you see that? Please tell me you saw that."],
     1: ["Good grief! I've got wool everywhere.", 'Darling. Darling! You were miles away.'],
     2: ["He's eighty-one, love. He thinks it's an air raid. Hold on to that, will you?", "Come here. You're white as a sheet. I should know, I've ironed enough of them."],
     3: ["That's it. I've had enough. I come here for peace and custard creams.", "I'm fond of you, darling. I'm going to be fond of you from over here."],
     ask2: ["I'm not upset. I've stitched my cardigan to the chair, that's all."], ask3: ["Not just now, darling. I'm counting to ten. I'm on forty."],
   },
   priya: {
+    daylight: ["I was looking straight at your hands."],
     1: ['No, no, no. Okay. Okay. It was the chair. It was only the chair.'], 2: ['Could you not stand behind me? Sorry. Could you just not?', "Does it hurt, when that happens? It looks like it hurts."],
     3: ["I came here to feel safe. I don't. I'm sorry. I don't.", 'Can somebody pull the curtain? All the way, please.'],
     ask2: ["I get it. I do. I just get it with my knees up."], ask3: ['Please ask me tomorrow.'],
   },
   gardener: {
+    daylight: ["And here I am, doing things the long way.", "Any chance you could come back after the next storm?"],
     1: ['Steady! Steady on. You gave me a turn.', "Who are you shouting at? There's only me and the ducks."],
     2: ['Sit down before you fall down. That bench. I will stand.', 'I have seen men do that. They did not know they did it either. You all right?', 'Is there somebody I can ring? I have a telephone. It has a cord.'],
     3: ['There were children here. They have gone home now.', 'I am not cross about the roses. Look at my hands. They are not cross.', 'I put things back every day. I did not think I would be this tired of it.'],
     ask2: ['I am keeping an eye. That is all. I keep an eye on everything here.'], ask3: ['Go home, eh? Somebody will be wondering.'],
     ring: ['Yes. The park. No, nobody is hurt. Somebody ought to come, all the same.'], told: ['The lady with the dog rang the police. Then she asked me to. So that is two of us.'], fair: ['I will wait with you. I have waited for worse.'], off: ['I have told them it was the wind. Funny sort of wind.'], here: ['That will be them. Mind the edges, all of you.'], gone: ['The police were here. They wiped their feet. You had gone.'], left: ['Gone again. Good. He was standing on the thyme.'],
   },
-  kel: { 1: ['Oi oi! You all right there?'], 2: ["Jo. Jo, leave the tea."], 3: ["We'll be in the van. We'll be in the van with the doors shut."], ask2: ['You want to see somebody about that, mate. I mean it nicely.'], ask3: ['Not today, pal.'],
+  kel: {
+    daylight: ["Didn’t even need the ute."], 1: ['Oi oi! You all right there?'], 2: ["Jo. Jo, leave the tea."], 3: ["We'll be in the van. We'll be in the van with the doors shut."], ask2: ['You want to see somebody about that, mate. I mean it nicely.'], ask3: ['Not today, pal.'],
     ring: ["Yeah, hello. The hole on the main road. No, not the hole. There's somebody in a bad way."], told: ["I've rung somebody for you, mate. I'd want somebody to ring for me."], fair: ['Stay out of the hole till they come, eh?'], off: ["I've told them you've come round. You have, haven't you?"], here: ['There they are. Mind the cones, officer.'], gone: ['Somebody came for you. They got a ticket.'], left: ["That's him off. Didn't even look at the hole. Nobody looks at the hole."] },
   nell: {
+    daylight: ["How am I meant to write that up?"],
     1: ['Mind the freight, mate. I just counted that.'], 2: ['Gus, stop the crane. Have a look down here.'], 3: ['Everybody off the wharf. Now.'],
     noise: ['What went over?'], ask2: ['Forget the cargo. Are you all right?'], ask3: ['Give us a bit of room, will you?'],
     ring: ['Harbour Road, berth nine. Can you send somebody down here?'], told: ['Help is coming. Stay away from the edge.'],
     fair: ['Give them a minute to get through the gate.'], off: ['I rang back. They know you are all right.'],
   },
-  gus: { 1: ['That had a fragile sticker on it.'], 2: ['Nell, I reckon we should knock off.'], 3: ['I am getting behind the truck.'], ask2: ['Need a hand there?'], ask3: ['Not just now, mate.'] },
-  nev: { 1: ["Whoa. Whoa, there. Was that you or the scaffold?", "Steady on, mate. I had my eyes shut and I still saw that."], 2: ["I'm going to stand over here for a bit. By the big door.", "Thirty years on sites. I've not seen anybody argue with a cement bag like that."], 3: ["No. No, I'm getting my bag. I've got a wife, and she likes me."], noise: ["You all right in there? That didn't sound like the building."],
+  gus: {
+    daylight: ["Do you do outboards?"], 1: ['That had a fragile sticker on it.'], 2: ['Nell, I reckon we should knock off.'], 3: ['I am getting behind the truck.'], ask2: ['Need a hand there?'], ask3: ['Not just now, mate.'] },
+  nev: {
+    daylight: ["What do you charge an hour?"], 1: ["Whoa. Whoa, there. Was that you or the scaffold?", "Steady on, mate. I had my eyes shut and I still saw that."], 2: ["I'm going to stand over here for a bit. By the big door.", "Thirty years on sites. I've not seen anybody argue with a cement bag like that."], 3: ["No. No, I'm getting my bag. I've got a wife, and she likes me."], noise: ["You all right in there? That didn't sound like the building."],
     ask2: ["Is there somebody at home for you, mate? I'd ring them. I would."], ask3: ["You stay that side. I'll stay this side. That's fair on both of us."],
     ring: ["Hello, love. The flats behind the roadworks. No, they're not finished. There's a young person here who isn't well."], told: ["I've rung somebody, mate. You'd have done it for me."], fair: ["Sit on the good bags. We'll wait together."], off: ["I told them it's passed. It has, hasn't it? You've got your colour back."], here: ["That's them. Mind the gate, it sticks."], gone: ["Somebody came for you. They had to climb over the sand."], left: ["That's them gone. They asked when we'd be finished. Everybody asks."] },
-  jo: { 1: ['What was that? Was that you?'], 2: ['Do you need us to ring somebody?'], 3: ["Kel. I don't like it. I'm not being funny. I don't like it."], ask2: ['Have my tea. Go on. You look like you need it.'], ask3: ["Could you stay over there? Thanks. Sorry."] },
+  jo: {
+    daylight: ["I’ll put that down as a two-person job."], 1: ['What was that? Was that you?'], 2: ['Do you need us to ring somebody?'], 3: ["Kel. I don't like it. I'm not being funny. I don't like it."], ask2: ['Have my tea. Go on. You look like you need it.'], ask3: ["Could you stay over there? Thanks. Sorry."] },
   sergeant: {
     arrive: ["Evening, all. Hello, love. Shall we go somewhere with a kettle?", "Hello again. No hurry. Coat, shoes, and then you can tell me about it, or not."], goes: ["Mind the step. Say goodnight to everybody."],
     seen: ["It's only me, love. Stay where you are. I'm slower than I look.", "There you are. I've come the long way round. I like the long way round."], arm: ["Shall we? Take my arm. It's icy. It isn't, but take it anyway.", "Ready when you are. I've never yet missed a kettle."],
@@ -108,16 +121,19 @@ export const REACT = {
     goesout: ["It's just along the path. I counted it. I count things.", "I've left the heater on. And the radio. And the door open, actually."], look: ["Oh. You're all right. That's good, isn't it? I'll write down: all right.", "So you're fine? Brilliant. I'll go and be somewhere else, then."], ask: ["Are you okay? Sarge says always ask that first. I asked it third.", "I'm not nervous. This is my ordinary face."] },
   // strangers. pass: a word in passing
   lady: {
+    daylight: ["I thought that was a goner."],
     1: ["Oh! Biscuit, sit. Sit. It's only a man having a think.", "Goodness. Are you all right over there?"], 2: ["We'll just stay over here, if you don't mind. He's a nervous dog. So am I.", "It's all right, Biscuit. He isn't cross with you. I don't think he knows we're here."],
     3: ["Come on, Biscuit. Come on. Home. Now, there's a good boy.", "I'm not angry. I'm only shaking. It'll stop in a minute."], ask2: ["He'll come round. He needs a minute, and then he needs a sausage."], ask3: ["Please stay over there, dear. Just for now. He's got his ears down."],
     pass: ["Afternoon. This is Biscuit. He'd like to know if you've eaten recently, and where.", "Lovely day. He's walked past nine trees and written to all of them.", "He pulls. I tell people I'm walking him. We both know."],
   },
   moss: {
+    daylight: ["You were over there. I saw you."],
     1: ["Hoy! You all right down there?", "That was a noise. Was that you, or a tree?"], 2: ["I'll stop here, I think. Nothing personal. You just sit down a minute.", "Put the stick down, mate. There's nobody here but us and the ants."], 3: ["We're going back to the car. I'm going to walk backwards for a bit, if it's all the same to you.", "That's enough, now. You frightened her. You frightened me, and I've been in a brass band."],
     ask2: ["Got water? Have some water. I'll roll it over to you."], ask3: ["No nearer, eh? There's a good man."], ring: ["Hello? I've got one bar. Mulga Creek, the walking track. No, nobody's hurt. He's not well."], told: ["I've rung somebody! They're coming up the track! I'm staying just here!"], fair: ["Take your time. I've got a flask and nowhere to be."], off: ["I've told them it's all right! It is all right, isn't it?"], here: ["Over here! He's here! Mind the roots!"], left: ["Well. That's that. Mind how you go, eh?"],
     pass: ["G'day. Mind the third step at the bridge. It minds you.", "Forty minutes to the lookout. It said that forty minutes ago as well.", "You haven't seen a hat? Green. It went off on its own."],
   },
   fern: {
+    daylight: ["That little flash. Was that you?"],
     1: ["Hello? Are you talking to us?", "Whoa. Okay. That made me jump."], 2: ["I'm going to stand behind this tree. It's not much of a tree. It's the thought.", "It's okay. It's okay. Do you know where you are?"], 3: ["I don't like it. I'm sorry. I really don't like it.", "Please stop now. Look, all the birds have gone."],
     ask2: ["Is there somebody at home we can tell?"], ask3: ["Could you stay there? Just there is good."], ring: ["Hi. Yes. The creek walk. There's a man, and I think he needs somebody. No, somebody nice."], told: ["I've rung for someone to come! You're not in trouble! Just stay on the path!"], fair: ["We'll wait with you. From here. But we'll wait."], off: ["I rang them back! I said you'd found your feet!"], here: ["That's them. He's by the track! He's been very polite, actually!"], left: ["They've gone back. Will you be all right? Say if you won't."],
     pass: ["Hi! There's a lyrebird up there doing a car alarm. It's very good.", "Have you been to the top? Don't tell me. I want it to be my own disappointment.", "Is it far? It's always far, isn't it?"],

@@ -45,8 +45,7 @@ await g.shot('mend_'+size);
 await ev(`(()=>{
   const p=__ward.player.pos,y=Math.atan2(target.x-p.x,target.z-p.z);
   const npc=(label,yaw)=>({label,def:p,o:{visible:true,rotation:{y:yaw}}});
-  Object.defineProperty(G.after,'crowd',{configurable:true,value:{list:[npc('Away',y+Math.PI),npc('Watching',y)]}});
-  G.on('say',q=>{if(q.group==='daylight')window.witness=q.who});
+  Object.defineProperty(G.after,'crowd',{configurable:true,value:{sawRepair(n){window.witness=n.label;return true},list:[npc('Away',y+Math.PI),npc('Watching',y)]}});
   return 1;
 })()`);
 await ev("window.before=G.skills.xp('mending'),window.tidies=0,G.on('tidy',()=>tidies++),1");

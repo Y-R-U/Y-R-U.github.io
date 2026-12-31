@@ -1,4 +1,4 @@
-// node tools/game/test_react.mjs [port] [outDir] [part] [portrait|landscape]   parts: home | crew | calm | path (place as fifth word: park, road, bush) | ward | out | mercy | scene | early | visit | cost     what people do after an episode, and what comes of it.
+// node tools/game/test_react.mjs [port] [outDir] [part] [portrait|landscape]   parts: repair | home | crew | calm | path (place as fifth word: park, road, bush) | ward | out | mercy | scene | early | visit | cost     what people do after an episode, and what comes of it.
 // The world is changed by the game's own switch; the blows are dealt here. How often, in hours of play, is measured by sim_react.mjs
 import { open, sleep } from '../story/lib.mjs';
 const [port = '9261', out = '.', part = 'home', way = 'portrait', where = 'park'] = process.argv.slice(2), g = await open({ port, out, who: 'man', way, tag: `react_${part}${part === 'path' ? '_' + where : ''}_${way}`, dpr: 1 }), { ev, until, ok, shot, play } = g, W = '__ward', G = `${W}.game`, C = `${G}.after.crowd`, S = `${W}.story`;
@@ -10,7 +10,39 @@ const episode = async (ids, { at = null } = {}) => { if (at) await ev(`${W}.pose
 const people = () => J(`${C}?.list.map(n=>({id:n.id,d:+Math.hypot(n.def.x-${W}.player.pos.x,n.def.z-${W}.player.pos.z).toFixed(2),act:n.crowd.act,k:+n.crowd.k.toFixed(2),taken:!!n.taken,mood:n.mood,moving:n.path.length>0,level:${C}.level(n.id),x:+n.def.x.toFixed(2),z:+n.def.z.toFixed(2),turned:+Math.abs(Math.atan2(Math.sin(n.o.rotation.y-Math.atan2(${W}.player.pos.x-n.def.x,${W}.player.pos.z-n.def.z)),Math.cos(n.o.rotation.y-Math.atan2(${W}.player.pos.x-n.def.x,${W}.player.pos.z-n.def.z)))).toFixed(2)}))`);
 const face = who => ev(`(()=>{const n=${C}.list.find(n=>n.id==='${who}'),p=${W}.player.pos;${W}.rig.yaw=Math.atan2(p.x-n.def.x,p.z-n.def.z);${W}.rig.pitch=-0.12;${W}.rig.snap()})()`), tidy = () => ev(`(()=>{for(const e of ${W}.twin.sim.list())if(e.step)${W}.twin.repair(e.id,'player',true)})()`), heat = v => ev(`(()=>{${C}.level('mum');const p=${C}.places['${part === 'ward' ? 'ward' : 'home'}'];p.heat=${v};for(const n of ${C}.list)p.who[n.id]=${v};return 1})()`), quiet = () => until(`!${C}.busy&&!${G}.after.waiting`, 100000);
 const HOME = { x: -2.2, z: -4.3, yaw: 0.6, pitch: -0.1 }, WARD = { x: 0.2, z: -0.6, yaw: 1.4, pitch: -0.1 };
-if (part === 'home' || part === 'ward') {
+if (part === 'repair') {
+  await start('home');
+  ok('parents present',await until(`${C}?.list.length===2`,10000));
+  await ev(`(()=>{
+    const w=__ward,G=w.game;
+    for(const s of ['striking','mending','shaping','warding','embercraft']) G.skills.set(s,20);
+    window.comments=[]; G.on('say',q=>{if(q.group==='daylight')comments.push(q)});
+    window.arrange=who=>{
+      const t=w.twin; t.repairAll('debug'); t.hit('gardenchair1',999,{x:0,z:1},'test'); t.settle();
+      const e=t.sim.get('gardenchair1'), a=4.5;
+      w.pose({x:e.x+3*Math.sin(a),z:e.z+3*Math.cos(a),yaw:a,pitch:-.32});
+      const f=G.family();
+      for (const n of G.after.crowd.list) {
+        const angle=a+(n.id===who ? .43 : -.43);
+        f.pose(n,'stand',undefined,true);
+        f.place(n,e.x+2.25*Math.sin(angle),e.z+2.25*Math.cos(angle),angle+(n.id===who?Math.PI:0));
+        n.next=1e5; n.gaze=null; n.stare=0;
+      }
+      G.ui.hush(); G.save.data.mendReady=G.save.data.mendRemark=0;
+    };
+  })()`);
+  for (const who of ['mum','dad']) {
+    await ev(`arrange('${who}')`);
+    ok('in range',await until(`${G}.offer?.text==='Mend' && !${G}.ui.speaking`,8000),await ev(`${G}.offer?.text`));
+    await ev("dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));1");
+    await sleep(350);
+    const last=await J('comments.at(-1)');
+    ok(who+' saw it',last?.who.toLowerCase()===who,last);
+    ok('talking',await ev(`!!${G}.family().of('${who}').mouth`));
+    await shot(who);
+    await sleep(4400);
+  }
+} else if (part === 'home' || part === 'ward') {
   const home = part === 'home', spot = home ? HOME : WARD, who = home ? 'mum' : 'nurse', mess = home ? ['chair1', 'stool1', 'houseplant1'] : ['chair1', 'bins', 'plant']; await start(part); listen();
   for (const [n, v] of [[1, 0], [2, 2.4], [3, 6]]) {
     if (v) await heat(v); const n0 = heard.length; await ev(`${W}.player.hold=false`); await episode(mess, { at: spot }); const first = await people(); await sleep(250); await face(who); await shot(`${n}a`); await sleep(1500); await shot(`${n}b`); await sleep(1800); const l = await people(), near = l.filter(q => q.taken); ok(`stage ${n}: nobody goes on as before`, near.length >= (home ? 1 : 4), l); ok('they face him or sit or lie', near.every(q => q.turned < 0.5 || q.moving || ['frank', 'visitor', 'priya'].includes(q.id) || q.d > 3), near.map(q => [q.id, q.turned])); ok('somebody starts', first.some(q => q.act), first.map(q => [q.id, q.act])); ok('it is the stage it should be', Math.max(...l.map(q => q.level)) === n, l.map(q => q.level)); ok('somebody says so within ten seconds', heard.length > n0 || !!(await until("document.querySelector('#line').classList.contains('on')", 6000)), heard.slice(n0)); await face(who); await sleep(900); await shot(`${n}c`); if (n === 3 && !home) { await sleep(2500); const v1 = (await people()).find(q => q.id === 'visitor'); ok('Joan has had enough and got up', Math.hypot(v1.x + 2.94, v1.z + 1.25) > 1, v1); await face('visitor'); await shot('3joan'); }

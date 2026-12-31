@@ -173,10 +173,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
     sound('cast', { id: repairSpell.id });
     pops.mend(at,rig.camera,size.w,size.h);
     tell('tidy',id); episode.lull(); tidied = 0;
-    if (witness) {
-      D.mendRemark = D.clock + 60;
-      game.say(witness.label, 'Hang on. You were standing over there.', 'daylight', 0);
-    }
+    if (witness && crowd.sawRepair(witness)) D.mendRemark = D.clock + 60;
     save.write();
   }
   // Store one use of each spell in daylight. The normal spell engine owns the

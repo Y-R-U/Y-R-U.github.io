@@ -59,7 +59,7 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
   function line(who, kind) { const l = REACT[who]?.[kind]; if (!l) return null; const k = who + ':' + kind, i = (said[k] ?? -1) + 1; said[k] = i; return l[i % l.length]; }
   function say(n, kind, delay = 0, then = null) { const text = REACT[n.id]?.[kind] && kind; if (text) queue.push({ n, kind, at: t + delay, then }); else then?.(); }
   function speak(o) {
-    const n = o.n, text = line(n.id, o.kind), s = Math.max(2.6, 1.4 + text.length * 0.06), from = t; hush(); game.say(n.label === 'Gardener' && game.save.data.story?.walks?.done?.merv ? 'Merv' : n.label, text, 'react', 0); mute = t + s; speaker = { n, till: t + s, then: o.then }; n.gaze ||= eyes;
+    const n = o.n, text = line(n.id, o.kind), s = Math.max(2.6, 1.4 + text.length * 0.06), from = t; hush(); game.say(n.label === 'Gardener' && game.save.data.story?.walks?.done?.merv ? 'Merv' : n.label, text, o.kind === 'daylight' ? 'daylight' : 'react', 0); mute = t + s; speaker = { n, till: t + s, then: o.then }; n.gaze ||= eyes;
     n.mouth = () => t - from > text.length / 15 ? 0 : Math.max(0, 0.35 + 0.4 * Math.sin(t * 13) * Math.sin(t * 4.3) + 0.2 * Math.sin(t * 21)); if (n.talk !== undefined && !n.taken) n.talk = s; const held = n.crowd?.act === 'mouth' || n.crowd?.act === 'phone'; if (!held) n.person.move?.say?.({ id: 'react', text, time: () => t - from }); if (held) return; if (o.kind === 2 || o.kind === 'told') gesture(n, 'calm');
   }
   function hush() { if (!speaker) return; const s = speaker; speaker = null; s.n.mouth = null; if (!['mouth', 'phone'].includes(s.n.crowd?.act)) s.n.person.move?.hush?.(); if (!s.n.taken) s.n.gaze = null; s.then?.(); }
@@ -138,6 +138,11 @@ export function createCrowd({ game, player, rig, story, after, npcs, forge, cloc
     get strollers() { return folk?.ready || null; }, get call() { return call; }, get party() { return party?.ready || null; }, get list() { return list; }, get busy() { return !!call || queue.length > 0 || list.some(n => n.taken); }, brace, returned, ring, places: P, level: k => stageOf(here(), k),
     // for as long as they have not got over it nobody makes small talk
     get grave() { return !!stage && !!P[id()] && clock() - P[id()].last < 240 && stageOf(P[id()], null) > 1; },
+    sawRepair(n) {
+      if (speaker || story() || !real() || !n.here || !REACT[n.id]?.daylight) return false;
+      speak({ n, kind: 'daylight' });
+      return true;
+    },
     mended(points) { if (!stage) return; mended(here(), points); if (call?.phase === 'fair') call.more += T.tidy; },
     // tapped. True: there was something to say about it, so nothing else is said
     reply(n) {
