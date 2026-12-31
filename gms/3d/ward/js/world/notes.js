@@ -7,7 +7,25 @@ const jl = ROADS.jubilee.line, shops = BLOCKS.find(b => b.kind === 'shops'), pol
 const onPole = p => { const q = ROADS[p.road].line.at(p.s), a = atan2(p.x - q.x, p.z - q.z); return { x: p.x, z: p.z, yaw: a }; };
 const lost = onPole(pole('banksia', 20, -26)), piano = onPole(pole('jubilee', 150, -170)), bus = (p => ({ x: p.x, z: p.z, yaw: atan2(-p.tz, p.tx) }))(jl.at(330, 5.6 + 2.0)), gnomes = LOTS.filter(l => l.road === 'banksia' && l.side === -1 && ['low', 'picket', 'wire', 'iron'].includes(l.fence) && frameOf(l.road, l.side, l.s).x > 20).sort((a, b) => hypot(frameOf(a.road, a.side, a.s).x - 60, 0) - hypot(frameOf(b.road, b.side, b.s).x - 60, 0))[0], gf = frameOf(gnomes.road, gnomes.side, gnomes.s), bench = off(frameOf('jubilee', 1, shops.s0 + 3 + (shops.s1 - shops.s0 - 6) / 10 * 4.5), 0, 0);
 const at = (o, d = 0.75) => ({ sx: o.x + sin(o.yaw) * d, sz: o.z + cos(o.yaw) * d });
+const bird = frameOf('wattle', 1, 170);
 export const NOTES = [
+  { id: 'brassBird', text: 'Touch the brass bird', ...bird, ...at(bird, 1.05),
+    say: ['Warm little feet. Must be the sun.', 'Cold beak. Cold wings. Just the bit under my thumb, then.'],
+    make(k, { ball }) {
+      k.mat(S.metal, '#704425').box(-.14, .95, -.08, .14, 1.02, .08);
+      for (const x of [-.06, .06]) k.tube([[x, 1, 0], [x, 1.15, 0]], .018, 5);
+      k.mat(S.metal, '#e1ab49');
+      ball(k, 0, 1.21, 0, .21, .145, .13);
+      ball(k, .14, 1.35, 0, .115);
+      k.mat(S.metal, '#94602a').tube([[-.1, 1.21, 0], [-.39, 1.32, 0]], u => .08 - u * .055, 6, true);
+      k.tube([[.22, 1.35, 0], [.34, 1.33, 0]], u => .05 - u * .048, 5);
+      for (const side of [-1, 1]) {
+        k.mat(S.metal, '#b57b31');
+        ball(k, -.045, 1.22, side * .1, .16, .085, .055, 7, 4);
+        k.mat(S.plain, '#281e16');
+        ball(k, .176, 1.38, side * .105, .018, .018, .012, 5, 3);
+      }
+    } },
   { id: 'lost', text: 'Read the notice', ...lost, ...at(lost, 0.9), say: ['Lost: one tortoise. Not fast. Look near.', 'I looked near. He has got further than they think.'], make: k => sheet(k, 'lost', 0.3, 0.42, 1.35, 0.16) },
   { id: 'piano', text: 'Read the notice', ...piano, ...at(piano, 0.9), say: ['Piano lessons. Beginners welcome, neighbours warned.', 'Every tab at the bottom is still there.'], make: (k, { R }) => { sheet(k, 'piano', 0.3, 0.42, 1.3, 0.16); for (let i = 0; i < 7; i++) k.mat(S.plain, '#f0e3b8').at(-0.13 + i * 0.043, 0, 0.158, 0, () => k.quad([-0.018, 1.21, 0.012 * R()], [0.018, 1.21, 0.01], [0.018, 1.3, 0], [-0.018, 1.3, 0])); } },
   { id: 'times', text: 'Read the timetable', ...off(bus, 2.6, 0.62), sx: off(bus, 2.6, 1.5).x, sz: off(bus, 2.6, 1.5).z, say: ['The last bus is at twenty to six. It says "perhaps".', 'Bus 12. Nobody has ever seen buses 1 to 11.'], make: k => { k.mat(S.metal, '#dfe3e0').box(-0.17, 1.28, 0.03, 0.17, 1.7, 0.045, 'z'); sheet(k, 'times', 0.3, 0.38, 1.3, 0.047); } },

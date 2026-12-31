@@ -25,7 +25,7 @@ const sections = (road, side, l) => { const R = ROADS[road], u0 = floor(l[0] / 2
 
 // the surface between the kerbs
 function* roadway(k, road, a, b, tile) {
-  const R = ROADS[road], j0 = JUNCTIONS.find(j => j.off === road), L = R.line.len, u0 = floor(a / 24) * 24, l = cuts(road, 0, a, b, 4), mouth = j0 && (j0.end ? b > L - 13 : a < 13), J = JUNCTIONS.filter(j => j.on === road);
+  const R = ROADS[road], L = R.line.len, j0 = JUNCTIONS.find(j => j.off === road && (j.end ? b > L - 13 : a < 13)), u0 = floor(a / 24) * 24, l = cuts(road, 0, a, b, 4), mouth = j0 && (j0.end ? b > L - 13 : a < 13), J = JUNCTIONS.filter(j => j.on === road);
   if (mouth) { const e = j0.end ? L : 0, s = j0.end ? -1 : 1; const w = ROADS[j0.on].hw; for (const d of [0, 0.35, 0.9, 1.7, 2.7, 3.8, 5, 6.2]) l.push(e + s * (w + d)); l.sort((p, q) => p - q); }
   const rows = l.filter(s => s >= a - 0.01 && s <= b + 0.01).map(s => {
     const c = R.line.at(clamp(s, 0, L - 1e-3)), u = j0 ? (j0.end ? L - s : s) : 99, on = j0 && ROADS[j0.on], flat = ss(0, 8, u), W = [R.hw + G, R.hw + G]; const v = j0 ? u - on.hw : 99;      // v: beyond the kerb line of the through road
@@ -129,6 +129,26 @@ const SPECIAL = {
       // the gate and what grows behind it
       const zg = -LANE; k.mat(S.timber, '#6f5a44'); for (const x of [-0.75, 0.75]) k.box(x - 0.08, -0.2, zg - 0.08, x + 0.08, 1.35, zg + 0.08, 'y'); for (const [p, q] of [[-w, -0.8], [0.8, w]]) k.box(p, 0.1, zg - 0.02, q, 1.15, zg + 0.02, 'xXy').solid(p, zg - 0.05, q, zg + 0.05, 1.2); for (let i = 0; i < 4; i++) k.mat(bush ? S.timber : S.paint, bush ? '#8a6a48' : '#2f5a48').box(-0.66, 0.2 + i * 0.27, zg - 0.03, 0.66, 0.29 + i * 0.27, zg + 0.02, ''); k.box(-0.66, 0.15, zg - 0.02, -0.58, 1.15, zg + 0.035, '').box(0.58, 0.15, zg - 0.02, 0.66, 1.15, zg + 0.035, ''); k.solid(-0.75, zg - 0.05, 0.75, zg + 0.05, 1.2);
       for (let i = 0; i < 15; i++) { const x = -4 + 8 * R(), zz = zg - 1 - 7 * R(); if (abs(x) > 1.0 || zz < zg - 5) shrub(g, x, zz, 0.5 + 0.7 * R(), 0.8 + 1.2 * R(), pick([CELL.box, CELL.broad, CELL.bottle], R), '#cfdcab', R); } for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1; clump(g, s * (0.95 + 0.55 * R()), -LANE * R(), 0.25 + 0.2 * R(), 0.8, CELL.tuft, '#d9dfa8', R); } }); }, true); },
+  reserve(k, g, b, a, z, R) {
+    const road = ROADS[b.road], start = max(b.s0, a), end = min(b.s1, z);
+    const at = (s, d) => road.line.at(s, b.side * (road.hw + d));
+    const n = Math.ceil((end - start) / 4);
+    let last = at(start, F);
+    for (let i = 1; i <= n; i++) {
+      const s = start + (end - start) * i / n, p = at(s, F);
+      const dx = p.x - last.x, dz = p.z - last.z, half = hypot(dx, dz) / 2;
+      k.at(last.x, 0, last.z, atan2(-dz, dx), () => {
+        k.mat(S.timber, '#887158').box(-.07, -.2, -.07, .07, 1.1, .07);
+        for (const y of [.32, .84]) k.box(0, y, -.05, half * 2, y + .12, .05);
+        k.solid(-.05, -.07, half * 2 + .05, .07, 1.1);
+      });
+      for (const d of [6, 10, 16]) {
+        const q = at(s, d + R() * 4);
+        shrub(g, q.x, q.z, .8 + R(), 1 + R(), pick([CELL.bottle, CELL.broad], R), '#c9d6a4', R);
+      }
+      last = p;
+    }
+  },
   wild(k, g, b, a, z, R) { const L = ROADS[b.road].line, hw = ROADS[b.road].hw; for (let i = 0; i < 26; i++) { const p = L.at(a + (z - a) * R(), b.side * (hw + 5.5 + 16 * R() ** 1.4)); shrub(g, p.x, p.z, 0.7 + 0.7 * R(), 0.8 + 1.2 * R(), pick([CELL.box, CELL.bottle, CELL.broad], R), '#c9d6a4', R); } for (let i = 0; i < 16; i++) { const p = L.at(a + (z - a) * R(), b.side * (hw + 4.6 + 3 * R())); clump(g, p.x, p.z, 0.35 + 0.3 * R(), 0.9, CELL.tuft, '#e4dfa4', R); }
     const n = round((z - a) / 2.6); let was = null; for (let i = 0; i <= n; i++) { const p = L.at(clamp(a + (z - a) * i / n, 0, L.len - 1e-3), b.side * (hw + 0.55)); k.mat(S.timber, '#8d7a63').box(p.x - 0.06, -0.2, p.z - 0.06, p.x + 0.06, 0.72, p.z + 0.06, 'y'); if (was) { k.mat(S.metal, '#b3b9b6'); const q = [was, p]; if ((p.x - was.x) * p.tz * b.side - (p.z - was.z) * p.tx * b.side > 0) void 0; for (const [y0, y1] of [[0.4, 0.68]]) { k.quad([q[0].x, y0, q[0].z], [q[1].x, y0, q[1].z], [q[1].x, y1, q[1].z], [q[0].x, y1, q[0].z]); } } was = p; } },
   parents(k, g, b, a, z, R) { const s = (b.s0 + b.s1) / 2; if (s < a || s >= z) return; k.at(0, 0, 0, 0, () => parents(k), false); const zf = -26 + 4.5 + F;      // the front line
@@ -181,11 +201,16 @@ export function* buildTile(tile) {
     k.at(f.x, 0, f.z, f.yaw, () => { const w = l.w / 2, c = mul('#9a8b7a', 0.85 + 0.3 * l.tone), back = F - B + 0.3; for (const [on, x] of [[l.end0, -l.side * w], [l.end1, l.side * w]]) if (on) k.at(x, 0, 0, PI / 2, () => panel(k, 0, 6.5, 0, 1.05, c)); k.solid(w - 0.08, back, w + 0.02, -6.5, 1.65).solid(-w - 1.7, back - 0.06, w + 1.7, back + 0.03, 1.65); k.solid(-w - 0.02, back, -w + 0.08, -6.5, 1.65); k.mat(S.timber, c); const h = 1.65; for (let i = 0; i < 4; i++) { const a = -6.5 + (back + 6.5) * i / 4, b = -6.5 + (back + 6.5) * (i + 1) / 4; k.box(w - 0.05, -0.15, b, w - 0.01, h, a, i ? 'yzZ' : 'yz'); k.box(-w + 0.01, -0.15, b, -w + 0.05, h, a, i ? 'yzZ' : 'yz'); } k.box(-w - 1.2, -0.15, back - 0.04, w + 1.2, h, back, 'yxX'); });
     // on the outside of a bend two neighbours leave a wedge between their fences: boards across it
     { const n = LOTS.find(o => o.road === road && o.side === l.side && abs(o.s + l.side * (o.w / 2 + l.w / 2) - l.s) < 0.5); if (n) { const h = frameOf(road, n.side, n.s), at = (q, x, z) => ({ x: q.x + cos(q.yaw) * x + sin(q.yaw) * z, z: q.z - sin(q.yaw) * x + cos(q.yaw) * z }), a = at(f, -l.w / 2, -20), b = at(h, n.w / 2, -20), c = at(f, -l.w / 2, -6.8), d = at(h, n.w / 2, -6.8); if (hypot(a.x - b.x, a.z - b.z) > 0.3) { const e = hypot(c.x - d.x, c.z - d.z) / 2 + 0.12; k.at((c.x + d.x) / 2, 0, (c.z + d.z) / 2, atan2(-(d.z - c.z), d.x - c.x), () => panel(k, -e, e, 0, 1.65, mul('#9a8b7a', 0.85 + 0.3 * l.tone))); } } }
-    if (R.line.len > 100) k.at(f.x, heightAt(f.x - sin(f.yaw) * 38, f.z - cos(f.yaw) * 38), f.z, f.yaw, () => { const q = (r() - 0.5) * 3, c = pick(['#8f5542', '#cbb48c', '#d8d2c2', '#7d463a'], r), hh = r() < 0.2 ? 5.2 : 2.7; k.mat(S.brick, c).box(q - 5, -0.6, -39, q + 5, hh, -31.5, 'yY'); hip(k, r() < 0.7 ? S.tiles : S.iron, pick(['#a5543a', '#6b6462', '#8a5a44', '#9fa7a4'], r), q - 5, q + 5, -39, -31.5, hh, 1.9, { gutter: false }); }, false); yield;
+    if (R.line.len > 100 && !(road === 'banksia' && l.side < 0 && abs(f.x + 46) < 19)
+      && !(road === 'wattle' && f.z > -83)) k.at(f.x, heightAt(f.x - sin(f.yaw) * 38, f.z - cos(f.yaw) * 38), f.z, f.yaw, () => { const q = (r() - 0.5) * 3, c = pick(['#8f5542', '#cbb48c', '#d8d2c2', '#7d463a'], r), hh = r() < 0.2 ? 5.2 : 2.7; k.mat(S.brick, c).box(q - 5, -0.6, -39, q + 5, hh, -31.5, 'yY'); hip(k, r() < 0.7 ? S.tiles : S.iron, pick(['#a5543a', '#6b6462', '#8a5a44', '#9fa7a4'], r), q - 5, q + 5, -39, -31.5, hh, 1.9, { gutter: false }); }, false); yield;
   }
   for (const e of ENDS) if (e.road === road && (e.at ? s1 > R.line.len - 1 : s0 < 1)) yield* ending(k, g, e);
   // poles and wires to the next one
   const line = POLES.filter(p => p.road === road); line.forEach((p, i) => { if (!mine(p.s)) return; pole(k, p, i); const n = line[i + 1]; k.at(0, 0, 0, 0, () => k.fine(() => { k.mat(S.dark, '#1b1c1d'); if (n) for (const [h, xs, sag] of [[8.27, [-0.95, -0.35, 0.35, 0.95], 0.55], [7.33, [-0.6, 0.6], 0.7]]) for (const x of xs) wire(k, poleTop(p, h, x), poleTop(n, h, x), sag, 0.011); for (const l of LOTS) if (l.road === road && abs(l.s - p.s) < 18 && l.side === p.side) { const f = frameOf(road, l.side, l.s); wire(k, poleTop(p, 7.3, 0), [f.x - sin(f.yaw) * 6.2, heightAt(f.x, f.z) + 3.1, f.z - cos(f.yaw) * 6.2], 0.35, 0.009); } }), false); }); yield;
+  if (road === 'banksia') {
+    const turn = JUNCTIONS.find(j => j.id === 'westTurn');
+    if (mine(turn.s)) streetSign(k, road, turn.gap[1] + 1, -1, [['banksia', 0], ['wattle', 1]]);
+  }
   if (road === 'jubilee') { const [H, W, M] = JUNCTIONS, L = R.line.len;
     if (mine(W.s)) { for (const p of SIGNALS) signal(k, p); k.mat(S.plain, '#eeeae0'); paint(k, road, W.gap[0] - 2.2, W.gap[0] - 1.8, 0.15, 5.1); paint(k, road, W.gap[1] + 1.8, W.gap[1] + 2.2, -5.1, -0.15); for (const e of [W.gap[0] + 0.6, W.gap[0] + 3.2]) for (let o = -5; o < 5; o += 1.0) paint(k, road, e, e + 0.14, o, o + 0.55); streetSign(k, road, W.gap[0] - 0.8, -1, [['jubilee', 0], ['wattle', 1]]); }
     if (mine(M.s)) streetSign(k, road, M.gap[1] + 0.8, 1, [['jubilee', 0], ['mulga', 1]]); if (mine(L - 12)) { k.mat(S.plain, '#eeeae0'); for (let o = 0.4; o < 4.8; o += 0.9) paint(k, road, L - 6.9, L - 6.55, o, o + 0.55); round_(k, road, L - 12.6, 1, 'stop', 0.7); streetSign(k, road, L - 12.4, -1, [['jubilee', 0], ['banksia', 1]]); round_(k, road, L - 38 > s0 ? L - 38 : s0 + 1, 1, 'detour', 0.8); }

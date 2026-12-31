@@ -1,7 +1,8 @@
 // The town on foot in the browser. PORT=... node tools/world/town_test.mjs <CHROME port> [part] [WxH]
+//   loop   from home around the block and home again without repositioning
 //   gates  walk through both types of front gate in each direction
 //   walk   along every street on both sides at walking pace, reckoned faster than it is shown: never stuck, never without a street (not counted in the first 10 steps after the test's own jump to the start), budgets
-//   look   turns round at ten places in both views and both ways of holding the phone: triangles, draw calls, memory
+//   look   turns round at thirteen places in both views and both ways of holding the phone: triangles, draw calls, memory
 //   cars   steps in front of them, stands there, goes away again: they stop, sound the horn once, drive on, touch nobody
 //   doors  through every door and back out of it
 //   tap    a finger on the footpath, over the road and on a door; the stick; things to read
@@ -46,9 +47,44 @@ if (part === 'gates') {
   if (runs?.length !== 4 || runs.some(r => !r.open || !r.closed || !r.crossed)) fail('front gate crossing');
   errors();
 }
+if (part === 'loop') {
+  await open(); await p.ev(TOOLS);
+  const r = await js(`async () => {
+    const { ROADS, JUNCTIONS, DOORS } = __t.M, home = DOORS.find(d => d.id === 'home');
+    const { banksia, wattle, jubilee } = ROADS, at = id => JUNCTIONS.find(j => j.id === id).s;
+    const front = banksia.line.near(home.sx, home.sz).s;
+    const points = [];
+    function follow(road, side, a, b) {
+      const n = Math.ceil(Math.abs(b - a) / 9);
+      for (let i = 0; i <= n; i++) points.push(road.line.at(a + (b - a) * i / n, side * (road.hw + 3.4)));
+    }
+    follow(banksia, -1, front, at('westTurn') - 12);
+    follow(wattle, 1, wattle.line.len - 12, 13);
+    follow(jubilee, -1, at('wattle') + 13, jubilee.line.len - 13);
+    follow(banksia, -1, at('corner') + 13, front);
+    points.push({ x: home.x, z: home.z });
+    __ward.pose({ x: home.sx, z: home.sz });
+    await __town.whole();
+    let travelled = 0, late = 0;
+    __t.each = () => {
+      const T = __town;
+      if (T.tiles().some(t => Math.hypot(t.x - T.hero.x, t.z - T.hero.z) < 100 && !T.town.live.has(t.id))) late++;
+    };
+    for (const { x, z } of points) {
+      const pos = __ward.player.pos, d = Math.hypot(x - pos.x, z - pos.z);
+      const left = await __t.to(x, z, { stop: .6 });
+      if (left > 1.5) return { blocked: [x, z], left };
+      travelled += d - left;
+    }
+    return { metres: Math.round(travelled), late, max: __t.max, offer: __ward.game.offer?.text, at: [__ward.player.pos.x, __ward.player.pos.z] };
+  }`);
+  console.log(r);
+  if (!r || r.blocked || r.metres < 1000 || r.late || !r.offer) fail('incomplete circuit');
+  errors();
+}
 if (part === 'walk') { await open(); await p.ev(TOOLS); const which = process.env.ROADS?.split(',') || ['banksia', 'jubilee', 'wattle', 'mulga'];
   for (const id of which) for (const side of [1, -1]) { const r = await js(`async () => { const { M } = __t, W = __ward, R = M.ROADS['${id}'], L = R.line.len, a = { banksia: 78, jubilee: 9 }['${id}'] ?? 14, b = L - ({ banksia: 7, jubilee: 14 }['${id}'] ?? 3), at = s => R.line.at(s, ${side} * (R.hw + 3.4)), q = at(a); const lates = []; let late = 0, y = null, jump = 0, off = [], n = 0; __t.max = { calls: 0, tris: 0 }; W.pose({ x: q.x, z: q.z, yaw: 0 }); W.step(0.02); await __town.whole(); __t.each = () => { const T = __town, h = T.hero; n++; if (n > 10) for (const t of T.tiles()) if (Math.hypot(t.x - h.x, t.z - h.z) < 100 && !T.town.live.has(t.id)) { late++; (lates.length < 6) && lates.push([n, t.id]); } if (y !== null && Math.abs(h.y - y) > 0.16) jump = Math.max(jump, Math.abs(h.y - y)); y = h.y; }; for (let s = a + 7; s < b; s += 7) { const p = at(s); if (M.atCorner('${id}', ${side}, s, 3)) continue; const d = await __t.to(p.x, p.z, { stop: 0.8 }); if (d > 1.6) { off.push([s | 0, +d.toFixed(1), W.player.pos.x.toFixed(1), W.player.pos.z.toFixed(1)]); W.pose({ x: p.x, z: p.z }); } } __t.each = null; return { n, late, lates, jump: +jump.toFixed(2), off, ...__t.max, worst: [+__town.town.stats.worst.toFixed(1), +__town.close.stats.worst.toFixed(1)], live: [__town.town.live.size, __town.close.live.size] }; }`); console.log(id, side > 0 ? 'one side ' : 'the other', JSON.stringify(r)); if (r.off?.length) fail('stuck: ' + JSON.stringify(r.off)); if (r.late) fail('street missing within 100 m: ' + r.late); if (r.jump > 0.25) fail('the ground jumps: ' + r.jump); if (r.calls > 110) fail('calls ' + r.calls); if (r.tris > 330000) fail('triangles ' + r.tris); if (!(r.n > 100)) fail('did not walk'); errors(); } }
-if (part === 'look') { for (const [W, H] of [[w, h], [h, w]]) { await p.size(W, H, 2); await open(); await p.ev(TOOLS); const r = await js(`async () => { const W = __ward, D = Math.PI / 180, all = []; for (const [n, x, z] of [['home', -0.8, -14.4], ['corner', 140, -12], ['crossing', 150, -26], ['mulga', 150, -160], ['hill', 150, -230], ['shops', 152, -400], ['lights', 141, -392], ['oval', 160, -500], ['hospital', 190, -640], ['west', -70, -22]]) for (const v of ['first', 'third']) { __t.max = { calls: 0, tris: 0 }; W.setView(v); W.pose({ x, z, yaw: 0, zoom: 0.55 }); await __town.whole(); for (let i = 0; i < 24; i++) { W.rig.yaw = i * 15 * D; for (let k = 0; k < 3; k++) await __t.frame(); __t.note(); } all.push([n, v, __t.max.calls, __t.max.tris]); } return all; }`); let c = 0, t = 0; for (const q of r) { c = Math.max(c, q[2]); t = Math.max(t, q[3]); if (q[2] > 110) fail('calls ' + q); if (q[3] > 330000) fail('triangles ' + q); } const m = await mb(); console.log(W + 'x' + H, 'most calls', c, 'most triangles', t, r.filter(q => q[3] === t || q[2] === c).join(' | '), 'MB', m); if (m > 90) fail('memory ' + m); errors(); } }
+if (part === 'look') { for (const [W, H] of [[w, h], [h, w]]) { await p.size(W, H, 2); await open(); await p.ev(TOOLS); const r = await js(`async () => { const W = __ward, D = Math.PI / 180, all = []; for (const [n, x, z] of [['home', -0.8, -14.4], ['corner', 140, -12], ['crossing', 150, -26], ['mulga', 150, -160], ['hill', 150, -230], ['shops', 152, -400], ['lights', 141, -392], ['oval', 160, -500], ['hospital', 190, -640], ['west', -70, -22], ['westTurn', -46, -27], ['wattle', -46, -185], ['reserve', -22, -368]]) for (const v of ['first', 'third']) { __t.max = { calls: 0, tris: 0 }; W.setView(v); W.pose({ x, z, yaw: 0, zoom: 0.55 }); await __town.whole(); for (let i = 0; i < 24; i++) { W.rig.yaw = i * 15 * D; for (let k = 0; k < 3; k++) await __t.frame(); __t.note(); } all.push([n, v, __t.max.calls, __t.max.tris]); } return all; }`); let c = 0, t = 0; for (const q of r) { c = Math.max(c, q[2]); t = Math.max(t, q[3]); if (q[2] > 110) fail('calls ' + q); if (q[3] > 330000) fail('triangles ' + q); } const m = await mb(); console.log(W + 'x' + H, 'most calls', c, 'most triangles', t, r.filter(q => q[3] === t || q[2] === c).join(' | '), 'MB', m); if (m > 90) fail('memory ' + m); errors(); } }
 if (part === 'cars') { await open(); await p.ev(TOOLS); const r = await js(`async () => { const W = __ward, F = __town.flow, out = { met: 0, tries: 0, touched: 0, stopped: 0, horns: 0, drove: 0, wait: [] }; window.__touch = () => { const h = W.player.pos; for (const c of F.cars) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), dx = h.x - c.x, dz = h.z - c.z, f = dx * s + dz * k, r = dx * k - dz * s; if (Math.abs(r) < 0.97 && Math.abs(f) < 2.3) return c; } return null; };
   for (const [x, z0, z1] of [[20, -20.5, -26], [-40, -21.5, -28], [60, -17.5, -23]]) { out.tries++; W.pose({ x, z: z0, yaw: 0 }); await __town.whole(); const step = (n, f) => { for (let i = 0; i < n; i++) { W.step(0.05); if (__touch()) out.touched++; if (f?.()) return true; } return false; };
     if (!step(4000, () => F.cars.some(c => Math.hypot(c.x - x, c.z - z1) < 30 && Math.hypot(c.x - x, c.z - z1) > 12 && (Math.sin(c.yaw) * (x - c.x) + Math.cos(c.yaw) * (z1 - c.z)) > 0 && c.v > 3 && Math.abs(Math.cos(c.yaw) * (x - c.x) - Math.sin(c.yaw) * (z1 + 1.8 - c.z)) < 1.6))) continue; out.met++; const was = __town.horns || 0; W.rig.yaw = 0; W.player.autorun = false; for (let i = 0; i < 70 && W.player.pos.z > z1 + 1.8; i++) { W.input.drive({ x: 0, y: 1 }); step(1); } W.input.drive(null); const t0 = F.t; if (step(700, () => F.stopped > 0)) { out.stopped++; out.wait.push(+(F.t - t0).toFixed(1)); } step(200); out.horns += (__town.horns || 0) - was; W.draw(); await __t.frame(); const held = F.cars.filter(c => c.held > 0); W.pose({ x, z: z0 + 1.5, yaw: 0 }); step(160); if (held.length && held.every(c => c.v > 2 || c.s < 60)) out.drove++; }

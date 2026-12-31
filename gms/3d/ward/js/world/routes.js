@@ -17,6 +17,6 @@ for (const [kind, c, from, top] of [['sedan', '#dedcd3', -46, 13.4], ['van', '#c
 { const L = way(leg('jubilee', 1, M.s - 8), leg('mulga', 8, end('mulga') - 1)); add('sedan', '#6e7a70', -5.5, L, 14, {}); }
 { const L = way(leg('jubilee', 1, W.s - 8), leg('wattle', 8, end('wattle') - 1)); add('wagon', '#a8a18e', 10.5, L, 13, { stops: [{ s: stopAt(L, 'jubilee', W.gap[0] - 2.0 - 2.8 - 6.4, J.lane), wait: 5.2 }] }); }
 // out of Wattle Street while our light is red: one each way
-{ const L = way(leg('wattle', end('wattle') - 1, 8), leg('jubilee', W.s + 8, M.s - 9)); void L; const A = way(leg('wattle', end('wattle') - 1, 8), leg('jubilee', W.s - 8, 1)); add('hatch', '#8f9aa3', TIMES.red - 7.5, A, 11, {}); }
+{ const A = way(leg('wattle', 83, 8), leg('jubilee', W.s - 8, 1)); add('hatch', '#8f9aa3', TIMES.red - 7.5, A, 11, {}); }
 { const L = way(leg('mulga', end('mulga') - 1, 8), leg('jubilee', M.s - 8, 1)); add('van', '#b6562b', TIMES.green + 8, L, 12, { stops: [{ s: stopAt(L, 'mulga', 11, -ROADS.mulga.lane), wait: 5.5 }] }); }
 export function routeAt(r, t) { const u = t - r.from; if (u < 0 || u > r.P.time) return null; const s = r.P.sAt(u), n = r.L.len, a = r.L.at(max(0, s - 1.3)), b = r.L.at(min(n - 1e-3, s + 1.3)), q = r.P.at(min(s, n - 0.3)); void sin; void cos; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: atan2(b.x - a.x, b.z - a.z), v: q.v, s }; }
