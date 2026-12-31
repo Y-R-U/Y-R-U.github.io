@@ -14,6 +14,10 @@ export const TUNE = {
   // read.far: the little moon shows from so many seconds before a change, here and over there; stay: over there it lasts `base` seconds longer, `per` more for each level, at most `most`; whoever walks on `on` metres after `calm` seconds of peace finds others
   // hold: offered from `from` seconds before it comes, lasts `most`, buys `least` and `give` for each second held, then comes back with less notice (`warn`) and stronger, and is spent for `cool`; press: seconds on the button; call.cool: rest after coming back; leave.calm: seconds without a blow
   // sense: an arrow towards what is worth knowing, `far` metres off at least, after `idle` seconds with nothing else to do; map: metres it shows, indoors and out; firm: hold lasts `most` times as long, rest before going over `cool`
+  daySpells: {
+    heal_swirl: { glimpse: 27, level: 30, fraction: .5 },
+    bubble_shield: { glimpse: 37, level: 40 },
+  },
   dayMend: { glimpse: 17, level: 20, range: 4, cooldown: 6 },
   dayBook: { glimpse: 10, level: 13 },
   ladder: { glimpse: { leave: 4, call: 9 }, near: 2, haze: 4, early: [75, 110], read: { level: 3, far: [100, 45] }, stay: { level: 5, base: 90, per: 12, most: 480, on: 6, calm: 6 }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 12, press: 0.9, cool: 45 }, leave: { press: 0.9, calm: 2.5 },

@@ -77,6 +77,20 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const requirement = d => skills.can(d) ? missing(d.id) : school(d)+' '+d.level;
   const sockets = () => game.fight.slots.map((id,i) => !game.slotKnown(i) ? '' :
     `<button type="button" class="sl ${SPELL[id].skill}${i===slot?' on':''}" data-slot="${i}" aria-label="Button ${i+1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i+1}</b></button>`).join('');
+  function daylightSpells() {
+    const real = game.stage?.twin.world === 'real';
+    const rows = Object.entries(TUNE.daySpells).map(([id, rule]) => {
+      const armed = game.isPrepared(id), d = SPELL[id];
+      if (score() < rule.glimpse * 100 || !real && !armed) return '';
+      const ready = game.canPrepare(id);
+      const action = !ready ? score() < rule.level * 100 ? 'Level ' + rule.level : 'Learn spell'
+        : armed ? real ? 'Ready ✓' : 'Ready' : 'Prepare';
+      const effect = id === 'heal_swirl' ? `Heal at ${rule.fraction*100}% health or less` : 'Shield when combat begins';
+      return `<button type="button" class="${d.skill}" data-prepare="${id}" aria-pressed="${armed}" ${!real || !ready ? 'disabled' : ''}>
+        <i>${spellIcon(id)}</i><span>${d.name}<small>${effect}</small></span><b>${action}</b></button>`;
+    }).join('');
+    return rows ? `<section class="daySpells"><h3>Daylight spells</h3><p>${real ? 'Prepare once for the dark. Tap again to cancel.' : 'Prepared in daylight.'} Each casts once when ready, without taking a slot.</p>${rows}</section>` : '';
+  }
   function spells() {
     if (!game.slotKnown(slot)) slot=game.fight.slots.findIndex((_,i)=>game.slotKnown(i));
     const current=SPELL[game.fight.slots[slot]];
@@ -89,6 +103,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     const ready=SPELLS.filter(usable), locked=SPELLS.filter(d=>!usable(d));
     return `<div class="spellRack"><div class="slots">${sockets()}</div>
       <div>${current?`<button data-spell="${current.id}">Slot ${slot+1} · ${current.name}</button>`:'No spell slots unlocked yet'}<p>Tap a spell to see its effects.</p></div></div>
+      ${daylightSpells()}
       ${ready.length?`<h3>Learned <small>${ready.length} / ${SPELLS.length}</small></h3><div class="spells">${entries(ready)}</div>`:''}
       ${locked.length?`<h3>To unlock</h3><div class="spells">${entries(locked)}</div>`:''}`;
   }
@@ -161,6 +176,13 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';
     if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = null; } else if (d.skill) { skill = d.skill; } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
+    else if (d.prepare) {
+      if (game.prepare(d.prepare)) {
+        sound('ui:set'); draw(true);
+        root.querySelector('[data-prepare="'+d.prepare+'"]')?.focus({preventScroll:true});
+      }
+      return;
+    }
     else if (d.spell) return inspectSpell(d.spell,q);
     else if (d.cell) return pack.inspect(d.cell);
     else if (d.ware) return crate.inspect(d.ware);

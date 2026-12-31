@@ -162,7 +162,7 @@ export function createFight({ quality, player, rig, skills, bag, tell, record, d
     // why a spell cannot be cast now: '' = it can
     blocked(id) { const d = SPELL[id]; return !on || down ? 'off' : !skills.can(d) ? 'level' : cools[id] > 0 ? 'wait' : ''; },
     cast(i) {
-      const id = i === 'bubble_shield' ? i : api.slots[i], d = SPELL[id]; if (!d || api.blocked(id)) return false;
+      const id = i === 'bubble_shield' || i === 'heal_swirl' ? i : api.slots[i], d = SPELL[id]; if (!d || api.blocked(id)) return false;
       const victim = HARMLESS.has(d.effect) ? target : spellTarget();
       const yaw = victim ? yawTo(victim) : facing(), first = rig.view === 'first', p = player.pos; look.set(-Math.sin(yaw), 0, -Math.cos(yaw)); let at = null; dir.copy(look);
       if (d.shape === 'bolt') { if (victim) at = middle(victim, new THREE.Vector3()); else if (first) dir.set(0, 0, -1).applyEuler(rig.camera.rotation); }

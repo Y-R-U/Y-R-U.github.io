@@ -179,6 +179,30 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
     }
     save.write();
   }
+  // Store one use of each spell in daylight. The normal spell engine owns the
+  // effect, cooldown and XP. A blocked or failed cast leaves the use intact.
+  const prepared = D.prepared ||= {};
+  const dayLevel = () => Math.round(heroLevel(skills.level) * 100) / 100;
+  function canPrepare(id) {
+    return Object.hasOwn(TUNE.daySpells, id) && dayLevel() >= TUNE.daySpells[id].level &&
+      unlocks.spell(id) && skills.can(SPELL[id]);
+  }
+  function prepare(id) {
+    if (!book?.isOpen || twin?.world !== 'real' || twin.switching || busy || story() || !canPrepare(id)) return false;
+    if (prepared[id]) delete prepared[id]; else prepared[id] = true;
+    save.write();
+    return true;
+  }
+  function releasePrepared() {
+    if (!(prepared.heal_swirl || prepared.bubble_shield) || fight.down || !fight.active || story()) return;
+    const heal = prepared.heal_swirl && fight.health <= fight.most * TUNE.daySpells.heal_swirl.fraction;
+    const shield = prepared.bubble_shield && !fight.shield && fight.engaged;
+    const id = heal && !fight.blocked('heal_swirl') ? 'heal_swirl' : shield ? 'bubble_shield' : null;
+    if (!id || fight.blocked(id) || !canPrepare(id) || !fight.cast(id)) return;
+    delete prepared[id];
+    save.write();
+    ui.glimpse('Prepared spell · ' + SPELL[id].name);
+  }
   // a tap finishes one thing by itself, a held finger goes on with whatever is in reach. kept: let go after a tap
   let gripped = null;      // what the thumb went down for: it does not run on into something else
   function grip(on, kept) { if (on) { if (!holding) gripped = offer?.text; holding = true; latch = kept ? 1 : 0; } else if (tidy && offer?.id) latch = 1; else { holding = false; latch = 0; } }
@@ -276,6 +300,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
   function level(dt) { if (story()) sky = 4; else if ((sky -= dt) < 0 || rig.pitch < 0) sky = 0; if (rig.view === 'first' && twin?.world === 'real' && lookT > 0.8 && !player.hold && !story() && !tidy && (player.speed > 0.6 || sky && rig.pitch > 0) && Math.abs(rig.pitch + 0.05) > (sky ? 0.02 : 0.1)) rig.pitch += (-0.05 - rig.pitch) * (1 - Math.exp(-dt * 1.7)); }
   const game = {
     tell, sound,
+    prepare, isPrepared: id => !!prepared[id], canPrepare,
     quality, bag, shop, setSlot, get audio() { return audio; }, parts: { rig, player, input }, get book() { return book; }, get paused() { return paused; },
     get fight() { return fight; }, episode, skills, harm, ui, save, pops, tips, record, lair, tune: TUNE, get stage() { return stage; }, get busy() { return busy; }, get offer() { return offer; }, get doing() { return doing; }, get aside() { return side; }, thin, will,
     // the story hands over a button: see unlock.js for the names; 'all' for tests. unlocked(name): has the hero met it
@@ -320,7 +345,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
     bodies: () => fight.mobs ? [...fight.mobs.bodies(), ...(fight.keeper && twin?.world === 'magic' ? fight.keeper.bodies() : [])] : [],
     before(dt, looking) { if (paused) { player.hold = true; return; } if (fight.active && !fight.down) skills.gain('will', dt * TUNE.will); lookT = looking ? 0 : lookT + dt; player.hold = fight.lying > 0.35 || !!tidy || busy || game.faint.on || game.faint.eyes; game.faint.before(dt, looking); if (ui.held) fight.attack(); fight.assist(dt, lookT < 0.35); fight.orbit(dt, lookT, player.speed > 0.4); rig.roof = ui.under && ui.under + 30; if (zoom) { if (Math.abs(rig.zoom - zoom.at) > 0.01) zoom = null; else { rig.setZoom(zoom.at += (zoom.to - zoom.at) * (1 - Math.exp(-dt * 2.5))); if (looking) zoom.free = true; if (!zoom.free) rig.tilt += (zoom.tilt - rig.tilt) * (1 - Math.exp(-dt * 2.5)); if (zoom.to === zoom.back && Math.abs(zoom.at - zoom.to) < 0.004) zoom = null; } } if (glance) turnRound(dt, looking); level(dt); episode.update(dt, looking, busy || game.faint.on || !!tidy || holding || game.after.busy || thin.hold > 0 || will.busy); if (game.after.busy) player.hold = true; D.clock += dt; game.after.update(dt); game.happen.update(dt); },
     pace: dt => paused ? 0 : fight.pace(dt),
-    update(dt, camera, real, w, h) { size.w = w; size.h = h; audio?.update(real); fight.update(dt, camera, real); lair.update(dt, camera, w, h); if (paused) { /* the book is open */ } else if (!twin.switching && !busy && !game.faint.on) { chores(real); news(real); company(real); others(); } else if (offer || side) { offer = side = null; ui.offer(null); ui.aside(null); } if ((evening -= real) < 0) { evening = 1; exchange(); } if (!paused) dire.update(real, !fight.down && !story()); if (!paused) will.update(real, busy || game.faint.on || game.after.busy || paused, holding || !!tidy || thin.hold > 0); if (!paused && book && twin.world === 'real') book.daylight(unlocks.has('book') && !busy && !story() && !twin.switching && !game.faint.on);
+    update(dt, camera, real, w, h) { size.w = w; size.h = h; audio?.update(real); fight.update(dt, camera, real); lair.update(dt, camera, w, h); if (paused) { /* the book is open */ } else if (!twin.switching && !busy && !game.faint.on) { chores(real); releasePrepared(); news(real); company(real); others(); } else if (offer || side) { offer = side = null; ui.offer(null); ui.aside(null); } if ((evening -= real) < 0) { evening = 1; exchange(); } if (!paused) dire.update(real, !fight.down && !story()); if (!paused) will.update(real, busy || game.faint.on || game.after.busy || paused, holding || !!tidy || thin.hold > 0); if (!paused && book && twin.world === 'real') book.daylight(unlocks.has('book') && !busy && !story() && !twin.switching && !game.faint.on);
       if (!paused) guide(real, w, h); if (!paused) thin.update(real, busy || game.faint.on || holding || !!offer?.wake && holding || game.after.busy); ui.update(real, fight, camera, w, h); game.faint.update(real, camera); if (!paused) game.happen.late(real); },
   };
   ui.tells = m => tells(skills.level, m.kind, known(skills.level, m.kind, record.kinds, record.seen || {})); wakeUp(D); game.faint = createFaint({ save, game, player, rig, story, sound, npcs: () => npcs, ahead, go: async (to, at) => { busy = true; try { return await go(to, at); } finally { busy = false; } } });
