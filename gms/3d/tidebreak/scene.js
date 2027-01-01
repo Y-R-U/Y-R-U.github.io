@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {machine,build,soldier,colours} from './models.js?v=12'
+import {machine,build,soldier,colours} from './models.js?v=15'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
@@ -29,7 +29,27 @@ kit.onBeforeCompile=s=>{
  s.vertexShader='uniform float time,motion; attribute float stride;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  float stepPhase=time*14.+instanceMatrix[3].x*18.+instanceMatrix[3].z*2.;
- if(stride>4.5){
+ if(stride>8.5){
+   // Storm wings hinge at the back. Keep the lower trailing edges clear.
+   float angle=.32*sin(time*5.);
+   vec2 wing=vec2(abs(position.x)-.34,position.y-1.);
+   transformed.x=sign(position.x)*(.34+wing.x*cos(angle)-wing.y*sin(angle));
+   transformed.y=1.+wing.x*sin(angle)+wing.y*cos(angle);
+ }else if(stride>7.5){
+   // Spirit flames stream away from the floating caster.
+   float drift=sin(time*4.+position.y*4.+position.x*3.);
+   transformed.x+=.066*drift;
+   transformed.y+=.102*sin(time*3.+position.x*2.);
+ }else if(stride>6.5){
+   float beat=sin(time*3.+sign(position.x)*1.57);
+   transformed.y+=.145*beat;
+   transformed.z+=.144*beat;
+ }else if(stride>5.5){
+   float wave=time*3.6+position.x*3.+position.z*4.;
+   float reach=smoothstep(.34,1.28,length(position.xz));
+   transformed.x+=.083*reach*cos(wave);
+   transformed.y+=.102*reach*sin(wave)*smoothstep(.1,.6,position.y);
+ }else if(stride>4.5){
    // A ripple travelling down the lizard's tail.
    transformed.x+=.14*smoothstep(.42,1.41,-position.z)*sin(time*8.+position.z*3.);
  }else if(stride>3.5){
@@ -163,7 +183,8 @@ function put(mesh,x,y,z,w,h,d,angle=0,col){
 }
 export function fx(x,y,z,w,h,d,a,color){if(effects.count<900)put(effects,x,y,z,w,h,d,a,color)}
 const sparkTint=new T.Color(0x148fff)
-const fixedSkins=new Set(['crab','eel','leech','viper','wisp','turtle','phoenix'])
+const titans=new Set(['kraken','colossus','stormdragon','necromancer'])
+const fixedSkins=new Set([...titans,'crab','eel','leech','viper','wisp','turtle','phoenix'])
 export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  const id=boss===true?'king':boss||'soldier'
  const key=lite?color+100:id==='soldier'?color*8+gun:fixedSkins.has(id)?id:id+color+(id==='armour'?gun:'')
@@ -177,7 +198,7 @@ export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  put(m,x,y,z,size,size,size,angle)
  if(id==='wisp')glow(x,y+.8*size,z,size*(2.48+.22*Math.sin(clock.value*6)),sparkTint)
  if(!lite||z>-16){
-  const span=id==='crab'||id==='eel'?size*1.65:size
+  const span=id==='crab'||id==='eel'||titans.has(id)?size*1.65:size
   put(shadows,x+.1*size,Math.min(y,.055)+.014,z,1.71*span,1,1.2*span)
  }
  return m.geometry.attributes.position.count/3

@@ -1,8 +1,8 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=12'
+import {build} from './models.js?v=15'
 
 // Reuse one small cast. A growing population never adds more animated objects.
-export function islandLife(scene,material){
+export function islandLife(scene,material,lab){
  const brown='#803e25',ivory='#fff6d3',ink='#172c53',gold='#ffc035'
  function part(paint,parent=scene){
   const shape=build()
@@ -45,6 +45,13 @@ export function islandLife(scene,material){
   r(gold,0,0,.063,.096,.096,.098,7,Math.PI/2)
  })
  rotor.position.set(-3.49,1.06,1.69)
+ // A research core and two crossed orbits share one animated mesh.
+ const atom=build()
+ for(const sign of [-1,1])atom.add(new T.TorusGeometry(.38,.031,4,17),'#62ffff',0,0,0,.84,sign*.91,0)
+ atom.ring('#fcf552',0,0,0,.164,.164,.236,7)
+ const core=new T.Mesh(atom.finish(),material)
+ core.position.set(lab[0],1.274,lab[1])
+ scene.add(core)
  const ships=['#ff4f33','#0d80e9','#9638c7'].map(colour=>part((b,r)=>{
   r(brown,0,0,0,.383,.233,.223,7)
   b(brown,0,.441,0,.049,1.093,.05)
@@ -77,6 +84,8 @@ export function islandLife(scene,material){
   const impact=Math.max(0,Math.cos(t*6))**3
   hammer.rotation.z=1.34-1.23*impact
   sparks.visible=!!e.smith&&impact>.66
+  core.visible=!!e.lab
+  core.rotation.y=t*1.63
   rotor.visible=!!e.miller
   rotor.rotation.z=-t*1.6
   ships.forEach((ship,i)=>{

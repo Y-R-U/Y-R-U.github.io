@@ -1,4 +1,4 @@
-import {course,roster,multiplier,weapons,petIds,unlocks} from './arsenal.js?v=12'
+import {course,roster,multiplier,weapons,petIds,unlocks,bossFor} from './arsenal.js?v=15'
 
 const boost=(island,id)=>1+(island?.[id]||0)/100
 export const stats=(levels,island)=>[
@@ -16,7 +16,7 @@ const longBoss=[65000,116000,169000,206000,375000,465000,650000,790000,945000,13
 export function bossHealth(stage,long){
  if(!long)return shortBoss[Math.min(stage,shortBoss.length)-1]
  if(stage<=10)return longBoss[stage-1]
- return Math.max(590000,longBoss.at(-1)-150000*(stage-10))
+ return Math.round(Math.max(590000,longBoss.at(-1)-150000*(stage-10))*(stage%10===0?1.2:1))
 }
 export function weaponTiers(level,gear){
  const multipliers=multiplier.map((v,i)=>i?+(v+.05*level).toFixed(3):1)
@@ -51,11 +51,15 @@ export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  const [count,hp,power]=stats(save.levels,save.island)
  const route=course(save.runs,save.stage,save.event,save.mods)
  const pets=shopPets(save,route,random)
+ const bossId=save.event?'king':bossFor(save.stage)
+ const milestone=!save.event&&save.stage%10===0
  const boss=save.event?1330000:bossHealth(save.stage,route.long)
+ const armour=bossId==='colossus'?Math.round(boss*.25):0
  // Flat starting power alone gets diluted by the 30-row course.
- const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')
+ const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')*(save.event?1:boost(save.island,'lab'))
  for(const gate of route.gates)if(gate.x>0&&!gate.item&&!gate.gun)gate.add=+(gate.add*gatePower).toFixed(5)
- return {...route,pets,freeze:0,burn:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,dragon:false,extra:0,breath:0,finalTime:0,mini:null,
+ return {...route,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
+ pets,freeze:0,burn:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,dragon:false,extra:0,breath:0,finalTime:0,mini:null,
  blasts:Array.from({length:12},()=>({life:0})),cursor:0,shotNo:0,count,hp,power,x:-4,target:-4,d:0,gun:0,fire:0,foes:[],particles:[],shots:[],spawn:0,elapsed:0,
  strike:0,aim:0,wait:1,z:-24,notice:'‹  DRAG TO STEER  ›',until:3,hit:0}
 }
@@ -135,6 +139,69 @@ function support(a,volley){
  }
  return extra
 }
+function warnStrike(a){
+ a.strikeDuration=1.22
+ a.aim=a.x
+ let hint='MOVE OUT OF RED'
+ if(a.bossId==='kraken'){
+  a.aim=2.2*a.side
+  a.side*=-1
+  a.strikeWidth=5.6
+  hint=a.aim>0?'MOVE LEFT':'MOVE RIGHT'
+ }else if(a.bossId==='stormdragon'){
+  a.sweep=2
+  a.aim=3.35*a.side
+  a.strikeWidth=3.4
+  hint=a.side>0?'LIGHTNING SWEEPS LEFT':'LIGHTNING SWEEPS RIGHT'
+ }else if(a.bossId==='colossus'){
+  a.strikeWidth=a.armour?4.4:3.2
+  hint=a.armour?'DODGE THE HAMMER':'MOVE OUT OF RED'
+ }else if(a.bossId==='necromancer')hint='DODGE THE CURSE'
+ a.strike=a.strikeDuration
+ notify(a,hint)
+}
+function resolveStrike(a,sound,blast,burst,red){
+ const id=a.bossId
+ const damage=id==='kraken'?36:id==='stormdragon'?18:id==='colossus'?(a.armour?38:18):24
+ if(Math.abs(a.x-a.aim)<a.strikeWidth/2){
+  const hp=a.hp
+  hurt(a,damage)
+  notify(a,'−'+Math.round(hp-a.hp)+' HP')
+ }else notify(a,'DODGED')
+ sound(3,id==='stormdragon'?.45:.8)
+ blast(a.aim,0,a.strikeWidth+2.18,red);burst(a.aim,0,red,42)
+ if(id==='stormdragon'){
+  if(a.sweep){
+   a.sweep--
+   a.aim=a.sweep?0:-3.35*a.side
+   a.strike=a.strikeDuration=.65
+   notify(a,'LIGHTNING • MOVE OUT OF RED')
+   return
+  }
+  a.side*=-1
+ }
+ if(id==='necromancer'){
+  a.summonFlash=.7
+  // A brief rise keeps the summoned guards visible even against a high-level squad.
+  for(let i=-4;i<=4;i++)a.foes.push({x:i*.85,z:-5.8-Math.abs(i)*.24,hp:a.maxBoss*.002,summoned:true,rise:.55})
+ }
+ a.wait=1.85
+}
+function hitBoss(a,damage,blast,blue){
+ // Count the armour inside total HP so a big volley can break it and carry through.
+ if(a.milestone)damage=Math.min(damage,a.maxBoss/14)
+ if(a.armour>0){
+  const absorbed=Math.min(a.armour,damage*.6)
+  a.armour-=absorbed
+  damage-=absorbed*(1/.6-1)
+  if(a.armour===0){
+   blast(0,a.z+1,6,blue)
+   notify(a,'ARMOUR BROKEN')
+  }
+ }
+ a.boss=Math.max(0,a.boss-damage)
+ a.hit=.075
+}
 const noop=()=>{}
 export function update(a,dt,fx={}){
  const {sound=noop,burst=noop,blast=noop,checkpoint=noop,red,fire,blue,amber,flash,random=Math.random}=fx
@@ -194,6 +261,7 @@ export function update(a,dt,fx={}){
   }
  }
  for(let f of a.foes){
+  if(f.rise>0){f.rise-=dt;continue}
   if(a.burn>0&&f.z>=-10){f.dead=true;burst(f.x,f.z,fire,3);continue}
   f.z+=4*advance;f.x+=(a.x-f.x)*advance*.64
   if(f.z>=-.35){
@@ -204,16 +272,11 @@ export function update(a,dt,fx={}){
  if(boss){
   a.z=Math.min(-2.6,a.z+1.72*advance)
   if(a.z>=-2.61)hurt(a,32*dt)
+  if(a.summonFlash>0)a.summonFlash=Math.max(0,a.summonFlash-dt)
   if(a.strike>0){
    a.strike-=dt
-   if(a.strike<=0){
-    if(Math.abs(a.x-a.aim)<1.6){hurt(a,24);notify(a,a.guard?'−18 HP':'−24 HP')}
-    else notify(a,'DODGED')
-    sound(3,.8);blast(a.aim,0,5.38,red);burst(a.aim,0,red,42);a.wait=1.85
-   }
-  }else if((a.wait-=dt)<=0){
-   a.aim=a.x;a.strike=1.22;notify(a,'MOVE OUT OF RED')
-  }
+   if(a.strike<=0)resolveStrike(a,sound,blast,burst,red)
+  }else if((a.wait-=dt)<=0)warnStrike(a)
  }
  a.fire-=dt;a.breath-=dt
  if(a.fire<=0){
@@ -232,7 +295,7 @@ export function update(a,dt,fx={}){
   // Keep these positions for the primary tracer after the soldiers despawn.
   if(a.gun===4){
    for(const f of a.foes){
-    if(f.dead)continue
+    if(f.dead||f.rise>0)continue
     chain??=[]
     chain.push({x:f.x,z:f.z})
     f.dead=true;burst(f.x,f.z,blue,5)
@@ -242,7 +305,7 @@ export function update(a,dt,fx={}){
   // A harpoon passes straight through a lock without using up its volley.
   if(!lock||a.gun===3){
    for(let f of a.foes){
-    if(f.dead)continue
+    if(f.dead||f.rise>0)continue
     target=f;f.hp=(f.hp??(1+.15*(a.difficulty-1)))-damage
     if(f.hp>0){damage=0;break}
     damage=-f.hp;f.dead=true;burst(f.x,f.z,red,5)
@@ -259,7 +322,7 @@ export function update(a,dt,fx={}){
      notify(a,roster[mini.id][0]+(a.event?' defeated':'  •  +25 coins'));blast(mini.x,mini.z,5,fire)
     }
    }else if(damage>0&&boss&&a.finalTime>=5.9){
-    a.boss=Math.max(0,a.boss-damage);a.hit=.075;target={x:0,z:a.z+1}
+    hitBoss(a,damage,blast,blue);target={x:0,z:a.z+1}
     burst(0,a.z+1,amber)
    }
   }

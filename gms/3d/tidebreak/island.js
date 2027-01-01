@@ -1,7 +1,7 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=12'
-import {islandLife} from './islandlife.js?v=12'
-import {renderer} from './scene.js?v=12'
+import {build} from './models.js?v=15'
+import {islandLife} from './islandlife.js?v=15'
+import {renderer} from './scene.js?v=15'
 
 // Fixed map coordinates also anchor the interactive pins.
 export const plots={
@@ -17,7 +17,9 @@ scene.add(light,new T.HemisphereLight(0xfffffb,0xabccff,1.68))
 scene.background=new T.Color(0x078aba)
 cam.position.set(0,16,12);cam.lookAt(0,0,0)
 let mesh,signature,timer,life
-const landmarks={petstore:[2.7,3.23],academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
+const landmarks={
+ quarry:[-4.34,.03],mine:[-3.85,-1.25],jeweller:[4.34,.07],vault:[.07,.79],lab:[1.98,-3.54],
+ petstore:[2.7,3.23],academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
 const sand='#ffe69a',pine='#006b60',wood='#995535',cream='#fff0bd',slate='#445b79',navy='#14509a',gold='#ffc143'
 function make(e){
  let seed=4733
@@ -178,7 +180,8 @@ function make(e){
   if(id==='forest'){
    for(let i=0;i<Math.min(25,8+l*2);i++){
     const t=i*2.4,r=.9*Math.sqrt(rnd())
-    tree(x+Math.cos(t)*r,z+Math.sin(t)*r,.63+rnd()*.72)
+    const xx=x+Math.cos(t)*r,zz=z+Math.sin(t)*r
+    if(!reserved(xx,zz))tree(xx,zz,.63+rnd()*.72)
    }
    house(x+.334,z+.44,.52,'#cb4935')
   }else if(id==='town'){
@@ -252,10 +255,59 @@ function make(e){
  for(const [id,[x,z]] of built){
   const h=.48+Math.min(.41,Math.log2(e[id])*.084)
   B(slate,x,.069,z,.951,.137,.848)
+  if(id==='quarry'){
+   for(let i=0;i<3;i++){
+    B(['#8792a9','#b3bac3','#ede5d7'][i],x,.21+i*.157,z-i*.141,.963-i*.076,.17,.846-i*.253)
+   }
+   if(e.quarry>=2){
+    B(wood,x-.31,.644,z,.106,.944,.106)
+    B(gold,x,1.12,z,.894,.092,.114)
+    B(slate,x+.298,.887,z,.029,.46,.033)
+    B(cream,x+.298,.603,z,.263,.186,.25)
+   }
+   if(e.quarry>=3)for(let i=0;i<3;i++)B(cream,x-.32+i*.27,.363,z+.33,.253,.133,.189)
+   continue
+  }
+  if(id==='mine'){
+   R(rock,x,.482,z,.288,.705,.926,7)
+   R('#745459',x,.514,z-.027,.066,.692,1.21,5)
+   for(let i=0;i<4;i++)R(gold,x+.23*Math.sin(i*2),.919+.134*Math.cos(i*2),z+.158*Math.cos(i*2),.11,.162,.23,5)
+   B('#221726',x,.356,z+.51,.477,.452,.121)
+   for(const i of [-1,1])B(wood,x+i*.255,.358,z+.586,.098,.483,.088)
+   B('#f9a351',x,.624,z+.571,.727,.123,.198)
+   if(e.mine>=2){
+    B(slate,x+.174,.196,z+.702,.374,.186,.244)
+    R(gold,x+.174,.313,z+.702,.071,.179,.14,6)
+   }
+   if(e.mine>=3)flag(x-.11,1.1,z)
+   continue
+  }
+  if(id==='lab'){
+   R(navy,x,.405,z,.421,.484,.643,8)
+   R('#45edf2',x,.497,z,.452,.452,.125,8)
+   R(cream,x,.746,z,.491,.446,.149,8)
+   R('#7d4ccf',x,.853,z,.331,.373,.095,8)
+   if(e.lab>=2)for(const i of [-1,1])R(gold,x+.441*i,.693,z,.055,.077,.94,6)
+   continue
+  }
   B(id==='arsenal'?slate:cream,x,h/2+.1,z,.79,h,.682)
   for(let i=-1;i<=1;i++)B(navy,x+.217*i,.28,z+.353,.115,.224,.044)
   const y=h+.154
-  if(id==='petstore'){
+  if(id==='vault'){
+   B(navy,x,y,z,.994,.125,.915)
+   for(let i=-1;i<=1;i++)R(cream,x+i*.291,y/2,z+.416,.056,.061,h+.101,6)
+   B(gold,x,y+.081,z,.72,.068,.569)
+   R(navy,x,y+.148,z,.244,.244,.091,8)
+   B(cream,x,y+.227,z,.103,.116,.17)
+   B(cream,x,y+.227,z,.35,.077,.071)
+  }else if(id==='jeweller'){
+   B('#571889',x,y,z,.95,.131,.812)
+   for(let i=0;i<Math.min(3,e.jeweller);i++){
+    const r=i?.178:.346,xx=x+(i===1?-.321:i===2?.321:0),zz=z+(i?.186:-.095)
+    R(['#0bc0c9','#ee174d','#1560df'][i],xx,y+.094+r*.52,zz,r,.01,r*1.08,6)
+    R(['#74f9ff','#ff7095','#658aff'][i],xx,y+.094+r*1.34,zz,r*.572,r,r*.56,6)
+   }
+  }else if(id==='petstore'){
    // A violet roof with a gold paw, ears and a turquoise habitat.
    B('#743cc1',x,y,z,.98,.14,.87)
    R(gold,x,y+.09,z+.07,.15,.15,.065,7)
@@ -302,7 +354,7 @@ export function mapIsland(e,rect,pins){
   mesh=new T.Mesh(make(e),surface);scene.add(mesh)
   signature=key
  }
- life??=islandLife(scene,surface)
+ life??=islandLife(scene,surface,landmarks.lab)
  const scale=Math.min(rect.width/(e.trade?13.7:12.7),rect.height/(e.trade?11.9:10.9))
  const x=rect.left+rect.width/2,y=rect.top+rect.height/2
  Object.assign(cam,{left:-x/scale,right:(innerWidth-x)/scale,top:y/scale,bottom:(y-innerHeight)/scale})

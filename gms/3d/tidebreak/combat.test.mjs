@@ -221,3 +221,77 @@ test('legacy harpoon owners retain the gate before stage 16 even with the varian
  assert.equal(hasGate({}),false)
  for(const harpoon of ['on','off'])assert.equal(hasGate({harpoon}),true)
 })
+
+function arena(stage){
+ const a=createRun({stage,runs:stage,levels:[0,0,0]})
+ Object.assign(a,{gates:[],minis:[],d:a.end,finalTime:6,wait:0,fire:100})
+ update(a,.01)
+ return a
+}
+function impact(a){
+ a.strike=.005
+ update(a,.01)
+}
+test('Kraken hits alternating halves and Storm Dragon sweeps both directions',()=>{
+ const k=arena(10)
+ assert.equal(k.aim,2.2)
+ impact(k)
+ assert.equal(k.hp,100)
+ k.wait=0;update(k,.01)
+ assert.equal(k.aim,-2.2)
+ impact(k)
+ assert.equal(k.hp,64)
+ const d=arena(30)
+ for(const direction of [1,-1]){
+  assert.equal(d.aim,3.35*direction)
+  impact(d)
+  assert.equal(d.aim,0)
+  assert.equal(d.strikeDuration,.65)
+  impact(d)
+  assert.equal(d.aim,-3.35*direction)
+  impact(d)
+  assert.ok(d.strike<=0)
+  d.wait=0;update(d,.01)
+ }
+ assert.equal(d.hp,64)
+})
+test('Colossus armour absorbs damage, breaks and weakens hammer attacks',()=>{
+ const a=arena(20)
+ impact(a)
+ assert.equal(a.hp,62)
+ a.count=1000
+ a.fire=0;update(a,.01)
+ assert.equal(a.boss,a.maxBoss-408)
+ assert.equal(a.armour,a.maxArmour-408)
+ a.count=1e8
+ for(let i=0;i<6;i++){a.fire=0;update(a,.01)}
+ assert.equal(a.armour,0)
+ assert.ok(a.boss>0)
+ a.wait=0;update(a,.01)
+ assert.equal(a.strikeWidth,3.2)
+ impact(a)
+ assert.equal(a.hp,44)
+})
+test('Necromancer summons guards that rise, advance and can be shot',()=>{
+ const a=arena(40)
+ impact(a)
+ assert.equal(a.foes.length,9)
+ assert.ok(a.summonFlash>0&&a.foes.every(f=>f.summoned))
+ const z=a.foes[0].z
+ for(let i=0;i<40;i++)update(a,1/60)
+ assert.ok(a.foes[0].z>z)
+ a.count=1e8;a.fire=0
+ update(a,.01)
+ assert.equal(a.foes.length,0)
+})
+test('campaign lab boosts gate power only and leaves event gear unchanged',()=>{
+ const profile={stage:4,runs:4,levels:[0,0,2],island:{lab:25}}
+ const a=createRun(profile)
+ assert.equal(a.power,2)
+ assert.equal(a.gatePower,1.625)
+ assert.equal(a.gates[1].add,a.gatePower)
+ const event=createRun({...profile,stage:10,event:true})
+ assert.equal(event.gatePower,1.3)
+ assert.equal(event.bossId,'king')
+ assert.equal(event.milestone,false)
+})

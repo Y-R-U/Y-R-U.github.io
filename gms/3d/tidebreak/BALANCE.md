@@ -4,7 +4,7 @@ Run `node simulate.mjs` here to replay the lane and upgrade comparisons. The bro
 
 ## First attempt
 
-The King enters at 27.9 seconds. On these routes the guard clears and the first hit lands at 33.8 seconds. L means the left gate and R the right. Repeat the pattern until the last row. The player starts moving to the next lane immediately after each gate, then dodges the King's attacks about 0.38 seconds after the warning.
+The King enters at 27.9 seconds. On these routes the guard clears and the first hit lands at 33.8 seconds. L means the left gate and R the right. Repeat the pattern until the last row. The player starts moving to the next lane immediately after each gate, then dodges the final boss's attacks about 0.38 seconds after the warning.
 
 | Gate pattern | Seconds | Result |
 | --- | ---: | --- |
@@ -58,7 +58,7 @@ Use the last route in the first table. On the long course append LLLRRLLLRRRLRR.
 
 If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 69.03 and 69.88 seconds with 41, 23 and 23 HP left respectively.
 
-From stages 11–15 the King loses 150,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
+From stages 11–15 the King loses 150,000 HP per stage, enemy strength falls and the march speeds up. Ordinary boss HP then stays at 590,000 while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
 
 ## Mixed encounters and late weapons
 
@@ -77,7 +77,7 @@ These runs use the same 9 / 9 / 10 purchases. Taking both weapons sacrifices thr
 
 ## Shuffled lane orders
 
-Each cell counts wins out of 120 seeded shuffles with the purchases above. The 30-row course alternates rounding up and down for the 75% splits. The simulation still hits gates on time and dodges the King. A player who misses gates or warnings should expect different results.
+Each cell counts wins out of 120 seeded shuffles with the purchases above. The 30-row course alternates rounding up and down for the 75% splits. The simulation still hits gates on time and dodges the final boss. A player who misses gates or warnings should expect different results.
 
 | Stage | Mostly left | Equal | Mostly right |
 | --- | ---: | ---: | ---: |
@@ -94,4 +94,17 @@ The right lane offers Emberwing at stage 10, Ice Angel at 35, Phoenix at 60, Blo
 
 A purchased Volt Wisp or Shield Turtle can join at deployment. Only one can start. Each owned reserve pet below its normal unlock has an independent 40% chance per run to appear at a bonus gate in place of ordinary right-lane power. The Stormtide trial keeps its original stage 9 loan course and boss, excluding shop pets and bonus gates.
 
-The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 55.43 seconds with 605 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
+The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 57.13 seconds with 612 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
+
+## Milestone fights
+
+Every tenth stage cycles through the four challengers. Every milestone retains both mini-bosses and limits each volley to one fourteenth of the final boss's starting HP. The first milestone keeps stage 10's tuned 1,340,000 HP. Later milestones use 708,000 HP, 20% above the normal course. Even stages from 16 onward also draw from the challengers. The Tide King still appears on odd stages and in the Stormtide trial.
+
+| Stage | Boss | Attack | Seconds | HP left |
+| --- | --- | --- | ---: | ---: |
+| 10 | Kraken | Alternating half-road slams | 81.27 | 35 |
+| 20 | Colossus | Break the armour to reduce hammer damage from 38 to 18 | 61.03 | 362 |
+| 30 | Storm Dragon | Three lightning strikes in sequence, then reverse | 59.00 | 410 |
+| 40 | Necromancer | Nine guards rise after each curse | 60.18 | 382 |
+
+The table uses the same balanced route and 9 / 9 / 10 purchases, without island buffs. Colossus armour covers the first 25% of total HP. It takes 60% of normal damage until that layer breaks. Campaign gold gates gain a further 1% of their upgraded value per laboratory level.

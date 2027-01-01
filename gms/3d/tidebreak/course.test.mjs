@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {course,roster,unlocks,petIds} from './arsenal.js'
+import {bossFor,course,roster,unlocks,petIds} from './arsenal.js'
 
 test('course length depends on completions, independent of wins',()=>{
  for(const stage of [1,4,15])for(const runs of [0,1,2,3,4,10,100]){
@@ -55,4 +55,11 @@ test('four encounter pairs rotate only after stage 6, retaining checkpoint posit
   assert.deepEqual(minis.map(m=>[m.index,m.at]),[[0,43],[1,103]])
   for(const m of minis)assert.ok(roster[m.id])
  }
+})
+test('milestones rotate every ten stages and all challengers recur in normal stages',()=>{
+ const bosses=['kraken','colossus','stormdragon','necromancer']
+ for(let n=1;n<=40;n++)assert.equal(bossFor(n*10),bosses[(n-1)%4])
+ for(let stage=1;stage<10;stage++)assert.equal(bossFor(stage),'king')
+ const ordinary=Array.from({length:20},(_,i)=>16+i).filter(stage=>stage%10)
+ for(const id of [...bosses,'king'])assert.ok(roster[id]&&ordinary.some(stage=>bossFor(stage)===id))
 })

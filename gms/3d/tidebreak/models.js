@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-export {weapons} from './arsenal.js?v=12'
+export {weapons} from './arsenal.js?v=15'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
@@ -199,6 +199,7 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
 
 // Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.
 export function machine(id,paint){
+ if(id==='kraken'||id==='colossus'||id==='stormdragon'||id==='necromancer')return titan(id)
  if(id==='stealth')return stealth(paint)
  if(['angel','phoenix','leech','wisp','viper','turtle'].includes(id))return familiar(id,paint)
  if(id==='crab')return ironclaw()
@@ -708,6 +709,163 @@ function familiar(id,paint){
    R(ice,0,.954,-.086,.091,.19,.139,6)
    rod(green,[0,.264,-.561],[0,.226,-.919],.124,0)
   }
+ }
+ return finish()
+}
+
+// Bosses stay in a single draw batch. Propagate the animation tag through
+// the whole limb, including its jewellery and contrasting tip.
+function titan(id){
+ const {box:B,ring:R,add,finish}=build()
+ const rod=(c,a,b,r,s,part=0)=>link(add,c,a,b,r,s,6,part)
+ function oval(c,x,y,z,w,h,d,part=0){
+  add(new T.SphereGeometry(1,10,6).scale(w,h,d),c,x,y,z,0,0,0,part)
+ }
+ const sides=[-1,1],face=Math.PI/2,black='#111428',cyan='#4affff'
+ if(id==='kraken'){
+  const teal='#008889',surf='#14d4b4',deep='#123157',coral='#ff518a'
+  oval(teal,0,1.048,-.115,.718,.865,.64)
+  oval(deep,0,.664,.035,.673,.382,.649)
+  R(gold,0,1.66,-.125,.478,.561,.096,10)
+  for(let j=-2;j<=2;j++){
+   const a=j*.68
+   R(gold,.491*Math.sin(a),1.746,-.125+.49*Math.cos(a),0,.087,.301,5)
+   R(coral,j*.115,1.203,.525,.042,.01,.096,6,face)
+  }
+  for(const i of sides){
+   oval(black,i*.276,1.001,.483,.236,.229,.161)
+   oval('#ffac14',i*.268,.992,.531,.182,.173,.146)
+   B(black,i*.253,.992,.675,.056,.242,.033)
+   B(cream,i*.286,1.035,.698,.044,.043,.011)
+   B(surf,i*.297,1.172,.545,.554,.151,.155,0,i*.19,i*.35)
+   rod(gold,[i*.12,.795,.631],[0,.506,.903],.117,.002)
+   // Four different curls per side. The outside tentacles lift overhead.
+   for(const [j,path] of [
+    [[.45,.547,.056],[.968,.44,.218],[1.287,.78,.113],[1.289,1.363,-.004],[1.124,1.574,.166],[.961,1.482,.233],[1.017,1.304,.253]],
+    [[.412,.378,.22],[.588,.211,.776],[.986,.174,.926],[1.232,.341,.689],[1.138,.641,.622],[.96,.575,.731]],
+    [[.107,.577,.418],[.256,.359,.838],[.139,.213,1.05],[.307,.164,1.213],[.515,.216,1.175],[.468,.317,1.052]],
+    [[.218,.464,-.275],[.694,.248,-.488],[.984,.137,-.815],[.629,.155,-1.041],[.412,.29,-.795],[.592,.44,-.731]]
+   ].entries()){
+    const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(i*x,y,z)))
+    // A continuous six-sided tube keeps the curved limbs watertight.
+    const count=j===0?19:14
+    const arm=new T.TubeGeometry(curve,count,1,6,false)
+    const pos=arm.attributes.position
+    for(let k=0;k<=count;k++){
+     const t=k/count,a=curve.getPointAt(t),r=.21*(1-t)
+     for(let q=0;q<=6;q++){
+      const ix=k*7+q
+      const p=new T.Vector3().fromBufferAttribute(pos,ix).sub(a).multiplyScalar(r).add(a)
+      pos.setXYZ(ix,p.x,p.y,p.z)
+     }
+     if(k%2===1&&k>1&&k<count-1)R(coral,a.x,a.y,a.z+r*.879,r*.529,r*.58,r*.46,5,face,0,0,6)
+    }
+    add(arm,j===2?deep:teal,0,0,0,0,0,0,6)
+   }
+  }
+ }else if(id==='colossus'){
+  const rock='#38304a',slate='#634960',lava='#ff4a00',flare='#fff654'
+  R(black,0,.866,0,.726,.441,.842,8)
+  R(lava,0,.606,0,.57,.525,.093,8)
+  R(rock,0,1.201,0,.66,.707,.315,8)
+  R(black,0,1.476,0,.453,.378,.455,6)
+  R(rock,0,1.744,0,.342,.494,.165,6)
+  for(const [c,z,r] of [[gold,.61,.361],[black,.65,.308],[lava,.711,.25],[flare,.753,.131]]){
+   R(c,0,1.026,z,r*.857,r,.1,8,face)
+  }
+  for(const i of sides){
+   const x=.912*i
+   B(rock,i*.276,.394,-.017,.395,.678,.476,0,0,-i*.118,i)
+   B(black,i*.316,.141,.098,.526,.268,.679,0,0,0,i)
+   B(lava,i*.311,.284,.239,.463,.05,.212,0,0,0,i)
+   B(flare,i*.178,1.544,.388,.285,.078,.092,0,0,i*.265)
+   B(slate,i*.223,1.657,.368,.485,.142,.174,0,0,i*.242)
+   for(let j=0;j<3;j++){
+    const a=[i*(.586+j*.227),1.254-j*.063,-.061]
+    rod(slate,a,[a[0]+i*.192,2.031-j*.181,-.213],.211,.013)
+    B(rock,i*(.505+j*.207),1.309-j*.071,.144,.296,.439,.636,.03,i*.085,-i*.25)
+    B(lava,i*(.505+j*.207),1.233-j*.071,.464,.249,.057,.039,0,0,-i*.25)
+   }
+   B(black,x,.98,0,.395,.642,.402)
+   R(rock,x,.629,.286,.329,.446,.699,8,0,0,0,7)
+   R(lava,x,.745,.286,.386,.403,.093,8,0,0,0,7)
+   R(slate,x,.893,.286,.339,.417,.166,8,0,0,0,7)
+   B(lava,x,.482,.639,.633,.383,.141,0,0,0,7)
+   for(let j=-1;j<=1;j++){
+    B(rock,x+j*.218,.514,.714,.191,.414,.189,.111,0,0,7)
+    B(gold,x+j*.218,.607,.825,.122,.123,.059,0,0,.785,7)
+    B(steel,i*(.206-.045*j),1.331+j*.043,.394,.111,.167,.124,0,0,i*.298)
+   }
+  }
+ }else if(id==='stormdragon'){
+  const indigo='#3e2398',blue='#165fec',sky='#55d4ff'
+  oval(indigo,0,.758,-.058,.428,.484,.663)
+  rod(blue,[0,.787,.155],[0,1.366,.456],.379,.294)
+  for(let j=0;j<4;j++)R(sky,0,.568+j*.139,.372+j*.077,.218,.205,.152,8,-.083)
+  oval(blue,0,1.437,.496,.429,.343,.418)
+  B(indigo,0,1.182,.891,.47,.141,.501,.089)
+  B(black,0,1.276,.884,.49,.112,.486)
+  B(blue,0,1.39,.863,.565,.177,.592)
+  rod(blue,[0,.693,-.479],[0,.364,-1.414],.225,.014,5)
+  rod(gold,[0,.435,-1.241],[0,.731,-1.544],.111,0,5)
+  for(const i of sides){
+   for(const j of [-1,1]){
+    B(indigo,i*.296,.387,j*.359,.221,.542,.265,-.27,0,0,i*j)
+    B(blue,i*.32,.149,j*.359+.136,.271,.251,.342,0,0,0,i*j)
+    for(const k of sides)rod(cream,[i*.312+k*.066,.139,j*.359+.26],[i*.312+k*.066,.033,j*.359+.455],.067,0,i*j)
+   }
+   rod(indigo,[i*.283,1.574,.342],[i*.604,1.952,-.093],.158,.006)
+   rod(gold,[i*.368,1.681,.215],[i*.526,2.047,.13],.079,0)
+   B(black,i*.232,1.527,.824,.285,.158,.114,0,i*.309,i*.296)
+   B(cyan,i*.231,1.541,.872,.209,.09,.079,0,i*.309,i*.296)
+   B(sky,i*.212,1.673,.724,.49,.083,.184,0,i*.297,i*.33)
+   B(black,i*.119,1.451,1.162,.077,.051,.033)
+   rod(cream,[i*.173,1.337,1.085],[i*.19,1.129,1.168],.056,0)
+   const root=[i*.316,1,-.021],joint=[i*.982,1.546,-.251]
+   rod(blue,root,joint,.117,.081,9)
+   rod(cyan,joint,[i*1.128,1.873,-.245],.087,0,9)
+   const fan=[[1.742,1.358,-.55],[1.513,.967,-.749],[1.241,.714,-.979],[.861,.582,-1.067],[.344,.935,-.187]].map(([x,y,z])=>[i*x,y,z])
+   for(let k=0;k<4;k++){
+    const p=fan[k],q=fan[k+1],v=[(p[0]+q[0])/2,(p[1]+q[1])/2+.114,(p[2]+q[2])/2+.061]
+    facet(add,indigo,joint,p,v,9)
+    facet(add,blue,joint,v,q,9)
+    rod(k===0?gold:sky,joint,p,.063,.014,9)
+    rod(cyan,p,v,.018,.024,9)
+   }
+  }
+ }else{
+  const plum='#5f176f',amethyst='#ad39ed',ghost='#51ff91'
+  R(black,0,.604,0,.266,.534,1.124,10)
+  R(plum,0,.872,0,.517,.306,.561,10)
+  R(gold,0,.677,0,.406,.394,.064,10)
+  oval(plum,0,1.467,-.048,.51,.519,.437)
+  oval(black,0,1.439,.153,.457,.435,.364)
+  oval(cream,0,1.455,.374,.341,.31,.248)
+  B(cream,0,1.237,.493,.39,.204,.157)
+  B(black,0,1.328,.619,.064,.073,.036,0,0,.785)
+  for(let j=-2;j<=2;j++)B(black,.066*j,1.177,.57,.026,.091,.036)
+  for(const i of sides){
+   B(black,i*.143,1.46,.589,.206,.149,.067,0,i*.276,i*.289)
+   B(ghost,i*.141,1.449,.629,.109,.077,.045,0,i*.276,i*.289)
+   rod(gold,[i*.24,1.705,.302],[i*.566,2.069,.072],.112,0)
+   rod(plum,[i*.343,1.03,.033],[i*.875,.922,.452],.146,.209)
+   R(gold,i*.888,.93,.478,.217,.236,.072,8,1.237)
+   oval(cream,i*.917,.947,.579,.146,.123,.132)
+   for(let k=0;k<3;k++){
+    const x=i*(.406+.104*k)
+    B(amethyst,x,1.144-.09*k,.04,.272,.129,.563,0,0,-i*.23)
+    R(gold,x,1.227-.09*k,.078,0,.085,.316,6,0,0,-i*.715)
+    rod(ghost,[i*(.264+.125*k),.104,-.19],[i*(.433+.151*k),.655+k*.145,-.449],.096,0,8)
+   }
+   rod(gold,[i*.321,.125,.353],[i*.101,.926,.38],.039,.033)
+   rod(gold,[i*.344,1.103,.273],[0,.886,.433],.041,.047)
+  }
+  B(ghost,0,.887,.459,.183,.183,.051,0,0,.785)
+  R(gold,.946,.831,.634,.053,.046,1.597,7)
+  add(new T.TorusGeometry(.259,.052,5,14),gold,.946,1.718,.634)
+  oval(ghost,.946,1.722,.64,.131,.15,.137,8)
+  oval(ghost,-.919,1.285,.594,.204,.205,.204,8)
+  for(let j=-1;j<=1;j++)rod(ghost,[-.931+.105*j,1.363,.592],[-.831+j*.194,1.784-.169*Math.abs(j),.556],.106,0,8)
  }
  return finish()
 }

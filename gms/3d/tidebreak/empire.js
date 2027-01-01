@@ -1,5 +1,5 @@
-import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote} from './economy.js?v=14'
-import {mapIsland,plots,stopIsland} from './island.js?v=14'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours} from './economy.js?v=15'
+import {mapIsland,plots,stopIsland} from './island.js?v=15'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
@@ -39,13 +39,14 @@ export function empire(save,persist,change){
   $('funds').innerHTML=coin+number(save.coins)
   $('realmLevel').textContent=e.land?'ISLAND  •  LV '+e.land:'UNCLAIMED ISLAND'
   $('taxes').hidden=!e.land
+  $('taxes').querySelector('span').textContent='Up to '+storageHours(e)+' hours'
   const district=s.district||id
   tabs.replaceChildren()
   if(e[district]&&id!=='land'){
    for(const [key,item] of Object.entries(sites)){
     if(key!==district&&item.district!==district)continue
     const btn=document.createElement('button')
-    btn.textContent=key==='petstore'?'Pet Store':item.title
+    btn.textContent=({petstore:'Pet Store',town:'Town',lab:'Lab'})[key]||item.title
     btn.setAttribute('aria-pressed',String(key===id))
     btn.onclick=()=>select(key)
     tabs.append(btn)
@@ -75,6 +76,8 @@ export function empire(save,persist,change){
    detail=s.bonus+' +'+format(current)+'% → +'+format(current+1)+'% • No level cap'
    if(tax)detail+=' • +'+format(income({...e,[id]:l+1})-income(e))+' / hour excluding lighthouse'
    detail+=' • Following level '+number(quote({...e,[id]:l+1},id).cost)
+  }else if(id==='vault'){
+   detail='Offline tax storage '+storageHours(e)+' → '+(storageHours(e)+2)+' hours • Up to '+number(income(e)*(storageHours(e)+2))+' coins'
   }else if(id!=='land'){
    if(l&&id!=='town')detail=id==='castle'?'Keep area '+format(1.12**(l-1))+' → '+format(1.12**l)+' ha':'Expand the '+title(id).toLowerCase()+' to Lv '+(l+1)
    if(l&&s.upgrades?.[l-1])detail=s.upgrades[l-1]
@@ -124,6 +127,7 @@ export function empire(save,persist,change){
    ['Island level',e.land||'Unclaimed'],['Land area',format(area(e.land))+' ha'],
    ...(e.beacon?[['Lighthouse',e.land?'+'+format(e.beacon)+' / hour':'Awaiting island']]:[]),
    ['Population',format(population(e))],['Tax income',format(income(e))+' / hour'],
+   ['Offline storage',storageHours(e)+' hours • '+number(income(e)*storageHours(e))+' coins'],
    [rank(e.town),format(townArea(e.town))+' ha'],['Castle',e.castle?'Lv '+e.castle+' • '+format(1.12**(e.castle-1))+' ha':e.land>=8&&e.town>=7?'Ready to build':'Locked • Island 8 + City']
   ]){
    const line=document.createElement('div')

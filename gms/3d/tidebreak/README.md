@@ -9,7 +9,7 @@ A finished campaign win or loss increments the run count. Quitting from Settings
 | Course | Gate pairs | Encounters |
 | --- | ---: | --- |
 | Completed runs 0–2 | 16 | Tide King |
-| Completed runs 3 and above | 30 | Two rotating mini-bosses and the Tide King |
+| Completed runs 3 and above | 30 | Two rotating mini-bosses and a final boss |
 
 Open the Armoury at base to check upcoming gate unlocks or inspect any model. Guard and Repeater gates are available immediately. Reaching a stage permanently adds its gates to eligible courses. Locked equipment slots give normal recruitment or power until then.
 
@@ -53,7 +53,7 @@ Unlocked weapon gates and gold gates show the immediate change in power per sold
 
 Right-side companion gates add pets to the current squad. Each pet can be collected once per run. Duplicates give a health pickup. Volt Wisp and Shield Turtle occupy rows 3 and 7. Ice Angel freezes approaching enemies for 1.2 seconds from row 8. Phoenix burns the road from row 14. Bloodwing drains life from row 19 and Acid Viper poisons enemies from row 24.
 
-Vehicle power multipliers replace the previous vehicle bonus and stack with the weapon. Each campaign mini-boss defeated adds 25 coins to the result, including a loss. Breakjaw aims a single charge. Broadside targets mirrored lanes. Move to the centre between shots. Ironclaw attacks the edges from stage 7 and Stormcoil attacks the centre from stage 8. Their appearances rotate across four stages. When the King arrives, his faster guards run past him before the final duel.
+Vehicle power multipliers replace the previous vehicle bonus and stack with the weapon. Each campaign mini-boss defeated adds 25 coins to the result, including a loss. Breakjaw aims a single charge. Broadside targets mirrored lanes. Move to the centre between shots. Ironclaw attacks the edges from stage 7 and Stormcoil attacks the centre from stage 8. Their appearances rotate across four stages. Faster guards run past the final boss. Milestones at stages 10, 20, 30 and 40 feature the Kraken, Iron Colossus, Storm Dragon and Necromancer, repeating every 40 stages. They also appear on even stages from 16. Open Armoury → Bosses to preview their attacks and models.
 
 ## Checks
 
@@ -71,13 +71,15 @@ The island costs 600 coins. Each expansion raises the ruler level by one and add
 - The settlement gains 9% area per upgrade. Town, city, capital and metropolis unlock at settlement levels 4, 7, 10 and 13.
 - The sawmill needs a forester and settlement level 2. Shipyard, foundry and castle require larger settlements. The castle requires island level 8 and a city.
 - Build a Bakery at island level 3 with a Market, then a Blacksmith at level 4 with a Sawmill. Each matched level adds 20% of one partner level’s base tax. Both workshops gain model details at levels 2 and 3.
-- Collect taxes for up to eight hours into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
+- Collect taxes for eight hours by default, plus two hours per Bank level (Settlement, island 9 and City) into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
 - Open Market for a trading stall, Bakery for a miller, and Shipyard for a merchant fleet. Each Castle level adds space for a Treasury or Gardens upgrade. Preview shows an upgrade before payment.
 - Five animated characters and three moving ships are the visual limits. The island renders at about 15 frames per second while active with motion enabled. More levels still increase population and taxes.
 
+The Forester opens a Quarry at island level 6 and a Gold mine at 8. At 11 the Blacksmith can fund a Jewel cutter. Pair mine levels with the quarry and jewel cutters with the mine for extra hourly taxes.
+
 ## Unlimited upgrades
 
-The About screen links to five projects. Once a project unlocks, further upgrades require only coins. Each new level adds one percentage point. At current level n the next price equals the starting price times (1 + 0.12n + 0.01n²).
+The About screen links to six projects. Once a project unlocks, further upgrades require only coins. Each new level adds one percentage point. At current level n the next price equals the starting price times (1 + 0.12n + 0.01n²).
 
 | Site | Parent | Island | Starting price | Effect |
 | --- | --- | ---: | ---: | --- |
@@ -86,6 +88,7 @@ The About screen links to five projects. Once a project unlocks, further upgrade
 | Arsenal | Foundry | 11 | 11,000 | Starting power and power pickups |
 | Exchange | Market | 12 | 12,000 | Normal tax income |
 | Customs | Shipyard | 13 | 13,000 | Normal tax income |
+| Research lab | Foundry | 14 | 15,500 | Gold gate power |
 
 Academy fractions contribute to volley damage immediately. Only whole soldiers appear on the road. Exchange and Customs bonuses add together and exclude lighthouse rewards. Stormtide loan squads have fixed upgrades.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {area,rank,quote,emptyIsland,balance,collect,invest,income} from './economy.js'
+import {area,rank,quote,emptyIsland,balance,collect,invest,income,storageHours} from './economy.js'
 
 const wallet=()=>({coins:500000,island:emptyIsland()})
 const hour=3600000
@@ -111,7 +111,7 @@ test('a banked beacon starts earning on claiming land, with the bonus scoped to 
  assert.equal(income(e),146)
 })
 test('uncapped upgrades need their parent and island milestone only, even after 1000 levels',()=>{
- for(const [id,district,level] of [['academy','town',9],['infirmary','town',10],['arsenal','forge',11],['exchange','market',12],['customs','port',13]]){
+ for(const [id,district,level] of [['academy','town',9],['infirmary','town',10],['arsenal','forge',11],['exchange','market',12],['customs','port',13],['lab','forge',14]]){
   const s=wallet(),e=s.island
   delete e[id]
   s.coins=1e14
@@ -166,4 +166,34 @@ test('Exotic Pet Store requires a developed market, city and two more island lev
   assert.ok(income(e)>=before+390)
  }
  assert.equal(e.petstore,3)
+})
+
+test('extracting stone, gold and jewels requires the previous industry and gives matched tax bonuses',()=>{
+ const s=wallet(),e=s.island
+ Object.assign(e,{land:11,forest:1,smith:1})
+ assert.deepEqual(quote(e,'mine').need,['Quarry'])
+ assert.deepEqual(quote(e,'jeweller').need,['Gold mine'])
+ assert.ok(invest(s,'quarry',0))
+ const initial=income(e)
+ assert.ok(invest(s,'mine',0))
+ assert.ok(income(e)>=initial+490+50)
+ const mined=income(e)
+ assert.ok(invest(s,'jeweller',0))
+ assert.ok(income(e)>=mined+790+98)
+ assert.deepEqual(quote(e,'jeweller').need,['Island Lv 12'])
+})
+test('bank extends offline storage without paying for time beyond the old cap',()=>{
+ const s=wallet(),e=s.island
+ Object.assign(e,{land:10,town:7})
+ delete e.vault
+ const rate=income(e)
+ assert.equal(storageHours(e),8)
+ assert.ok(invest(s,'vault',24*hour))
+ assert.equal(balance(e,24*hour),8*rate)
+ assert.equal(storageHours(e),10)
+ assert.equal(balance(e,48*hour),10*rate)
+ assert.ok(invest(s,'vault',48*hour))
+ assert.equal(storageHours(e),12)
+ assert.equal(collect(s,49*hour),11*rate)
+ assert.equal(collect(s,72*hour),12*rate)
 })

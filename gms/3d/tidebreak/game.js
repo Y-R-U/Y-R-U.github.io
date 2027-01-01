@@ -1,14 +1,14 @@
 import {reserves} from './crowd.js'
-import {loadout,eventState} from './rewards.js?v=14'
-import {rewardsUI} from './prizes.js?v=14'
+import {loadout,eventState} from './rewards.js?v=15'
+import {rewardsUI} from './prizes.js?v=15'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=14'
-import {emptyIsland} from './economy.js?v=14'
-import {roster,weapons,unlocks,petIds} from './arsenal.js?v=12'
-import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=12'
+import {empire} from './empire.js?v=15'
+import {emptyIsland} from './economy.js?v=15'
+import {bossFor,roster,weapons,unlocks,petIds} from './arsenal.js?v=15'
+import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=15'
 import {enable,sound} from "./sound.js?v=6"
-import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=12'
-import {colours} from './models.js?v=12'
+import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=15'
+import {colours} from './models.js?v=15'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
 const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
@@ -40,6 +40,33 @@ const flies=id=>id==='jet'||id==='stealth'||(petIds.includes(id)&&!groundPet(id)
 const petLabels={dragon:'DRAGON',angel:'ICE',phoenix:'FIRE',leech:'DRAIN',viper:'ACID',wisp:'VOLT',turtle:'SHIELD'}
 const equipment=Object.keys(unlocks).sort((a,b)=>unlocks[a]-unlocks[b])
 let preview=null
+function inspect(b,id,gun=0){
+ preview={button:b.id,top:$('gear').scrollTop}
+ prior='home';$('gear').close()
+ rotation=-.52
+ $('qty').value='1';$('qty').onchange()
+ $('gun').selectedIndex=gun
+ $('model').value=gun?'soldier':id;$('model').onchange()
+ change('lab')
+}
+$('bossTab').onclick=()=>{
+ for(const tab of ['bossTab','listTab','shopTab'])$(tab).setAttribute('aria-pressed',tab==='bossTab')
+ $('gatePanel').hidden=$('store').hidden=true
+ const panel=$('bossPanel'),current=bossFor(save.stage)
+ panel.hidden=false
+ panel.replaceChildren()
+ const intro=document.createElement('p')
+ intro.textContent='Stage '+save.stage+' • '+roster[current][0]
+ panel.append(intro)
+ for(const [n,id] of ['king','kraken','colossus','stormdragon','necromancer'].entries()){
+  const b=document.createElement('button')
+  b.id='scout-'+id
+  b.classList.toggle('active',current===id)
+  b.innerHTML='<small>'+(n?'STAGE '+n*10+' + EVERY 40':'FIRST OPPONENT')+'</small><strong>'+roster[id][0]+'</strong><span>Preview</span><em>'+roster[id][1]+'</em>'
+  b.onclick=()=>inspect(b,id)
+  panel.append(b)
+ }
+}
 function armoury(){
  const tiers=weaponTiers(save.levels[2],loadout(save))
  const available=id=>unlocks[id]<=save.stage||!!(id==='harpoon'&&save.mods.harpoon)
@@ -58,15 +85,7 @@ function armoury(){
   b.id='preview-'+id
   b.className=ready?'ready':id===next?'upcoming':''
   b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+(pet?' • Pet':' gate')+(gun?' ×'+rounded(tiers[gun]):'')+'</small><b>'+(ready?'Unlocked':pet&&save.mods[id]?'Bonus gate':'Stage '+unlocks[id])+'</b><span class="previewBadge">Preview</span>'
-  b.onclick=()=>{
-   preview={button:b.id,top:$('gear').scrollTop}
-   prior='home';$('gear').close()
-   rotation=-.52
-   $('qty').value='1';$('qty').onchange()
-   $('gun').selectedIndex=gun
-   $('model').value=gun?'soldier':id;$('model').onchange()
-   change('lab')
-  }
+  b.onclick=()=>inspect(b,id,gun)
   $('gearList').append(b)
  }
 }
@@ -82,6 +101,7 @@ function base(){
  lock.textContent=save.runs<3?save.runs+'/3 done':'Wins '+save.fullWins+'/3'
  $('wallet').innerHTML=coin+save.coins
  $('play').textContent=save.runs<3?'Practice '+(save.runs+1)+'/3  ›  Deploy':'Deploy  ›  Stage '+save.stage
+ if(save.stage%10===0)$('play').textContent='Stage '+save.stage+'  ›  '+roster[bossFor(save.stage)][0]
  $('upgrades').replaceChildren()
  stats(save.levels,save.island).forEach((v,i)=>{
   const next=[...save.levels]
@@ -328,7 +348,10 @@ function battle(dt){
   const hits=a.blasts.filter(b=>b.life>0&&b.z<front+2)
   reserves(front,tail,a.d+a.finalTime*5,time,leader,boss,hits,unit)
  }
- for(let f of a.foes)unit(f.x,f.z,.43,0,1)
+ for(let f of a.foes){
+  unit(f.x,f.z,.43,0,f.summoned?3:1)
+  if(f.summoned)glow(f.x,.51,f.z,.92,acid)
+ }
  for(let g of a.gates){
   if(g.used||g.at-a.d>=37)continue
   const type=g.item?3:g.gun>=3?g.gun+1:g.gun?2:g.x<0?0:1
@@ -396,21 +419,25 @@ function battle(dt){
   write('king',roster[m.id][0]+' '+Math.ceil(m.hp))
  }
  if(boss&&a.boss>0){
-  glow(0,1.86,a.z+1.61,1.39+Math.sin(time*7)*.33,fire)
-  for(let side of [-1,1])glow(side*1.42,1.66,a.z+2.12,a.strike>0?1.96:.84,red)
-  if(a.strike>0){
-   let progress=1-a.strike/1.22
-   for(let side of [-1,1]){
-    const t=progress*progress,px=side*1.42*(1-t)+a.aim*t,pz=(a.z+2.12)*(1-t)
-    const py=1.66*(1-t)+Math.sin(progress*Math.PI)*2.4
-    glow(px,py,pz,1.85,red)
-    fx(px,py,pz,.26,.26,.39,progress*10,amber)
+  const id=a.bossId
+  if(id==='king'){
+   glow(0,1.86,a.z+1.61,1.39+Math.sin(time*7)*.33,fire)
+   for(let side of [-1,1])glow(side*1.42,1.66,a.z+2.12,a.strike>0?1.96:.84,red)
+   if(a.strike>0){
+    let progress=1-a.strike/a.strikeDuration
+    for(let side of [-1,1]){
+     const t=progress*progress,px=side*1.42*(1-t)+a.aim*t,pz=(a.z+2.12)*(1-t)
+     const py=1.66*(1-t)+Math.sin(progress*Math.PI)*2.4
+     glow(px,py,pz,1.85,red)
+     fx(px,py,pz,.26,.26,.39,progress*10,amber)
+    }
+    for(let i=-1;i<=1;i+=2)fx(a.aim+i*1.6,.035,1,.08,.05,5,0,red)
+    for(let j=0;j<12;j++)fx(a.aim,.04,3.4-j*.41,3.2,.04,.11,0,j/10<a.strike?red:amber)
    }
-   for(let i=-1;i<=1;i+=2)fx(a.aim+i*1.6,.035,1,.08,.05,5,0,red)
-   for(let j=0;j<12;j++)fx(a.aim,.04,3.4-j*.41,3.2,.04,.11,0,j/10<a.strike?red:amber)
-  }
-  unit(0,a.z,2.58+(a.hit>0?.07:0),Math.sin(time*3)*.09,1,0,true)
-  place($('king'),0,5.95,a.z);write('king','♛ '+Math.ceil(a.boss))
+  }else bossEffects(a)
+  unit(0,a.z,(id==='stormdragon'?2.22:2.58)+(a.hit>0?.07:0),Math.sin(time*3)*.09,1,0,id)
+  place($('king'),0,5.95,a.z)
+  write('king','♛ '+Math.ceil(a.boss)+(a.armour>0?'  •  ◆ '+Math.ceil(100*a.armour/a.maxArmour)+'%':''))
  }
  for(let p of a.particles){
   p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.z+=p.dz*dt;p.dy-=12*dt
@@ -474,7 +501,7 @@ function battle(dt){
  progress.value=a.d/a.end
  write('size','Squad '+troops(a))
  write('power',a.labels[a.gun]+' '+ +power(a).toFixed(1))
- write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':'TIDE KING'):'')
+ write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':roster[a.bossId][0].toUpperCase()):'')
 }
 let sampleStart=0, frames=0, fps=0
 function frame(now){
@@ -505,7 +532,7 @@ function render(dt){
   let cols=Math.ceil(Math.sqrt(qty)),id=$('model').value,tris=0,hero=0
   for(let i=0;i<qty;i++){
    let row=Math.floor(i/cols),len=Math.min(cols,qty-row*cols)
-   const scale=['soldier','armour'].includes(id)?1:id==='dragon'?.57:['angel','phoenix','leech'].includes(id)?.65:.8
+   const scale=['soldier','armour'].includes(id)?1:id==='dragon'?.57:id==='stormdragon'?.63:['angel','phoenix','leech'].includes(id)?.65:.8
    const spacing=qty===1?1:Math.min(1,1.32/(scale*(petIds.includes(id)?3.2:2.65)))
    const flying=flies(id)
    let count=unit((i%cols-(len-1)/2)*1.36,((cols-1)/2-row)*1.32,scale*spacing,rotation,tint,$('gun').selectedIndex,id,i>=100,flying?.39+Math.sin(time*3)*.051:.055)
@@ -640,3 +667,53 @@ function petShot(s){
 }
 
 change('home');requestAnimationFrame(frame)
+
+// The hazard overlay and damage calculation share the same lane and countdown.
+function bossEffects(a){
+ const id=a.bossId,z=a.z
+ if(id==='necromancer'){
+  if(a.summonFlash>0){
+   const t=1-a.summonFlash/.7
+   wave(0,z+1,1+9*t,acid)
+   for(const f of a.foes)if(f.summoned){
+    wave(f.x,f.z,1.7*(1-t),violet)
+    glow(f.x,t+.35,f.z,2*(1-t),acid)
+   }
+  }
+  glow(0,2.2,z+1,1.6+.6*Math.sin(time*8),acid)
+ }
+ if(id==='colossus'&&a.armour>0){
+  const plates=Math.ceil(a.armour/a.maxArmour*6)
+  for(let i=0;i<plates;i++){
+   const theta=(i%2?-1:1)*(.18+.38*Math.floor(i/2))
+   const x=Math.sin(theta)*2.65,pz=z+Math.cos(theta)*2.65
+   fx(x,1.55,pz,.9,2.35,.2,theta,violet)
+   fx(x,1.55,pz+.07,.78,2.21,.22,theta,blue)
+   fx(x,1.55,pz+.11,.64,2.05,.24,theta,ice)
+  }
+ }
+ if(!(a.strike>0))return
+ const t=clamp(1-a.strike/a.strikeDuration,0,1),w=a.strikeWidth,x=a.aim
+ for(const side of [-1,1])fx(x+side*w*.5,.06,1,.094,.05,5,0,red)
+ for(let i=0;i<12;i++)fx(x,.05,3.35-i*.42,w,.04,.14,0,i/12<t?amber:red)
+ if(id==='kraken'){
+  const side=Math.sign(x)||1
+  for(let i=0;i<18;i++){
+   const q=i/17,px=x+side*(6-Math.abs(x))*(1-q)
+   const y=.28+Math.sin(q*2.45)*4*(1-t**4),size=.95-q*.48
+   fx(px,y,.8,size,size,size,side*q,violet)
+   fx(px,y+.06,.8+size*.5,.17,.17,.09,0,aqua)
+  }
+  glow(x,.35,1,t*3,red)
+ }else if(id==='stormdragon'){
+  bolt(0,z+.8,x,0,.85,14,Math.floor(time*16),violet)
+  fx(x,4,0,.09+t*.24,8,.14,0,ice)
+  glow(x,.8,0,t*3,blue)
+ }else{
+  const c=id==='colossus'?amber:acid
+  const y=.4+(1-t*t)*6
+  fx(x,y,0,.8,.8,.8,time*6,c)
+  glow(x,y,0,2.6,c)
+  wave(x,0,w*(1-t),red)
+ }
+}

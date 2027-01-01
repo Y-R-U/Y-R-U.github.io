@@ -267,3 +267,9 @@ dialog button{width:100%;margin-top:14px}
 #store #petStoreLink{display:block;text-align:center;background:#234975;border:1px solid #73d7ff;color:#b3faff;font-size:14px;padding:10px 4px}
 #store #petStoreLink span{display:block;font-size:11px;margin-top:4px}
 #empire #districtSites button{min-width:0;overflow-wrap:anywhere;padding-inline:2px}
+#bossPanel p{color:var(--sun)}
+#bossPanel button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:3px 6px;padding:10px 12px;background:linear-gradient(115deg,#1e4166,#101f42);box-shadow:none;border-radius:12px;margin:7px 0}
+#bossPanel button.active{border-color:var(--sun);background:linear-gradient(115deg,#55402b,#1e2342)}
+#bossPanel small{font-size:10px;color:var(--sun);letter-spacing:1px}
+#bossPanel span{grid-column:2;grid-row:1/3;align-self:center;padding:5px 8px;background:#225687;border:1px solid #71caff85;border-radius:8px;font-size:12px}
+#bossPanel em{grid-column:1/-1;font:500 13px/1.3 system-ui;color:#c4e2fb}

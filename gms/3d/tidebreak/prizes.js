@@ -1,7 +1,7 @@
-import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=14'
-import {createRun,hpBonus} from './combat.js?v=12'
-import {sites} from './economy.js?v=14'
-import {unlocks} from './arsenal.js?v=12'
+import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=15'
+import {createRun,hpBonus} from './combat.js?v=15'
+import {sites} from './economy.js?v=15'
+import {unlocks} from './arsenal.js?v=15'
 import {itemIcon} from './icons.js?v=12'
 
 const $=id=>document.getElementById(id)
@@ -17,6 +17,8 @@ function row(id,title,detail,tag,power){
 }
 export function rewardsUI(save,commit,start,openPetStore){
  function tabs(store){
+  $('bossPanel').hidden=true
+  $('bossTab').setAttribute('aria-pressed',false)
   $('gatePanel').hidden=store
   $('store').hidden=!store
   $('listTab').setAttribute('aria-pressed',!store)

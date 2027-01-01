@@ -21,7 +21,18 @@ export const roster={
  mortar:['Broadside','Second mini-boss • twin naval cannons'],
  crab:['Ironclaw','Pincer strike • move to the centre'],
  eel:['Stormcoil','Electric surge • stay on the outside lanes'],
+ kraken:['Kraken','Alternating tentacle slams • cross to the clear half'],
+ colossus:['Colossus','Break the armour to weaken its hammer strikes'],
+ stormdragon:['Storm Dragon','Lightning sweeps across three lanes • follow the flashes'],
+ necromancer:['Necromancer','Summons waves of drowned guards • dodge the curse'],
  king:['Tide King','Final boss • dodge the marked siege strikes']
+}
+const milestoneBosses=['kraken','colossus','stormdragon','necromancer']
+export function bossFor(stage){
+ if(stage%10===0)return milestoneBosses[(stage/10-1)%4]
+ // Keep early farming routes familiar. Then interleave recurring challengers with the King.
+ if(stage<16||stage%2)return 'king'
+ return milestoneBosses[Math.floor((stage-16)/2)%4]
 }
 export const multiplier=[1,1.6,2.5,2.95,3.4]
 export const petIds=['dragon','angel','phoenix','leech','viper','wisp','turtle']
