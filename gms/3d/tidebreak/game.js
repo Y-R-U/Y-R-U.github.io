@@ -1,10 +1,12 @@
+import {empire} from './empire.js'
+import {emptyIsland} from './economy.js'
 import {course,roster,multiplier} from './arsenal.js'
 import {enable,sound} from "./sound.js?v=2"
 import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=2'
 import {colours,weapons} from './models.js?v=2'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
-const fresh=()=>({coins:0,stage:1,levels:[0,0,0]})
+const fresh=()=>({island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
 save.runs??=save.stage-1
@@ -20,7 +22,7 @@ let mode='home',prior,paused=false,time=0,last=0,r,zoom=1,rotation=-.52,qty=1,ti
 function change(next){
  mode=next
  for(let id of ['home','run','lab'])$(id).hidden=mode!==id
- $('shade').hidden=mode!=='home';$('cog').hidden=mode==='lab'||mode==='result'
+ $('shade').hidden=mode!=='home';$('cog').hidden=mode==='lab'||mode==='result'||mode==='empire'
  $('result').hidden=mode!=='result'
  if(next==='home')base()
 }
@@ -77,7 +79,7 @@ $('account').onclick=()=>$('who').textContent='Connecting…'
 async function account(){
  try{
   const {auth,syncLocalKeys}=await import('/lib/auth/localsync.js')
-  syncLocalKeys({gameId:'tidebreak',keys:[key],describe:s=>['Stage '+(s[key]?.stage||1),(s[key]?.coins||0)+' coins']})
+  syncLocalKeys({gameId:'tidebreak',keys:[key],describe:s=>['Stage '+(s[key]?.stage||1),(s[key]?.coins||0)+' coins','Island Lv '+(s[key]?.island?.land||0)]})
   const host=$('br8t-account'),fab=host.shadowRoot.querySelector('.fab')
   fab.style.display='none'
   host.onkeydown=e=>e.stopPropagation()
@@ -88,6 +90,7 @@ async function account(){
  }
 }
 account()
+empire(save,persist,change)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0);menu(true)}
 for(let n of [1,5,10,50,100,500,1000,2000])$('qty').add(new Option(n+' ×',n))
@@ -127,7 +130,8 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
 canvas.onwheel=e=>{if(mode==='lab')zoom=clamp(zoom+e.deltaY*.001,.48,2.4)}
 addEventListener('keydown',e=>{
- if($('warning').open||e.target.matches('select,input'))return
+ if(document.querySelector('dialog[open]')||e.target.matches('select,input'))return
+ if(mode==='empire'){if(e.key==='Escape')$('realmBack').click();return}
  if(e.key==='Escape'&&mode==='lab')$('back').click()
  else if(e.key==='Escape'&&mode!=='result')menu(!paused)
  if(mode==='run'&&!paused&&['ArrowDown','s',' '].includes(e.key))r.target=0
@@ -160,7 +164,7 @@ function start(){
 $('play').onclick=start
 function finish(won){
  sound(won?3:4,.89,.89)
- const reward=(won?100+save.stage*10:40)+r.extra
+ const reward=(won?(r.long?540:300)+save.stage*45:r.long?160:100)+r.extra
  $('report').textContent='STAGE '+save.stage+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':'TIDE KING')
  document.querySelector('h2').textContent=won?'Victory':'Overrun'
  $('prize').innerHTML=coin+'+'+reward+' coins'
@@ -466,7 +470,7 @@ function frame(now){
  }else{sampleStart=now;frames=0;fps=0}
  let dt=Math.min(.06,(now-last)/1000);last=now
  requestAnimationFrame(frame)
- if(paused||mode==='result')return
+ if(paused||mode==='result'||mode==='empire')return
  time+=dt
  if(mode==='run'){
   if(r.ending){r.ending-=dt;if(r.ending<=0){finish(r.boss<=0);return}}

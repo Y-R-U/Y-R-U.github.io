@@ -29,3 +29,15 @@ Vehicle power multipliers replace the previous vehicle bonus and stack with the 
 - Run `node --test course.test.mjs` from this folder.
 - In a fresh browser profile finish three runs, reload, and check both red diamonds. Finish another run and confirm they remain. Check reset cancellation, then confirm reset in that disposable profile.
 - The viewer reports geometry counts and measured frame rate. Above 100 soldiers it uses the game's reduced-detail ranks. Live combat simulates the front fighters individually and renders reserve ranks in batches.
+
+## Suncrest Isle
+
+The island costs 600 coins. Each expansion raises the ruler level by one and adds 10% land area. Expansion costs begin at 660 and grow by 18%. The map fits the coastline to the screen. About shows the actual hectares, population, income and castle size.
+
+- Fund a forester at island level 1. At level 2 found a village and fund the market.
+- The settlement gains 9% area per upgrade. Town, city, capital and metropolis unlock at settlement levels 4, 7, 10 and 13.
+- The sawmill needs a forester and settlement level 2. Shipyard, foundry and castle require larger settlements. The castle requires island level 8 and a city.
+- Collect taxes for up to eight hours into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
+- Special Events is an empty schedule until a live event is added.
+
+Run `node --test *.test.mjs` for course, unlock, cost and tax checks.

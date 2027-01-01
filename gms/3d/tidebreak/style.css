@@ -85,3 +85,62 @@ dialog button{width:100%;margin-top:14px}
 #kit{max-width:98vw}
 #warning{z-index:4}
 #model:has(+ #gun[hidden]){max-width:61%;width:52%}
+#side{position:absolute;right:11px;top:31%;display:grid;gap:18px}
+#side button{position:relative;width:clamp(63px,17vw,83px);font-size:12px;line-height:1.06;padding:7px 4px}
+#side svg{display:block;width:32px;margin:0 auto 3px}
+#side span{position:absolute;background:#f04760;padding:3px 6px;top:-7px;right:-6px;transform:rotate(9deg);border-radius:6px;text-transform:uppercase;font-size:9px}
+#realmOpen{background:linear-gradient(#098b93,#114274)}
+#empire{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--top) 12px var(--bottom);background:linear-gradient(#08275588,transparent 21%,transparent 67%,#0424508c);pointer-events:none}
+#realmTop,#taxes,#projectTitle,#facts div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#realmTop{z-index:2}
+#empire button,#events button,#islandInfo button{font-size:14px}
+#funds{font-size:16px;cursor:default}
+#mapArea{position:relative;flex:1;min-height:0;text-align:center;padding-top:14px}
+#realmLevel{color:white;text-shadow:0 2px 4px #00325f;letter-spacing:2px}
+#buildPanel{align-self:center;width:min(100%,430px);border:1px solid #8bdaff9e;border-radius:21px;background:linear-gradient(150deg,#214a70f7,#04183cf9);box-shadow:0 6px 22px #05265075;padding:14px 16px 19px}
+#projectTitle{min-height:35px}
+#project{font-size:20px;letter-spacing:-.4px}
+#projectInfo{margin:5px 0 0;line-height:1.25}
+#need{margin:5px 0 0;color:#ffd580;font-size:13px}
+#empire #fund{font-size:17px;padding:12px;margin-top:11px}
+#fund:disabled,#collect:disabled{filter:saturate(.42);cursor:default}
+#taxes{padding:0 0 10px;border-bottom:1px solid #9de1fb42;margin-bottom:9px;font-size:15px;color:#81f3da}
+#taxes span{display:block;font-weight:600;font-size:12px;color:#bfddf8;margin-top:3px}
+#empire #land,#empire #collect{padding:8px 12px;box-shadow:0 2px 0 #031930}
+#land.focus,#collect:enabled{background:#087c76}
+#empire .pin{position:absolute;transform:translate(-50%,-50%);border-radius:100%;width:37px;height:37px;padding:0;border:2px solid #fff;font-size:22px;background:#0b487be6;box-shadow:0 3px 0 #132956,0 6px 12px #071c496e}
+#empire .pin:after{content:'';position:absolute;inset:-5px}
+#empire .pin.ready{background:#00a273}
+#empire .pin.locked{font-size:13px;border-color:#b6dced;color:#b6dced;background:#29395aaf}
+#empire .pin.focus{border-color:#fff9b7;outline:3px solid #ffb729}
+#islandInfo{width:min(95%,430px);max-height:94dvh;touch-action:pan-y;overflow:auto;padding:18px}
+#islandInfo .dismiss{padding:5px 13px;font-size:22px}
+#facts{margin-top:14px}
+#facts div{font-size:14px;padding:8px 0;border-bottom:1px solid #ffffff24;color:#bcd7f1;font-weight:600}
+#facts b{color:white}
+#ranks{font-size:13px;color:#ffdc74;margin:6px 0 15px;line-height:1.55}
+#directory{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#directory button{font-size:12px;padding:11px 2px}
+#directory button:disabled{opacity:.62}
+@media(max-height:710px){
+ #side{gap:13px;top:30%}#side button{font-size:11px;padding:5px}#side svg{width:24px}
+ #buildPanel{padding:9px 12px 13px}#empire #fund{padding:9px;margin-top:5px}
+ #taxes{padding-bottom:6px;margin-bottom:5px}#projectInfo{font-size:12px}#mapArea{padding-top:8px}
+ #empire .pin{width:32px;height:32px}
+}
+@media(min-aspect-ratio:13/10){
+ #side{right:auto;left:6%;top:auto;bottom:7%;display:flex}
+ #side button{width:86px}
+ #empire{padding:var(--top) 2% var(--bottom)}
+ #mapArea{margin-right:36%}
+ #buildPanel{position:absolute;right:2%;width:34%;bottom:var(--bottom)}
+ #realmTop{justify-content:flex-start;gap:12px}
+ #about{margin-left:auto}
+}
+#islandInfo .dismiss{width:42px;margin:0 0 0 auto}
+#empire .pin.built{width:25px;height:25px;font-size:13px;border-color:white;background:#16345f}
+#empire .pin.built:after{inset:-9px}
+#empire .pin.built.ready{background:#008164}
+#empire #viewMap{position:absolute;top:9px;right:0;padding:6px 9px;font-size:12px;border-radius:11px}
+#directory button{margin-top:0}
+@media(max-width:385px){#realmLevel{letter-spacing:1px;font-size:10px}#empire #viewMap{font-size:10px}}
