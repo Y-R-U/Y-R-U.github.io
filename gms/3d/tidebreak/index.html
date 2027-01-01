@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#103455"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23072249'/%3E%3Cpath fill='%23ffcc39' d='M5 7h24l-2 6h-8l-4 14H8l4-14H3z'/%3E%3C/svg%3E"><title>Tidebreak • The Sunken Crown</title>
-<link rel="stylesheet" href="style.css?v=17"><link rel="stylesheet" href="island.css?v=16"></head><body>
+<link rel="stylesheet" href="style.css?v=18"><link rel="stylesheet" href="island.css?v=16"><link rel="stylesheet" href="seasonal.css?v=18"></head><body>
 <canvas id="world"></canvas><div id="shade"></div>
 <div id="home">
  <div id="brand"><small>★ &nbsp; THE SUNKEN CROWN &nbsp; ★</small><h1>TIDE<span>BREAK</span></h1></div>
@@ -35,13 +35,16 @@
  <button id="lockClose">Back to base</button>
 </dialog>
 <dialog id="events">
- <header><small id="season"></small><button class="dismiss" aria-label="Close">×</button></header>
+ <header>Special events<button class="dismiss" aria-label="Close">×</button></header>
+ <nav id="eventTabs"><button id="stormPanelTab">Stormtide</button><button id="questsTab">Challenges</button><button id="seasonalTab">Seasonal</button></nav>
+ <div id="quests" hidden></div><div id="seasonal" hidden></div>
+ <div id="stormPanel"><small id="season"></small>
  <h2>Stormtide</h2>
  <p id="eventInfo"></p>
  <div id="rewards"></div>
  <div id="setTotal"></div>
  <p>Win once per prize each month. Each repeat adds 2% to that prize. Every full set adds 10% to all three prizes.</p>
- <button class="gold" id="challenge">Enter event</button>
+ <button class="gold" id="challenge">Enter event</button></div>
 </dialog>
 <div id="empire" hidden>
  <div id="realmTop"><button id="realmBack">‹ Base</button><b id="funds" class="pill"></b><button id="about">About</button></div>
@@ -92,4 +95,4 @@
 <select id="qty" aria-label="Quantity"></select>
 <div id="details"></div><p>Drag to rotate • Pinch or scroll to zoom</p></div></div>
 <div id="result" hidden><section><small id="report"></small><h2></h2><div id="margin"></div><p id="loadout"></p><p id="advice"></p><p id="prize"></p><p id="breakdown"></p><button id="return" class="gold">Back to base</button></section></div>
-<script type="module" src="game.js?v=17"></script></body></html>
+<script type="module" src="game.js?v=18"></script></body></html>

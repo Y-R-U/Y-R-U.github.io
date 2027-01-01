@@ -1,20 +1,23 @@
+import {trials} from './trials.js?v=18'
+import {seasonName,seasonBoost,applySeason,winSeason} from './seasonal.js?v=18'
+import {createChallenge,updateChallenge,challengeHud,finishChallenge,missions,recordRun,modes} from './challenges.js?v=18'
 import {reserves} from './crowd.js?v=17'
 import {regionFor} from './biomes.js?v=17'
-import {petPanel} from './sanctuary.js?v=17'
-import {loadout,eventState} from './rewards.js?v=17'
-import {rewardsUI} from './prizes.js?v=17'
+import {petPanel} from './sanctuary.js?v=18'
+import {loadout,eventState} from './rewards.js?v=18'
+import {rewardsUI} from './prizes.js?v=18'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=17'
-import {emptyIsland} from './economy.js?v=16'
+import {empire} from './empire.js?v=18'
+import {emptyIsland} from './economy.js?v=18'
 import {advancedShot,gravityWell} from "./weaponfx.js?v=17"
 import {gunIds,bossFor,roster,weapons,unlocks,petIds} from './arsenal.js?v=16'
-import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=17'
+import {regent,weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=18'
 import {enable,sound} from "./sound.js?v=6"
 import {crest,restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=17'
 import {colours} from './models.js?v=16'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
-const fresh=()=>({training:{},events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
+const fresh=()=>({training:{},challenges:{},seasons:{},pendingSeason:null,events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
 save.island={...emptyIsland(),...save.island}
@@ -61,19 +64,24 @@ $('bossTab').onclick=()=>{
  panel.hidden=false
  panel.replaceChildren()
  const intro=document.createElement('p')
- intro.textContent='Stage '+save.stage+' • '+roster[current][0]
+ intro.textContent='Stage '+save.stage+' • '+(current==='king'&&regent(save.stage)?.name||roster[current][0])
  panel.append(intro)
  for(const [n,id] of ['king','kraken','colossus','stormdragon','necromancer'].entries()){
   const b=document.createElement('button')
   b.id='scout-'+id
   b.classList.toggle('active',current===id)
   b.innerHTML='<small>'+(n?'STAGE '+n*10+' + EVERY 40':'FIRST OPPONENT')+'</small><strong>'+roster[id][0]+'</strong><span>Preview</span><em>'+roster[id][1]+'</em>'
+  if(id==='king'&&regent(save.stage)){
+   b.querySelector('strong').textContent=regent(save.stage).name
+   b.querySelector('em').textContent=regent(save.stage).hint
+  }
   b.onclick=()=>inspect(b,id)
   panel.append(b)
  }
 }
 function armoury(){
  const tiers=weaponTiers(save.levels[2],loadout(save))
+ tiers[1]*=seasonBoost(save).repeater
  const available=id=>unlocks[id]<=save.stage||!!(id==='harpoon'&&save.mods.harpoon)
  const next=equipment.find(id=>!available(id))
  const count=equipment.filter(available).length
@@ -97,7 +105,7 @@ function armoury(){
 $('gearOpen').onclick=()=>{$('listTab').click();$('gear').showModal()}
 $('gearClose').onclick=()=>$('gear').close()
 function base(){
- $('eventsOpen').querySelector('span').textContent=save.pendingStorm?'Claim':eventState(save).claimed.length===3?'Done':'Live'
+ $('eventsOpen').querySelector('span').textContent=save.pendingStorm||save.pendingSeason||missions(save).some(t=>t.ready)?'Claim':'Live'
  armoury()
  const lock=$('realmOpen').querySelector('span')
  lock.hidden=empireReady(save)
@@ -113,6 +121,7 @@ function base(){
   next[i]++
   const after=stats(next,save.island)[i]
   const gain=Number((after-v).toFixed(3))
+  if(i===1)v+=seasonBoost(save).hp
   v=Number(v.toFixed(3))
   const b=document.createElement('button'),cost=costFor(save.levels[i])
   b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+['SQUAD','BASE HP','POWER'][i]+'<em>'+v+'</em><span class="gain">+'+gain+[' squad',' HP',' power'][i]+'</span><b>'+coin+cost+'</b>'
@@ -176,7 +185,8 @@ account()
 $('lockClose').onclick=()=>$('empireLock').close()
 const {drawMap:refreshIsland,openPetStore}=empire(save,persist,change)
 petPanel(save,()=>{persist();base();sound(5,.45)},inspect)
-const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start,openPetStore)
+const commitPrize=()=>{persist();base();sound(5,.45)}
+const openEvent=trials(save,commitPrize,start,rewardsUI(save,commitPrize,start,openPetStore))
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
  if(preview){
@@ -196,10 +206,12 @@ $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
  const gun=$('gun').selectedIndex
  const ability=abilities[gun]?' • '+abilities[gun]:''
- const kit=createRun(save,loadout(save),()=>1)
+ const kit=applySeason(save,createRun(save,loadout(save),()=>1))
  const mount=roster[id][2]
  const extra=hpBonus(kit,id)
  $('details').textContent=mount?roster[id][0]+' • ×'+rounded(vehiclePower(kit,id))+' power'+(extra?' • +'+rounded(extra)+' HP':'')+(id==='stealth'?' • Evades infantry':id==='rockets'?' • Rocket barrage':''):boss?roster[id][1]:roster[id][0]+' • '+kit.labels[gun]+' ×'+rounded(kit.multipliers[gun])+ability+(id==='armour'?' • +'+rounded(extra)+' HP and 25% resistance':'')
+ if(id==='dragon'&&save.challenges.aurora)$('details').textContent='Aurora Emberwing • +10% fireball damage before training'
+ if(id==='king'&&regent(save.stage))$('details').textContent=regent(save.stage).hint
  zoom=1
  $('gun').disabled=boss;$('gun').hidden=boss
  for(let o of $('qty').options)o.disabled=id!=='soldier'&&+o.value>100
@@ -272,10 +284,12 @@ function blast(x,z,size,color){
  Object.assign(b,{x,z,size,color,duration:.19+size*.04})
  b.life=b.duration
 }
-function start(month){
+function start(month,challenge){
  enable()
  // Identical loan equipment for every competitor. Event results never advance the campaign.
- r=month?createRun({stage:9,runs:3,event:true,levels:[10,10,11]}):createRun(save,loadout(save))
+ const season=seasonName(month)
+ r=challenge?createChallenge(challenge):month?createRun({stage:9,runs:3,event:true,levels:[10,10,11]}):applySeason(save,createRun(save,loadout(save)))
+ if(season)r.bossId=season==='Halloween'?'necromancer':'stormdragon'
  r.event=month
  r.peakHP=r.hp
  checkpoints.forEach((el,i)=>{
@@ -283,8 +297,8 @@ function start(month){
   el.classList.remove('cleared')
   if(r.long)el.style.left=r.minis[i].at/r.end*100+'%'
  })
- if(!month&&save.stage>10)r.notice=regionFor(save.stage).name.toUpperCase()
- $('level').textContent=month?'STORMTIDE':'STAGE '+save.stage
+ if(!month&&!challenge&&save.stage>10)r.notice=regionFor(save.stage).name.toUpperCase()
+ $('level').textContent=challenge?challengeHud(r).label:month?(season||'Stormtide').toUpperCase():'STAGE '+save.stage
  change('run')
 }
 $('play').onclick=()=>start()
@@ -302,29 +316,45 @@ function resultTip(won){
 function finish(won){
  sound(won?3:4,.89,.89)
  const reward=rewardFor(r,won)
- $('report').textContent=(r.event?'STORMTIDE':'STAGE '+save.stage)+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':roster[r.bossId][0].toUpperCase())
+ $('report').textContent=(r.event?(seasonName(r.event)||'Stormtide').toUpperCase():'STAGE '+save.stage)+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':(r.regent?.name||roster[r.bossId][0]).toUpperCase())
  document.querySelector('#result h2').textContent=won?'Victory':'Overrun'
  $('prize').innerHTML=coin+'+'+reward+' coins'
  const remaining=r.mini?Math.ceil(r.mini.hp)+' HP left':r.d<r.end?Math.floor(100*r.d/r.end)+'% of course':Math.ceil(100*r.boss/r.maxBoss)+'% boss HP left'
  $('margin').textContent=r.elapsed.toFixed(1)+' s  •  '+(won?Math.ceil(r.hp)+' HP left':remaining)
  $('loadout').textContent=troops(r)+' troops  •  '+r.labels[r.gun]+' '+Number(power(r).toFixed(1))
  $('return').textContent='Back to base'
+ if(r.challenge){
+  const result=finishChallenge(save,r)
+  $('report').textContent=modes[r.challenge].title
+  document.querySelector('#result h2').textContent=won?'Victory':'Run complete'
+  $('prize').innerHTML=coin+'+'+result.coins+' coins'
+  $('margin').textContent=r.elapsed.toFixed(1)+' s • '+result.summary
+  $('advice').textContent=result.unlocked?'Aurora Emberwing unlocked!':result.record?'New personal best!':'Best • '+result.best
+  $('breakdown').textContent='Campaign progress unchanged'
+  $('return').textContent='Challenges'
+  persist();change('result');return
+ }
  if(r.event){
-  if(won)save.pendingStorm=r.event
+  const family=seasonName(r.event)
+  if(won){
+   if(family)winSeason(save,r.event)
+   else save.pendingStorm=r.event
+  }
   $('prize').textContent=won?'Prize earned':'Try again'
-  $('advice').textContent=won?'Choose one Stormtide reward.':'Take the Harpoon and Arc rifle on the right.'
+  $('advice').textContent=won?'Choose one '+(family||'Stormtide')+' reward.':'Take the Harpoon and Arc rifle on the right.'
   $('breakdown').textContent='Campaign progress unchanged'
   $('return').textContent=won?'Choose prize':'Back to event'
   persist();change('result');return
  }
  $('advice').textContent=resultTip(won)
+ recordRun(save,r,won)
  const opened=completeRun(save,won)
  const milestone=opened?'Build Empire unlocked':save.runs===3?'Practice complete • Long course unlocked':save.runs>3&&!empireReady(save)?'Empire • '+save.fullWins+'/3 full wins':''
  $('breakdown').textContent=[r.extra?'Includes '+r.extra+' bonus coins':'',milestone].filter(Boolean).join(' · ')
  save.coins+=reward
  persist();change('result')
 }
-$('return').onclick=()=>{change('home');if(r.event)openEvent()}
+$('return').onclick=()=>{change('home');if(r.challenge)openEvent('quests');else if(r.event)openEvent(seasonName(r.event)?'seasonal':'stormPanel')}
 function burst(x,z,color,n=9){
  for(let i=0;i<n&&r.particles.length<220;i++)r.particles.push({x,z,y:.58,dx:Math.random()*5-2.5,dz:Math.random()*5-2.5,dy:Math.random()*4,life:.38,color})
 }
@@ -439,11 +469,11 @@ function battle(dt){
      glow(px,py,pz,1.85,red)
      fx(px,py,pz,.26,.26,.39,progress*10,amber)
     }
-    for(let i=-1;i<=1;i+=2)fx(a.aim+i*1.6,.035,1,.08,.05,5,0,red)
-    for(let j=0;j<12;j++)fx(a.aim,.04,3.4-j*.41,3.2,.04,.11,0,j/10<a.strike?red:amber)
+    for(let i=-1;i<=1;i+=2)fx(a.aim+i*a.strikeWidth/2,.035,1,.08,.05,5,0,red)
+    for(let j=0;j<12;j++)fx(a.aim,.04,3.4-j*.41,a.strikeWidth,.04,.11,0,j/12>progress?red:amber)
    }
   }else bossEffects(a)
-  unit(0,a.z,(id==='stormdragon'?2.22:2.58)+(a.hit>0?.07:0),Math.sin(time*3)*.09,1,0,id)
+  unit(0,a.z,(id==='stormdragon'?2.22:2.58)+(a.hit>0?.07:0),Math.sin(time*3)*.09,a.regent?.colour??1,0,id)
   place($('king'),0,5.95,a.z)
   write('king','♛ '+Math.ceil(a.boss)+(a.armour>0?'  •  ◆ '+Math.ceil(100*a.armour/a.maxArmour)+'%':''))
  }
@@ -471,9 +501,9 @@ function battle(dt){
    const q=1-Math.max(0,s.life)/.32
    for(let j=0;j<8;j++){
     const t=Math.max(0,q-j*.027)
-    glow(s.x+(s.tx-s.x)*t,s.y+.55-t+Math.sin(t*Math.PI),s.z+(s.tz-s.z)*t,1.37-j*.14,j?fire:flash)
+    glow(s.x+(s.tx-s.x)*t,s.y+.55-t+Math.sin(t*Math.PI),s.z+(s.tz-s.z)*t,1.37-j*.14,a.aurora?(j?violet:aqua):j?fire:flash)
    }
-   if(s.life<=0)blast(s.tx,s.tz,4.7,fire)
+   if(s.life<=0)blast(s.tx,s.tz,4.7,a.aurora?violet:fire)
    continue
   }
   let q=1-Math.max(0,s.life)/.16,dx=s.tx-s.x,dz=s.tz
@@ -510,10 +540,14 @@ function battle(dt){
   }
  }
  a.particles=a.particles.filter(p=>p.life>0);a.shots=a.shots.filter(s=>s.life>0)
- progress.value=a.d/a.end
+ if(a.challenge){
+  const hud=challengeHud(a)
+  write('level',hud.label)
+  progress.value=hud.progress
+ }else progress.value=a.d/a.end
  write('size','Squad '+troops(a))
  write('power',(shortGun[a.gun]||a.labels[a.gun])+' '+ +power(a).toFixed(1))
- write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':roster[a.bossId][0].toUpperCase()):'')
+ write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':(a.regent?.name||roster[a.bossId][0]).toUpperCase()):'')
 }
 let sampleStart=0, frames=0, fps=0
 function frame(now){
@@ -530,6 +564,7 @@ function frame(now){
  time+=dt
  if(mode==='run'){
   if(r.ending){r.ending-=dt;if(r.ending<=0){finish(r.boss<=0);return}}
+  else if(r.challenge)updateChallenge(r,dt,effects)
   else update(r,dt,effects)
  }
  render(dt)
@@ -547,7 +582,7 @@ function render(dt){
    const scale=['soldier','armour'].includes(id)?1:id==='dragon'?.57:id==='stormdragon'?.63:['angel','phoenix','leech'].includes(id)?.65:.8
    const spacing=qty===1?1:Math.min(1,1.32/(scale*(petIds.includes(id)?3.2:2.65)))
    const flying=flies(id)
-   let count=unit((i%cols-(len-1)/2)*1.36,((cols-1)/2-row)*1.32,scale*spacing,rotation,tint,$('gun').selectedIndex,id,i>=100,flying?.39+Math.sin(time*3)*.051:.055)
+   let count=unit((i%cols-(len-1)/2)*1.36,((cols-1)/2-row)*1.32,scale*spacing,rotation,id==='king'&&regent(save.stage)?regent(save.stage).colour:id==='dragon'&&save.challenges.aurora?3:tint,$('gun').selectedIndex,id,i>=100,flying?.39+Math.sin(time*3)*.051:.055)
    if(qty===1&&petIds.includes(id))evolution(save.training[id],0,.055+(flying?.335:0),0,scale)
   if(!i)hero=count
    tris+=count
@@ -619,7 +654,7 @@ function homePets(){
   const x=ground?.6*Math.sin(t):.72*Math.cos(t)
   const z=ground?.64+.09*Math.cos(t):.36+.45*Math.sin(t)
   const y=ground?.055:.76+.18*Math.sin(t*2)
-  unit(x,z,size,ground?1.38*Math.cos(t):-.35+.36*Math.cos(t),id==='wisp'?3:2,0,id,false,y)
+  unit(x,z,size,ground?1.38*Math.cos(t):-.35+.36*Math.cos(t),id==='wisp'||id==='dragon'&&save.challenges.aurora?3:2,0,id,false,y)
   evolution(save.training[id],x,y,z,size)
   if(save.mods[id]==='on')wave(x,z,size*3,aqua)
  }
@@ -629,7 +664,7 @@ function drawPets(a,x){
   const p=petPosition(a,id),size=a.pets.length>3?.46:.58
   const ground=groundPet(id)
   evolution(a.training[id],p.x,p.y,p.z,ground?size*.85:size)
-  unit(p.x,p.z,ground?size*.85:size,Math.PI+.14*Math.sin(time*4+p.x),id==='dragon'?4:2,0,id,false,p.y+(ground?.02*Math.abs(Math.sin(time*9)):0))
+  unit(p.x,p.z,ground?size*.85:size,Math.PI+.14*Math.sin(time*4+p.x),id==='dragon'?(a.aurora?3:4):2,0,id,false,p.y+(ground?.02*Math.abs(Math.sin(time*9)):0))
  }
  if(a.shield>0){
   const radius=1.36+.08*Math.cos(time*5)

@@ -345,3 +345,23 @@ test('all six advanced weapons can carry the squad through the stage 250 milesto
   assert.ok(r.win&&r.gun===gun)
  }
 })
+
+test('regional kings warn on the same lanes that take damage and leave milestone bosses intact',()=>{
+ for(const stage of [17,21,31,41,51]){
+  const a=createRun({stage,runs:stage,levels:[0,0,0]})
+  assert.equal(a.bossId,'king')
+  assert.ok(a.regent)
+  Object.assign(a,{d:a.end,finalTime:6,wait:0,minis:[],gates:[],fire:8})
+  update(a,1/60)
+  assert.ok(a.strike>0&&a.strikeWidth>0)
+  a.target=a.x=a.aim
+  a.strike=.001
+  update(a,1/60)
+  assert.equal(a.hp,76)
+  a.x=a.target=a.aim>0?-4:4
+  a.strike=.001
+  update(a,1/60)
+  assert.equal(a.hp,76)
+ }
+ assert.equal(createRun({stage:20,runs:20,levels:[0,0,0]}).regent,null)
+})

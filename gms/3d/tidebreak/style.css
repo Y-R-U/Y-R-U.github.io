@@ -285,3 +285,13 @@ dialog button{width:100%;margin-top:14px}
 #petPanel select{max-width:47%}
 #petPanel button:enabled:last-child{background:#006c69;color:#abfff4}
 #petPanel button:disabled{opacity:1;color:#acc2da}
+#eventTabs{display:flex;gap:4px;margin:10px 0 15px}
+#events #eventTabs button{margin:0;flex:1;padding:11px 3px;font-size:clamp(11px,3.35vw,14px);border-radius:10px}
+#eventTabs [aria-pressed=true]{background:#006963;border-color:#65ffdc}
+#quests button{display:grid;text-align:left;grid-template-columns:1fr auto;gap:5px;margin:8px 0;padding:11px 12px;background:#113462;box-shadow:none;border-radius:12px}
+#quests button:enabled{border-color:#f5c456}
+#quests button:disabled{opacity:1;color:#b5cee6}
+#quests strong,#quests em{color:#ffda6a;font-size:13px}
+#quests span{grid-column:1/-1;font:600 13px/1.35 system-ui}
+#events #quests p{font:600 12px/1.45 system-ui;color:#bae1ff}
+#events #quests p.aurora{background:linear-gradient(110deg,#391e71,#104968);padding:10px;border-radius:10px;color:#e6fffa;border:1px solid #aa8fdf}

@@ -39,6 +39,15 @@ function shopPets(save,route,random){
  }
  return pets
 }
+const regents=[
+ null,
+ {name:'Reef King',colour:2,hint:'Reef surge • move to the open half'},
+ {name:'Cinder King',colour:4,hint:'Eruption • leave the wide red zone'},
+ {name:'Frost King',colour:0,hint:'Ice fault • move to either edge'},
+ {name:'Dune King',colour:3,hint:'Sandstorm • dodge the quick shot'},
+ {name:'Neon King',colour:3,hint:'Pulse scan • leave the lit lane'}
+]
+export const regent=stage=>stage>15?regents[Math.floor((stage-1)/10)%6]:null
 export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  const [squadLevel,hpLevel,powerLevel]=save.levels
  const multipliers=weaponTiers(powerLevel,gear)
@@ -58,7 +67,7 @@ export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  // Flat starting power alone gets diluted by the 30-row course.
  const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')*(save.event?1:boost(save.island,'lab'))
  for(const gate of route.gates)if(gate.x>0&&!gate.item&&!gate.gun)gate.add=+(gate.add*gatePower).toFixed(5)
- return {...route,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
+ return {...route,regent:!save.event&&bossId==='king'?regent(save.stage):null,aurora:!save.event&&!!save.challenges?.aurora,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
  pets,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,training:save.event?{}:save.training||{},dragon:pets.includes('dragon'),extra:0,breath:0,finalTime:0,mini:null,
  blasts:Array.from({length:12},()=>({life:0})),cursor:0,shotNo:0,count,hp,power,x:-4,target:-4,d:0,gun:0,fire:0,foes:[],particles:[],shots:[],spawn:0,elapsed:0,
  strike:0,aim:0,wait:1,z:-24,notice:'‹  DRAG TO STEER  ›',until:3,hit:0}
@@ -144,7 +153,15 @@ function warnStrike(a){
  a.strikeDuration=1.22
  a.aim=a.x
  let hint='MOVE OUT OF RED'
- if(a.bossId==='kraken'){
+ if(a.regent){
+  const zone=Math.floor((a.stage-1)/10)%6
+  hint=a.regent.hint.toUpperCase()
+  if(zone===1){a.aim=a.side*2.45;a.side*=-1;a.strikeWidth=5.1}
+  if(zone===2){a.strikeWidth=4.6;a.strikeDuration=1.45}
+  if(zone===3){a.aim=0;a.strikeWidth=5.8}
+  if(zone===4){a.strikeWidth=2.7;a.strikeDuration=.92}
+  if(zone===5){a.aim=a.side*3.2;a.strikeWidth=3.6;a.side=a.side===1?0:a.side===0?-1:1}
+ }else if(a.bossId==='kraken'){
   a.aim=2.2*a.side
   a.side*=-1
   a.strikeWidth=5.6
@@ -295,7 +312,7 @@ export function update(a,dt,fx={}){
   const laser=a.gun===10&&a.shotNo%8===0
   if(a.gun===5)a.burn=Math.max(a.burn,.85)
   if(a.gun===9)a.gravity=.6
-  let damage=(volley*(dragon?2.8+.072*(a.training.dragon||0):1)+extra)*(a.poison>0?1.2:1)*(laser?4:1),target,chain,targets
+  let damage=(volley*(dragon?1+1.8*(a.aurora?1.1:1)*(1+.04*(a.training.dragon||0)):1)+extra)*(a.poison>0?1.2:1)*(laser?4:1),target,chain,targets
   if(lock){
    lock.lock=Math.max(0,lock.lock-damage);target={x:lock.x,z:a.d-lock.at}
    burst(target.x,target.z,amber);sound(6,.32)

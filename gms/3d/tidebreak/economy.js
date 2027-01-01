@@ -51,7 +51,7 @@ export function income(e){
   if(s.partner)total+=Math.min(level,e[s.partner]||0)*sites[s.partner].tax/5
  }
  // The event lighthouse earns separately. Keep fractional hourly taxes until collection.
- return (total+foodBonus(e))*(100+taxBonus(e))/100+(e.land?e.beacon||0:0)
+ return (total+foodBonus(e))*(100+taxBonus(e))/100+(e.land?(e.beacon||0)+(e.halloween||0)+(e.christmas||0):0)
 }
 export function quote(e,id){
  const s=sites[id],n=e[id]||0

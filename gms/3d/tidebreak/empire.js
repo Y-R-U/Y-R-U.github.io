@@ -1,4 +1,4 @@
-import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours,foodBonus} from './economy.js?v=16'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours,foodBonus} from './economy.js?v=18'
 import {outerPlots} from './outer.js?v=16'
 import {mapIsland,plots,stopIsland} from './island.js?v=17'
 import {empireReady} from './campaign.js?v=7'
@@ -151,6 +151,8 @@ export function empire(save,persist,change){
    ['Outer Isles',Object.keys(outerPlots).filter(id=>e[id]).length+' / 4'],
    ...(e.restaurant?[['Food deliveries','+'+format(foodBonus(e))+' / hour before bonuses']]:[]),
    ['Island level',e.land||'Unclaimed'],['Land area',format(area(e.land))+' ha'],
+   ...(e.halloween?[['Lantern mill',e.land?'+'+format(e.halloween)+' / hour':'Awaiting island']]:[]),
+   ...(e.christmas?[['Holly lodge',e.land?'+'+format(e.christmas)+' / hour':'Awaiting island']]:[]),
    ...(e.beacon?[['Lighthouse',e.land?'+'+format(e.beacon)+' / hour':'Awaiting island']]:[]),
    ['Population',format(population(e))],['Tax income',format(income(e))+' / hour'],
    ['Offline storage',storageHours(e)+' hours • '+number(income(e)*storageHours(e))+' coins'],

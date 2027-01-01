@@ -1,0 +1,70 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {seasonAt,seasonName,seasonalState,winSeason,claimSeason,seasonalCollection,applySeason,seasonBoost} from './seasonal.js'
+import {emptyIsland,income} from './economy.js'
+const fresh=()=>({runs:3,island:emptyIsland()})
+const october=Date.UTC(2027,9,1),december=Date.UTC(2027,11,1)
+function collect(s,now,key){
+ const state=seasonalState(s,now)
+ assert.ok(state.canPlay)
+ assert.ok(winSeason(s,state.token))
+ assert.ok(claimSeason(s,key,now))
+}
+test('season calendars use complete UTC months and require practice',()=>{
+ for(const [start,end,title] of [[october,Date.UTC(2027,10),'Halloween'],[december,Date.UTC(2028,0),'Christmas']]){
+  assert.equal(seasonAt(start-1),null)
+  assert.equal(seasonName(seasonAt(start)),title)
+  assert.equal(seasonName(seasonAt(end-1)),title)
+  assert.equal(seasonAt(end),null)
+  assert.equal(seasonalState({...fresh(),runs:2},start).canPlay,false)
+  assert.equal(seasonalState(fresh(),start).canPlay,true)
+  assert.equal(seasonalState(fresh(),end).canPlay,false)
+ }
+ assert.equal(seasonName('2027-10'),'')
+ assert.equal(winSeason(fresh(),'halloween:2027-12'),false)
+})
+test('pending claims survive reload and December rollover without consuming the Christmas edition',()=>{
+ const s=fresh()
+ assert.ok(winSeason(s,seasonAt(october)))
+ assert.ok(!winSeason(s,seasonAt(december)))
+ const save=JSON.parse(JSON.stringify(s))
+ assert.equal(seasonalState(save,december).canPlay,false)
+ assert.ok(!claimSeason(save,'bogus',december))
+ assert.ok(claimSeason(save,'army',december))
+ assert.ok(!claimSeason(save,'weapon',december))
+ assert.deepEqual(save.seasons.halloween['2027-10'],['army'])
+ assert.equal(seasonalState(save,december).family,'christmas')
+ assert.ok(seasonalState(save,december).canPlay)
+})
+test('repeat and set bonuses stack only within their own family, with one claim per item per year',()=>{
+ const s=fresh()
+ collect(s,october,'army')
+ assert.ok(winSeason(s,seasonAt(october)))
+ assert.ok(!claimSeason(s,'army',october))
+ assert.ok(claimSeason(s,'weapon',october))
+ collect(s,october,'building')
+ assert.equal(seasonalState(s,october).canPlay,false)
+ assert.ok(!winSeason(s,seasonAt(october)))
+ collect(s,december,'weapon')
+ collect(s,Date.UTC(2028,9),'building')
+ const h=seasonalCollection(s,'halloween')
+ assert.equal(h.set,10)
+ assert.equal(h.bonus('building'),12)
+ assert.equal(h.bonus('weapon'),10)
+ assert.equal(s.island.halloween,112)
+ assert.equal(seasonalCollection(s,'christmas').bonus('weapon'),0)
+ assert.equal(income(s.island),0)
+ assert.deepEqual(seasonBoost(s),{hp:27.5,repeater:1.105})
+ const run=()=>({hp:100,multipliers:[1,2,3]})
+ assert.deepEqual(applySeason(s,run()),{hp:127.5,multipliers:[1,2.21,3]})
+ for(const mode of ['event','challenge'])assert.deepEqual(applySeason(s,{...run(),[mode]:true}),{...run(),[mode]:true})
+})
+test('building claims settle the previous balance before increasing income',()=>{
+ const s=fresh(),e=s.island
+ Object.assign(e,{land:1,forest:1,stamp:december-3600000})
+ const oldRate=income(e)
+ collect(s,december,'building')
+ assert.equal(e.bank,oldRate)
+ assert.equal(e.stamp,december)
+ assert.equal(e.christmas,100)
+})

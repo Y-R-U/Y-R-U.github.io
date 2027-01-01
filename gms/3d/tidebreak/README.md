@@ -107,7 +107,7 @@ Academy fractions contribute to volley damage immediately. Only whole soldiers a
 
 Spend coins once and switch each variant on or off for free. The Rescue bike costs 520 at stage 4 and adds 30 HP at the bike gate. The Barbed harpoon costs 1,250 at stage 17 and adds 8% to Harpoon damage. Previous Harpoon purchases retain access to that gate.
 
-The Exotic Pet Store requires island level 10, settlement level 7 and market level 3. Build it for 6,000 coins to unlock Volt Wisp (20,000). Upgrade at island levels 12 and 14 to unlock Shield Turtle (40,000). The Armoury shop links to the building. Existing owners keep their purchases. Both animate at home. Choose one starter or unequip both. Each owned reserve pet has a 40% chance of appearing in an ordinary power slot until its normal stage unlock. The event loan squad stays separate.
+The Exotic Pet Store requires island level 10, settlement level 7 and market level 3. Build it for 6,000 coins to unlock Volt Wisp (20,000). Upgrade at island levels 12 and 14 to unlock Shield Turtle (40,000). The Armoury shop links to the building. Existing owners keep their purchases. Both animate at home. Choose one starter until additional slots unlock. Each owned reserve pet has a 40% chance of appearing in an ordinary power slot until its normal stage unlock. The event loan squad stays separate.
 
 ## Stormtide
 
@@ -124,3 +124,11 @@ Run `node --test *.test.mjs` for course, unlock, cost and tax checks.
 Armoury → Pets opens the island projects for pet training. The sanctuary at island 12 adds 4% per skill level up to 40%. Rare, Epic and Legendary crowns appear at levels 3, 6 and 10. The hatchery at 16 converts a pair of Rare or better companions into a starter of the first species, leaving both parents available. Buy Twin lodges at 18 and the Sky tower at 22 for a second and third starter. The Exotic Pet Store is required for these projects. Loan squads ignore training.
 
 After Suncrest, the campaign visits Palm Keys, Cinder Strait, Frost Sound, Golden Narrows and Neon Reach in ten-stage chapters. The cycle repeats from stage 61. Regional terrain shares the renderer and keeps one landmark strip in memory.
+
+## Challenges and seasonal rewards
+
+Special events → Challenges opens after practice. Boss Rush pays 100 coins per boss and 300 extra for all five. Endless Survival pays 135 per completed wave. Clear the rush and survive eight waves to earn Aurora Emberwing as a permanent starter option with 10% more fireball damage. Select it in Armoury → Pets. Daily and weekly missions count completed campaign runs only, reset in UTC and pay once per objective.
+
+Halloween runs throughout October against the Necromancer. Christmas runs throughout December against the Storm Dragon. Each has three prizes and a separate collection. Each army prize adds 25 starting HP, each weapon adds 5% to the Repeater multiplier and each building pays 100 coins per hour after buying land. These amounts grow with repeats and sets. Previews are available all year.
+
+After stage 15 the Tide King adopts a local attack in each new region. The Reef King changes sides, Cinder marks a wider zone, Frost targets the centre, Dune attacks faster and Neon scans across three lanes. The four milestone opponents keep their own attacks.

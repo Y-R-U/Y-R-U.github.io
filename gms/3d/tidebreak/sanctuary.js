@@ -50,7 +50,7 @@ export function petPanel(save,commit,inspect){
   }
   for(const id of petIds){
    const n=save.training[id]||0,ready=available(save,id)
-   const card=block('<strong>'+roster[id][0]+' <small>'+rank(n)+' • Lv '+n+'</small></strong>'+(ready?skill[id]+' +'+n*4+'%':('Unlock at stage '+unlocks[id]))+'<br>')
+   const card=block('<strong>'+(id==='dragon'&&save.challenges.aurora?'Aurora Emberwing':roster[id][0])+' <small>'+rank(n)+' • Lv '+n+'</small></strong>'+(ready?skill[id]+' +'+n*4+'%':('Unlock at stage '+unlocks[id]))+'<br>')
    card.dataset.rank=rank(n)
    const view=action(card,'Preview',()=>inspect(view,id))
    view.id='pet-'+id

@@ -16,8 +16,8 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | 10 • Implemented | Empire districts | Shipped quarry, gold mine, jewel cutter, bank and research lab. Four Outer Isles add farms, livestock, fisheries, restaurants, roads, bridges and villagers. |
 | 11 • Implemented | Advanced weapons | Flamethrower (40), railgun (65), plasma cannon (85), missile swarm (110), gravity cannon (150) and orbital laser (250). Each has a model, attack effect and replay test. |
 | 12 • Implemented | Pet progression | Train and evolve individual companions. Add rare, epic and legendary variants, a sanctuary, breeding and costly extra starter slots. |
-| 13 • First pass | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local troop colours. Regional boss mechanics remain open. |
-| 14 | Challenges | Halloween and Christmas collections, boss rush, endless survival, daily and weekly objectives and rare building, weapon and pet rewards. |
+| 13 • Implemented | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local troop colours. Regional kings vary their targeting and timing after stage 15. |
+| 14 • Implemented | Challenges | Halloween and Christmas collections, boss rush, endless survival, daily and weekly objectives and rare building, weapon and pet rewards. |
 
 ## Repeat events
 
@@ -27,7 +27,8 @@ Stormtide returns each UTC month. After three practice runs, play with a loan sq
 
 1. Check the new attacks on a real phone. Tune warning time and visibility on smaller displays.
 2. A minimum island with a first trade fleet costs 7,987 coins and earns 793 per hour. Compare the pace of saving for shop pets against that baseline and active run earnings.
-3. Use those results to choose the next campaign opponent and island district.
+3. Check boss rush dodges, late survival waves and region transitions on a physical phone.
+4. Review the combined income of four Outer Isles against sanctuary and training prices. The sanctuary currently uses project cards in Armoury → Pets, with no dedicated island plot.
 
 ## Checks for each release
 
