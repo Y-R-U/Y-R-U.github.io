@@ -57,7 +57,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
   said.keeper = e => {
     const foe = !!e.at?.rival, who = e.at?.kind || 'keeper'; sound(who + ':' + e.type, e); tell('keeper', e); lair.on(e);
     if (e.type === 'line') { ui.line((e.at || fight.host.mob).def.name, e.text); tell('say', { who, group: e.when, index: e.index, text: e.text }); }
-    if (foe && e.type === 'wind' && e.warning) ui.line('', e.warning, e.seconds);
+    if (foe && e.type === 'wind' && e.warning) ui.line('', e.warning, e.seconds, true);
     if (foe) return;
     if (e.type === 'dodge') { pops.word(MISSED[missed++ % MISSED.length], 'miss', { x: e.bear.x, y: land.at(e.bear.x, e.bear.z) + 2.6, z: e.bear.z }, rig.camera, size.w, size.h); tips.say('open'); }
     if (e.type === 'respect') { episode.beat(); skills.gain('will', 60); skills.gain('beastlore', 40); }

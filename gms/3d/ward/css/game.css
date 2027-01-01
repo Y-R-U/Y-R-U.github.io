@@ -85,3 +85,24 @@ html.fainting #hud > *:not(#line) { opacity: 0 !important; pointer-events: none 
 }
 
 #pops .w.mended { color: #fff1ae; text-shadow: 0 0 4px #9e5300, 0 0 12px #ffca47; }
+
+/* Hold challenges clear of the run toggle, view switch and spell arc. */
+.magic #hud #bUse.challenge {
+  width:84px; height:84px; margin-left:-42px; gap:2px;
+  background:#121930ed; box-shadow:0 0 0 2px #eabb66,0 3px 14px #080b1a99;
+}
+.magic #hud #bUse.challenge::before {
+  content:'HOLD'; font:800 11px/1.1 system-ui; letter-spacing:1px; color:#ffda89;
+}
+.magic #hud #bUse.challenge > svg:first-child { display:none; }
+.magic #hud #bUse.challenge span { width:72px; line-height:1.12; text-wrap:balance; }
+.magic #hud #bUse.challenge .arc { stroke:#ffdb87; }
+@media (orientation:portrait) {
+  .magic #hud #bUse.challenge { left:min(50%,calc(100% - var(--r) - 178px)); bottom:calc(var(--b) + 202px); }
+}
+.magic #hud #line.warning:not(.black) {
+  background:#291419f5; border:1px solid #ffae67; color:#fff1ca;
+  font-weight:750; opacity:1; transition:none; z-index:2;
+}
+.magic #line.warning b { display:none; }
+.magic #hud:has(#line.warning) #note { transition:none; }

@@ -1,7 +1,7 @@
 // Disposable profile. node tools/game/test_harbour.mjs PORT /tmp [wide]
 import {player,sleep} from './lib.mjs';
 const [port,out,side='tall']=process.argv.slice(2), query='story=off&quality=low&happen=none&place=docks&at=apron';
-const g=await player({port,out,size:side==='wide'?[844,390]:[390,844],query:query+'&fresh=1'});
+const g=await player({port,out,size:side==='wide'?[844,390]:side.includes('x')?side.split('x').map(Number):[390,844],query:query+'&fresh=1'});
 const {ev,ok,until,press}=g;
 const shot=id=>g.shot('harbour_'+side+'_'+id);
 const ready=()=>until('window.__ready&&__ward.twin.open&&!!__ward.game.fight.keeper',45000);
@@ -19,7 +19,21 @@ if(!ok('offer',await until("G.offer?.text==='Ring the bell'",6000),await ev('[G.
   await shot('fail');await g.end();
 }
 await sleep(600);await shot('court');
-await press('#bUse',1500);
+ok('visible hold hint and clear touch target',await ev(`(()=>{
+  const button=document.getElementById('bUse'),r=button.getBoundingClientRect();
+  return r.width>=72 && r.height>=72 && getComputedStyle(button,'::before').content.includes('HOLD') &&
+    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===button &&
+    [...document.querySelectorAll('#bSprint,#bRun,#bView,#bHit,#fight .sp')].every(el=>{
+      const t=el.getBoundingClientRect();
+      return t.bottom<=r.top || t.top>=r.bottom || t.left>=r.right || t.right<=r.left;
+    });
+})()`));
+await press('#bUse',110);await sleep(300);
+ok('tap does not start fight',await ev("!b.up && b.state==='court'"));
+const [x,y]=await g.mid('#bUse');
+await g.down(7,x,y);await sleep(530);
+ok('hold progress',await ev("parseFloat(document.querySelector('#bUse circle').style.strokeDashoffset)<100 && !b.up"));
+await sleep(970);await g.up(7);
 if(!ok('challenge',await until('b.up',4000)))await g.end();
 if(process.argv[5]==='reflect'){
   await ev(`G.bag.add('thorn');G.bag.activate(Object.keys(G.bag.slots).find(key=>G.bag.slots[key].id==='thorn'));
@@ -54,7 +68,22 @@ if(process.argv[5]==='duel'){
   await g.end();
 }
 ok('tide',await until("b.name==='tide'&&b.state==='wind'"));
+ok('visible dodge cue',await ev(`(()=>{
+  const cue=document.querySelector('#line.warning'),r=cue?.getBoundingClientRect();
+  return cue?.textContent.includes('Step sideways') && r.left>=0 && r.right<=innerWidth &&
+    r.top>=0 && r.bottom<innerHeight && getComputedStyle(cue).opacity==='1';
+})()`));
 await shot('tide');
+if(process.argv[5]==='touch'){
+  const bottom=await ev('innerHeight-80');
+  await g.down(6,65,bottom);
+  await g.move(6,125,bottom);
+  await press('#bSp2',90,8);
+  ok('two thumbs move and shield',await until("Math.abs(w.player.pos.x)>0.5 && f.shield>0",3000));
+  await g.up(6);
+  ok('no stuck stick',await until("!w.input.movement().active"));
+  await g.end();
+}
 ok('hit',await until('f.health<f.most'));
 await ev("w.pose({x:0,z:-6.6,yaw:0,pitch:0});f.fill();1");
 ok('claw',await until("b.name==='claw'&&b.state==='wind'"));
@@ -66,7 +95,8 @@ await ev('b.dignity=b.max*.45;1');
 ok('half',await until('b.furious'));
 ok('triple anchors',await until("b.name==='anchor'&&b.state==='wind'&&b.marks.length===3",13000));
 await shot('anchor');
-await ev("w.pose({x:0,z:-6.65,yaw:0});f.fill();b.dignity=1;f.attack();1");
+await ev("w.pose({x:0,z:-6.65,yaw:0});f.fill();b.dignity=1;1");
+await press('#bHit',300);
 ok('defeated',await until("G.save.data.lairs.harbour.won===1",3500));
 ok('reward',await ev("Object.values(G.bag.slots).some(q=>q.id==='tidebell')"));
 await until("b.state==='fled'");
