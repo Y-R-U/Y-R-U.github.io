@@ -31,6 +31,7 @@ export function nextLine(D, here) {
   if (here === 'docks' && !D.docks?.paid) return {to:'docks',text:D.docks?.wound
     ? 'Back at berth nine, put the clock crate right and report to the tally board'
     : 'Over there, wind the clock in the west stack. Look for the crate with a gold diamond'};
+  if (here === 'docks' && !D.lairs?.harbour?.won) return {to:'docks',text:'In the dark, follow the middle lane north to the ship. Ring the Harbour Master’s bell. Dodge the marks, then strike while his claws are down.'};
   if (on) return go(here, ...on);
   return { to: null, text: 'Wherever you like. Bush, park, street works: you know the doors' };
 }

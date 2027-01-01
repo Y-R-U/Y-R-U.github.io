@@ -16,6 +16,8 @@ export default {
   walls:[],openings:[],portals:[],floorAreas:[],wallMounted:new Set(),
   placements:PLACEMENTS,mobs:MOBS,buildProp,spawns:SPAWNS,states:{tidy:[],aftermath:AFTERMATH},
   doors:[{id:'gate',to:'site',at:'start',back:true,text:'Back to the flats',way:'Back to the flats',...GATE,w:3.2,open:true}],
+  rival:true, lair:{id:'harbour', marker:{x:0,z:-8.4}},
+  async keeper(o){return (await import('../../mobs/harbour/index.js')).createMaster(o);},
   skin:async()=>(await import('../../skins/magic/docks/index.js')).skin,
   folk:async o=>(await import('./folk.js')).createFolk(o),
   build({renderer}={}){

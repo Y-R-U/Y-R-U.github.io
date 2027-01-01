@@ -13,7 +13,7 @@ const colours = {
   hammer:'ink', shell:'violet', ruby:'red', chime:'honey', ring:'blue', watch:'blue', plume:'blue',
   mushroom:'violet', book:'red', mail:'ink', draught:'red', frost:'blue', dagger:'violet', lantern:'honey',
   bone:'red', wings:'honey', sun:'honey', grimoire:'violet', lily:'honey', crown:'red', reaper:'red',
-  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green', knot:'honey', nozzle:'blue', keys:'red',
+  nova:'honey', aegis:'blue', spoon:'blue', card:'blue', stub:'honey', soap:'blue', axe:'green', knot:'honey', nozzle:'blue', keys:'red', tidebell:'honey',
   cordial:'honey', dock:'green', posy:'red', flask:'blue', hook:'honey'
 };
 export function relic(id) {
@@ -47,6 +47,7 @@ export function relic(id) {
     case 'hammer': case 'axe': b=tilt(35,handle+(art==='hammer'?path('M9 24L17 10H83L91 24V43L81 51H19L9 43Z',blade)+path('M11 24L19 12H81L89 24Z',ivory)+path('M34 10H66V51H34Z'):path('M17 19Q50 30 77 3Q101 28 78 62Q57 40 17 44Z',blade)+path('M77 3Q89 30 69 54L78 63Q102 29 77 3Z',ivory)+path('M39 13H60V50H39Z'))+gem(50,31,9)+star(75,16,8));break;
     case 'book': case 'card': case 'ticket': case 'music': b=tilt(-16,path('M20 15H75L82 21V85L27 91 18 84Z',wood)+path('M23 69H82V84H25Q17 80 23 69Z',ivory)+line('M28 78H78','#b87950')+path('M18 15L77 10V72L18 77Z',art==='book'?paint:ivory)+line('M26 16V73',gold,5)+line('M34 22L70 18M34 66L70 62',gold,3)+(art==='book'?gem(51,41,12)+star(51,41,9):art==='music'?line('M46 54V34L65 30V49',shade,5)+dot(41,54,6,shade)+dot(60,49,6,shade):art==='card'?dot(56,36,9,'#ff9d37')+path('M33 58L43 42 51 48 61 40 73 55Z',paint):path('M51 26L56 36 68 37 60 45 63 56 51 51 40 57 42 46 34 39 46 37Z')));break;
     case 'eye': b=path('M5 50Q50 -9 95 50Q50 109 5 50Z')+path('M14 50Q50 8 86 50Q50 92 14 50Z',ivory)+dot(50,50,21,paint)+path('M50 31Q61 50 50 69Q39 50 50 31',shade)+star(40,39,8);break;
+    case 'tidebell': b=tilt(15,dot(50,16,10)+dot(50,16,4,dark)+dot(50,78,10)+path('M15 72Q26 63 27 43Q28 21 50 20Q72 21 73 43Q74 63 85 72L85 79H15Z')+path('M24 60H76L79 67H21Z',dark)+line('M36 45Q37 31 46 30',ivory,4)+star(54,46,11));break;
     case 'watch': b=tilt(16,dot(50,13,10)+dot(50,13,5,shade)+path('M42 17H58V28H42Z')+dot(50,56,36)+dot(50,56,28,dark)+Array.from({length:12},(_,i)=>group('rotate('+i*30+' 50 56)',line('M50 32V35',ivory,3))).join('')+line('M35 48L50 56 61 39',ivory,4)+dot(50,56,4)+star(25,32,8));break;
     case 'crown': b=tilt(-9,path('M10 25L34 43 50 12 66 43 90 25 80 75Q50 88 20 75Z')+path('M18 62Q50 72 82 62L80 73Q50 84 20 73Z',paint)+dot(10,25,5)+dot(90,25,5)+dot(50,12,5)+gem(50,55,11)+star(51,12,10));break;
     case 'rose': case 'clover': b=line('M28 90Q40 54 58 31','#66ad49',6)+path('M39 71Q13 74 10 47Q38 45 39 71M40 68Q55 46 81 62Q68 81 40 68','#72bd67')+group('translate(54 37)',[0,90,180,270].map(a=>group('rotate('+a+')',path('M0 4C-38 -16 -11 -41 0 -25C14 -42 33 -14 0 4Z',paint))).join('')+dot(0,0,10)+star(-4,-4,6));break;

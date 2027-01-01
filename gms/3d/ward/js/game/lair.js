@@ -28,10 +28,10 @@ export function createLair({ data, hud, fight, player, hero = () => 1, tell = ()
     on(e) {
       if (!L || (L.on || L.rest || L.yet) && e.at?.kind !== L.id) return; const away = { x: Math.sin(player.heading), z: Math.cos(player.heading) };
       if (e.type === 'bare') { timer.beaten(); timer.lay = e.i; if (L.thing && !L.gone) twin.hit(L.thing, 999, away, 'player'); for (const id of L.over || []) if (!twin.sim.get(id)?.step) twin.hit(id, 30, away, 'player'); }
-      if (e.type === (L.over || L.rest ? 'bare' : 'fled')) { const q = twin.sim.get(leaves()), at = L.rest || e; if (q) { if (q.step) twin.repair(q.id, 'time', true); q.x = at.x; q.z = at.z; if (L.rest) q.rot = at.yaw - Math.PI / 2; twin.hit(q.id, 999, away, 'player'); if (L.rest) q.due = twin.sim.t + timer.left + 60; } }
+      if (L.leaves && e.type === (L.over || L.rest ? 'bare' : 'fled')) { const q = twin.sim.get(leaves()), at = L.rest || e; if (q) { if (q.step) twin.repair(q.id, 'time', true); q.x = at.x; q.z = at.z; if (L.rest) q.rot = at.yaw - Math.PI / 2; twin.hit(q.id, 999, away, 'player'); if (L.rest) q.due = twin.sim.t + timer.left + 60; } }
     },
     update(dt, camera, w, h) {
-      if (!L || !stage) return; const over = twin.world === 'magic', b = boss(), lamp = twin.sim.get(L.lamp), yet = !L.yet || L.yet(data), here = timer.here && yet, e = L.thing && twin.sim.get(L.thing), ok = whole(lamp) && yet && (!L.on || L.on(data));
+      if (!L || !stage) return; const over = twin.world === 'magic', b = boss(), lamp = L.marker || twin.sim.get(L.lamp), yet = !L.yet || L.yet(data), here = timer.here && yet, e = L.thing && twin.sim.get(L.thing), ok = (!!L.marker || whole(lamp)) && yet && (!L.on || L.on(data));
       // somebody puts his things straight while nobody looks
       if (here && (due -= dt) < 0) { due = 1; for (const q of [e, twin.sim.get(leaves())]) if (q?.step && (arrived || far(q) > 15)) twin.repair(q.id, 'time', true); arrived = false; }
       creep(here, camera);

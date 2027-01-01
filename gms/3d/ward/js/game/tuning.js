@@ -149,6 +149,7 @@ TUNE.react.call.site = 9.6;
 TUNE.react.temper.nev = 0.8;
 TUNE.after.never.site = ['ward', 'station'];
 TUNE.dire.boss.lord = 17;
+TUNE.dire.boss.harbour = 23;
 // Merv's crate (js/game/shop.js). every: seconds of play until there are other finds in it; finds: how many; times: what one costs, in sale values at Gathering 2 (99 levels bring at most 2.94, so nobody can buy cheaper than he sells);
 // tiers: from which overall level on how rare they may be (js/game/bag.js, RARITY). goods: price, and how many one can have. cordial: share of full health; dock: seconds without venom; posy: what is left of the crossness at home
 TUNE.shop = {

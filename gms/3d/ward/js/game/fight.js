@@ -220,7 +220,16 @@ export function createFight({ quality, player, rig, skills, bag, tell, record, d
   function fall() { if (down) return; keeper?.giveUp(); health = 0; down = 0.001; swing = null; target = null; tell('down'); }
   function hurt(i) {
     if (!on || down) return; if (hopT < HOP.safe) { if (i.shot !== 'puddle') guard(i.mob, i.amount * E.hop); tell('dodged', i.mob); return; } if (bonus('dodge') && Math.random() < bonus('dodge') && i.amount > 0 && i.shot !== 'puddle') { tell('dodged', i.mob); return; } const d = i.dir; let n = i.amount * F.taken(L) * (1 - bonus('armour')); calm = 0;
-    if (bonus('thorns') && n > 0 && i.mob) { const back = i.amount * bonus('thorns'), to = { x: -d.x, z: -d.z }; if (i.mob.rival) { if (keeper?.awake) keeper.boss.hit(back, to); } else if (alive(i.mob)) landed(mobs.hit(i.mob, back, to), 'warding'); }
+    if (bonus('thorns') && n > 0 && i.mob) {
+      const back = i.amount * bonus('thorns'), to = { x: -d.x, z: -d.z };
+      if (i.mob.rival) {
+        if (keeper?.awake && keeper.mob === i.mob) {
+          const reflected = keeper.boss.hit(back, to);
+          // A reflected finishing blow must still award the boss drop and victory XP.
+          if (reflected?.beaten) landed({ mob: i.mob, dealt: back, dir: to, defeated: true }, 'warding');
+        }
+      } else if (alive(i.mob)) landed(mobs.hit(i.mob, back, to), 'warding');
+    }
     if (shield?.left > 0) { const k = Math.min(n, shield.left); shield.left -= k; n -= k; spells.strike(shield.cast, -d.x, 0.2, -d.z); guard(i.mob, k * E.shield); if (shield.left <= 0 && shield.cast) spells.release(shield.cast); tell('shielded', i); if (n <= 0) { fx.jolt(0.12); return; } }
     if (i.push) player.push(d.x * i.push * by('warding', 'pushed', HERO.pushed), d.z * i.push * by('warding', 'pushed', HERO.pushed)); if (i.venom && !(salve > 0)) venom = Math.min(8, venom + i.venom * by('warding', 'venom', 1) * (1 - bonus('venom'))); health -= n; if (i.shot !== 'puddle') stop = Math.max(stop, STOP.hurt); fx.jolt(Math.min(0.6, 0.2 + n / 40), d.x * 0.3, -0.2); tell('hurt', { amount: n, dir: d }); if (health <= 0) fall();
   }
