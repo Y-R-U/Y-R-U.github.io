@@ -7,3 +7,9 @@ Selected effects converted from Ogg Vorbis to mono MP3 at 32 kHz. Original filen
 Breakwater • original Tidebreak instrumental
 Rendered locally with YuE2-3B, seed 241, 128 BPM. Instrumental score with silent vocal track.
 45-second stereo loop, crossfaded and level adjusted, MP3 at 112 kbps.
+
+Suncrest and Slipstream • original Tidebreak instrumental soundtracks
+Generated locally using ACE-Step 1.5 Turbo with empty lyrics.
+Suncrest • orchestral sea chase, seed 42733.
+Slipstream • electronic breakbeat, seed 71521.
+Both tracks are crossfaded stereo loops, MP3 at 128 kbps.

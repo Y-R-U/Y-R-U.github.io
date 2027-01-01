@@ -1,6 +1,6 @@
 import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js'
 import {mapIsland,plots} from './island.js'
-import {sound} from './sound.js?v=2'
+import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
 const number=n=>n>=1000000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):format(n)
 export function empire(save,persist,change){
@@ -100,10 +100,10 @@ export function empire(save,persist,change){
   $('islandInfo').showModal()
  }
  $('realmBack').onclick=()=>{
-  clearInterval(ticker);$('empire').hidden=true;change('home')
+  clearInterval(ticker);$('empire').hidden=true;change('home');empireMusic(false)
  }
  $('realmOpen').onclick=()=>{
-  change('empire');$('empire').hidden=false
+  change('empire');empireMusic(true);$('empire').hidden=false
   scenic=false;$('viewMap').textContent='Hide pins';select('land');drawMap();ticker=setInterval(refreshBank,1000)
  }
  $('eventsOpen').onclick=()=>$('events').showModal()

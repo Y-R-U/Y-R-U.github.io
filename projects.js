@@ -29,7 +29,7 @@
 const PROJECTS = [
 
   { name: "Tidebreak", path: "/gms/3d/tidebreak/", screenshot: "tidebreak", type: "game", wip: true,
-    desc: "Run the island causeway, recruit a squad and punch through weapon gates. Dodge the Tide King’s siege fists and bring your coins back to base.",
+    desc: "Recruit a squad, blast through weapon gates and take on the Tide King. Spend your loot building an island empire from village to metropolis.",
     date: "2027-01-01", creator: "OpenAI GPT-6" },
 
   { name: "WARD", path: "/gms/3d/ward/", screenshot: "ward", type: "game", wip: true,

@@ -1,6 +1,6 @@
 # Tidebreak
 
-Serve the site root over HTTP and open `/gms/3d/tidebreak/`. The game imports Three.js and the account component from the site. Device sound levels use `tidebreak.mix`. Only `tidebreak.v1` is synced.
+Serve the site root over HTTP and open `/gms/3d/tidebreak/`. The game imports Three.js and the account component from the site. Device sound levels use `tidebreak.mix`. The default Auto soundtrack crossfades from Slipstream to Suncrest in Empire and back on exit. Settings can pin either track on this device via `tidebreak.soundtrack`. Only `tidebreak.v1` is synced.
 
 ## Course and equipment
 
