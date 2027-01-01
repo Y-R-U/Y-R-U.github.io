@@ -1,0 +1,73 @@
+// Offline balance replay. Uses the game's real steering, collision, enemy and auto-fire code.
+import {createRun,update,rewardFor,costFor} from './combat.js'
+import {pathToFileURL} from 'node:url'
+
+export const lanes={
+ left:'L',mostlyLeft:'LLLR',alternateLeft:'LR',alternateRight:'RL',mostlyRight:'RRRL',right:'R',
+ balanced:'LLRLRRLLRLRLRRLRLLLRRLLLRRRLRR'
+}
+export function purchases(stage){
+ if(stage===1)return [0,0,0]
+ if(stage===2)return [2,1,2]
+ if(stage===3)return [3,2,3]
+ return [Math.min(stage-1,9),Math.min(stage-1,9),Math.min(stage,10)]
+}
+export function run({stage=1,runs=stage-1,levels=[0,0,0],pattern=lanes.balanced,dodge=true,hz=60,seed=57}={}){
+ const a=createRun({stage,runs,levels})
+ const effects={random:()=>((seed=seed*16807%2147483647)/2147483647)}
+ let gate=0,approach,first
+ while(!a.ending&&a.elapsed<150){
+  while(a.gates[2*gate]?.used)gate++
+  if(gate*2<a.gates.length)a.target=pattern[gate%pattern.length]==='L'?-4:4
+  // React to the King's warning after about 0.38 seconds. No special mini-boss dodging.
+  else if(dodge&&a.strike>0&&a.strike<.84)a.target=a.aim>0?-4:4
+  update(a,1/hz,effects)
+  if(a.finalTime)approach??=a.elapsed
+  if(a.boss<a.maxBoss)first??=a.elapsed
+  a.shots.length=0
+ }
+ if(!a.ending)throw Error('Replay timed out')
+ const win=a.boss<=0
+ return {win,time:+a.elapsed.toFixed(2),approach,first,life:Math.max(0,Math.ceil(a.hp)),
+  remaining:Math.ceil(a.boss),max:a.maxBoss,coins:rewardFor(a,win),squad:a.count,
+  power:+a.power.toFixed(2),kit:a.mount,gun:a.gun,guard:a.guard,dragon:a.dragon,mini:a.mini?.id}
+}
+export function spend(levels){
+ return levels.reduce((n,l)=>n+Array.from({length:l},(_,i)=>costFor(i)).reduce((a,b)=>a+b,0),0)
+}
+
+// Shuffle exact lane counts. Odd half-pairs at 30 rows round alternately up and down.
+export function sample(stage,levels,runs=stage-1,trials=120){
+ let seed=123
+ const n=runs<3?16:30
+ return [.75,.5,.25].map(frac=>{
+  let wins=0
+  for(let k=0;k<trials;k++){
+   const count=Math.floor(n*frac+(k%2?.5:0))
+   const lanes=Array.from('L'.repeat(count)+'R'.repeat(n-count))
+   for(let i=n-1;i>0;i--){
+    const j=Math.floor((seed=seed*16807%2147483647)/2147483647*(i+1))
+    ;[lanes[i],lanes[j]]=[lanes[j],lanes[i]]
+   }
+   wins+=Number(run({pattern:lanes.join(''),stage,levels,runs}).win)
+  }
+  return wins
+ })
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ let earned=0
+ const table=[]
+ for(let stage=1;stage<=15;stage++){
+  const levels=purchases(stage),r=run({stage,levels})
+  const row={stage,levels:levels.join('/'),available:earned-spend(levels),seconds:r.time}
+  for(const [name,pattern] of Object.entries(lanes)){
+   const result=run({stage,levels,pattern})
+   row[name]=result.win?result.life+' HP':result.mini||'-'+Math.ceil(result.remaining*100/result.max)+'%'
+  }
+  table.push(row)
+  earned+=r.coins
+ }
+ console.table(table)
+ console.log('Shuffled wins out of 120 per split (75%, 50%, 25% left)')
+ for(const stage of [1,2,3,4,10,15])console.log(stage,sample(stage,purchases(stage)))
+}

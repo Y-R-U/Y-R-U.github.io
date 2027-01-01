@@ -144,3 +144,7 @@ dialog button{width:100%;margin-top:14px}
 #empire #viewMap{position:absolute;top:9px;right:0;padding:6px 9px;font-size:12px;border-radius:11px}
 #directory button{margin-top:0}
 @media(max-width:385px){#realmLevel{letter-spacing:1px;font-size:10px}#empire #viewMap{font-size:10px}}
+#margin{color:#7af5e2;font-size:17px}
+#loadout{margin-top:6px}
+#advice:empty{display:none}
+#result section{pointer-events:auto}

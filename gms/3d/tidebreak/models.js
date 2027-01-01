@@ -1,6 +1,6 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
+export {weapons} from './arsenal.js?v=4'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
-export const weapons=['Carbine','Repeater','Sun cannon']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
 export function build(){

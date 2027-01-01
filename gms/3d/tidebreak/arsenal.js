@@ -18,7 +18,10 @@ export function course(runs,stage){
  const long=runs>=3,rows=long?30:16
  const gates=[],minis=long?[{at:43,id:'ram',hp:620},{at:103,id:'mortar',hp:2350}]:[]
  const special={3:'armour',8:'bike',14:'jeep',17:'tank',21:'dozer',24:'digger',27:'jet'}
- const strength=1+.19*(stage-1)
+ // Keep every gate and both encounters, but ease pressure over stages 11–15.
+ const ease=Math.max(0,Math.min(1,(stage-10)/5))
+ const difficulty=Math.min(stage,10)-ease*5
+ const strength=1+.19*(difficulty-1)
  // The damage cap gives each mini-boss time for a first attack even with a strong squad.
  for(const m of minis){
   m.hp=Math.round(m.hp*strength)
@@ -31,5 +34,6 @@ export function course(runs,stage){
   const add=i===9||i===15?3:i>15?2+(i%3):1
   gates.push({x:4*side,at:6+i*5.4,gun,item,lock,add})
  }
- return {long,gates,minis,end:long?168:92}
+ return {long,gates,minis,difficulty,speed:3.3+ease*.8,end:long?168:92}
 }
+export const weapons=['Carbine','Repeater','Sun cannon']

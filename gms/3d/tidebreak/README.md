@@ -41,3 +41,5 @@ The island costs 600 coins. Each expansion raises the ruler level by one and add
 - Special Events is an empty schedule until a live event is added.
 
 Run `node --test *.test.mjs` for course, unlock, cost and tax checks.
+
+[Combat timings and lane comparisons](BALANCE.md) include the upgrade budget and replay instructions.
