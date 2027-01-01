@@ -959,7 +959,8 @@
    },
    "cd_1": {
     "who": "dad",
-    "text": "There's lasagne at home. There's a second one behind it, in case."
+    "text": "There's lasagne at home. There's a second one behind it, in case.",
+    "say": "There's lasagna at home. There's a second one behind it, in case."
    },
    "cd_2": {
     "who": "hero",

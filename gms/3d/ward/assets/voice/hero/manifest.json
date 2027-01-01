@@ -1,0 +1,20 @@
+{
+ "happen_tune_man": {
+  "scene": "happen",
+  "voice": "hero_man",
+  "key": "c3fe3ff16d09",
+  "seconds": 4.56,
+  "lufs": -17.4,
+  "peak": -2.3,
+  "take": 0
+ },
+ "happen_tune_woman": {
+  "scene": "happen",
+  "voice": "hero_woman",
+  "key": "ba859122e021",
+  "seconds": 5.27,
+  "lufs": -17.4,
+  "peak": -2.4,
+  "take": 0
+ }
+}

@@ -1,6 +1,6 @@
 """Voices for the story, from the local Qwen Voice Studio. One job at a time; waits while anything else uses the GPU.
 
-  --set opening | home | walks | nights | bear | gardener | ibis | sergeant | constable | bolster | after    which words (default opening); lines: js/story/lines.json, js/story/home/lines.json, js/story/walks/lines.json, and LINES in the files of GROUPS
+  --set opening | home | walks | nights | hero | bear | gardener | ibis | sergeant | constable | bolster | after    which words (default opening); lines: js/story/lines.json, js/story/home/lines.json, js/story/walks/lines.json, and LINES in the files of GROUPS
   python3 tools/story/voice.py design [voice...]     make and save the voices of voices.json (skips those already saved)
   python3 tools/story/voice.py make [line...]        speak every line of js/story/lines.json that is new or changed
   uv run --offline --with faster-whisper python tools/story/voice.py check    transcribe (CPU) and compare with the script
@@ -17,7 +17,7 @@ UNIT = ['desmond', 'wren', 'walter', 'kit', 'ines']
 GROUPS.update({'unit_' + k: 'js/people/unit.js' for k in UNIT})
 # what is heard on the way (js/game/after.js) has several speakers
 WHO = {**{'unit_' + k: {} for k in UNIT}, 'after': {'ward_2': 'nurse', 'ward': 'paramedic', 'station': 'sergeant', 'unit': 'nurse', 'unit_0': 'paramedic'}}
-LINES, OUT = {'opening': G + '/js/story/lines.json', 'home': G + '/js/story/home/lines.json', 'walks': G + '/js/story/walks/lines.json', 'nights': G + '/js/story/nights/lines.json'}.get(SET), G + '/assets/voice/' + SET
+LINES, OUT = {'opening': G + '/js/story/lines.json', 'home': G + '/js/story/home/lines.json', 'walks': G + '/js/story/walks/lines.json', 'nights': G + '/js/story/nights/lines.json', 'hero': G + '/js/story/hero/lines.json'}.get(SET), G + '/assets/voice/' + SET
 MF, VO, SAVED = f'{H}/{SET}_takes.json' if SET in GROUPS else OUT + '/manifest.json', H + '/voices.json', H + '/voices_saved.json'
 TTS, SCR = 'http://127.0.0.1:7876', os.path.expanduser('~/.cache/ward-voice')
 os.makedirs(SCR, exist_ok=True); os.makedirs(OUT, exist_ok=True)

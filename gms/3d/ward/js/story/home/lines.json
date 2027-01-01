@@ -664,7 +664,8 @@
       "um_pruitt": {
         "who": "mum",
         "on": "any",
-        "text": "Mrs Pruitt's been round again. She's ever so kind. It's another lasagne."
+        "text": "Mrs Pruitt's been round again. She's ever so kind. It's another lasagne.",
+        "say": "Mrs Pruitt's been round again. She's ever so kind. It's another lasagna."
       },
       "um_sleep": {
         "who": "mum",

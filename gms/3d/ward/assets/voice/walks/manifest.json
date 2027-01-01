@@ -1122,12 +1122,11 @@
  "e_air": {
   "scene": "air",
   "voice": "mum",
-  "key": "28211a2e907b",
-  "seconds": 6.53,
+  "key": "5f81dd6f9d25",
+  "seconds": 6.54,
   "lufs": -17.5,
-  "peak": -2.9,
-  "take": 0,
-  "heard": 0.95
+  "peak": -2.0,
+  "take": 1
  },
  "e_roses": {
   "scene": "air",
@@ -1712,22 +1711,20 @@
  "z_bed": {
   "scene": "morning",
   "voice": "mum",
-  "key": "9b863f742eaf",
-  "seconds": 2.67,
+  "key": "7b8bcaa14e58",
+  "seconds": 3.28,
   "lufs": -17.4,
-  "peak": -3.2,
-  "take": 0,
-  "heard": 0.86
+  "peak": -1.9,
+  "take": 1
  },
  "z_up": {
   "scene": "morning",
   "voice": "mum",
-  "key": "d1e293b6d8de",
+  "key": "ca321145fdb0",
   "seconds": 3.77,
-  "lufs": -17.3,
-  "peak": -2.3,
-  "take": 0,
-  "heard": 0.91
+  "lufs": -17.4,
+  "peak": -2.5,
+  "take": 0
  },
  "sf_log": {
   "scene": "marjorie",

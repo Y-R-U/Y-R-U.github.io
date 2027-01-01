@@ -425,7 +425,8 @@
     "air": {
       "e_air": {
         "who": "mum",
-        "text": "You look like somebody who needs some air. I do, too, but I've got a lasagne on. There's the park, love."
+        "text": "You look like somebody who needs some air. I do, too, but I've got a lasagne on. There's the park, love.",
+        "say": "You look like somebody who needs some air. I do, too, but I've got a lasagna on. There's the park, love."
       },
       "e_roses": {
         "who": "mum",
@@ -621,11 +622,13 @@
     "morning": {
       "z_bed": {
         "who": "mum",
-        "text": "Bed, love. You're asleep in your lasagne."
+        "text": "Bed, love. You're asleep in your lasagne.",
+        "say": "Bed, love. You're asleep in your lasagna."
       },
       "z_up": {
         "who": "mum",
-        "text": "Breakfast! I don't know what it is! But it's not lasagne!"
+        "text": "Breakfast! I don't know what it is! But it's not lasagne!",
+        "say": "Breakfast! I don't know what it is! But it's not lasagna!"
       }
     },
     "marjorie": {

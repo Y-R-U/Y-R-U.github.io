@@ -2662,12 +2662,11 @@
  "cd_1": {
   "scene": "collect",
   "voice": "dad",
-  "key": "232f56b20182",
-  "seconds": 3.75,
-  "lufs": -18.0,
+  "key": "2cab9185e94d",
+  "seconds": 3.97,
+  "lufs": -17.9,
   "peak": -2.0,
-  "take": 0,
-  "heard": 0.92
+  "take": 0
  },
  "cd_2_man": {
   "scene": "collect",
