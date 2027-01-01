@@ -3,3 +3,7 @@ https://kenney.nl/assets/sci-fi-sounds
 https://creativecommons.org/publicdomain/zero/1.0/
 Retrieved from https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot at c094967.
 Selected effects converted from Ogg Vorbis to mono MP3 at 32 kHz. Original filenames retained.
+
+Breakwater • original Tidebreak instrumental
+Rendered locally with YuE2-3B, seed 241, 128 BPM. Instrumental score with silent vocal track.
+45-second stereo loop, crossfaded and level adjusted, MP3 at 112 kbps.

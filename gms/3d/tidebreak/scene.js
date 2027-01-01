@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build,soldier,colours} from './models.js'
+import {machine,build,soldier,colours} from './models.js?v=2'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
@@ -29,10 +29,17 @@ kit.onBeforeCompile=s=>{
  s.vertexShader='uniform float time,motion; attribute float stride;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  float stepPhase=time*14.+instanceMatrix[3].x*18.+instanceMatrix[3].z*2.;
+ if(stride>1.5){
+   float angle=.49*sin(time*7.);
+   float x=abs(position.x)-.18;
+   transformed.x=sign(position.x)*(.18+x*cos(angle)-(position.y-.84)*sin(angle));
+   transformed.y=.84+x*sin(angle)+(position.y-.84)*cos(angle);
+ }else{
  float swing=sin(stepPhase)*stride*motion;
  transformed.z+=swing*(.42-position.y)*.53;
  transformed.y+=max(0.,cos(stepPhase)*stride)*.14*motion;
  transformed.y+=abs(sin(stepPhase))*.046*motion;
+ }
  `)
 }
 function tex(w,h,draw){
@@ -133,31 +140,40 @@ function put(mesh,x,y,z,w,h,d,angle=0,col){
 }
 export function fx(x,y,z,w,h,d,a,color){if(effects.count<900)put(effects,x,y,z,w,h,d,a,color)}
 export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
- let key=lite?color+100:boss?color+50:color*4+gun,m=map.get(key)
+ const id=boss===true?'king':boss||'soldier'
+ const key=lite?color+100:id==='soldier'?color*4+gun:id+color+(id==='armour'?gun:'')
+ let m=map.get(key)
  if(!m){
-  m=batch(soldier(colours[color],gun,boss,lite),kit,lite?2600:256)
+  const body=id==='soldier'||id==='king'||id==='armour'
+  const geometry=body?soldier(colours[color],gun,id==='king',lite,id==='armour'):machine(id,colours[color])
+  m=batch(geometry,kit,lite?2600:256)
   map.set(key,m)
  }
  put(m,x,y,z,size,size,size,angle)
- if(!lite||z>-16)put(shadows,x+.1*size,y+.014,z,1.71*size,1,1.2*size)
+ if(!lite||z>-16)put(shadows,x+.1*size,Math.min(y,.055)+.014,z,1.71*size,1,1.2*size)
  return m.geometry.attributes.position.count/3
 }
 const signs=[],labels=new Map()
-function label(str,type){
- let key=type+str
+function label(str,type,caption){
+ let key=type+str+caption
  if(labels.has(key))return labels.get(key)
  let map=tex(256,176,c=>{
-  const [a,b]=[['#56efff','#005bfa'],['#fff884','#ff9100'],['#ff99ff','#7023eb']][type]
+  const [a,b]=[['#56efff','#005bfa'],['#fff884','#ff9100'],['#ff99ff','#7023eb'],['#45ffca','#007e6b']][type]
   let g=c.createLinearGradient(0,0,0,176);g.addColorStop(0,a);g.addColorStop(1,b)
   c.fillStyle=g;c.fillRect(0,0,256,176)
   c.strokeStyle='#fffc';c.lineWidth=6;c.strokeRect(4,4,248,168)
   c.fillStyle='#fff4';c.beginPath();c.moveTo(0,0);c.lineTo(130,0);c.lineTo(0,120);c.fill()
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   c.fillStyle='white';c.strokeStyle='#081935'
-  for(let [txt,y,font] of [[str,73,96],[['SQUAD','POWER',str.startsWith('×')?'WEAPON':'LOCK'][type],143,30]]){
+  for(let [txt,y,font] of [[str,73,96],[caption||['SQUAD','POWER',str.startsWith('×')?'WEAPON':'LOCK'][type],143,30]]){
    c.font='1000 '+font+'px system-ui';c.lineWidth=font*.13;c.strokeText(txt,128,y,228);c.fillText(txt,128,y,228)
   }
  })
+ // Bound the cache of changing lock numbers. Keep visible panels intact.
+ if(labels.size>=64)for(const [old,mat] of labels){
+  if(signs.some(m=>m.children[0]?.material===mat))continue
+  labels.delete(old);mat.map.dispose();mat.dispose();break
+ }
  let mat=new T.MeshBasicMaterial({map});labels.set(key,mat);return mat
 }
 const frame=build()
@@ -168,13 +184,13 @@ for(let i of [-1,1]){
 }
 const casing=frame.finish(),panel=new T.PlaneGeometry(2.06,1.55)
 let active=0
-export function gate(x,z,str,type){
+export function gate(x,z,str,type,caption){
  let m=signs[active++]
  if(!m){
   m=new T.Mesh(casing,paint);scene.add(m);signs.push(m)
-  const face=new T.Mesh(panel,label(str,type));face.position.set(0,.872,.108);face.rotation.x=-.43;m.add(face)
+  const face=new T.Mesh(panel,label(str,type,caption));face.position.set(0,.872,.108);face.rotation.x=-.43;m.add(face)
  }
- m.visible=true;m.position.set(x,0,z);m.children[0].material=label(str,type)
+ m.visible=true;m.position.set(x,0,z);m.children[0].material=label(str,type,caption)
 }
 export function begin(mode,t,dist,zoom,qty){
  let play=mode==='run',lab=mode==='lab',ratio=innerWidth/innerHeight

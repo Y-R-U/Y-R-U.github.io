@@ -27,7 +27,7 @@ export function build(){
  }
  return {box,ring,add,finish}
 }
-export function soldier(suit,gun=0,boss=false,lite=false){
+export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
  const {box:B,ring:R,finish}=build(),trim=boss?gold:cream,glow=boss?'#ff5200':'#50ffff'
  const dark='#202940'
  if(lite){
@@ -88,6 +88,15 @@ export function soldier(suit,gun=0,boss=false,lite=false){
  B(steel,0,.66,-.447,.421,.367,.08)
  for(let i of [-1,1])B(gold,i*.142,.669,-.49,.049,.367,.024)
  B(glow,0,.713,-.498,.173,.066,.031)
+ if(guard){
+  for(let i of [-1,1]){
+   R(gold,i*.47,.9,0,.16,.265,.185)
+   R(suit,i*.47,.985,0,.117,.162,.09)
+   B(gold,i*.275,.307,.126,.098,.273,.195)
+  }
+  B(gold,0,1.592,-.03,.099,.156,.622)
+  B(suit,0,1.656,-.03,.077,.083,.532)
+ }
  if(boss){
   for(let i of [-1,1]){
    R(gold,i*.55,1.387,0,.089,.148,.35,6,0,0,-i*1.02)
@@ -162,6 +171,161 @@ export function soldier(suit,gun=0,boss=false,lite=false){
    R(gun?gold:light,x,.696,1.051,r*1.19,r*1.19,.123,8,Math.PI/2)
    R(ink,x,.696,1.121,r*.91,r*.91,.023,8,Math.PI/2)
    R(gun?'#ff6500':glow,x,.696,1.136,r*.53,r*.53,.012,8,Math.PI/2)
+  }
+ }
+ return finish()
+}
+
+// Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.
+export function machine(id,paint){
+ const {box:B,ring:R,add,finish}=build(),cyan='#50ffff',glass='#103458',tyre='#101a31'
+ const side=Math.PI/2
+ const enemy=id==='ram'||id==='mortar'
+ function wheel(x,y,z,r){
+  const sign=Math.sign(x)||1
+  R(tyre,x,y,z,r,r,.19,10,0,0,side)
+  R(steel,x+sign*.1,y,z,r*.68,r*.68,.02,8,0,0,side)
+  R(gold,x+sign*.118,y,z,r*.35,r*.35,.03,6,0,0,side)
+ }
+ function barrel(x,y,z,r,l){
+  R(steel,x,y,z,r,r,l,8,side)
+  R(gold,x,y,z+l*.42,r*1.24,r*1.24,l*.18,8,side)
+  R(ink,x,y,z+l*.52,r,r,.04,8,side)
+  R(enemy?'#ff4618':cyan,x,y,z+l*.55,r*.54,r*.54,.029,8,side)
+ }
+ if(id==='dragon'){
+  R(paint,0,.68,-.08,.34,.17,.99,8,side)
+  R(gold,0,.56,.13,.23,.15,.59,7,side)
+  R(paint,0,.91,.44,.35,.29,.37,8)
+  B(paint,0,.8,.783,.43,.17,.36)
+  B(ink,0,.71,.76,.41,.052,.33)
+  B(gold,0,.65,.74,.4,.073,.34)
+  R(paint,0,.74,-.9,.17,.025,.93,7,1.84)
+  for(let j=0;j<6;j++)R(gold,0,1.02-j*.032,.26-j*.22,.004,.095,.24,5,-.48)
+  for(let i of [-1,1]){
+   B(cyan,.188*i,.965,.688,.128,.069,.07,0,i*.41,i*.32)
+   B(ink,.13*i,.881,.867,.052,.036,.09)
+   R(cream,.218*i,1.197,.31,.006,.096,.514,6,-.71,0,-i*.36)
+   for(let j of [0,1]){
+    B(paint,.235*i,.463,.26-j*.57,.145,.27,.195,-.59)
+    for(let k of [-1,1])R(cream,.235*i+.044*k,.33,.394-j*.57,0,.049,.153,4,side)
+   }
+   for(let j=0;j<4;j++){
+    const a=new T.Vector3(.18*i,.84,.14)
+    const b=new T.Vector3(i*(1.54-.175*j),1.16-.126*j,.25-.348*j)
+    const c=new T.Vector3(i*(1.365-.175*j),1.034-.126*j,-.098-.348*j)
+    const mid=b.clone().lerp(c,.5).lerp(a,.14)
+    for(const pair of [[b,mid],[mid,c]]){
+     const geo=new T.BufferGeometry().setFromPoints([a,...pair,a,...pair.reverse()])
+     geo.computeVertexNormals()
+     add(geo,j%2?paint:'#e94921',0,0,0,0,0,0,2) // membrane
+    }
+    const shaft=b.clone().sub(a),midpoint=a.clone().lerp(b,.5)
+    const bone=new T.CylinderGeometry(.016,.049,shaft.length(),5)
+    bone.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),shaft.normalize()))
+    add(bone,gold,...midpoint.toArray(),0,0,0,2)
+   }
+  }
+ }else if(id==='jet'){
+  R(paint,0,.52,0,.16,.27,1.79,8,side)
+  R(cream,0,.52,1.143,.004,.16,.51,8,side)
+  R(glass,0,.679,.237,.045,.163,.757,8,1.75)
+  for(const i of [-1,1]){
+   B(paint,i*.61,.48,-.09,1.27,.085,.53,0,i*.56)
+   B(gold,i*1.085,.489,-.39,.126,.1,.53,0,i*.56)
+   B(paint,i*.349,.53,-.84,.76,.065,.345,0,i*.32)
+   B(paint,i*.245,.779,-.81,.07,.52,.337,-.39,0,-i*.24)
+   B(gold,i*.297,.986,-.889,.08,.083,.332,-.39,0,-i*.24)
+   R(ink,i*.193,.489,-.741,.149,.14,.577,8,side)
+   R(cyan,i*.193,.489,-1.042,.105,.101,.038,8,side)
+   barrel(i*.62,.405,.043,.061,.685)
+  }
+ }else if(id==='bike'){
+  for(const z of [-.53,.53])wheel(0,.25,z,.25)
+  B(steel,0,.394,0,.32,.28,1.02)
+  B(paint,0,.561,.107,.403,.279,.963,-.12)
+  B(cyan,0,.632,.609,.206,.079,.05)
+  B(ink,0,.694,-.19,.337,.147,.435)
+  B(paint,0,.951,-.095,.449,.494,.361,.36)
+  R(ink,0,1.256,.075,.295,.274,.31)
+  R(paint,0,1.43,.075,.217,.32,.146)
+  B(cyan,0,1.277,.341,.344,.067,.04)
+  for(const i of [-1,1]){
+   B(ink,i*.249,.653,-.084,.166,.533,.316,-.47)
+   B(paint,i*.255,.968,.236,.141,.172,.52,.48)
+   barrel(i*.23,.58,.29,.066,.73)
+  }
+ }else{
+  const jeep=id==='jeep'
+  B(ink,0,.288,0,1.14,.371,1.44)
+  B(paint,0,.52,0,1.231,.254,1.52)
+  for(const i of [-1,1]){
+   if(!jeep){
+    B(tyre,i*.563,.25,0,.31,.48,1.67)
+    for(let j=0;j<10;j++)B(steel,i*.563,.271,j*.171-.77,.33,.525,.05)
+    B(paint,i*.57,.554,0,.35,.129,1.68)
+   }
+   for(const z of jeep?[-.507,.507]:[-.594,-.2,.2,.594])wheel(i*.613,.257,z,jeep?.261:.201)
+   B(cream,i*.466,.534,.772,.176,.092,.04)
+   B('#ff411a',i*.466,.534,-.772,.17,.085,.048)
+   B(gold,i*.419,.656,.04,.074,.02,1.41)
+  }
+  if(jeep||id==='digger'||id==='dozer'){
+   B(glass,0,.87,-.149,.882,.469,.694)
+   B(paint,0,1.13,-.149,.999,.096,.827)
+   for(const i of [-1,1])for(const z of [-.469,.172])B(steel,.43*i,.89,z,.064,.487,.076)
+   for(let j=-2;j<=2;j++)B(ink,j*.12,.485,.769,.05,.217,.051)
+   if(jeep){
+    R(ink,0,1.23,-.21,.193,.243,.134)
+    barrel(0,1.326,.187,.082,.881)
+   }
+  }else{
+   R(steel,0,.693,0,.498,.526,.123)
+   R(paint,0,.907,-.05,.446,.578,.37)
+   R(gold,0,1.089,-.05,.441,.457,.048)
+   R(ink,0,1.158,-.153,.237,.258,.104)
+   B(enemy?'#ff4b1c':cyan,0,1.17,.086,.255,.055,.047)
+   if(id==='ram'){
+    // Tall crest, armoured jaw and forward tusks distinguish the ram from above.
+    R(paint,0,1.219,0,.272,.419,.302,10)
+    B(ink,0,1.13,.352,.68,.295,.26)
+    for(const i of [-1,1]){
+     B('#ff6a00',i*.159,1.191,.489,.245,.075,.037,0,0,i*.28)
+     R(gold,i*.409,1.096,.071,.141,.177,.369,7,0,0,-i*.679)
+     R(cream,i*.543,1.395,.144,.005,.141,.442,7,.38,0,-i*.194)
+     R(gold,i*.654,.643,.991,.022,.18,.831,6,1.12)
+    }
+    for(let j=-2;j<=2;j++){
+     B(cream,j*.101,.976,.481,.057,.138,.052)
+     B(gold,0,1.378,j*.137,.104,.135,.124)
+    }
+   }else if(id==='mortar'){
+    for(const i of [-1,1]){
+     B(steel,i*.641,.961,-.278,.413,.534,.851)
+     B(gold,i*.641,1.137,-.278,.446,.068,.882)
+     for(const j of [-1,1]){
+      R(ink,i*.641,1.26,-.288+j*.204,.175,.175,.118)
+      R('#ff4509',i*.641,1.328,-.288+j*.204,.096,.096,.034)
+     }
+     barrel(i*.261,.913,.869,.203,1.39)
+     R(gold,i*.261,.913,1.193,.219,.219,.097,8,side)
+    }
+   }
+   else barrel(0,.922,.835,.12,1.22)
+  }
+  if(id==='dozer'||id==='ram'){
+   B(steel,0,.356,.966,1.874,.579,.163,-.16)
+   B(gold,0,.651,.916,1.925,.096,.187,-.16)
+   for(let j=-4;j<=4;j++){
+    B(j%2?ink:gold,j*.191,.398,1.052,.138,.289,.035,-.16,0,-.28)
+    R(cream,j*.203,.147,1.165,.006,.107,enemy?.571:.272,4,side)
+   }
+  }
+  if(id==='digger'){
+   B(paint,.325,1.373,.219,.232,.224,1.24,-.69)
+   B(gold,.325,1.282,.972,.197,1.112,.179,-.545)
+   B(steel,.325,.726,1.216,.657,.469,.273,.35)
+   for(let j=-2;j<=2;j++)B(cream,.325+j*.132,.47,1.173,.072,.231,.117,.51)
   }
  }
  return finish()
