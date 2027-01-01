@@ -1,12 +1,18 @@
-import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js?v=7'
-import {mapIsland,plots} from './island.js?v=7'
+import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js?v=8'
+import {mapIsland,plots,stopIsland} from './island.js?v=8'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
 const number=n=>n>=1000000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):format(n)
 export function empire(save,persist,change){
  const pins={}
- let selected='land',ticker,scenic=false
+ let selected='land',ticker,scenic=false,preview=false
+ const tabs=document.createElement('div'),look=document.createElement('button')
+ tabs.id='districtSites'
+ $('projectTitle').after(tabs)
+ look.id='previewSite'
+ $('land').before(look)
+ look.onclick=()=>{preview=!preview;update();drawMap()}
  const realm=()=>save.island
  const active=()=>!$('empire').hidden
  function title(id){
@@ -14,8 +20,9 @@ export function empire(save,persist,change){
   return id==='town'&&e.town?rank(e.town):sites[id].title
  }
  function drawMap(){
-  if(!active())return
-  const e=realm()
+  if(!active()||document.hidden||$('islandInfo').open)return
+  let e=realm()
+  if(preview)e={...e,[selected]:(e[selected]||0)+1}
   mapIsland(e,$('mapArea').getBoundingClientRect(),pins)
  }
  function refreshBank(){
@@ -29,38 +36,59 @@ export function empire(save,persist,change){
   $('funds').innerHTML=coin+number(save.coins)
   $('realmLevel').textContent=e.land?'ISLAND  •  LV '+e.land:'UNCLAIMED ISLAND'
   $('taxes').hidden=!e.land
-  $('viewMap').hidden=!e.land
-  $('plots').hidden=!e.land||scenic
+  const district=s.district||id
+  tabs.replaceChildren()
+  if(e[district]&&id!=='land'){
+   for(const [key,item] of Object.entries(sites)){
+    if(key!==district&&item.district!==district)continue
+    const btn=document.createElement('button')
+    btn.textContent=item.title
+    btn.setAttribute('aria-pressed',String(key===id))
+    btn.onclick=()=>select(key)
+    tabs.append(btn)
+   }
+  }
+  tabs.hidden=tabs.childElementCount<2
+  look.hidden=!e.land||id==='land'||!!need.length
+  look.textContent=preview?'Current':'Preview'
+  look.setAttribute('aria-pressed',String(preview))
+  $('viewMap').hidden=!e.land||preview
+  $('plots').hidden=!e.land||scenic||preview
   $('land').hidden=!e.land
   $('land').classList.toggle('focus',id==='land')
   for(let [key,pin] of Object.entries(pins)){
    const site=quote(e,key)
-   pin.className='pin'+(e[key]?' built':'')+(key===id?' focus':'')+(site.need.length?' locked':save.coins>=site.cost?' ready':'')
+   pin.className='pin'+(e[key]?' built':'')+(key===district?' focus':'')+(site.need.length?' locked':save.coins>=site.cost?' ready':'')
    pin.textContent=e[key]?e[key]:site.need.length?'◆':'+'
    pin.setAttribute('aria-label',sites[key].title)
    pin.title=title(key)
   }
-  $('project').textContent=id==='land'&&!l?'Suncrest Isle':title(id)+(l?'  •  Lv '+l:'')
+  $('project').textContent=id==='land'&&!l?'Suncrest Isle':title(id)+(preview?' → Lv '+(l+1):l?'  •  Lv '+l:'')
   let detail=s.info
   if(id==='land'&&l)detail=format(area(l))+' ha  →  '+format(area(l+1))+' ha  •  +10% land'
   if(id==='town'&&l)detail=format(townArea(l))+' ha  •  +9% area'+(l<13?'  •  '+rank(l+3)+' at Lv '+(4+3*Math.floor((l-1)/3)):'')
   if(id!=='land'){
    if(l&&id!=='town')detail=id==='castle'?'Keep area '+format(1.12**(l-1))+' → '+format(1.12**l)+' ha':'Expand the '+title(id).toLowerCase()+' to Lv '+(l+1)
+   if(l&&s.upgrades?.[l-1])detail=s.upgrades[l-1]
    if(s.partner){
-    if(l)detail=s.upgrades[l-1]||detail+'.'
     detail+=' +20% '+sites[s.partner].title+' tax per paired level'
    }
+   if(s.district==='castle'||id==='castle')detail+=' • 1 wing per keep level'
    const next={...e,[id]:l+1}
    detail+=' • +'+format(income(next)-income(e))+' coins / hour'
   }
-  $('projectInfo').textContent=detail
+  $('projectInfo').textContent=(preview?'Instant • ':'')+detail
   $('need').textContent=need.length?'Requires '+need.join(' + '):cost>save.coins?number(cost-save.coins)+' more coins needed':''
   $('fund').disabled=!!need.length||cost>save.coins
   const action=id==='land'?(l?'Expand island':'Buy island'):l?(id==='town'?'Expand':'Upgrade'):'Build'
   $('fund').innerHTML=action+' &nbsp; '+coin+number(cost)
   refreshBank()
  }
- function select(id){selected=id;update()}
+ function select(id){
+  const redraw=preview
+  selected=id;preview=false;update()
+  if(redraw)drawMap()
+ }
  $('viewMap').onclick=()=>{
   scenic=!scenic
   $('plots').hidden=scenic
@@ -74,7 +102,7 @@ export function empire(save,persist,change){
  $('land').onclick=()=>select('land')
  $('fund').onclick=()=>{
   if(!invest(save,selected))return
-  sound(5,.55,1.35);persist()
+  preview=false; sound(5,.55,1.35);persist()
   if(selected==='land'&&realm().land===1)selected='forest'
   update();drawMap()
  }
@@ -86,6 +114,7 @@ export function empire(save,persist,change){
   rows.replaceChildren()
   for(const [label,value] of [
    ['Island level',e.land||'Unclaimed'],['Land area',format(area(e.land))+' ha'],
+   ...(e.beacon?[['Lighthouse',e.land?'+'+format(e.beacon)+' / hour':'Awaiting island']]:[]),
    ['Population',format(population(e))],['Tax income',format(income(e))+' / hour'],
    [rank(e.town),format(townArea(e.town))+' ha'],['Castle',e.castle?'Lv '+e.castle+' • '+format(1.12**(e.castle-1))+' ha':e.land>=8&&e.town>=7?'Ready to build':'Locked • Island 8 + City']
   ]){
@@ -102,19 +131,23 @@ export function empire(save,persist,change){
    b.onclick=()=>{if(scenic)$('viewMap').click();select(id);$('islandInfo').close()}
    list.append(b)
   }
-  $('islandInfo').showModal()
+  stopIsland();$('islandInfo').showModal()
  }
  $('realmBack').onclick=()=>{
-  clearInterval(ticker);$('empire').hidden=true;change('home');empireMusic(false)
+  stopIsland();clearInterval(ticker);$('empire').hidden=true;change('home');empireMusic(false)
  }
  $('realmOpen').onclick=()=>{
   if(!empireReady(save))return $('empireLock').showModal()
   change('empire');empireMusic(true);$('empire').hidden=false
   scenic=false;$('viewMap').textContent='Hide pins';select('land');drawMap();ticker=setInterval(refreshBank,1000)
  }
- $('eventsOpen').onclick=()=>$('events').showModal()
+ $('islandInfo').addEventListener('close',drawMap)
  for(const dialog of [$('events'),$('islandInfo')])dialog.querySelector('.dismiss').onclick=()=>dialog.close()
  addEventListener('resize',drawMap)
  if(window.ResizeObserver)new ResizeObserver(drawMap).observe($('mapArea'))
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawMap()})
+ document.addEventListener('visibilitychange',()=>{
+  clearInterval(ticker)
+  if(document.hidden)stopIsland()
+  else if(active()){refreshBank();ticker=setInterval(refreshBank,1000);drawMap()}
+ })
 }

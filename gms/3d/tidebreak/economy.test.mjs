@@ -74,3 +74,39 @@ test('workshops unlock in stages and only matched levels boost partner taxes',()
   assert.equal(income(e)-before,bonus*6+(partner==='market'?2:3))
  }
 })
+test('district projects require their parent site and settle earlier income first',()=>{
+ for(const [child,parent,level] of [['trade','port',5],['miller','bakery',4],['stall','market',3]]){
+  const s=wallet(),e=s.island
+  delete e[child]
+  e.land=level
+  assert.equal(invest(s,child,0),false)
+  e[parent]=1
+  const old=income(e)
+  assert.ok(invest(s,child,hour))
+  assert.equal(e.bank,old)
+  assert.equal(e[child],1)
+  assert.ok(income(e)>old)
+  assert.equal(invest(s,child,hour),false)
+  assert.ok(invest(s,'land',hour)&&invest(s,child,hour))
+ }
+})
+test('castle grants a choice of wing per level without a permanent lockout',()=>{
+ const s=wallet(),e=s.island
+ Object.assign(e,{land:9,town:7})
+ assert.equal(invest(s,'treasury'),false)
+ assert.ok(invest(s,'castle')&&invest(s,'garden'))
+ assert.deepEqual(quote(e,'treasury').need,['Castle Lv 2'])
+ assert.equal(invest(s,'garden'),false)
+ assert.ok(invest(s,'castle')&&invest(s,'treasury'))
+ assert.equal(invest(s,'treasury'),false)
+})
+test('a banked beacon starts earning on claiming land, with the bonus scoped to it',()=>{
+ const s=wallet(),e=s.island
+ e.beacon=100
+ assert.equal(income(e),0)
+ assert.ok(invest(s,'land',hour)&&invest(s,'forest',hour))
+ assert.equal(e.bank,0)
+ assert.equal(income(e),136)
+ e.beacon=110
+ assert.equal(income(e),146)
+})

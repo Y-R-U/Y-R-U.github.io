@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {machine,build,soldier,colours} from './models.js?v=2'
+import {machine,build,soldier,colours} from './models.js?v=8'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
@@ -29,7 +29,19 @@ kit.onBeforeCompile=s=>{
  s.vertexShader='uniform float time,motion; attribute float stride;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  float stepPhase=time*14.+instanceMatrix[3].x*18.+instanceMatrix[3].z*2.;
- if(stride>1.5){
+ if(stride>3.5){
+   // Sway the serpent above its coiled base.
+   float rise=smoothstep(.39,1.49,position.y);
+   transformed.x+=.09*rise*sin(time*3.2+position.y*.8);
+   transformed.y+=.039*rise*cos(time*3.2);
+ }else if(stride>2.5){
+   // Hydraulic claws swing around their shoulder pivots.
+   float angle=.16*sin(time*4.);
+   vec2 arm=vec2(abs(position.x)-.78,position.z-.23);
+   transformed.x=sign(position.x)*(.78+arm.x*cos(angle)-arm.y*sin(angle));
+   transformed.z=.23+arm.x*sin(angle)+arm.y*cos(angle);
+   transformed.y+=.06*cos(time*4.);
+ }else if(stride>1.5){
    float angle=.49*sin(time*7.);
    float x=abs(position.x)-.18;
    transformed.x=sign(position.x)*(.18+x*cos(angle)-(position.y-.84)*sin(angle));
@@ -112,14 +124,15 @@ for(let side of [-1,1]){
 const towers=new T.Mesh(lookout.finish(),paint);scene.add(towers)
 const islands=new T.Mesh(rocks.finish(),paint);scene.add(islands)
 const sea=new T.Mesh(new T.PlaneGeometry(240,240),new T.ShaderMaterial({
- uniforms:{time:clock},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 p;uniform float time;void main(){
+ uniforms:{time:clock,storm:{value:0}},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ fragmentShader:`varying vec3 p;uniform float time,storm;void main(){
  vec2 a=p.xz;float s=time*.75;
  float f=sin(a.x*3.+sin(a.y*4.+s))+sin(a.y*6.+s)+cos(7.*a.x+3.*a.y-s);
  float edge=abs(a.x)-5.9;
  vec3 c=mix(vec3(.015,.29,.53),vec3(.02,.78,.79),.52+.12*f+.3*cos(a.y*.7+a.x*.55));
  c=mix(c,vec3(.9,1.,1.),smoothstep(2.5,2.95,f)+.58*(1.-smoothstep(.05,.85,edge+f*.16)));
- gl_FragColor=vec4(mix(c,vec3(.57,.87,1.),smoothstep(27.,65.,length(p-cameraPosition))),1.);}`}))
+ c=mix(c,c*vec3(.76,.4,.83)+vec3(.09,.01,.12),storm);
+ gl_FragColor=vec4(mix(c,mix(vec3(.57,.87,1.),vec3(.22,.18,.51),storm),smoothstep(27.,65.,length(p-cameraPosition))),1.);}`}))
 sea.rotation.x=-Math.PI/2;sea.position.y=-.89;scene.add(sea)
 const base=build()
 for(let [y,t,b,h,color] of [[-.55,2.05,2.3,1,'#17315b'],[-.11,2.21,2.22,.12,'#ffa924'],[-.05,2.14,2.2,.12,'#3e6182'],[.014,1.66,1.7,.02,'#ffc23a'],[.03,1.59,1.6,.023,'#234065']])base.ring(color,0,y,0,t,b,h,48)
@@ -141,7 +154,7 @@ function put(mesh,x,y,z,w,h,d,angle=0,col){
 export function fx(x,y,z,w,h,d,a,color){if(effects.count<900)put(effects,x,y,z,w,h,d,a,color)}
 export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  const id=boss===true?'king':boss||'soldier'
- const key=lite?color+100:id==='soldier'?color*4+gun:id+color+(id==='armour'?gun:'')
+ const key=lite?color+100:id==='soldier'?color*8+gun:id+color+(id==='armour'?gun:'')
  let m=map.get(key)
  if(!m){
   const body=id==='soldier'||id==='king'||id==='armour'
@@ -150,7 +163,10 @@ export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
   map.set(key,m)
  }
  put(m,x,y,z,size,size,size,angle)
- if(!lite||z>-16)put(shadows,x+.1*size,Math.min(y,.055)+.014,z,1.71*size,1,1.2*size)
+ if(!lite||z>-16){
+  const span=id==='crab'||id==='eel'?size*1.65:size
+  put(shadows,x+.1*size,Math.min(y,.055)+.014,z,1.71*span,1,1.2*span)
+ }
  return m.geometry.attributes.position.count/3
 }
 const signs=[],labels=new Map()
@@ -158,14 +174,14 @@ function label(str,type,caption){
  let key=type+str+caption
  if(labels.has(key))return labels.get(key)
  let map=tex(256,176,c=>{
-  const [a,b]=[['#56efff','#005bfa'],['#fff884','#ff9100'],['#ff99ff','#7023eb'],['#45ffca','#007e6b']][type]
+  const [a,b]=[['#56efff','#005bfa'],['#fff884','#ff9100'],['#ff99ff','#7023eb'],['#45ffca','#007e6b'],['#4ef9ff','#2651b9'],['#df88ff','#321eb3']][type]
   let g=c.createLinearGradient(0,0,0,176);g.addColorStop(0,a);g.addColorStop(1,b)
   c.fillStyle=g;c.fillRect(0,0,256,176)
   c.strokeStyle='#fffc';c.lineWidth=6;c.strokeRect(4,4,248,168)
   c.fillStyle='#fff4';c.beginPath();c.moveTo(0,0);c.lineTo(130,0);c.lineTo(0,120);c.fill()
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   c.fillStyle='white';c.strokeStyle='#081935'
-  for(let [txt,y,font] of [[str,73,96],[caption||['SQUAD','POWER',str.startsWith('×')?'WEAPON':'LOCK'][type],143,30]]){
+  for(let [txt,y,font] of [[str,73,96],[caption||['SQUAD','POWER',str.startsWith('×')?'WEAPON':'LOCK','SPECIAL','HARPOON','ARC RIFLE'][type],143,30]]){
    c.font='1000 '+font+'px system-ui';c.lineWidth=font*.13;c.strokeText(txt,128,y,228);c.fillText(txt,128,y,228)
   }
  })
@@ -192,12 +208,17 @@ export function gate(x,z,str,type,caption){
  }
  m.visible=true;m.position.set(x,0,z);m.children[0].material=label(str,type,caption)
 }
-export function begin(mode,t,dist,zoom,qty){
+export function begin(mode,t,dist,zoom,qty,storm=false){
  let play=mode==='run',lab=mode==='lab',ratio=innerWidth/innerHeight
  clock.value=t;motion.value=play||lab&&qty>1?1:0
  towers.visible=!play&&!lab;bridge.visible=play;podium.visible=!play&&(!lab||qty===1)
  islands.visible=!lab;sea.visible=!lab
- scene.background.set(lab?0x173454:sky)
+ const weather=storm?0x382f82:sky
+ scene.background.set(lab?0x173454:weather)
+ scene.fog.color.set(weather)
+ sea.material.uniforms.storm.value=storm?1:0
+ sun.color.set(storm?0xcab4ff:0xfff3db)
+ rim.color.set(storm?0x52eaff:0x9feaff)
  scene.fog.near=lab?180:play?32:7;scene.fog.far=lab?300:play?64:34
  rail.position.z=dist%8;floor.offset.y=dist/10.8
  cam.aspect=ratio;cam.clearViewOffset()

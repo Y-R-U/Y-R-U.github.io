@@ -5,17 +5,21 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | Release | Focus | Playable goal |
 | --- | --- | --- |
 | 1 • Implemented | First workshops and progression | Preview equipment, win new gates, unlock the island after practice and three full victories, then upgrade the bakery and blacksmith. |
-| 2 | Bosses and weapons | Rotate in two mini-bosses with different dodge patterns. Try a piercing harpoon against columns and a chain lightning weapon against clustered troops. Retain the early training route. |
-| 3 | Market district | Add a miller and a trading stall. Give the first villagers short walks between shops, a bread delivery and a hammer animation at the smithy. Cap visible workers and pause them off screen. |
-| 4 | Equipment shop | Spend earned coins on optional vehicle and weapon variants. Preview the effect first. Let players choose which variant appears in its gate without diluting existing gate choices. |
-| 5 | Harbour and castle | Upgrade docks, launch trade boats, and choose a keep improvement. Show costs, time, next model and expected income before purchase. |
-| 6 | First special event | Run a themed boss challenge with a choice of three permanent rewards. Track the collection and allow repeat attempts. |
+| 2 • Implemented | Bosses and weapons | Rotate in two mini-bosses with different dodge patterns. Try a piercing harpoon against columns and a chain lightning weapon against clustered troops. Retain the early training route. |
+| 3 • Implemented | Market district | Add a miller and a trading stall. Give the first villagers short walks between shops, a bread delivery and a hammer animation at the smithy. Cap visible workers and pause them off screen. |
+| 4 • Implemented | Equipment shop | Spend earned coins on optional vehicle and weapon variants. Preview the effect first. Let players choose which variant appears in its gate without diluting existing gate choices. |
+| 5 • Implemented | Harbour and castle | Upgrade docks, launch trade boats, and choose a keep improvement. Show costs, time, next model and expected income before purchase. |
+| 6 • Implemented | First special event | Run a themed boss challenge with a choice of three permanent rewards. Track the collection and allow repeat attempts. |
 
-## Event proposal for playtesting
+## Repeat events
 
-Each victory lets the player claim one unowned prize from that event. Offer an army variant, weapon variant or themed island building. Three wins in any number of attempts complete the set. Losses consume no claims. Let players bank a building before unlocking Empire. Offer a route to finish older sets when an event returns.
+Stormtide returns each UTC month. After three practice runs, play with a loan squad. Claim a different prize on each win, up to three per edition. Repeat prizes add 2% each to their own effect. Each full trio adds another 10% to all three prizes. Unmatched pieces carry forward under the same event identity. Future themed sets have independent collections.
 
-Start with a 10% bonus for completing a set, limited to the themed building's own tax. Avoid stacking global income or combat multipliers across events. Test whether two pieces should activate part of that bonus before committing to the economy. Keep ordinary stages beatable without event wins or store purchases.
+## Next playtests
+
+1. Check the new attacks on a real phone. Tune warning time and visibility on smaller displays.
+2. Compare income and run rewards after the first trade fleet. Check whether expensive expansions give enough visible progress.
+3. Use those results to choose the next campaign opponent and island district.
 
 ## Checks for each release
 

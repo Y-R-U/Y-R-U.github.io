@@ -1,6 +1,7 @@
+import {createRun,update,miniZones} from './combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {run,lanes,purchases,spend} from './simulate.mjs'
+import {run,lanes,purchases,spend,weaponRoute} from './simulate.mjs'
 
 test('stage one rewards loadout and timing even with equal numbers of each gate',()=>{
  const left=run({pattern:lanes.alternateLeft}),right=run({pattern:lanes.alternateRight})
@@ -44,5 +45,52 @@ test('wins pay for the next loadout without taxes, then ease off for empire play
    last=r;earned+=r.coins
   }
   assert.ok(last.time<60)
+ }
+})
+
+test('both new attacks hit only the marked lanes and count for the correct checkpoint',()=>{
+ for(const [id,index] of [['crab',0],['eel',1]]){
+  for(const x of [-4,-2,0,2,4]){
+   const a=createRun({stage:9,runs:8,levels:[0,0,0]})
+   const m=a.minis[index]
+   assert.equal(m.id,id)
+   a.minis=[]
+   a.mini={...m,attack:.005,z:-10,x:0}
+   a.spawn=10
+   a.x=a.target=x
+   const threatened=miniZones(m).some(zone=>Math.abs(zone.x-x)<zone.width/2)
+   const hp=a.hp
+   update(a,.01)
+   assert.equal(a.hp<hp,threatened)
+   assert.equal(threatened,id==='crab'?x!==0:Math.abs(x)<2.45)
+   let marker
+   a.mini.hp=.1
+   a.fire=0
+   update(a,.01,{checkpoint:i=>marker=i})
+   assert.equal(marker,index)
+   assert.equal(a.extra,25)
+  }
+ }
+})
+test('harpoons pierce a lock and arcs hit at most three extra troops with one primary tracer',()=>{
+ for(const [gun,survivors] of [[2,5],[3,0],[4,2]]){
+  const a=createRun({stage:9,runs:8,levels:[9,9,9]})
+  a.gun=gun
+  a.gates=[{x:-4,at:5,lock:10000}]
+  a.foes=Array.from({length:5},(_,i)=>({x:i-2,z:-4}))
+  a.spawn=10
+  update(a,.01)
+  assert.ok(a.gates[0].lock<10000)
+  assert.equal(a.foes.length,survivors)
+  assert.ok(a.shots.every(s=>s.gun===gun))
+  assert.equal(a.shots.filter(s=>s.chain).length,gun===4?1:0)
+  if(gun===4)assert.equal(a.shots.find(s=>s.primary).chain.length,3)
+ }
+})
+test('late guns are optional and each can win a real stage 9 run',()=>{
+ for(const [harpoon,arc,gun] of [[false,false,2],[true,false,3],[false,true,4],[true,true,4]]){
+  const r=run({stage:9,levels:purchases(9),pattern:weaponRoute(harpoon,arc)})
+  assert.ok(r.win)
+  assert.equal(r.gun,gun)
  }
 })

@@ -46,19 +46,34 @@ Use the last route in the first table. On the long course append LLLRRLLLRRRLRR.
 | 4 | 3 / 3 / 4 | 760 | 71.92 | 32 | 770 |
 | 5 | 4 / 4 / 5 | 1,180 | 74.30 | 30 | 815 |
 | 6 | 5 / 5 / 6 | 1,690 | 77.02 | 44 | 860 |
-| 7 | 6 / 6 / 7 | 2,290 | 78.38 | 37 | 905 |
+| 7 | 6 / 6 / 7 | 2,290 | 78.38 | 34 | 905 |
 | 8 | 7 / 7 / 8 | 2,980 | 79.40 | 37 | 950 |
-| 9 | 8 / 8 / 9 | 3,760 | 80.25 | 42 | 995 |
+| 9 | 8 / 8 / 9 | 3,760 | 80.25 | 40 | 995 |
 | 10 | 9 / 9 / 10 | 4,630 | 81.27 | 42 | 1,040 |
-| 11 | 9 / 9 / 10 | 4,630 | 76.52 | 100 | 1,085 |
+| 11 | 9 / 9 / 10 | 4,630 | 76.52 | 98 | 1,085 |
 | 12 | 9 / 9 / 10 | 4,630 | 69.20 | 224 | 1,130 |
-| 13 | 9 / 9 / 10 | 4,630 | 64.95 | 279 | 1,175 |
+| 13 | 9 / 9 / 10 | 4,630 | 64.95 | 277 | 1,175 |
 | 14 | 9 / 9 / 10 | 4,630 | 61.22 | 325 | 1,220 |
-| 15 | 9 / 9 / 10 | 4,630 | 57.47 | 375 | 1,265 |
+| 15 | 9 / 9 / 10 | 4,630 | 57.47 | 373 | 1,265 |
 
 If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 69.20 and 69.20 seconds with 41, 9 and 34 HP left respectively.
 
 From stages 11–15 the King loses 110,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
+
+## Mixed encounters and late weapons
+
+From stage 7 the encounter pairs rotate every four stages. Ironclaw and Broadside come first, followed by Breakjaw and Stormcoil, then Ironclaw and Stormcoil, then the original pair. Ironclaw pinches both edges for 20 damage and Stormcoil shocks the central strip for 24. Both have the same 1.55 second warning as the original encounters.
+
+The Harpoon becomes available at stage 7 and passes through locks to hit enemies. The Arc rifle arrives at stage 9 and chains to three extra troops even while breaking a lock. Picking either weapon costs a recruitment opportunity. Holding the Sun cannon remains viable.
+
+| Stage 9 route | Squad | Final gun | Seconds | HP left |
+| --- | ---: | --- | ---: | ---: |
+| Original route | 30 | Sun cannon | 80.25 | 40 |
+| Right at row 17 | 27 | Harpoon | 78.72 | 76 |
+| Right at row 23 | 27 | Arc rifle | 75.83 | 146 |
+| Right at both | 24 | Arc rifle | 78.38 | 84 |
+
+These runs use the same 8 / 8 / 9 purchases. Taking both weapons sacrifices three more recruits and gives the King more time to attack. The table excludes any store or event bonuses.
 
 ## Shuffled lane orders
 
@@ -70,5 +85,5 @@ Each cell counts wins out of 120 seeded shuffles with the purchases above. The 3
 | 2 | 3 | 22 | 0 |
 | 3 | 8 | 32 | 9 |
 | 4 | 0 | 15 | 0 |
-| 10 | 1 | 21 | 1 |
-| 15 | 39 | 94 | 91 |
+| 10 | 5 | 60 | 24 |
+| 15 | 73 | 116 | 118 |

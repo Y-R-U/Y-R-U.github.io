@@ -6,6 +6,13 @@ export const lanes={
  left:'L',mostlyLeft:'LLLR',alternateLeft:'LR',alternateRight:'RL',mostlyRight:'RRRL',right:'R',
  balanced:'LLRLRRRLLLRLRRLRLLLRRLLLRRRLRR'
 }
+// Only change the two late weapon rows. Both cost a recruitment opportunity.
+export function weaponRoute(harpoon,arc){
+ const route=[...lanes.balanced]
+ if(harpoon)route[16]='R'
+ if(arc)route[22]='R'
+ return route.join('')
+}
 export function purchases(stage){
  if(stage===1)return [0,0,0]
  if(stage===2)return [2,1,2]
@@ -68,6 +75,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   earned+=r.coins
  }
  console.table(table)
+ console.log('Weapon routes at stage 9')
+ for(const pattern of [lanes.balanced,weaponRoute(true,false),weaponRoute(false,true),weaponRoute(true,true)]){
+  const {time,life,gun,squad}=run({stage:9,levels:purchases(9),pattern})
+  console.log({time,life,gun,squad})
+ }
  console.log('Shuffled wins out of 120 per split (75%, 50%, 25% left)')
  for(const stage of [1,2,3,4,10,15])console.log(stage,sample(stage,purchases(stage)))
 }

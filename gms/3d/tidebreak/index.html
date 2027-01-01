@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#103455"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23072249'/%3E%3Cpath fill='%23ffcc39' d='M5 7h24l-2 6h-8l-4 14H8l4-14H3z'/%3E%3C/svg%3E"><title>Tidebreak • The Sunken Crown</title>
-<link rel="stylesheet" href="style.css?v=7"></head><body>
+<link rel="stylesheet" href="style.css?v=8"></head><body>
 <canvas id="world"></canvas><div id="shade"></div>
 <div id="home">
  <div id="brand"><small>★ &nbsp; THE SUNKEN CROWN &nbsp; ★</small><h1>TIDE<span>BREAK</span></h1></div>
@@ -11,17 +11,19 @@
   Armoury<span></span>
  </button>
  <nav id="side">
- <button id="eventsOpen" aria-label="Special events"><svg viewBox="0 0 32 32"><path fill="#ffd667" d="M4 3h24v5c0 6-3 9-8 10l-2 3v4h6v4H8v-4h6v-4l-2-3C7 17 4 14 4 8zm3 4v2q0 4 4 5L9 7zm18 0h-2l-2 7q4-1 4-5z"/><path fill="#c97814" d="m16 6 1.5 3 3.5.4-2.6 2.5.7 3.5-3.1-1.7-3.1 1.7.7-3.5L11 9.4l3.5-.4z"/></svg>Special events<span>Soon</span></button>
+ <button id="eventsOpen" aria-label="Special events"><svg viewBox="0 0 32 32"><path fill="#ffd667" d="M4 3h24v5c0 6-3 9-8 10l-2 3v4h6v4H8v-4h6v-4l-2-3C7 17 4 14 4 8zm3 4v2q0 4 4 5L9 7zm18 0h-2l-2 7q4-1 4-5z"/><path fill="#c97814" d="m16 6 1.5 3 3.5.4-2.6 2.5.7 3.5-3.1-1.7-3.1 1.7.7-3.5L11 9.4l3.5-.4z"/></svg>Special events<span>Live</span></button>
  <button id="realmOpen"><svg viewBox="0 0 32 32"><path fill="#ffda59" d="M4 5h5v5H4zm10-4h5v6h-5zm9 4h5v5h-5z"/><path d="M2 10h3v3h3v-3h3v7h2V8h6v9h2v-7h3v3h3v-3h3v19H19v-5a3 3 0 0 0-6 0v5H2z" fill="#dbfbff"/></svg>Build empire<span hidden></span></button>
  </nav>
  <div id="base"><div id="upgrades"></div><button id="play" class="gold"></button></div>
 </div>
 <dialog id="gear">
  <header>Armoury<button id="gearClose" aria-label="Close">×</button></header>
- <div id="gearStatus"></div>
+ <div id="armTabs"><button id="listTab">Gates</button><button id="shopTab">Shop</button></div>
+ <div id="store" hidden></div>
+ <div id="gatePanel"><div id="gearStatus"></div>
  <progress id="gearProgress" aria-label="Gate unlock progress"></progress>
  <p>Win stages to unlock new gates. Every run starts with a carbine. Tap any item for a 3D preview.</p>
- <div id="gearList"></div>
+ <div id="gearList"></div></div>
 </dialog>
 <dialog id="empireLock">
  <small>SUNCREST ISLE</small><h2>Build empire</h2>
@@ -31,7 +33,15 @@
  <p>Full runs begin after practice. Losses keep your wins. Save 600 coins to buy your island.</p>
  <button id="lockClose">Back to base</button>
 </dialog>
-<dialog id="events"><small>SPECIAL EVENTS</small><h2>Coming soon</h2><p>No events are running right now. Active events will appear here.</p><button class="dismiss">Back to base</button></dialog>
+<dialog id="events">
+ <header><small id="season"></small><button class="dismiss" aria-label="Close">×</button></header>
+ <h2>Stormtide</h2>
+ <p id="eventInfo"></p>
+ <div id="rewards"></div>
+ <div id="setTotal"></div>
+ <p>Win once per prize each month. Each repeat adds 2% to that prize. Every full set adds 10% to all three prizes.</p>
+ <button class="gold" id="challenge">Enter event</button>
+</dialog>
 <div id="empire" hidden>
  <div id="realmTop"><button id="realmBack">‹ Base</button><b id="funds" class="pill"></b><button id="about">About</button></div>
  <div id="mapArea"><small id="realmLevel"></small><button id="viewMap" hidden>Hide pins</button></div>
@@ -73,8 +83,8 @@
 <div id="labpanel"><strong id="metrics"></strong>
 <div id="swatches"></div>
 <select id="model" aria-label="Model"></select>
-<select id="gun" aria-label="Weapon"><option>Carbine</option><option>Repeater</option><option>Sun cannon</option></select>
+<select id="gun" aria-label="Weapon"></select>
 <select id="qty" aria-label="Quantity"></select>
 <div id="details"></div><p>Drag to rotate • Pinch or scroll to zoom</p></div></div>
 <div id="result" hidden><section><small id="report"></small><h2></h2><div id="margin"></div><p id="loadout"></p><p id="advice"></p><p id="prize"></p><p id="breakdown"></p><button id="return" class="gold">Back to base</button></section></div>
-<script type="module" src="game.js?v=7"></script></body></html>
+<script type="module" src="game.js?v=8"></script></body></html>

@@ -1,14 +1,16 @@
+import {loadout,eventState} from './rewards.js?v=8'
+import {rewardsUI} from './prizes.js?v=8'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=7'
-import {emptyIsland} from './economy.js?v=7'
-import {roster,multiplier,weapons,unlocks} from './arsenal.js?v=7'
-import {createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=7'
+import {empire} from './empire.js?v=8'
+import {emptyIsland} from './economy.js?v=8'
+import {roster,multiplier,weapons,unlocks} from './arsenal.js?v=8'
+import {miniZones,createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=8'
 import {enable,sound} from "./sound.js?v=6"
-import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=2'
-import {colours} from './models.js?v=2'
+import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=8'
+import {colours} from './models.js?v=8'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
-const fresh=()=>({island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
+const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
 resumeCampaign(save)
@@ -28,7 +30,7 @@ function change(next){
  $('result').hidden=mode!=='result'
  if(next==='home')base()
 }
-const gunIds={repeater:1,cannon:2}
+const gunIds={repeater:1,cannon:2,harpoon:3,arc:4}
 const gearName=id=>gunIds[id]?weapons[gunIds[id]]:roster[id][0]
 const equipment=Object.keys(unlocks).sort((a,b)=>unlocks[a]-unlocks[b])
 let preview=false
@@ -56,9 +58,10 @@ function armoury(){
   $('gearList').append(b)
  }
 }
-$('gearOpen').onclick=()=>$('gear').showModal()
+$('gearOpen').onclick=()=>{$('listTab').click();$('gear').showModal()}
 $('gearClose').onclick=()=>$('gear').close()
 function base(){
+ $('eventsOpen').querySelector('span').textContent=save.pendingStorm?'Claim':eventState(save).claimed.length===3?'Done':'Live'
  armoury()
  const lock=$('realmOpen').querySelector('span')
  lock.hidden=empireReady(save)
@@ -129,18 +132,21 @@ async function account(){
 account()
 $('lockClose').onclick=()=>$('empireLock').close()
 empire(save,persist,change)
+const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
  if(preview){preview=false;$('gear').showModal()}
  else menu(true)
 }
+for(const name of weapons)$('gun').add(new Option(name))
 for(let n of [1,5,10,50,100,500,1000,2000])$('qty').add(new Option(n+' ×',n))
 $('qty').onchange=()=>{qty=+$('qty').value;zoom=1}
 for(const [id,[title]] of Object.entries(roster))$('model').add(new Option(title,id))
 $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
  const gun=$('gun').selectedIndex
- $('details').textContent=boss?roster[id][1]:roster[id][0]+' • '+weapons[gun]+' ×'+multiplier[gun]+(id==='armour'?' • +45 HP and 25% resistance':'')
+ const ability=gun===3?' • Pierces locks':gun===4?' • Chains to three troops':''
+ $('details').textContent=boss?roster[id][1]:roster[id][0]+' • '+weapons[gun]+' ×'+multiplier[gun]+ability+(id==='armour'?' • +45 HP and 25% resistance':'')
  zoom=1
  $('gun').disabled=boss;$('gun').hidden=boss
  for(let o of $('qty').options)o.disabled=id!=='soldier'&&+o.value>100
@@ -189,18 +195,20 @@ function blast(x,z,size,color){
  Object.assign(b,{x,z,size,color,duration:.19+size*.04})
  b.life=b.duration
 }
-function start(){
+function start(month){
  enable()
- r=createRun(save)
+ // Identical loan equipment for every competitor. Event results never advance the campaign.
+ r=month?createRun({stage:9,runs:3,levels:[10,10,11]}):createRun(save,loadout(save))
+ r.event=month
  checkpoints.forEach((el,i)=>{
   el.hidden=!r.long
   el.classList.remove('cleared')
   if(r.long)el.style.left=r.minis[i].at/r.end*100+'%'
  })
- $('level').textContent='STAGE '+save.stage
+ $('level').textContent=month?'STORMTIDE':'STAGE '+save.stage
  change('run')
 }
-$('play').onclick=start
+$('play').onclick=()=>start()
 function resultTip(won){
  if(won){
   const prize=equipment.filter(id=>unlocks[id]===save.stage+1).map(gearName)
@@ -215,12 +223,21 @@ function resultTip(won){
 function finish(won){
  sound(won?3:4,.89,.89)
  const reward=rewardFor(r,won)
- $('report').textContent='STAGE '+save.stage+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':'TIDE KING')
+ $('report').textContent=(r.event?'STORMTIDE':'STAGE '+save.stage)+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':'TIDE KING')
  document.querySelector('#result h2').textContent=won?'Victory':'Overrun'
  $('prize').innerHTML=coin+'+'+reward+' coins'
  const remaining=r.mini?Math.ceil(r.mini.hp)+' HP left':r.d<r.end?Math.floor(100*r.d/r.end)+'% of course':Math.ceil(100*r.boss/r.maxBoss)+'% boss HP left'
  $('margin').textContent=r.elapsed.toFixed(1)+' s  •  '+(won?Math.ceil(r.hp)+' HP left':remaining)
- $('loadout').textContent=r.count+' troops  •  '+weapons[r.gun]+' '+Number(power(r).toFixed(1))
+ $('loadout').textContent=r.count+' troops  •  '+r.labels[r.gun]+' '+Number(power(r).toFixed(1))
+ $('return').textContent='Back to base'
+ if(r.event){
+  if(won)save.pendingStorm=r.event
+  $('prize').textContent=won?'Prize earned':'Try again'
+  $('advice').textContent=won?'Choose one Stormtide reward.':'Take the Harpoon and Arc rifle on the right.'
+  $('breakdown').textContent='Campaign progress unchanged'
+  $('return').textContent=won?'Choose prize':'Back to event'
+  persist();change('result');return
+ }
  $('advice').textContent=resultTip(won)
  const opened=completeRun(save,won)
  const milestone=opened?'Build Empire unlocked':save.runs===3?'Practice complete • Long course unlocked':save.runs>3&&!empireReady(save)?'Empire • '+save.fullWins+'/3 full wins':''
@@ -228,7 +245,7 @@ function finish(won){
  save.coins+=reward
  persist();change('result')
 }
-$('return').onclick=()=>change('home')
+$('return').onclick=()=>{change('home');if(r.event)openEvent()}
 function burst(x,z,color,n=9){
  for(let i=0;i<n&&r.particles.length<220;i++)r.particles.push({x,z,y:.58,dx:Math.random()*5-2.5,dz:Math.random()*5-2.5,dy:Math.random()*4,life:.38,color})
 }
@@ -263,8 +280,14 @@ function battle(dt){
  for(let g of a.gates){
   if(g.used||g.at-a.d>=37)continue
   const name=g.item?({dragon:'DRAGON',bike:'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase()):''
-  const value=g.lock>0?String(Math.ceil(g.lock)):g.item?name:g.gun?'×'+multiplier[g.gun]:'+'+g.add
-  gate(g.x,a.d-g.at,value,g.item?3:g.gun?2:g.x<0?0:1,g.item?(g.lock>0?name:g.item==='dragon'?'HELPER':g.item==='armour'?'+45 HP':'×'+roster[g.item][2]):'')
+  const value=g.lock>0?String(Math.ceil(g.lock)):g.item?name:g.gun?'×'+Number(a.multipliers[g.gun].toFixed(2)):'+'+g.add
+  const type=g.item?3:g.gun>=3?g.gun+1:g.gun?2:g.x<0?0:1
+  let caption=''
+  if(g.item)caption=g.lock>0?name:g.item==='dragon'?'HELPER':g.item==='armour'?'+'+Number(a.gear.guard.toFixed(1))+' HP':'×'+roster[g.item][2]
+  if(g.gun===2&&a.gear.cannon>2.5)caption='TEMPEST'
+  if(g.gun===3&&a.gear.harpoon)caption='BARBED'
+  if(g.item==='bike'&&a.gear.bike)caption='RESCUE +30 HP'
+  gate(g.x,a.d-g.at,value,type,caption)
  }
  let n=a.hp<=0?0:visible(a.count),cols=Math.max(1,Math.ceil(Math.sqrt(n))),scale=Math.min(.67,(2.45+.67*Math.max(0,Math.log10(a.count/10)))/cols)
  let x=clamp(a.x,-5.22+cols*scale*.52,5.22-cols*scale*.52)
@@ -273,10 +296,10 @@ function battle(dt){
   const id=a.mount==='soldier'&&a.guard?'armour':a.mount
   const size=id==='soldier'||id==='armour'?1:id==='bike'?.67:id==='jet'?.455:.54
   const y=id==='jet'?.68+.06*Math.sin(time*4+i):0
-  unit(x+(i%cols-(width-1)/2)*scale*1.02,row*scale*(size<1?1.28:1.06),scale*size,Math.PI,a.guard?2:0,a.gun,id,false,y)
+  unit(x+(i%cols-(width-1)/2)*scale*1.02,row*scale*(size<1?1.28:1.06),scale*size,Math.PI,id==='bike'&&a.gear.bike?3:a.guard?(a.gear.guard>45?4:2):0,a.gun,id,false,y)
  }
  if(a.dragon)unit(dragonX(a),-.76,.68,Math.PI,4,0,'dragon',false,1.31+.15*Math.sin(time*7))
- write('kit',[a.guard?'Guard':'',a.mount==='soldier'?'':roster[a.mount][0],a.dragon?'Emberwing':''].filter(Boolean).join('  •  '))
+ write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.dragon?'Emberwing':''].filter(Boolean).join('  •  '))
  $('army').hidden=n<10
  if(n>=10){place($('army'),x,scale*1.6,cols*scale*.54);write('army',String(a.count))}
  $('king').hidden=!boss||a.boss<=0
@@ -286,9 +309,22 @@ function battle(dt){
   const ram=m.id==='ram'
   if(m.attack<1.55){
    const t=1-m.attack/1.55
-   for(const lane of ram?[m.aim]:[m.aim,-m.aim]){
-    for(let j=0;j<10;j++)fx(lane,.044,3-j*.44,2.52,.03,.139,0,j/10>t?red:amber)
+   for(const {x:lane,width} of miniZones(m)){
+    for(let j=0;j<10;j++)fx(lane,.044,3-j*.44,width,.03,.139,0,j/10>t?red:amber)
     const px=m.x+(lane-m.x)*t,pz=m.z*(1-t),py=ram?.45:1.8*(1-t)+Math.sin(t*Math.PI)*3
+    if(m.id==='eel'){
+     bolt(m.x,m.z,lane,0,.82,12,t*18,red)
+     glow(lane,.44,0,1+t*2,red)
+     continue
+    }
+    if(m.id==='crab'){
+     for(const side of [-1,1]){
+      const tip=lane+side*(1.5-t*1.4)
+      fx(tip,.23,.1,.24,.44,2.6,side*.24,fire)
+      glow(tip,.38,0,1.1,red)
+     }
+     continue
+    }
     glow(px,py,pz,1.42,red)
     fx(px,py,pz,ram?1.68:.32,.31,ram?.35:.32,0,ram?fire:amber)
    }
@@ -343,9 +379,13 @@ function battle(dt){
    continue
   }
   let q=1-Math.max(0,s.life)/.16,dx=s.tx-s.x,dz=s.tz
-  const angle=Math.atan2(dx,dz),big=a.gun===2,mid=a.gun===1
-  const c=big?fire:mid?blue:amber,w=big?.14:mid?.084:.054
+  const angle=Math.atan2(dx,dz),big=s.gun===2,mid=s.gun===1
+  const c=big?(a.gear.cannon>2.5?violet:fire):mid?blue:amber,w=big?.14:mid?.084:.054
   let x=s.x+dx*q,y=.54+(boss?1.3*q:0),z=dz*q
+  if(s.gun>=3){
+   specialShot(s,x,y,z,q,angle)
+   continue
+  }
   fx(x,y,z,w,w,big?2.15:1.18,angle,white)
   glow(x,y,z,big?1.33:mid?.84:.46,c)
   if(q<.45)glow(s.x,.52,-.48,big?1.84:mid?1.12:.76,c)
@@ -370,8 +410,8 @@ function battle(dt){
  a.particles=a.particles.filter(p=>p.life>0);a.shots=a.shots.filter(s=>s.life>0)
  progress.value=a.d/a.end
  write('size','Squad '+a.count);write('health',Math.max(0,Math.ceil(a.hp))+' HP')
- write('power',weapons[a.gun]+' '+ +power(a).toFixed(1))
- write('hint',a.mini?.attack<1.35?'DODGE THE RED ZONE':a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':'TIDE KING'):'')
+ write('power',a.labels[a.gun]+' '+ +power(a).toFixed(1))
+ write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':'TIDE KING'):'')
 }
 let sampleStart=0, frames=0, fps=0
 function frame(now){
@@ -393,7 +433,7 @@ function frame(now){
  render(dt)
 }
 function render(dt){
- begin(mode==='result'?'run':mode,time,r?.d||0,zoom,qty)
+ begin(mode==='result'?'run':mode,time,r?.d||0,zoom,qty,mode==='run'&&!!r?.event)
  if(mode==='run'||mode==='result')battle(dt)
  if(mode==='home'){
   unit(0,0,1,-.44+Math.sin(time*.65)*.11,0,0,false,false,.05+Math.sin(time*3)*.012)
@@ -416,3 +456,44 @@ addEventListener('resize',()=>{
  if(paused||mode==='result')render(0)
 })
 change('home');requestAnimationFrame(frame)
+
+// Bolt segments reuse the scene's instanced boxes. Only the central tracer branches.
+const violet=new Color('#a974ff'),aqua=new Color('#36ffd6')
+function bolt(x,z,tx,tz,y,steps,seed,c){
+ let px=x,pz=z
+ for(let i=1;i<=steps;i++){
+  const t=i/steps
+  const u=i===steps?0:Math.sin(seed+i*8.71)*.29
+  const nx=x+(tx-x)*t+u,nz=z+(tz-z)*t
+  const length=Math.hypot(nx-px,nz-pz)+.045,angle=Math.atan2(nx-px,nz-pz)
+  fx((nx+px)/2,y,(nz+pz)/2,.15,.1,length,angle,c)
+  fx((nx+px)/2,y+.06,(nz+pz)/2,.052,.035,length,angle,white)
+  px=nx;pz=nz
+ }
+}
+function specialShot(s,x,y,z,t,angle){
+ if(s.gun===4){
+  if(s.primary){
+   const seed=Math.floor(t*6)*3
+   bolt(s.x,0,s.tx,s.tz,.63,11,seed,violet)
+   let px=s.tx,pz=s.tz
+   if(s.chain)for(const f of s.chain){
+    bolt(px,pz,f.x,f.z,.63,5,seed+1,blue)
+    glow(f.x,.7,f.z,1.23,violet)
+    px=f.x;pz=f.z
+   }
+   glow(s.tx,.65,s.tz,2.4,blue)
+  }else fx(x,y,z,.092,.09,1.36,angle,violet)
+  glow(x,y,z,.93,blue)
+ }else{
+  const w=s.primary?.145:.068
+  fx(x,y,z,w,w,2.04,angle,white)
+  const dx=Math.sin(angle),dz=Math.cos(angle)
+  for(const side of [-1,1]){
+   fx(x+.53*dx+.13*side*dz,y,z+.53*dz-.13*side*dx,w,w,.75,angle-side*.48,aqua)
+  }
+  glow(x,y,z,s.primary?1.7:.84,aqua)
+  if(s.primary)for(let i=1;i<7;i++)glow(x-dx*i*.38,y,z-dz*i*.38,1.1-i*.12,blue)
+ }
+ if(s.primary&&s.life<=0)blast(s.tx,s.tz,s.gun===4?4.1:3.6,s.gun===4?violet:aqua)
+}

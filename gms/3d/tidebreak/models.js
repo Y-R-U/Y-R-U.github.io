@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-export {weapons} from './arsenal.js?v=4'
+export {weapons} from './arsenal.js?v=8'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
@@ -165,7 +165,28 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
   B(gun?gold:suit,-.245,.724,.55,.253,.102,.384)
   B(ink,-.245,.812,.576,.144,.077,.26)
   B(glow,-.245,.823,.663,.079,.061,.092)
-  for(let i of gun===1?[-1,1]:[0]){
+  if(gun===3){
+   // Spear launcher with an exposed bolt, swept barbs and split guide rails.
+   const aqua='#00dfd4'
+   for(const i of [-1,1]){
+    B(ink,-.245+i*.099,.705,.891,.08,.146,.472)
+    B(aqua,-.245+i*.103,.78,.91,.075,.033,.376)
+    B(gold,-.245+i*.128,.689,1.077,.057,.125,.073)
+    B(aqua,-.245+i*.097,.712,1.231,.078,.062,.275,0,-i*.55)
+   }
+   R(cream,-.245,.712,1.02,.044,.044,.445,6,Math.PI/2)
+   R(light,-.245,.712,1.31,.001,.114,.281,5,Math.PI/2)
+  }else if(gun===4){
+   // Violet induction stack, insulated fork and electric tips.
+   const violet='#9d49ff'
+   R(ink,-.245,.696,.906,.118,.118,.462,6,Math.PI/2)
+   for(let j=0;j<5;j++)R(j%2?glow:violet,-.245,.696,.788+j*.075,.151,.151,.048,5,Math.PI/2)
+   for(const i of [-1,1]){
+    B(light,-.245+i*.16,.696,1.038,.079,.134,.395,0,-.13*i)
+    B(ink,-.245+i*.145,.696,1.167,.095,.152,.117)
+    B(glow,-.245+i*.127,.696,1.249,.089,.094,.116,0,-.32*i)
+   }
+  }else for(let i of gun===1?[-1,1]:[0]){
    let x=-.245+i*.083,r=gun===2?.169:.076
    R(ink,x,.696,.908,r,r,.373,8,Math.PI/2)
    R(gun?gold:light,x,.696,1.051,r*1.19,r*1.19,.123,8,Math.PI/2)
@@ -178,6 +199,8 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
 
 // Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.
 export function machine(id,paint){
+ if(id==='crab')return ironclaw()
+ if(id==='eel')return stormcoil()
  const {box:B,ring:R,add,finish}=build(),cyan='#50ffff',glass='#103458',tyre='#101a31'
  const side=Math.PI/2
  const enemy=id==='ram'||id==='mortar'
@@ -328,5 +351,124 @@ export function machine(id,paint){
    for(let j=-2;j<=2;j++)B(cream,.325+j*.132,.47,1.173,.072,.231,.117,.51)
   }
  }
+ return finish()
+}
+
+// Tapered links share endpoints, including where a limb changes direction.
+function link(add,color,from,to,r0,r1,sides=6,part=0){
+ const a=new T.Vector3(...from),b=new T.Vector3(...to)
+ const dir=b.clone().sub(a)
+ const g=new T.CylinderGeometry(r1,r0,dir.length(),sides)
+ g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()))
+ add(g,color,...a.lerp(b,.5).toArray(),0,0,0,part)
+}
+
+function ironclaw(){
+ const {box:B,ring:R,add,finish}=build()
+ const red='#fa3029',ruby='#a11032',ember='#ff7015',sun='#ffef72',dark='#241331'
+ // Nested carapace with a turbine and cooling fins.
+ for(const [color,y,r,t,h] of [[dark,.57,.48,.59,.31],[ruby,.766,.59,.673,.137],[gold,.86,.68,.68,.064],[red,1.007,.68,.535,.241],[ruby,1.155,.535,.365,.092]]){
+  add(new T.CylinderGeometry(t,r,h,10).scale(1.14,1,.94),color,0,y,-.135)
+ }
+ R(dark,0,1.22,-.13,.317,.34,.109,10)
+ R(gold,0,1.282,-.13,.253,.262,.046,10)
+ R(ember,0,1.315,-.13,.211,.212,.043,10)
+ R(cream,0,1.35,-.13,.114,.166,.031,8)
+ for(let j=-2;j<=2;j++)B(ink,0,.9+j*.055,-.722,.43,.03,.1,-.34)
+ B(dark,0,.853,.435,.966,.398,.252)
+ B(steel,0,.63,.461,.655,.213,.22)
+ for(let j=-2;j<=2;j++)B(ink,j*.107,.64,.579,.066,.147,.055)
+ for(const i of [-1,1]){
+  // Six articulated legs with armoured knees and pointed tarsal claws.
+  for(let j=0;j<3;j++){
+   const knee=[i*(1.07-.08*j),.71+.053*j,.18-.443*j]
+   const ankle=[i*(1.34-.073*j),.22,.34-.594*j]
+   link(add,steel,[i*.42,.558,.06-.24*j],knee,.085,.132)
+   link(add,red,knee,ankle,.14,.089)
+   link(add,dark,ankle,[ankle[0]+i*.067,.006,ankle[2]+.061],.104,0)
+   R(ruby,...knee,.141,.132,.183,7)
+   R(gold,knee[0],knee[1]+.11,knee[2],.09,.1,.067,6)
+   R(ink,...ankle,.103,.084,.083,6)
+  }
+  // Angry recessed optics, brow horns and jaw hooks.
+  B(ember,i*.228,.914,.562,.375,.153,.085,0,0,i*.29)
+  B(sun,i*.196,.913,.606,.226,.086,.02,0,0,i*.29)
+  B(red,i*.254,1.075,.48,.57,.139,.33,0,0,i*.27)
+  R(cream,i*.493,1.283,.371,0,.125,.394,6,-.37,0,-i*.46)
+  link(add,gold,[i*.384,.739,.478],[i*.264,.495,.765],.099,0)
+  for(let j=0;j<3;j++)R(gold,i*.575,1.102,-.345+j*.176,.043,.059,.063,6,0,0,-i*.55)
+  // All vertices on the articulated arm carry stride tag 3.
+  const claw=(c,a,b,r,t)=>link(add,c,a,b,r,t,7,3)
+  const pivot=[i*.78,.777,.23],palm=[i*.979,.879,.723]
+  claw(steel,pivot,palm,.13,.17)
+  R(dark,...pivot,.202,.21,.307,8,0,0,0,3)
+  R(gold,pivot[0],.932,pivot[2],.138,.156,.052,8,0,0,0,3)
+  R(ruby,...palm,.349,.279,.31,9,0,0,0,3)
+  R(red,i*.979,1.091,.723,.247,.352,.173,9,0,0,0,3)
+  R(gold,i*.979,1.183,.723,.123,.129,.066,8,0,0,0,3)
+  R(ink,i*.979,1.223,.723,.079,.085,.028,6,0,0,0,3)
+  for(const side of [-1,1]){
+   const bend=[i*(.968+side*.26),1.038+side*.157,1.101+side*.053]
+   claw(red,[i*(.959+side*.11),.91,.782],bend,.192,.146)
+   claw(ember,bend,[i*(.956+side*.198),1.129+side*.192,1.252+side*.069],.15,.103)
+   claw(cream,[i*(.956+side*.198),1.129+side*.192,1.252+side*.069],[i*(.923+side*.054),1.248+side*.082,1.401+side*.039],.109,0)
+   claw(gold,bend,[i*(.967+side*.122),1.054+side*.093,bend[2]+.055],.057,0)
+  }
+ }
+ return finish()
+}
+
+function stormcoil(){
+ const {box:B,ring:R,add,finish}=build()
+ const deep='#251163',indigo='#5338c9',purple='#a256ff',aqua='#00c9ff',white='#a9ffff'
+ const spine=new T.CatmullRomCurve3([
+  [-1.04,.13,-.63],[-.97,.15,.04],[-.62,.16,.552],[.15,.18,.68],
+  [.778,.214,.433],[.856,.222,-.214],[.29,.253,-.674],[-.412,.289,-.527],
+  [-.567,.397,.035],[-.218,.574,.384],[.337,.706,.211],[.46,.88,-.201],
+  [.058,1.152,-.434],[-.329,1.331,-.254],[-.188,1.448,.014],[0,1.515,.214]
+ ].map(p=>new T.Vector3(...p)))
+ // Concentric taper and luminous bands beneath overlapping scales.
+ const n=38
+ const radius=u=>.04+.203*(1-Math.pow(1-u,4))
+ const shaft=(color,p,q,r,t,sides=7)=>link(add,color,p,q,r,t,sides,4)
+ for(let j=0;j<n;j++){
+  const a=j/n,b=(j+1)/n,r=radius(a)
+  const p=spine.getPointAt(a),q=spine.getPointAt(b),v=q.clone().sub(p).normalize()
+  const behind=p.clone().addScaledVector(v,-r*.36)
+  shaft(j%3===0?indigo:deep,behind.toArray(),q.toArray(),r*.88,radius(b)*1.1)
+  if(j%2===0){
+   shaft(a<.5?purple:aqua,q.clone().addScaledVector(v,-.035).toArray(),q.toArray(),r*1.108,r*1.126)
+   const out=new T.Vector3(p.x,.2,-.24+p.z).normalize()
+   shaft(a<.47?aqua:white,p.clone().addScaledVector(out,r*.66).toArray(),p.clone().addScaledVector(out,r*1.73).addScaledVector(v,-.115).toArray(),r*.49,0,4)
+  }
+ }
+ // Forked tail, flared cheek fins and swept horns.
+ for(const i of [-1,1]){
+  shaft(aqua,[-1.04,.13,-.61],[-1.059+i*.232,.267,-.973],.121,0,4)
+  for(let j=0;j<4;j++){
+   const root=[i*.225,1.535-.068*j,.221],tip=[i*(.898-.063*j),1.972-j*.21,-.217]
+   shaft(j%2?indigo:purple,root,tip,.187,0,4)
+   shaft(aqua,[i*.281,root[1]+.072,.319],tip,.053,0,5)
+  }
+  shaft(gold,[i*.201,1.643,.153],[i*.427,1.881,-.106],.114,.072)
+  shaft(white,[i*.427,1.881,-.106],[i*.581,2.064,-.366],.074,0)
+ }
+ // Flattened skull and open fanged jaws.
+ const skull=(color,x,y,z,w,h,d,tilt=0)=>add(new T.SphereGeometry(1,10,6).scale(w,h,d),color,x,y,z,tilt,0,0,4)
+ skull(indigo,0,1.519,.26,.416,.342,.466)
+ skull(deep,0,1.322,.592,.31,.148,.354)
+ skull(purple,0,1.2,.626,.278,.088,.359,.25)
+ skull('#ff4889',0,1.264,.699,.189,.04,.257,.25)
+ skull(indigo,0,1.506,.674,.31,.166,.337)
+ for(const i of [-1,1]){
+  B(deep,i*.233,1.642,.584,.28,.165,.138,0,i*.54,i*.305,4)
+  B(white,i*.24,1.642,.637,.179,.091,.083,0,i*.54,i*.305,4)
+  B(aqua,i*.217,1.746,.528,.362,.058,.183,0,i*.56,i*.306,4)
+  B(deep,i*.094,1.599,.91,.058,.047,.073,0,0,0,4)
+  shaft(cream,[i*.163,1.43,.854],[i*.169,1.193,.903],.051,0)
+  for(let j=0;j<3;j++)shaft(cream,[i*.24,1.247,.54+j*.09],[i*.242,1.343,.544+j*.09],.039,0,5)
+ }
+ R(gold,0,1.825,.292,.108,.159,.121,6,.29,0,0,4)
+ R(white,0,1.919,.31,.002,.095,.117,5,.29,0,0,4)
  return finish()
 }

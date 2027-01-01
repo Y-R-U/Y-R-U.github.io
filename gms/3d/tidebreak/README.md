@@ -4,12 +4,12 @@ Serve the site root over HTTP and open `/gms/3d/tidebreak/`. The game imports Th
 
 ## Course and equipment
 
-A finished win or loss increments the run count. Quitting from Settings leaves it unchanged. Saves predating the counter start at the number of known victories. Reset progress restores the practice course and keeps device audio preferences.
+A finished campaign win or loss increments the run count. Quitting from Settings leaves it unchanged. Saves predating the counter start at the number of known victories. Reset progress restores the practice course and keeps device audio preferences.
 
 | Course | Gate pairs | Encounters |
 | --- | ---: | --- |
 | Completed runs 0–2 | 16 | Tide King |
-| Completed runs 3 and above | 30 | Breakjaw, Broadside, Tide King |
+| Completed runs 3 and above | 30 | Two rotating mini-bosses and the Tide King |
 
 Open the Armoury at base to check upcoming gate unlocks or inspect any model. Guard and Repeater gates are available immediately. Reaching a stage permanently adds its gates to eligible courses. Locked equipment slots give normal recruitment or power until then.
 
@@ -20,7 +20,9 @@ Open the Armoury at base to check upcoming gate unlocks or inspect any model. Gu
 | 4 | Jeep |
 | 5 | Emberwing |
 | 6 | Tank |
+| 7 | Harpoon |
 | 8 | Bulldozer |
+| 9 | Arc rifle |
 | 10 | Digger |
 | 12 | Jet |
 
@@ -32,10 +34,11 @@ Use the left lane to recruit and change equipment. The right lane increases weap
 | 6 and 13 | Repeater, Sun cannon | Replace weapon multiplier with ×1.6 or ×2.5. |
 | 9 and 15 | Motorbike, Jeep | Faster steering or extra HP. |
 | 11 and 21 | Emberwing | Fireball support. A second pickup grants 30 HP. |
+| 17 and 23 | Harpoon, Arc rifle | ×2.95 pierces locks or ×3.4 chains to three extra enemies. |
 | 18 and 22 | Tank, Bulldozer | More HP or protection from infantry contact. |
 | 25 and 28 | Digger, Jet | Salvage 25 coins or take flight and evade infantry. |
 
-Vehicle power multipliers replace the previous vehicle bonus and stack with the weapon. Each mini-boss defeated adds 25 coins to the result, including a loss. Breakjaw aims a single charge. Broadside targets mirrored lanes. Move to the centre between shots. When the King arrives, his faster guards run past him before the final duel.
+Vehicle power multipliers replace the previous vehicle bonus and stack with the weapon. Each campaign mini-boss defeated adds 25 coins to the result, including a loss. Breakjaw aims a single charge. Broadside targets mirrored lanes. Move to the centre between shots. Ironclaw attacks the edges from stage 7 and Stormcoil attacks the centre from stage 8. Their appearances rotate across four stages. When the King arrives, his faster guards run past him before the final duel.
 
 ## Checks
 
@@ -54,7 +57,18 @@ The island costs 600 coins. Each expansion raises the ruler level by one and add
 - The sawmill needs a forester and settlement level 2. Shipyard, foundry and castle require larger settlements. The castle requires island level 8 and a city.
 - Build a Bakery at island level 3 with a Market, then a Blacksmith at level 4 with a Sawmill. Each matched level adds 20% of one partner level’s base tax. Both workshops gain model details at levels 2 and 3.
 - Collect taxes for up to eight hours into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
-- Special Events is an empty schedule until a live event is added.
+- Open Market for a trading stall, Bakery for a miller, and Shipyard for a merchant fleet. Each Castle level adds space for a Treasury or Gardens upgrade. Preview shows an upgrade before payment.
+- Five animated characters and three moving ships are the visual limits. The island renders at about 15 frames per second while active with motion enabled. More levels still increase population and taxes.
+
+## Armoury shop
+
+Spend coins once and switch each variant on or off for free. The Rescue bike costs 520 at stage 4 and adds 30 HP at the bike gate. The Barbed harpoon costs 1,250 at stage 8 and adds 8% to Harpoon damage.
+
+## Stormtide
+
+After practice, Special events opens a monthly challenge with a fixed loan squad against both new bosses and the King. Three victories unlock three choices. Each prize can be picked once each calendar month (UTC). Losses cost nothing. A pending choice stays in the save even across a month boundary. Campaign coins, stage, runs and Empire win requirements are separate.
+
+Storm Guard replaces the Guard pickup with 60 HP and the Tempest cannon replaces Sun cannon power with ×2.7. The lighthouse adds 100 coins per hour after buying land. Every duplicate adds 2 percentage points to that item. Each complete trio adds 10 percentage points to all three themed rewards. Incomplete collections carry over. Two full collections give +20% set and +2% individual, yielding 73.2 HP, ×3.294 and 122 coins per hour. A different event uses its own collection. Timing and rewards use the game save and device clock.
 
 Run `node --test *.test.mjs` for course, unlock, cost and tax checks.
 

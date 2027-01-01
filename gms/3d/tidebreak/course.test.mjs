@@ -7,7 +7,7 @@ test('course length depends on completions, independent of wins',()=>{
   const c=course(runs,stage)
   assert.equal(c.end,runs<3?92:168)
   assert.equal(c.gates.length,runs<3?32:60)
-  assert.deepEqual(c.minis.map(m=>m.id),runs<3?[]:['ram','mortar'])
+  assert.equal(c.minis.length,runs<3?0:2)
   for(const m of c.minis){
    assert.ok(m.at<c.end&&m.hp>0)
    assert.ok(m.maxHit*10>=m.hp)
@@ -25,13 +25,13 @@ test('every pickup has a model and both lanes are reachable',()=>{
  }
  assert.deepEqual([...new Set(gates.map(g=>g.item).filter(Boolean))].sort(),
   ['armour','bike','digger','dozer','dragon','jeep','jet','tank'])
- assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,2])
+ assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,2,3,4])
 })
 
 test('every unavailable special becomes a regular gate until its stage unlock',()=>{
- const expected={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,dozer:8,digger:10,jet:12}
+ const expected={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
  assert.deepEqual(unlocks,expected)
- const id=g=>g.item||[null,'repeater','cannon'][g.gun]
+ const id=g=>g.item||[null,'repeater','cannon','harpoon','arc'][g.gun]
  for(const runs of [0,3]){
   const full=course(runs,12).gates
   for(let stage=1;stage<=12;stage++){
@@ -43,5 +43,15 @@ test('every unavailable special becomes a regular gate until its stage unlock',(
     else assert.deepEqual(g,{...full[i],gun:0,item:null,lock:0})
    }
   }
+ }
+})
+
+test('four encounter pairs rotate only after stage 6, retaining checkpoint positions',()=>{
+ const pairs=[['crab','mortar'],['ram','eel'],['crab','eel'],['ram','mortar']]
+ for(let stage=1;stage<=18;stage++){
+  const {minis}=course(3,stage)
+  assert.deepEqual(minis.map(m=>m.id),stage<=6?['ram','mortar']:pairs[(stage-7)%4])
+  assert.deepEqual(minis.map(m=>[m.index,m.at]),[[0,43],[1,103]])
+  for(const m of minis)assert.ok(roster[m.id])
  }
 })

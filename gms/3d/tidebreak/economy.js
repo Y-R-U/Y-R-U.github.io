@@ -1,4 +1,4 @@
-export const emptyIsland=()=>Object.fromEntries([...Object.keys(sites),'bank','stamp'].map(k=>[k,0]))
+export const emptyIsland=()=>Object.fromEntries([...Object.keys(sites),'bank','stamp','beacon'].map(k=>[k,0]))
 export const names=['Village','Town','City','Capital','Metropolis']
 export const rank=n=>n?names[Math.min(4,Math.floor((n-1)/3))]:'Unsettled'
 export const area=n=>n?+(100*1.1**(n-1)).toFixed(1):0
@@ -9,19 +9,24 @@ export const sites={
  forest:{title:'Forester',level:1,price:180,tax:36,people:6,info:'Plant coastal pines and fund a logging camp.'},
  town:{title:'Settlement',level:2,price:320,tax:54,people:60,info:'Found a village to open trade sites.'},
  market:{title:'Market',level:2,town:1,price:290,tax:90,people:16,info:'Fund shopkeepers in the market square.'},
+ stall:{title:'Trading stall',district:'market',level:3,price:430,tax:94,people:12,info:'Set up a fruit stall.',upgrades:['Hang a silk canopy.','Stock exotic spices.']},
  bakery:{title:'Bakery',level:3,partner:'market',price:380,tax:72,people:24,info:'Open a village bakehouse.',upgrades:['Add a bread cart.','Build a second oven.']},
+ miller:{title:'Miller',district:'bakery',level:4,price:620,tax:126,people:22,info:'Grind flour in a windmill.',upgrades:['Fill a grain silo.','Add a second silo.']},
  mill:{title:'Sawmill',level:3,town:2,forest:1,price:540,tax:135,people:26,info:'Process local timber and sell lumber.'},
  smith:{title:'Blacksmith',level:4,partner:'mill',price:760,tax:144,people:30,info:'Craft axes for the sawmill.',upgrades:['Add a covered anvil.','Build a second furnace.']},
- port:{title:'Shipyard',level:5,town:4,price:980,tax:220,people:48,info:'Launch merchant ships from the south quay.'},
+ port:{title:'Shipyard',level:5,town:4,price:980,tax:220,people:48,info:'Build the south quay.',upgrades:['Extend the dock.','Add a freight crane.']},
+ trade:{title:'Trade fleet',district:'port',level:5,price:1090,tax:240,people:34,info:'Launch a merchant ship.',upgrades:['Launch a second ship.','Launch a third ship.']},
  forge:{title:'Foundry',level:7,town:6,price:1650,tax:320,people:72,info:'Supply the fleet with cast iron and tools.'},
- castle:{title:'Castle',level:8,town:7,price:3600,tax:520,people:120,info:'Build a royal keep above the city.'}
+ castle:{title:'Castle',level:8,town:7,price:3600,tax:520,people:120,info:'Build a royal keep above the city.'},
+ treasury:{title:'Treasury',district:'castle',level:8,price:2100,tax:440,people:12,info:'Mint coins in a golden tower.'},
+ garden:{title:'Gardens',district:'castle',level:8,price:1350,tax:245,people:140,info:'Open the palace gardens.'}
 }
 export function population(e){
  return Object.entries(sites).reduce((n,[id,s])=>n+(s.people||0)*(e[id]||0),0)+Math.round(95*(Math.max(0,e.town-1)**2))
 }
 export function income(e){
  // Old island saves omit newer workshops. Each level pairs with at most one partner level.
- let total=Math.floor(population(e)/10)
+ let total=Math.floor(population(e)/10)+(e.land?e.beacon||0:0)
  for(const [id,s] of Object.entries(sites)){
   const level=e[id]||0
   total+=(s.tax||0)*level
@@ -38,6 +43,11 @@ export function quote(e,id){
  if(e.town<(s.town||0))need.push('Settlement Lv '+s.town)
  if(e.forest<(s.forest||0))need.push('Forester')
  if(s.partner&&!e[s.partner])need.push(sites[s.partner].title)
+ if(s.district==='castle'){
+  // One new wing per keep level. Players can build the other one on the next expansion.
+  const wings=(e.garden||0)+(e.treasury||0)
+  if(e.castle<=wings)need.push('Castle Lv '+(wings+1))
+ }else if(s.district&&!e[s.district])need.push(sites[s.district].title)
  return {cost,need}
 }
 const hour=3600000
