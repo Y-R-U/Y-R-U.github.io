@@ -255,3 +255,12 @@ dialog button{width:100%;margin-top:14px}
  #store button{row-gap:1px;margin-top:7px;padding:6px}
  #store button span{line-height:1.18}
 }
+
+#army{transform:translate(-50%,calc(-100% - 5px));background:#061b39ed;border:1.5px solid #d2f4ff;box-shadow:0 2px 5px #05172d88;border-radius:11px;padding:3px 6px 5px;font-size:14px;font-variant-numeric:tabular-nums;min-width:86px;--hp:#51f8b6}
+#army>div:first-child{display:flex;align-items:center;justify-content:center;gap:3px}
+#army svg{width:14px;height:14px;color:#65e5ff}
+#army svg:last-of-type{color:#ff6581;margin-left:5px}
+#army[data-health=mid]{--hp:#ffd344}
+#army[data-health=low]{--hp:#ff4b66;border-color:#ff8190}
+#hpTrack{overflow:hidden;background:#445671;border-radius:4px;margin-top:3px}
+#hpFill{height:5px;background:var(--hp);transform-origin:left}

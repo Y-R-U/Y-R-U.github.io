@@ -1,3 +1,4 @@
+import {reserves} from './crowd.js'
 import {loadout,eventState} from './rewards.js?v=12'
 import {rewardsUI} from './prizes.js?v=12'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
@@ -250,6 +251,7 @@ function start(month){
  // Identical loan equipment for every competitor. Event results never advance the campaign.
  r=month?createRun({stage:9,runs:3,event:true,levels:[10,10,11]}):createRun(save,loadout(save))
  r.event=month
+ r.peakHP=r.hp
  checkpoints.forEach((el,i)=>{
   el.hidden=!r.long
   el.classList.remove('cleared')
@@ -301,6 +303,21 @@ function burst(x,z,color,n=9){
 }
 const effects={burst,blast,sound,red,fire,blue,amber,flash,checkpoint:i=>checkpoints[i].classList.add('cleared')}
 export function visible(n){return n<=10?n:Math.min(240,10+Math.round(35*Math.log10(n/10)))}
+function squadBadge(a,x){
+ const badge=$('army')
+ a.peakHP=Math.max(a.peakHP,a.hp)
+ const ratio=Math.max(0,a.hp/a.peakHP)
+ const hp=String(Math.max(0,Math.ceil(a.hp))),count=String(troops(a))
+ write('armyCount',count)
+ write('armyHP',hp)
+ write('health',hp+' HP')
+ $('hpFill').style.transform='scaleX('+ratio.toFixed(3)+')'
+ const status=ratio<=.25?'low':ratio<=.5?'mid':'high'
+ if(badge.dataset.health!==status)badge.dataset.health=status
+ place(badge,x,flies(a.mount)?1.75:1.15,0)
+ const inset=36+5*(hp.length+count.length)
+ badge.style.left='clamp('+inset+'px,'+badge.style.left+',calc(100% - '+inset+'px))'
+}
 function battle(dt){
  const a=r,boss=a.d>=a.end
  // Dense ranks feed the active fighters. The distant ranks share a cheaper mesh.
@@ -309,22 +326,7 @@ function battle(dt){
   const tail=-47+a.finalTime*7.02
   const leader=a.mini||(boss?{x:0,z:a.z}:null)
   const hits=a.blasts.filter(b=>b.life>0&&b.z<front+2)
-  for(let j=0;j<1450;j++){
-   let z=front-Math.floor(j/14)*.365+((a.d+a.finalTime*5)%.365)
-   if(z<tail)break
-   let x=(j%14-6.5)*.356+Math.sin(j*4+time)*.04
-   if(leader){
-    const gap=Math.max(0,1-Math.abs(z-leader.z)*.23)*(boss?2.08:1.45)
-    x+=Math.sign(x-leader.x)*gap*Math.max(0,1-Math.abs(x-leader.x)/3.2)
-   }
-   let throwHeight=0
-   if(j<126)for(const b of hits){
-    const d=(x-b.x)**2+(z-b.z)**2
-    const u=1-b.life/b.duration
-    if(d<b.size*b.size*.23*u)throwHeight=Math.max(throwHeight,Math.sin(u*Math.PI)*b.size*.31)
-   }
-   unit(x,z-throwHeight*.77,.326,throwHeight*4,1,0,false,j>=42,throwHeight)
-  }
+  reserves(front,tail,a.d+a.finalTime*5,time,leader,boss,hits,unit)
  }
  for(let f of a.foes)unit(f.x,f.z,.43,0,1)
  for(let g of a.gates){
@@ -361,8 +363,7 @@ function battle(dt){
  }
  drawPets(a,x)
  write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.pets.length>1?a.pets.length+' pets':a.pets.length?roster[a.pets[0]][0]:''].filter(Boolean).join('  •  '))
- $('army').hidden=n<10
- if(n>=10){place($('army'),x,scale*1.6,cols*scale*.54);write('army',String(troops(a)))}
+ squadBadge(a,x)
  $('king').hidden=!boss||a.boss<=0
  if(a.mini){
   const m=a.mini
@@ -471,7 +472,7 @@ function battle(dt){
  }
  a.particles=a.particles.filter(p=>p.life>0);a.shots=a.shots.filter(s=>s.life>0)
  progress.value=a.d/a.end
- write('size','Squad '+troops(a));write('health',Math.max(0,Math.ceil(a.hp))+' HP')
+ write('size','Squad '+troops(a))
  write('power',a.labels[a.gun]+' '+ +power(a).toFixed(1))
  write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':'TIDE KING'):'')
 }
