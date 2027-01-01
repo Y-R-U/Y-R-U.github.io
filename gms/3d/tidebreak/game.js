@@ -1,18 +1,19 @@
 import {loadout,eventState} from './rewards.js?v=9'
 import {rewardsUI} from './prizes.js?v=9'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=9'
+import {empire} from './empire.js?v=10'
 import {emptyIsland} from './economy.js?v=9'
 import {roster,weapons,unlocks} from './arsenal.js?v=8'
 import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=9'
 import {enable,sound} from "./sound.js?v=6"
-import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=8'
+import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=10'
 import {colours} from './models.js?v=8'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
 const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
+save.island={...emptyIsland(),...save.island}
 resumeCampaign(save)
 function persist(){try{localStorage.setItem(key,JSON.stringify(save))}catch{$('who').textContent='Device save unavailable'}}
 const icons=['M9 11a3 3 0 1 1 6 0 3 3 0 0 1-6 0M6 21v-2q0-4 6-4t6 4v2M1 18v-3q0-4 6-3l2 2q-4 0-4 4M19 18q0-4-4-4l2-2q6-1 6 3v3M3 8a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M16 8a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0','M12 22L3 13C-4 5 6-1 12 6C18-1 28 5 21 13Z','M13 1L3 14H10L8 23L21 9H14L17 1Z']
@@ -139,7 +140,7 @@ async function account(){
 }
 account()
 $('lockClose').onclick=()=>$('empireLock').close()
-empire(save,persist,change)
+const refreshIsland=empire(save,persist,change)
 const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
@@ -197,7 +198,31 @@ addEventListener('keydown',e=>{
  if(mode==='run'&&!paused&&['ArrowDown','s',' '].includes(e.key))r.target=0
  if(mode==='run'&&!paused&&['ArrowLeft','ArrowRight','a','d'].includes(e.key))r.target=['ArrowLeft','a'].includes(e.key)?-4:4
 })
-document.onvisibilitychange=()=>{if(document.hidden&&mode==='run')menu(true)}
+let lost=false,refresh=0
+function suspendGame(){
+ pointers.clear()
+ if(mode==='run')menu(true)
+}
+function refreshScreen(){
+ cancelAnimationFrame(refresh)
+ refresh=requestAnimationFrame(()=>{
+  if(lost||document.hidden||renderer.getContext().isContextLost())return
+  restoreGraphics()
+  if(mode==='empire')refreshIsland()
+  else render(0)
+ })
+}
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ lost=true
+ suspendGame()
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ lost=false
+ refreshScreen()
+})
+document.addEventListener('visibilitychange',()=>document.hidden?suspendGame():refreshScreen())
+addEventListener('pageshow',e=>{if(e.persisted)refreshScreen()})
 const flash=new Color('#fffca1'),blue=new Color('#43e9ff'),red=new Color('#ff3547'),amber=new Color('#ffb216')
 
 const white=new Color('#ffffff'),fire=new Color('#ff640d')
@@ -446,7 +471,7 @@ function frame(now){
  }else{sampleStart=now;frames=0;fps=0}
  let dt=Math.min(.06,(now-last)/1000);last=now
  requestAnimationFrame(frame)
- if(paused||mode==='result'||mode==='empire')return
+ if(lost||document.hidden||paused||mode==='result'||mode==='empire')return
  time+=dt
  if(mode==='run'){
   if(r.ending){r.ending-=dt;if(r.ending<=0){finish(r.boss<=0);return}}

@@ -56,8 +56,15 @@ kit.onBeforeCompile=s=>{
 }
 function tex(w,h,draw){
  let a=document.createElement('canvas');a.width=w;a.height=h
- draw(a.getContext('2d'),w,h)
- let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+ // Android can evict offscreen canvases together with the WebGL context.
+ // Keep the actual pixel bytes so Three can upload them again on restoration.
+ const ctx=a.getContext('2d',{willReadFrequently:true})
+ draw(ctx,w,h)
+ const bytes=new Uint8Array(ctx.getImageData(0,0,w,h).data.buffer)
+ const t=new T.DataTexture(bytes,w,h)
+ t.flipY=true;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+ t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+ t.generateMipmaps=true;t.needsUpdate=true
  return t
 }
 const floor=tex(512,512,c=>{
@@ -253,7 +260,13 @@ export function draw(){
  }
  renderer.render(scene,cam)
 }
-function resize(){renderer.setSize(innerWidth,innerHeight)}
+function resize(){if(innerWidth&&innerHeight)renderer.setSize(innerWidth,innerHeight)}
+export function restoreGraphics(){
+ renderer.resetState()
+ resize()
+ for(const t of [kit.map,floor,shadow.map,flareMap])t.needsUpdate=true
+ for(const mat of labels.values())mat.map.needsUpdate=true
+}
 addEventListener('resize',resize);resize()
 
 // Instanced additive sprites keep the light spill local to each hit.
