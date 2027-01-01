@@ -8,7 +8,7 @@ const setup = await ev(`(()=>{
   const w=__ward,t=w.twin,G=w.game;
   w.setView('first'); G.episode.auto=false;
   window.level=l=>['striking','warding','embercraft','frostcraft','shaping','mending'].forEach(id=>G.skills.set(id,l));
-  window.G=G; level(17);
+  window.G=G; level(40);
   for(const e of t.sim.list().filter(e=>/^pot|^gardenchair/.test(e.id))){
     t.repairAll('debug');t.hit(e.id,999,{x:0,z:1},'test'); t.settle();
     for(let a=0;a<6.28;a+=.3){
@@ -22,11 +22,13 @@ const setup = await ev(`(()=>{
   }
 })()`);
 console.log(setup);
-ok('preview at 17',await until('G.offer?.mend===target.id && G.offer.locked',3000),await ev('G.offer'));
+await sleep(1200);
+ok('closed at any level while the page is',await ev('target.step>0 && !G.offer?.mend'),await ev('G.offer'));
+ok('the book does not mention it',await ev(`(()=>{G.unlock('all');G.book.daylight(true);const all=[];for(const s of [null,'mending','warding','embercraft','will']){G.book.open('skills',s);all.push(document.querySelector('#book').innerText)}G.book.open('spells');all.push(document.querySelector('#book').innerText);document.querySelector('#book [data-spell=mend_object]').click();all.push(document.querySelector('#book .inspect').innerText);G.book.close();return !/Mend at a distance|Daylight abilit|Daylight spell|Daylight ·|from here/i.test(all.join(' '))&&/refuse to open/.test(all[1])&&all.length===7})()`));
+await ev("G.save.data.pages={mending:1},level(17),1");
+ok('locked at 17 once it is open',await until('G.offer?.mend===target.id && G.offer.locked',3000),await ev('G.offer'));
 await press('#bUse');
 ok('preview explains both levels and leaves damage',await ev("target.step>0 && /level 20 and Mending 4/.test(document.querySelector('#toast').textContent)"));
-await ev('level(16),1'); await sleep(200);
-ok('hidden at 16',await ev('!G.offer?.mend'));
 await ev("level(22),G.skills.set('mending',3),1"); await sleep(200);
 ok('needs Mending 4',await ev('G.offer?.locked'));
 await ev('level(20),1'); await sleep(300);

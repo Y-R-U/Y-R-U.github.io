@@ -40,7 +40,8 @@ if (ok('loaded',await until('window.__ready&&__ward.twin.open',65000),g.errors.s
   ok('badge opens details',await ev("G.book.isOpen&&document.querySelector('.heroLevel')?.open"));
   ok('weighted level',await ev("document.querySelector('.heroLevel summary')?.innerText.includes('50% to 18')"));
   ok('next gate',await ev("document.querySelector('.heroLevel')?.innerText.split('Upcoming locations')[1]?.includes('level 20')"));
-  ok('sensed daylight abilities only',await ev(`(()=>{const t=document.querySelector('.heroLevel').innerText;return t.includes('Mending 4')&&t.includes('Character level 20')&&!t.includes('Prepare')})()`));
+  ok('character upgrades, and nothing that is still closed',await ev(`(()=>{const t=document.querySelector('.heroLevel').innerText;return t.includes('Read the book in daylight')&&!/Mend at|Ready for the dark/.test(t)})()`));
+  ok('goals to read and sealed ones',await ev(`(()=>{const q=k=>document.querySelector('.skillRoad [data-goal='+k+']')?.innerText||'';return /17 → 20/.test(q('place'))&&/Shipping docks/.test(q('place'))&&/Mending/.test(q('sealed'))})()`),await ev("document.querySelector('.skillRoad')?.innerText"));
   await shot('level');
   await tap('.heroLevel summary');await shot('skills');
   await tap('[data-close]');

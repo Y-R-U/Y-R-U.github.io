@@ -2,7 +2,7 @@
 import { player, sleep } from './lib.mjs';
 import { TUNE } from '../../js/game/tuning.js';
 const [port = '9261', out = '.', part = 'all', size = '384x692'] = process.argv.slice(2), dim = size.split('x').map(Number), L = TUNE.ladder, G = '__ward.game', B = '#bWill', on = p => part === 'all' || part === p;
-const g = await player({ port, out, size: dim, query: 'fresh=1&story=off&npc=mobs&quality=low&place=home&at=yard' }), STEP = ['read', 'stay', 'hold', 'call'], { ok, ev, until, mid, down, up, press } = g;
+const g = await player({ port, out, size: dim, query: 'fresh=1&story=off&npc=mobs&quality=low&place=home&at=yard' }), STEP = ['read', 'stay', 'call', 'hold'], { ok, ev, until, mid, down, up, press } = g;
 const world = w => until(`__ward.twin.world==='${w}'&&!__ward.twin.switching`, 12000), step = () => ev(`document.querySelector('${B}').closest('[hidden]')||document.querySelector('${B}').hidden?null:document.querySelector('${B}').dataset.mode`);
 const to = async w => { await ev(`${G}.episode.call('${w}',{reason:'test'}).then(()=>1)`); return world(w); };
 // nobody about, nothing owed, all rests over; auto as in the game
@@ -43,7 +43,7 @@ if (await part1('hold')) {
   await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,stay:1,hold:1}),1`); await rest(); await near(); await ev('window.__n=0,1'); await until(`${G}.episode.sensing`, 9000); await sleep(5000); ok('while it is felt, there is something to hold', await step() === 'hold'); const o = await overlap(); ok('touches nothing else', !o.length, o); const moon0 = await ev(`${G}.will.moon`), un = await ev('__ward.twin.unease'); ok('the moon is nearly full', moon0 > 0.85, moon0); await g.shot(`will_${size}_near`);
   const m = await mid(B); await down(9, m[0], m[1]); await sleep(2500); ok('the feeling draws back', await ev('__ward.twin.unease') < Math.max(0.2, un * 0.6) && await ev(`__ward.twin.world==='real'&&!${G}.episode.sensing`), [un, await ev('__ward.twin.unease')]); await g.shot(`will_${size}_holding`);
   await sleep(L.hold.most * 1000 - 5000); ok('still held near the limit', await ev(`${G}.will.acting`) === 'hold'); ok('then it runs out by itself', await until(`${G}.will.acting===null`, 5000)); const left = await ev(`${G}.episode.left`), want = L.hold.least + L.hold.give * L.hold.most + L.hold.warn; ok('it is put off, but for less than usual', left > want - 5 && left < want + 3 && left < 170, left); await up(9); ok('and cannot be held again', !(await ev(`${G}.will.mode==='hold'`)));
-  await ev(`(()=>{const g=${G};g.tune.ladder.hold.least=0;g.tune.ladder.hold.give=0;g.save.data.will.hold=0;window.__strong=0;const f=__ward.twin.foreshadow;__ward.twin.foreshadow=(...a)=>{window.__strong=a;return f(...a)};return 1})()`); await near(); await until(`${G}.episode.sensing`, 9000); await sleep(300); await press(B, 700, 9); ok('it comes back stronger and with less notice', await until('window.__strong&&window.__strong[1]>.9', 8000), await ev('JSON.stringify(window.__strong)')); await until(`${G}.episode.sensing`, 3000); ok('spent: no second hold', await step() === null); ok('and this time it comes', await world('magic'));
+  await ev(`(()=>{const g=${G};g.tune.ladder.hold.least=0;g.tune.ladder.hold.give=0;g.save.data.will.hold=0;window.__strong=0;const f=__ward.twin.foreshadow;__ward.twin.foreshadow=(...a)=>{window.__strong=a;return f(...a)};return 1})()`); await near(); await until(`${G}.episode.sensing`, 9000); await sleep(300); await press(B, 700, 9); ok('it comes back stronger and with less notice', await until('window.__strong&&window.__strong[1]>.9', 8000), await ev('JSON.stringify(window.__strong)')); await until(`${G}.episode.sensing`, 3000); const spent = await step(); ok('spent: no second hold', spent !== 'hold', spent); ok('and this time it comes', await world('magic'));
 }
 
 if (await part1('refuse')) {
@@ -65,16 +65,16 @@ if (await part1('save')) {
 }
 
 if (await part1('book')) {
-  await learn(L.hold.level); await ev(`Object.assign(${G}.save.data.will.got,{read:1,stay:1,hold:1}),1`); await to('magic'); await ev(`${G}.book.open('skills','will'),1`); await sleep(400); const l = await ev(`[...document.querySelectorAll('.page.will li')].map(e=>(e.className+' '+e.innerText).replace(/\\s+/g,' '))`); console.log(l.join('\n')); ok('the page tells what is known and nothing more', l.some(t => t.startsWith('got') && t.includes('Not yet')) && !l.some(t => /Go over|arrow|small map/.test(t))); await ev(`document.querySelector('.page.will ol').scrollIntoView(),1`); await g.shot(`will_${size}_book`); await ev(`${G}.book.close(),1`);
+  await learn(L.call.level); await ev(`(()=>{const w=${G}.save.data.will;w.near=w.haze=1;Object.assign(w.got,{read:1,stay:1,call:1});return 1})()`); await to('magic'); await ev(`${G}.book.open('skills','will'),1`); await sleep(400); const l = await ev(`[...document.querySelectorAll('.page.will li')].map(e=>(e.className+' '+e.innerText).replace(/\\s+/g,' '))`); console.log(l.join('\n')); ok('the page tells what is known, names the next step and nothing beyond', l.some(t => t.startsWith('got') && t.includes('Go over')) && l.some(t => t.startsWith('far') && t.includes('Put a change off')) && !l.some(t => /arrow|small map|longer, go over/i.test(t))); ok('two sealed pages, without a level', l.filter(t => /sealed/.test(t) && /refuse to open/.test(t) && !/\d/.test(t)).length === 2); await ev(`document.querySelector('.page.will ol').scrollIntoView(),1`); await g.shot(`will_${size}_book`); await ev(`${G}.book.close(),1`);
 }
 if (part === 'preview' && await part1('preview')) {
   const hero = l => ev(`['striking','warding','embercraft','frostcraft','shaping','mending'].forEach(id=>${G}.skills.set(id,${l})),1`);
-  await learn(4); await to('magic'); await rest();
+  await learn(L.glimpse.leave); await to('magic'); await rest();
   await until("document.querySelector('#bWill.glimpse')!==null", 9000);
-  await press(B); ok('light hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 5')"));
-  await learn(9); await to('real'); await rest(); await hero(10);
+  await press(B); ok('light hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 4')"));
+  await learn(L.call.level - 1); await to('real'); await rest(); await hero(10);
   await until("document.querySelector('#bBook.glimpse')!==null && document.querySelector('#bWill.glimpse')!==null", 9000);
-  await press(B); ok('dark hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 12')"));
+  await press(B); ok('dark hint', await ev("!__ward.game.will.mode && document.querySelector('#toast').textContent.includes('Will 6')"));
   await press('#bBook'); await sleep(350);
   ok('book hint', await ev("!__ward.game.paused && document.querySelector('#toast').textContent.includes('level 13')"));
   await g.shot('preview_'+size);

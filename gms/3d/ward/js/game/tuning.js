@@ -18,10 +18,11 @@ export const TUNE = {
     heal_swirl: { glimpse: 27, level: 30, fraction: .5 },
     bubble_shield: { glimpse: 37, level: 40 },
   },
-  dayMend: { glimpse: 17, level: 20, range: 4, cooldown: 6 },
+  // page: closed until that page of the book is open (D.pages, js/ui/guide.js). Nothing opens it yet
+  dayMend: { page: 'mending', level: 20, range: 4, cooldown: 6 },
   dayBook: { glimpse: 10, level: 13 },
-  ladder: { glimpse: { leave: 4, call: 9 }, near: 2, haze: 4, early: [75, 110], read: { level: 3, far: [100, 45] }, stay: { level: 5, base: 90, per: 12, most: 480, on: 6, calm: 6 }, hold: { level: 10, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 12, press: 0.9, cool: 45 }, leave: { press: 0.9, calm: 2.5 },
-    sense: { level: 15, far: 5, idle: 2.5, known: 9 }, map: { level: 20, far: [8, 15] }, who: { level: 25 }, firm: { level: 30, most: 2, cool: 15 } },
+  ladder: { glimpse: { leave: 3, call: 4 }, near: 2, haze: 4, early: [75, 110], read: { level: 3, far: [100, 45] }, stay: { level: 4, base: 90, per: 12, most: 480, on: 6, calm: 6 }, hold: { level: 8, from: 40, most: 16, least: 8, give: 4, warn: 9, strength: 0.95, cool: 240 }, call: { level: 6, press: 0.9, cool: 20 }, leave: { press: 0.9, calm: 2.5 },
+    sense: { level: 15, far: 5, idle: 2.5, known: 9 }, map: { level: 20, far: [8, 15] }, who: { level: 25 }, firm: { level: 30, most: 2, cool: 10 } },
   // what a skill brings at certain levels, beside what grows all the time: [level, value], the last one reached counts (js/game/figures.js works them out, the book reads them from there)
   steps: {
     shaping: { reach: [[5, 0.1], [20, 0.2]], edge: [[12, 0.04], [30, 0.08], [55, 0.12], [80, 0.16]] },

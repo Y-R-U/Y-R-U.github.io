@@ -1,7 +1,6 @@
 // The book: skills, spells and inventory. One button opens it, later in daylight too; time stands still while it is open.
 import { SKILLS, TABLE, MAX } from '../game/skills.js';
 import { heroLevel } from '../game/level.js';
-import { routeHint, SITE_LEVEL, DOCKS_LEVEL } from '../game/reach.js';
 import { TUNE } from '../game/tuning.js';
 import { SPELLS, SPELL } from '../spells/defs.js';
 import { illustrate } from './relics.js';
@@ -9,11 +8,12 @@ import { inventory } from './inventory.js';
 import { shopPage } from './shop.js';
 import { SKILL_ICON, BOOK, icon, whole as num } from './icons.js';
 import { GUIDE, unlocks } from './guide.js';
+import { goals, places, isOpen } from './goals.js';
 import { MAGIC, describe } from './magic.js';
 import { now, known, tells, suits } from '../game/figures.js';
 import { NAMES } from '../mobs/names.js';
 const p = d => `<path d="${d}"/>`, ART = {
-  close: p('M6 6l12 12M18 6L6 18'), back: p('M15 5l-7 7 7 7'),
+  lock: p('M6.5 11h11v8.5h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'), close: p('M6 6l12 12M18 6L6 18'), back: p('M15 5l-7 7 7 7'),
 };
 
 export function createBook({ hud, game, spellIcon, onOpen, sound }) {
@@ -34,37 +34,33 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     badge.textContent = 'Lv ' + level;
     badge.setAttribute('aria-label', 'Character level ' + level + '. Show progress');
   }
-  function daylightProgress(level) {
+  function upgrades(level) {
     const rows = [
-      [TUNE.dayBook, 'Read the book', 'Open Skills, Spells and Inventory in daylight.'],
-      [TUNE.dayMend, 'Mend at a distance', `Mending ${SPELL.mend_object.level} · Face a damaged object within ${TUNE.dayMend.range} m.`],
+      [TUNE.dayBook, 'Read the book in daylight', 'Open Skills, Spells and Inventory at any time.'],
       ...Object.entries(TUNE.daySpells).map(([id, rule]) => {
         const spell = SPELL[id];
-        return [rule, 'Prepare ' + spell.name, game.isPrepared(id) ? 'Ready for the dark.' :
-          game.spellKnown(id) && skills.can(spell) ? 'Prepare once under Spells in daylight.' : 'Learn the spell first.'];
+        return [rule, 'Ready for the dark: ' + spell.name, game.isPrepared(id) ? 'Ready.' :
+          game.spellKnown(id) && skills.can(spell) ? 'Ready one under Spells before you go over.' : 'Learn the spell first.'];
       })
     ].filter(([rule]) => level >= rule.glimpse);
     if (!rows.length) return '';
-    return '<h3>Daylight abilities</h3>' + rows.map(([rule, title, detail]) =>
-      `<p><b>${title}</b><br>${level < rule.level ? 'I can sense it. Character level ' + rule.level + ' to use it.<br>' : ''}${detail}</p>`
+    return '<h3>Character upgrades</h3>' + rows.map(([rule, title, detail]) =>
+      `<p><b>${title}</b><br>${level < rule.level ? 'Character level ' + rule.level + '.<br>' : ''}${detail}</p>`
     ).join('');
   }
   function character() {
     const value = score(), level = Math.floor(value / 100), percent = level === MAX ? 100 : value % 100;
     const D = game.save.data;
-    const routes = [
-      ['station', 'Police station', TUNE.next.station], ['unit', 'Garden unit', TUNE.next.unit],
-      ['site', 'Unfinished flats', SITE_LEVEL, 'foreman'], ['docks', 'Shipping docks', DOCKS_LEVEL, 'lord']
-    ].filter(([to,,need,boss]) => !D.places?.[to] && !(boss && D.lairs?.[boss]?.won) && level < need);
+    const routes = places(D, level);
     const weights = [['Striking', 50], ['Higher of Embercraft and Frostcraft', 20], ['Warding', 15], ['Shaping', 10], ['Mending', 5]];
     return `<details class="heroLevel">
       <summary><b>Character level ${level}</b><span>${level === MAX ? 'Maximum' : percent + '% to ' + (level + 1)}</span>
       <i><u style="width:${percent}%"></u></i></summary>
       <div><p>Each full skill level adds its share to your character level.</p>
       ${weights.map(([name,n]) => `<div>${name}<strong>${n}%</strong></div>`).join('')}
-      ${daylightProgress(level)}
+      ${upgrades(level)}
       ${routes.length ? '<h3>Upcoming locations</h3>' : ''}
-      ${routes.map(([to,name]) => `<p><b>${name}</b><br>${routeHint(D, to, level)}</p>`).join('')}</div>
+      ${routes.map(r => `<p><b>${r.name}</b><br>${r.hint}</p>`).join('')}</div>
     </details>`;
   }
   badge.addEventListener('click', () => {
@@ -72,20 +68,21 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   });
   updateBadge();
   const grid = () => `${character()}${game.next?.() ? `<p class="next1"><b>Where next?</b>${game.next()}</p>` : ''}<div class="grid">${SKILLS.map(s => { const l = skills.level(s.id); return `<button type="button" class="tile ${s.id}${skill === s.id ? ' on' : ''}${news[s.id] ? ' new' : ''}" data-skill="${s.id}" aria-label="${s.name}, level ${l}${news[s.id] ? ', something new' : ''}"><s></s><span>${icon(SKILL_ICON[s.id])}</span><b>${l}</b><em>${s.name}</em><u><i style="transform:scaleX(${skills.progress(s.id).toFixed(3)})"></i></u></button>`; }).join('')}</div><p class="total">Combined skill levels ${SKILLS.reduce((a, s) => a + skills.level(s.id), 0)}</p>
-    <section class="skillRoad"><h3>Next upgrades</h3>${SKILLS.map(s=>({s,goal:unlocks(s.id).find(u=>!u.stuck&&u.level>skills.level(s.id))}))
-      .filter(o=>o.goal).sort((a,b)=>(a.goal.level-skills.level(a.s.id))-(b.goal.level-skills.level(b.s.id))).slice(0,3)
-      .map(({s,goal})=>`<button class="${s.id}" data-skill="${s.id}"><span>${s.name} ${goal.level}</span> ${goal.spell?MAGIC[goal.spell][0]:goal.text}</button>`).join('')}</section>`;
+    <section class="skillRoad"><h3>Working towards</h3>${goals({ D: game.save.data, skills, will: game.will, record: game.record }).map(g => {
+      const row = `<span>${g.label}</span><em>${g.text}</em>`;
+      return g.skill ? `<button type="button" class="${g.skill}" data-goal="${g.id}" data-skill="${g.skill}">${row}</button>` : g.level ? `<button type="button" data-goal="${g.id}" data-hero>${row}</button>` : `<div data-goal="${g.id}">${row}</div>`;
+    }).join('')}</section>`;
   // what it is worth now, in figures, what the next level adds, and what comes after that
   function worth(id, l, list) {
     const own = SPELLS.filter(d => d.skill === id && skills.can(d) && game.spellKnown(d.id)), w = game.will, o = { spells: own, gear: game.bag.stats, will: { stay: w.has('stay'), hold: w.has('hold'), call: w.has('call'), firm: w.has('firm') }, met: game.record.kinds }, a = now(skills.level, id, o), z = l < MAX ? now(q => q === id ? l + 1 : skills.level(q), id, o) : a;
     const next = list.find(u => u.level > l && !u.stuck), R = game.record, s = suits(skills.level, id, NAMES, R.kinds, R.seen || {}), beasts = id === 'beastlore' ? Object.keys(NAMES).map(k => [NAMES[k], tells(skills.level, k, known(skills.level, k, R.kinds, R.seen || {}))]).filter(q => q[1]) : [];
-    return `<dl class="now"><h4>Current bonuses</h4>${a.map(([t, v], i) => `<div><dt>${t}</dt><dd>${v}${z[i]?.[1] !== v ? ` <i>→ ${z[i][1]}</i>` : ''}</dd></div>`).join('')}${s ? `<p>${s.good.length ? `Good against: <b>${s.good.join(', ')}</b>. ` : ''}${s.bad.length ? `Wasted on: ${s.bad.join(', ')}` : ''}</p>` : ''}${beasts.map(([n, t]) => `<p><b>${n}</b>: ${t}</p>`).join('')}${a.some(([, v], i) => z[i]?.[1] !== v) ? `<p>In green: at level ${l + 1}</p>` : ''}${next ? `<p>Next, at ${next.level}: <b>${next.text}</b></p>` : id === 'will' && list.some(u => u.level > l) ? `<p>Next, at ${list.find(u => u.level > l).level}: <b>something new</b></p>` : ''}</dl>`;
+    return `<dl class="now"><h4>Current bonuses</h4>${a.map(([t, v], i) => `<div><dt>${t}</dt><dd>${v}${z[i]?.[1] !== v ? ` <i>→ ${z[i][1]}</i>` : ''}</dd></div>`).join('')}${s ? `<p>${s.good.length ? `Good against: <b>${s.good.join(', ')}</b>. ` : ''}${s.bad.length ? `Wasted on: ${s.bad.join(', ')}` : ''}</p>` : ''}${beasts.map(([n, t]) => `<p><b>${n}</b>: ${t}</p>`).join('')}${a.some(([, v], i) => z[i]?.[1] !== v) ? `<p>In green: at level ${l + 1}</p>` : ''}${next ? `<p>Next, at ${next.level}: <b>${next.text}</b></p>` : id === 'will' && w.goal ? `<p>Next, at ${w.goal.level}: <b>${w.goal.text}</b></p>` : ''}</dl>`;
   }
   function page(id) {
-    const s = SKILLS.find(q => q.id === id), g = GUIDE[id], l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0, list = [...unlocks(id), ...(id === 'will' ? game.will.pages() : [])].sort((a, b) => a.level - b.level);
+    const s = SKILLS.find(q => q.id === id), g = GUIDE[id], D = game.save.data, l = skills.level(id), x = skills.xp(id), next = l < MAX ? TABLE[l + 1] - x : 0, list = [...unlocks(id).filter(u => !u.sealed || !isOpen(D, id)), ...(id === 'will' ? game.will.pages() : [])].sort((a, b) => a.level - b.level);
     return `<article class="page ${id}"><header><button type="button" class="back" data-back aria-label="Back to all skills">${icon(ART.back)}</button><span class="big">${icon(SKILL_ICON[id])}</span><div><h3>${s.name}</h3><p>${g.line}</p></div><strong>${l}</strong></header>
       <div class="bar"><i style="transform:scaleX(${skills.progress(id).toFixed(3)})"></i><span>${next ? `${num(Math.ceil(next))} to level ${l + 1}` : 'There is no more. Go outside'}</span></div><p class="does">${g.does} <small>${g.grows}</small></p>${worth(id, l, list)}
-      <ol>${list.map(u => `<li class="${u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.spell?`<button class="detailLink" data-spell="${u.spell}">${u.text} ›<small>${MAGIC[u.spell][0]}</small></button>`:u.text}${!u.spell && u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span>${u.id === 'sense' || u.id === 'map' ? `<button type="button" class="put" data-put="${u.id}" aria-pressed="${game.will.shows(u.id)}">${game.will.shows(u.id) ? 'Put away' : 'Bring out'}</button>` : ''}</div></li>`).join('')}</ol></article>`;
+      <ol>${list.map(u => `<li class="${u.sealed ? 'far sealed' : u.level <= l && !u.stuck ? 'got' : 'far'}"><b>${u.sealed ? icon(ART.lock) : u.level}</b><div>${u.spell && spellIcon(u.spell) ? `<span class="si">${spellIcon(u.spell)}</span>` : ''}<span>${u.spell?`<button class="detailLink" data-spell="${u.spell}">${u.text} ›<small>${MAGIC[u.spell][0]}</small></button>`:u.text}${!u.spell && u.more && u.level <= l ? `<small>${u.more}</small>` : ''}</span>${u.id === 'sense' || u.id === 'map' ? `<button type="button" class="put" data-put="${u.id}" aria-pressed="${game.will.shows(u.id)}">${game.will.shows(u.id) ? 'Put away' : 'Bring out'}</button>` : ''}</div></li>`).join('')}</ol></article>`;
   }
   const intro = () => `<article class="page idle"><h3>Skills guide</h3><p class="does">Choose a skill to see bonuses and unlocks.</p>${SKILLS.map(s=>`<button class="${s.id}" data-skill="${s.id}"><b>${s.name}</b> ${GUIDE[s.id].line}</button>`).join('')}</article>`;
   const usable = d => skills.can(d) && game.spellKnown(d.id);
@@ -93,19 +90,19 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   const requirement = d => skills.can(d) ? missing(d.id) : school(d)+' '+d.level;
   const sockets = () => game.fight.slots.map((id,i) => !game.slotKnown(i) ? '' :
     `<button type="button" class="sl ${SPELL[id].skill}${i===slot?' on':''}" data-slot="${i}" aria-label="Button ${i+1}: ${SPELL[id].name}">${spellIcon(id)}<b>${i+1}</b></button>`).join('');
-  function daylightSpells() {
+  function readySpells() {
     const real = game.stage?.twin.world === 'real';
     const rows = Object.entries(TUNE.daySpells).map(([id, rule]) => {
       const armed = game.isPrepared(id), d = SPELL[id];
       if (score() < rule.glimpse * 100 || !real && !armed) return '';
       const ready = game.canPrepare(id);
       const action = !ready ? score() < rule.level * 100 ? 'Level ' + rule.level : 'Learn spell'
-        : armed ? real ? 'Ready ✓' : 'Ready' : 'Prepare';
+        : armed ? real ? 'Ready ✓' : 'Ready' : 'Get ready';
       const effect = id === 'heal_swirl' ? `Heal at ${rule.fraction*100}% health or less` : 'Shield when combat begins';
       return `<button type="button" class="${d.skill}" data-prepare="${id}" aria-pressed="${armed}" ${!real || !ready ? 'disabled' : ''}>
         <i>${spellIcon(id)}</i><span>${d.name}<small>${effect}</small></span><b>${action}</b></button>`;
     }).join('');
-    return rows ? `<section class="daySpells"><h3>Daylight spells</h3><p>${real ? 'Prepare once for the dark. Tap again to cancel.' : 'Prepared in daylight.'} Each casts once when ready, without taking a slot.</p>${rows}</section>` : '';
+    return rows ? `<section class="daySpells"><h3>Ready for the dark</h3><p>${real ? 'Choose what to take with you. Tap again to cancel. ' : ''}Each casts itself once over there, without taking a slot.</p>${rows}</section>` : '';
   }
   function spells() {
     if (!game.slotKnown(slot)) slot=game.fight.slots.findIndex((_,i)=>game.slotKnown(i));
@@ -119,7 +116,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     const ready=SPELLS.filter(usable), locked=SPELLS.filter(d=>!usable(d));
     return `<div class="spellRack"><div class="slots">${sockets()}</div>
       <div>${current?`<button data-spell="${current.id}">Slot ${slot+1} · ${current.name}</button>`:'No spell slots unlocked yet'}<p>Tap a spell to see its effects.</p></div></div>
-      ${daylightSpells()}
+      ${readySpells()}
       ${ready.length?`<h3>Learned <small>${ready.length} / ${SPELLS.length}</small></h3><div class="spells">${entries(ready)}</div>`:''}
       ${locked.length?`<h3>To unlock</h3><div class="spells">${entries(locked)}</div>`:''}`;
   }
@@ -127,7 +124,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
     const d=SPELL[id], ready=usable(d), [kind,how,tip]=MAGIC[id];
     const info=describe(d,skills,game.bag.stats);
     const day=TUNE.dayMend;
-    const daylight=id==='mend_object' && score()>=day.glimpse*100
+    const daylight=id==='mend_object' && isOpen(game.save.data,day.page)
       ? `<p><strong>Daylight · Character ${day.level} + Mending ${d.level}</strong><br>Face a broken object up to ${day.range} m away and tap Mend. No slot needed. Wait ${day.cooldown} seconds between repairs. Up close, use Tidy up.</p>` : '';
     const modal=document.createElement('div');
     modal.className='inspect magicGlass '+d.skill;
@@ -191,7 +188,7 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   };
   root.addEventListener('click', e => {
     const q = e.target.closest('button'); if (!q) return; const d = q.dataset; let s = 'tick';
-    if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = null; } else if (d.skill) { skill = d.skill; } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
+    if ('close' in d) return api.close(); if (d.tab) { tab = d.tab; skill = null; } else if (d.skill) { skill = d.skill; } else if ('hero' in d) { const h = root.querySelector('.heroLevel'); h.open = true; h.scrollIntoView({ block: 'start' }); return sound('ui:tick'); } else if (d.put) game.will.toggle(d.put); else if ('back' in d) skill = null; else if (d.slot) slot = +d.slot;
     else if (d.prepare) {
       if (game.prepare(d.prepare)) {
         sound('ui:set'); draw(true);

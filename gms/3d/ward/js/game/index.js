@@ -143,7 +143,7 @@ export function createGame({ toast, quality, rig, player, input, hud, surface, s
     if (!stage || busy || paused || story() || twin.switching || twin.world !== 'real' || player.hold ||
         holding || game.faint.on || game.after.busy || game.talking?.() || D.clock < (D.mendReady || 0)) return null;
     const level = Math.round(heroLevel(skills.level)*100)/100;
-    if (level < daylight.glimpse) return null;
+    if (!D.pages?.[daylight.page]) return null;
     const p = player.pos, yaw = rig.view === 'first' ? rig.yaw : player.heading - Math.PI;
     let target = null, best = Infinity;
     for (const e of twin.sim.list()) {

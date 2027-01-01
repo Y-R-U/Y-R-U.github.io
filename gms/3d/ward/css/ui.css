@@ -192,8 +192,10 @@
   #book .tradeSheet .lootActions { grid-column:2;grid-row:3; margin:0; }
   #book .spellRack { display:flex; justify-content:center; gap:18px; }
 }
-#book .skillRoad { padding:12px; margin-top:8px; background:#080f2085; border:1px solid #96b0e12e; border-radius:12px; }
-#book .skillRoad:not(:has(button)) { display:none; }
+#book .skillRoad { --c:#ffdd9a; padding:12px; margin-top:8px; background:#080f2085; border:1px solid #96b0e12e; border-radius:12px; }
+#book .skillRoad em { font-style:normal; } #book .skillRoad div { display:grid; align-items:center; grid-template-columns:38% 1fr; gap:6px; min-height:44px; font:500 12px/1.3 system-ui; color:#e7e8f9; }
+#book .skillRoad [data-goal=sealed] { color:#a9aec8; } #book .skillRoad [data-goal=sealed] span { color:#a9aec8; }
+#book .page li.sealed { border-style:dashed; } #book .page li.sealed b svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; }
 #book .skillRoad h3, #book .page.idle h3 { color:#ffdd9a; font:600 18px Georgia,serif; margin-bottom:5px; }
 #hud #book .skillRoad button,#hud #book .page.idle button { display:grid; align-items:center; grid-template-columns:38% 1fr; width:100%;gap:6px; min-height:44px; text-align:left; font:500 12px/1.3 system-ui; color:#e7e8f9; border-bottom:1px solid #a2b5db29; }
 #hud #book .skillRoad button:last-child,#hud #book .page.idle button:last-child { border:none; }

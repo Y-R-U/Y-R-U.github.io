@@ -1,4 +1,4 @@
-// Numbers and words that jump out of a fight, and experience that flies off to the book. Daylight mending uses the same pool.
+// Numbers and words that jump out of a fight, and experience that flies off to the book.
 import { land } from '../engine/land.js';
 import * as THREE from 'three';
 import { SKILL_ICON, icon } from './icons.js';

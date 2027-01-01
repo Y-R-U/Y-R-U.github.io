@@ -2,13 +2,13 @@
 //   will.has(step)      will.mode: what the button would do now, null | 'hold' | 'call' | 'leave'      will.press(true | false), will.tap()
 import { TUNE } from './tuning.js';
 import { staying } from './figures.js';
-const L = TUNE.ladder; export const STEPS = ['read', 'stay', 'hold', 'call', 'sense', 'map', 'who', 'firm'];
+const L = TUNE.ladder; export const STEPS = ['read', 'stay', 'call', 'hold', 'sense', 'map', 'who', 'firm'];
 const OLD = { read: 5, hold: 10, call: 14, leave: 18 };      // what a save from before the ladder had earned
 const SAY = { near: 'New: you will feel the next one coming. Your ears go first', read: 'New: a small moon. The fuller, the sooner things change', stay: 'New: you may stay longer now, and there is a button for going back', hold: 'New button, on the other side: Not yet. Lean on it', call: 'New button, on the other side: Go over. Why wait to be asked',
   sense: 'New: a small arrow, now and then. It means well', map: 'New: a small map. It draws itself', who: 'New: the map has learnt to count teeth', firm: 'New: Not yet holds twice as long. So do you' };
 const PAGE = { read: ['A small moon', 'Fills up as a change gets near. Very punctual'], stay: ['Staying longer', 'You have enough of a grip to stay when things go quiet. Walk on and you will find others. When you have had enough: the patch of daylight, or hold Go back. Not while somebody is talking to you with their teeth'], hold: ['Not yet', 'Hold it to put things off. They come back sooner, and they have been thinking about it'], call: ['Go over', 'Go back, but dark. Hold it to come over whenever it suits you. We are always in'],
   sense: ['A sense of direction', 'A small arrow at the edge: ways over, doors, fires you have sat at, and people best left asleep'], map: ['A small map', 'Squares mark doors. A red triangle with an exclamation mark means a dangerous camp. The map folds away in a fight.'], who: ['Teeth on the map', 'Whoever is about, in red'], firm: ['A firmer grip', 'Not yet holds twice as long, and Go over hardly needs a rest'] };
-const SHUT = 'These pages refuse to open';
+const LATER = 'Something new', TEASE = { read: 'A way to tell when a change is near', stay: 'Stay longer in the dark, and go back when you like', call: 'Go over to the dark whenever you like', hold: 'Put a change off for a while', sense: 'Arrows towards what is worth knowing', map: 'A small map in the corner', who: 'Creatures on the small map', firm: 'Hold a change off for longer, go over more often' };
 export const LABEL = { hold: 'Not yet', call: 'Go over', leave: 'Go back' };
 
 export function createWill({ save, skills, episode, thin, player, fight, ui, story, sound, book, talking, waiting }) {
@@ -47,7 +47,9 @@ export function createWill({ save, skills, episode, thin, player, fight, ui, sto
     get busy() { return going || !!act && act !== 'hold'; },
     // how far the world gives way under the thumb
     get pull() { return act === 'hold' ? 0.16 : act ? 0.6 * k ** 1.4 : 0; },
-    pages: () => [...(W.near ? [{ level: 1, text: 'You notice when a change is near', more: 'Your ears go first' }] : []), ...(W.haze ? [{ level: 1, text: 'Thin places', more: 'Where the air trembles. Stand in it and see' }] : []), ...STEPS.map(s => has(s) ? { level: Math.min(L[s].level, skills.level('will')), text: PAGE[s][0], more: PAGE[s][1], id: s } : { level: L[s].level, text: SHUT, stuck: true })],
+    // the next step, in words; before thin places there is nothing to say about it
+    get goal() { const s = W.haze && STEPS.find(q => !has(q)); return s ? { id: s, level: L[s].level, text: TEASE[s] } : null; },
+    pages: () => [...(W.near ? [{ level: 1, text: 'You notice when a change is near', more: 'Your ears go first' }] : []), ...(W.haze ? [{ level: 1, text: 'Thin places', more: 'Where the air trembles. Stand in it and see' }] : []), ...STEPS.map(s => has(s) ? { level: Math.min(L[s].level, skills.level('will')), text: PAGE[s][0], more: PAGE[s][1], id: s } : { level: L[s].level, text: api.goal?.id === s ? TEASE[s] : LATER, stuck: true })],
     // the arrow and the map can be put away
     shows: s => has(s) && !(W.off || {})[s], toggle(s) { const o = W.off ||= {}; if (o[s]) delete o[s]; else o[s] = 1; save.write(); },
     press(on) { if (!on) return letGo(); if (preview) { ui.glimpse(hints[preview]); return false; } if (act || !mode) return false; if (mode === 'hold' && !episode.keep(true)) return false; act = mode; k = 0; sound('target'); return true; },
