@@ -3,7 +3,8 @@ import { nativeDpr } from './settings.js';
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 
-export function createHud({ settings: S, act, supports, builtLevel, stats }) {
+export function createHud({ settings: S, act, supports, builtLevel, stats, onPanel }) {
+  shortcutHints();
   const btn = { view: $('#bView'), autorun: $('#bRun'), fullscreen: $('#bFull'), settings: $('#bCog') };
   if ($('#bSprint')) btn.sprint = $('#bSprint');
   const stick = $('#stick'), knob = $('#knob'), panel = $('#panel'), toastEl = $('#toast'), fps = $('#fps');
@@ -80,7 +81,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
   if (matchMedia('(any-pointer: fine)').matches || !matchMedia('(any-pointer: coarse)').matches) {
     seg('Mouse look', bool, () => S.raw.mouseLook, v => S.setPref('mouseLook', v), 'mouseLook');
     const help = document.createElement('p'); help.className = 'note';
-    help.textContent = 'With mouse look on, click to start looking, then click to attack. Esc frees the mouse. 1–4 cast spells, Z shields, Space attacks and I opens Inventory.';
+    help.textContent = 'Click to look, then click to attack. Esc frees the mouse. H shows shortcuts. K skills · L level · M spells · I inventory · B book · G light/dark (hold to resist) · E interact · 1–4 cast · Z shield · Space attack · C dodge · Q/X target · T run · P settings.';
     body.append(help);
   }
   range('Look sensitivity', 'sens', 30, 250, () => Math.round(S.raw.sens * 100), v => S.setPref('sens', v / 100), v => `${v}%`);
@@ -90,7 +91,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
   $('#bReload').addEventListener('click', () => { const u = new URL(location.href); u.searchParams.delete('quality'); location.replace(u); if (u.href === location.href) location.reload(); });
   $('#bReset').addEventListener('click', () => S.reset());
   $('#bClose').addEventListener('click', () => openPanel(false));
-  function openPanel(v = panel.hidden) { panel.hidden = !v; btn.settings.setAttribute('aria-pressed', v); if (v) { refresh(); panel.scrollTop = 0; } }
+  function openPanel(v = panel.hidden) { if (v === !panel.hidden) return; panel.hidden = !v; onPanel?.(v); btn.settings.setAttribute('aria-pressed', v); if (v) { refresh(); panel.scrollTop = 0; } }
   S.onChange(refresh); refresh();
 
   setInterval(() => {
@@ -101,7 +102,7 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     fps.textContent = `${s.fps.toFixed(0)} fps  ${s.ms.toFixed(1)} ms  worst ${s.worst.toFixed(1)}\n${s.calls} draws  ${(s.triangles / 1000).toFixed(1)}k tris\n${s.width} × ${s.height}\n${soundReadout()}`;
   }, 250);
 
-  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast(S.raw.mouseLook ? 'Click to look, Esc to release, 1–4 spells, Z shield' : 'WASD to walk, drag to look, V for view, R auto-move, Shift to run, F full screen', 7000); }
+  if (!matchMedia('(any-pointer: coarse)').matches) { root.classList.add('mouse'); toast(S.raw.mouseLook ? 'Click to look · H for shortcuts · G light/dark · K skills · Esc releases' : 'WASD to walk, drag to look, V for view, R auto-move, Shift to run, F full screen', 7000); }
 
   function homePos() {
     if (!home) { const t = stick.style.transform; stick.style.transform = 'none'; const r = stick.getBoundingClientRect(); stick.style.transform = t; home = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -122,4 +123,41 @@ export function createHud({ settings: S, act, supports, builtLevel, stats }) {
     setSprint(v) { btn.sprint?.setAttribute('aria-pressed', v); },
     setAutorun(v) { btn.autorun.setAttribute('aria-pressed', v); },
   };
+}
+
+// Hover when the cursor is free, or press H to see the same keys during mouse look.
+function shortcutHints() {
+  const hud = $('#hud'), layer = document.createElement('div');
+  layer.id = 'shortcutHints'; layer.setAttribute('aria-hidden', 'true'); document.body.append(layer);
+  const keys = { bView: 'V', bRun: 'R', bSprint: 'T', bCog: 'P', bClose: 'P', bFull: 'F',
+    bUse: 'E', bAside: 'F', bMore: 'Y', bWill: 'G', bHit: 'Space', heroBadge: 'L', bBook: 'B' };
+  const tabs = { skills: 'K', spells: 'M', pockets: 'I' };
+  let timer, hovered;
+  function clear() { clearTimeout(timer); timer = 0; layer.replaceChildren(); hovered = null; }
+  function show(b, all) {
+    if (!b || b.closest('[hidden],.locked') || !b.getClientRects().length) return;
+    const key = keys[b.id] || tabs[b.dataset.tab] || (b.hasAttribute('data-close') ? 'B' : b.getAttribute('aria-keyshortcuts'));
+    if (!key || b.id === 'bFull' && $('#bAside:not([hidden])')) return;
+    const tag = document.createElement('kbd'), r = b.getBoundingClientRect();
+    tag.textContent = b.id === 'bBook' ? (all ? 'B / K' : 'B Book · K Skills') : b.id === 'bWill' && b.dataset.mode === 'hold' ? 'Hold G' : key.replace(' ', ' / ');
+    layer.append(tag);
+    tag.style.left = Math.max(5, Math.min(innerWidth - tag.offsetWidth - 5, r.left + (r.width - tag.offsetWidth) / 2)) + 'px';
+    tag.style.top = (all ? r.bottom - 12 : r.top > 32 ? r.top - 29 : r.bottom + 4) + 'px';
+    if (!timer) timer = setTimeout(clear, all ? 3000 : 1800);
+  }
+  hud.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse' || document.pointerLockElement) return;
+    const b = e.target.closest('button');
+    if (!b || b === hovered) return;
+    clear(); hovered = b; show(b, false);
+  });
+  hud.addEventListener('pointerout', e => { if (hovered && !hovered.contains(e.relatedTarget)) clear(); });
+  addEventListener('keydown', e => {
+    if (e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target.isContentEditable || e.target.closest?.('input, textarea, select')) return;
+    clear();
+    if (e.code !== 'KeyH' || !$('#panel').hidden) return;
+    const book = $('#book:not([hidden])');
+    for (const b of (book || hud).querySelectorAll(book ? 'nav button' : 'button')) show(b, true);
+  });
+  for (const event of ['blur','resize','pointerdown']) addEventListener(event, clear);
 }

@@ -106,11 +106,14 @@ export function createInput(surface, { isThird, onStick, onAction, mouseLook = (
     if (e.pointerType !== 'mouse' || e.button !== 0 || !mouseLook()) return;
     e.stopImmediatePropagation();
     if (locked() || fallback) { onFire?.(); return; }
-    if (pending) return;
+    capture();
+  }, true);
+  function capture() {
+    if (pending || locked() || !mouseLook()) return;
     pending = true;
     if (!surface.requestPointerLock) return denied();
     try { surface.requestPointerLock()?.catch(denied); } catch { denied(); }
-  }, true);
+  }
   addEventListener('blur', unlock);
   addEventListener('keydown', e => { if (e.code === 'Escape') unlock(); });
   surface.addEventListener('pointerdown', down);
@@ -130,9 +133,13 @@ export function createInput(surface, { isThird, onStick, onAction, mouseLook = (
   addEventListener('blur', releaseAll); addEventListener('pagehide', releaseAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
-  const ACT = { KeyV: 'view', KeyF: 'fullscreen', KeyR: 'autorun', Escape: 'close' };
+  const ACT = { KeyV: 'view', KeyF: 'fullscreen', KeyR: 'autorun', KeyT: 'sprint', KeyP: 'settings', Escape: 'close' };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || !ours(e)) return;
+    if (e.code !== 'Escape' && (e.target.isContentEditable || e.target.closest?.('input, textarea, select'))) return;
+    if (e.code !== 'Escape' && (document.querySelector('#book:not([hidden])') ||
+      e.code !== 'KeyP' && document.querySelector('#panel:not([hidden])'))) return;
+    if (e.code === 'KeyF' && document.querySelector('#bAside:not([hidden])')) return;
     if (ACT[e.code]) { if (!e.repeat) onAction(ACT[e.code]); return; }
     if (e.target.closest?.('#panel')) return;
     if (/^(Arrow|Key[WASD]$|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
@@ -162,6 +169,8 @@ export function createInput(surface, { isThird, onStick, onAction, mouseLook = (
     takeLook() { if ((locked() || fallback) && !mouseLook()) unlock(); const r = { x: lookX, y: lookY }; lookX = lookY = 0; return r; },
     takeZoom() { const z = zoom; zoom = 0; return z; },
     viewChanged() { if (!isThird()) endPair(); showStick(); },
+    get looking() { return locked() || fallback; },
+    capture,
     releaseAll() { unlock(); releaseAll(); },
     get pinching() { return !!pair?.pinch; },
     debug: () => ({ roles: [...ptrs.values()].map(p => p.role), pinch: !!pair?.pinch, pending: !!pair && !pair.pinch, keys: [...keys] }),

@@ -64,7 +64,11 @@ async function start() {
     place: stage?.place.id, cut: stage?.cutaway.state(), view: rig.view, blend: rig.blend, zoom: rig.zoom, dist: rig.dist });
 
   rig = createCamera({ w: 9, d: 9, h: 4, wall: 0.2 }, EYE_HEIGHT); camera = rig.camera; const forge = createForge(renderer, camera);
-  hud = createHud({ settings, act, supports, builtLevel: quality, stats });
+  let lookingBeforeSettings = false;
+  hud = createHud({ settings, act, supports, builtLevel: quality, stats, onPanel(open) {
+    if (open) { lookingBeforeSettings = input.looking; input.releaseAll(); }
+    else if (lookingBeforeSettings) { lookingBeforeSettings = false; input.capture(); }
+  } });
   input = createInput(surface, {
     mouseLook: () => settings.raw.mouseLook && !travelling && !game.paused && !game.busy && !player.hold && document.getElementById('panel').hidden,
     lockError: () => hud.toast('Mouse look limited to the game window. Esc to release.'),

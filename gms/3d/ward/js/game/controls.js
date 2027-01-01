@@ -53,6 +53,7 @@ export function createControls({ toast, hud, on, look }) {
     ways.replaceChildren();
     ways.hidden = !list;
     if (!list) return;
+    on.choosing?.();
     ways.classList.toggle('many', list.length > 3);
     ways.classList.toggle('routes', list.some(q => q.locked));
     list.forEach((q, i) => {
@@ -126,7 +127,6 @@ export function createControls({ toast, hud, on, look }) {
     slots(ids) { ids.forEach((id, i) => { const b = slots[i], d = SPELL[id]; b.className = 'fb sp ' + d.skill + (locks(SLOT[i]) ? '' : ' locked'); b.querySelector('svg').innerHTML = ICON[d.icon] || ''; b.setAttribute('aria-label', d.name); b.dataset.id = id;
       b.dataset.key = String(i + 1);
       b.setAttribute('aria-keyshortcuts', b.dataset.key + (id === 'bubble_shield' ? ' Z' : ''));
-      b.title = d.name + ' (' + b.dataset.key + (id === 'bubble_shield' ? ' or Z' : '') + ')';
     }); },
     // null, { text, hold, k 0..1 }
     offer(m) { if (!ways.hidden && other.hidden && !stays && (!m?.doors && !m?.lockedOnly || m?.door !== mode?.door || m?.barred?.[0] !== mode?.barred?.[0])) openWays(null); if (m?.text !== mode?.text || !m !== !mode || m?.id !== mode?.id && !m.hold) { use.hidden = !m; if (m) { use.querySelector('span').textContent = m.text; use.firstElementChild.innerHTML = ICON[m.icon || (m.foe ? 'sword' : m.hold ? 'broom' : 'door')]; use.setAttribute('aria-label', m.text); } else if (holding && !mode?.id) { holding = false; on.hold(false); } } mode = m; if (m) set('use', use.lastElementChild.firstElementChild, 'strokeDashoffset', String(100 - Math.round((m.k || 0) * 100))); offerMore(); },

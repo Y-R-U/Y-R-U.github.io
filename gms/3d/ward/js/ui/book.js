@@ -208,9 +208,17 @@ export function createBook({ hud, game, spellIcon, onOpen, sound }) {
   // the page behind must not see these fingers, or it would stop the list from scrolling
   for (const t of ['touchmove', 'pointerdown', 'wheel']) root.addEventListener(t, e => e.stopPropagation(), { passive: true });
   { let id = null; b.addEventListener('pointerdown', e => { id = e.pointerId; }); b.addEventListener('pointerup', e => { if (id === e.pointerId) { id = null; api.isOpen ? api.close() : api.open(); } }); b.addEventListener('pointercancel', () => { id = null; }); b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); b.addEventListener('click', e => { if (e.detail === 0) api.isOpen ? api.close() : api.open(); }); }
-  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.code === 'KeyI' && !b.hidden && !e.target.closest?.('input, textarea, select, [contenteditable=true]')) {
-      if (api.isOpen && tab === 'pockets') api.close();
-      else api.open('pockets');
-    } else if (e.code === 'KeyB' && !b.hidden) api.isOpen ? api.close() : api.open(); else if (e.code === 'Escape' && api.isOpen && !pack.dismiss()) api.close(); });
+  const pages = { KeyK: 'skills', KeyM: 'spells', KeyI: 'pockets', KeyL: 'skills' };
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !document.getElementById('panel').hidden ||
+        e.target.isContentEditable || e.target.closest?.('input, textarea, select')) return;
+    if (e.code === 'Escape' && api.isOpen) { if (!pack.dismiss()) api.close(); return; }
+    const page = pages[e.code];
+    if (b.hidden || (!page && e.code !== 'KeyB')) return;
+    e.preventDefault();
+    const level = e.code === 'KeyL';
+    if (api.isOpen && (!page || page === tab && (!level || root.querySelector('.heroLevel')?.open))) return api.close();
+    if (api.open(page) && level) root.querySelector('.heroLevel').open = true;
+  });
   return api;
 }
