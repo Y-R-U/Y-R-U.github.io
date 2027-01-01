@@ -1,6 +1,6 @@
 # Tidebreak combat timings
 
-Run `node simulate.mjs` here to replay the lane and upgrade comparisons. The browser and simulation use the same combat code. The simulation skips rendering and sound. These are scripted game times at 60 Hz, from deployment to the killing hit, excluding pauses and the result animation. They measure game balance, not phone performance or human win rates.
+Run `node simulate.mjs` here to replay the lane and upgrade comparisons. The browser and simulation use the same combat code. The simulation skips rendering and sound. These are scripted game times at 60 Hz, from deployment to the killing hit, excluding pauses and the result animation. These timings exclude rendering delays and cannot predict human win rates.
 
 ## First attempt
 
@@ -8,29 +8,29 @@ The King enters at 27.9 seconds. On these routes the guard clears and the first 
 
 | Gate pattern | Seconds | Result |
 | --- | ---: | --- |
-| L | 47.6 | King has 10,561 of 11,800 HP left |
-| LLLR | 44.4 | King has 7,005 HP left |
-| LR | 44.4 | King has 4,718 HP left |
-| RL | 44.7 | Win with 39 HP |
-| RRRL | 46.4 | King has 99 HP left |
-| R | 43.4 | King has 9,561 HP left |
-| LLRLRRLLRLRLRRLR | 43.9 | Win with 90 HP |
+| L | 46.35 | 5,394 boss HP left |
+| LLLR | 43.43 | 2,331 boss HP left |
+| LR | 43.02 | Win with 14 HP |
+| RL | 46.35 | 966 boss HP left |
+| RRRL | 45.73 | Win with 15 HP |
+| R | 43.43 | 5,160 boss HP left |
+| LLRLRRRLLLRLRRLR | 43.70 | Win with 64 HP |
 
-Alternating from the right takes Guard, Emberwing and the Sun cannon. Alternating from the left misses all three. In the original release the mixed route LLLLLRRRLLRLRRLLRLLLRLLRLLRLRL beat stages 1–11 with no upgrades.
+Alternating from the left takes the Repeater but skips Guard. Starting on the right does the reverse. The last route takes both. Starting at stage 2 it also grabs the Motorbike, and at stage 3 it adds the Sun cannon. Before each unlock, ordinary recruitment and power gates fill those slots.
 
 ## What the first 345 coins buy
 
-Stage 2 on the short course has 26,600 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
+Stage 2 on the short course has 13,600 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
 
 | Squad / HP / Power | Total spent | Seconds | Result |
 | --- | ---: | ---: | --- |
-| 0 / 0 / 0 | 0 | 47.6 | 10,627 boss HP left |
-| 1 / 1 / 1 | 120 | 48.6 | 3,628 boss HP left |
-| 3 / 0 / 0 | 210 | 47.6 | 5,303 boss HP left |
-| 0 / 3 / 0 | 210 | 50.7 | 6,894 boss HP left |
-| 0 / 0 / 3 | 210 | 47.6 | 1,343 boss HP left |
-| 2 / 1 / 2 | 260 | 47.3 | Win with 33 HP |
-| 1 / 1 / 3 | 290 | 46.8 | Win with 45 HP |
+| 0 / 0 / 0 | 0 | 46.35 | 5,268 boss HP left |
+| 1 / 1 / 1 | 120 | 47.38 | 1,739 boss HP left |
+| 3 / 0 / 0 | 210 | 46.35 | 2,490 boss HP left |
+| 0 / 3 / 0 | 210 | 49.47 | 3,241 boss HP left |
+| 0 / 0 / 3 | 210 | 46.35 | 643 boss HP left |
+| 2 / 1 / 2 | 260 | 46.08 | Win with 32 HP |
+| 1 / 1 / 3 | 290 | 45.57 | Win with 44 HP |
 
 Each Power purchase adds 0.5 starting power and increases normal gold gate values by 15% of their original value. Squad still adds one soldier and HP still adds 25. Boss health depends on stage and course length, independent of purchases.
 
@@ -40,23 +40,25 @@ Use the last route in the first table. On the long course append LLLRRLLLRRRLRR.
 
 | Stage | Squad / HP / Power | Cumulative cost | Seconds | HP left | Coins earned this run |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 1 | 0 / 0 / 0 | 0 | 43.9 | 90 | 345 |
-| 2 | 2 / 1 / 2 | 260 | 47.3 | 33 | 390 |
-| 3 | 3 / 2 / 3 | 530 | 48.0 | 42 | 435 |
-| 4 | 3 / 3 / 4 | 760 | 76.7 | 15 | 770 |
-| 5 | 4 / 4 / 5 | 1,180 | 77.4 | 24 | 815 |
-| 6 | 5 / 5 / 6 | 1,690 | 78.0 | 33 | 860 |
-| 7 | 6 / 6 / 7 | 2,290 | 78.9 | 37 | 905 |
-| 8 | 7 / 7 / 8 | 2,980 | 79.7 | 42 | 950 |
-| 9 | 8 / 8 / 9 | 3,760 | 80.4 | 51 | 995 |
-| 10 | 9 / 9 / 10 | 4,630 | 81.4 | 51 | 1,040 |
-| 11 | 9 / 9 / 10 | 4,630 | 76.5 | 113 | 1,085 |
-| 12 | 9 / 9 / 10 | 4,630 | 71.6 | 180 | 1,130 |
-| 13 | 9 / 9 / 10 | 4,630 | 66.8 | 247 | 1,175 |
-| 14 | 9 / 9 / 10 | 4,630 | 62.4 | 297 | 1,220 |
-| 15 | 9 / 9 / 10 | 4,630 | 58.0 | 363 | 1,265 |
+| 1 | 0 / 0 / 0 | 0 | 43.70 | 64 | 345 |
+| 2 | 2 / 1 / 2 | 260 | 46.08 | 32 | 390 |
+| 3 | 3 / 2 / 3 | 530 | 46.77 | 40 | 435 |
+| 4 | 3 / 3 / 4 | 760 | 71.92 | 32 | 770 |
+| 5 | 4 / 4 / 5 | 1,180 | 74.30 | 30 | 815 |
+| 6 | 5 / 5 / 6 | 1,690 | 77.02 | 44 | 860 |
+| 7 | 6 / 6 / 7 | 2,290 | 78.38 | 37 | 905 |
+| 8 | 7 / 7 / 8 | 2,980 | 79.40 | 37 | 950 |
+| 9 | 8 / 8 / 9 | 3,760 | 80.25 | 42 | 995 |
+| 10 | 9 / 9 / 10 | 4,630 | 81.27 | 42 | 1,040 |
+| 11 | 9 / 9 / 10 | 4,630 | 76.52 | 100 | 1,085 |
+| 12 | 9 / 9 / 10 | 4,630 | 69.20 | 224 | 1,130 |
+| 13 | 9 / 9 / 10 | 4,630 | 64.95 | 279 | 1,175 |
+| 14 | 9 / 9 / 10 | 4,630 | 61.22 | 325 | 1,220 |
+| 15 | 9 / 9 / 10 | 4,630 | 57.47 | 375 | 1,265 |
 
-From stages 11–15 the King loses 150,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
+If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 69.20 and 69.20 seconds with 41, 9 and 34 HP left respectively.
+
+From stages 11–15 the King loses 110,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
 
 ## Shuffled lane orders
 
@@ -64,9 +66,9 @@ Each cell counts wins out of 120 seeded shuffles with the purchases above. The 3
 
 | Stage | Mostly left | Equal | Mostly right |
 | --- | ---: | ---: | ---: |
-| 1 | 8 | 37 | 11 |
-| 2 | 0 | 12 | 2 |
-| 3 | 0 | 13 | 5 |
-| 4 | 0 | 9 | 0 |
-| 10 | 0 | 12 | 1 |
-| 15 | 32 | 87 | 86 |
+| 1 | 19 | 65 | 11 |
+| 2 | 3 | 22 | 0 |
+| 3 | 8 | 32 | 9 |
+| 4 | 0 | 15 | 0 |
+| 10 | 1 | 21 | 1 |
+| 15 | 39 | 94 | 91 |

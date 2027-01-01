@@ -14,6 +14,7 @@ export const roster={
  king:['Tide King','Final boss • dodge the marked siege strikes']
 }
 export const multiplier=[1,1.6,2.5]
+export const unlocks={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,dozer:8,digger:10,jet:12}
 export function course(runs,stage){
  const long=runs>=3,rows=long?30:16
  const gates=[],minis=long?[{at:43,id:'ram',hp:620},{at:103,id:'mortar',hp:2350}]:[]
@@ -28,8 +29,9 @@ export function course(runs,stage){
   m.maxHit=Math.ceil(m.hp/10)
  }
  for(let i=0;i<rows;i++)for(let side of [-1,1]){
-  const gun=side>0?(i===5?1:i===12?2:0):0
-  const item=side<0?special[i]:i===10||i===20?'dragon':null
+  const gun=side>0?(i===5&&stage>=unlocks.repeater?1:i===12&&stage>=unlocks.cannon?2:0):0
+  const specialId=side<0?special[i]:i===10||i===20?'dragon':null
+  const item=specialId&&stage>=unlocks[specialId]?specialId:null
   const lock=gun===1?12:gun===2?42:item==='dragon'?32:item&&i>14?10*i:0
   const add=i===9||i===15?3:i>15?2+(i%3):1
   gates.push({x:4*side,at:6+i*5.4,gun,item,lock,add})

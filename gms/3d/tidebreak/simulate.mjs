@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url'
 
 export const lanes={
  left:'L',mostlyLeft:'LLLR',alternateLeft:'LR',alternateRight:'RL',mostlyRight:'RRRL',right:'R',
- balanced:'LLRLRRLLRLRLRRLRLLLRRLLLRRRLRR'
+ balanced:'LLRLRRRLLLRLRRLRLLLRRLLLRRRLRR'
 }
 export function purchases(stage){
  if(stage===1)return [0,0,0]

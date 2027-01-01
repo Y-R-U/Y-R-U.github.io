@@ -1,5 +1,6 @@
-import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js'
-import {mapIsland,plots} from './island.js'
+import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js?v=7'
+import {mapIsland,plots} from './island.js?v=7'
+import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
 const number=n=>n>=1000000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):format(n)
@@ -24,7 +25,7 @@ export function empire(save,persist,change){
   $('income').textContent=number(income(e))+' coins / hour'
  }
  function update(){
-  const e=realm(),id=selected,l=e[id],s=sites[id],{cost,need}=quote(e,id)
+  const e=realm(),id=selected,l=e[id]||0,s=sites[id],{cost,need}=quote(e,id)
   $('funds').innerHTML=coin+number(save.coins)
   $('realmLevel').textContent=e.land?'ISLAND  •  LV '+e.land:'UNCLAIMED ISLAND'
   $('taxes').hidden=!e.land
@@ -45,6 +46,10 @@ export function empire(save,persist,change){
   if(id==='town'&&l)detail=format(townArea(l))+' ha  •  +9% area'+(l<13?'  •  '+rank(l+3)+' at Lv '+(4+3*Math.floor((l-1)/3)):'')
   if(id!=='land'){
    if(l&&id!=='town')detail=id==='castle'?'Keep area '+format(1.12**(l-1))+' → '+format(1.12**l)+' ha':'Expand the '+title(id).toLowerCase()+' to Lv '+(l+1)
+   if(s.partner){
+    if(l)detail=s.upgrades[l-1]||detail+'.'
+    detail+=' +20% '+sites[s.partner].title+' tax per paired level'
+   }
    const next={...e,[id]:l+1}
    detail+=' • +'+format(income(next)-income(e))+' coins / hour'
   }
@@ -91,7 +96,7 @@ export function empire(save,persist,change){
   for(const [id,s] of Object.entries(sites)){
    if(id==='land')continue
    const b=document.createElement('button'),n=e[id]
-   const info=n?'Lv '+n:!e.land||quote(e,id).need.length?'Island '+s.level:'Available'
+   const info=n?'Lv '+n:quote(e,id).need[0]||'Available'
    b.textContent=s.title+'  •  '+info
    b.disabled=!e.land
    b.onclick=()=>{if(scenic)$('viewMap').click();select(id);$('islandInfo').close()}
@@ -103,6 +108,7 @@ export function empire(save,persist,change){
   clearInterval(ticker);$('empire').hidden=true;change('home');empireMusic(false)
  }
  $('realmOpen').onclick=()=>{
+  if(!empireReady(save))return $('empireLock').showModal()
   change('empire');empireMusic(true);$('empire').hidden=false
   scenic=false;$('viewMap').textContent='Hide pins';select('land');drawMap();ticker=setInterval(refreshBank,1000)
  }

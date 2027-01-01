@@ -11,6 +11,19 @@ A finished win or loss increments the run count. Quitting from Settings leaves i
 | Completed runs 0–2 | 16 | Tide King |
 | Completed runs 3 and above | 30 | Breakjaw, Broadside, Tide King |
 
+Open the Armoury at base to check upcoming gate unlocks or inspect any model. Guard and Repeater gates are available immediately. Reaching a stage permanently adds its gates to eligible courses. Locked equipment slots give normal recruitment or power until then.
+
+| Stage | New gate |
+| --- | --- |
+| 2 | Motorbike |
+| 3 | Sun cannon |
+| 4 | Jeep |
+| 5 | Emberwing |
+| 6 | Tank |
+| 8 | Bulldozer |
+| 10 | Digger |
+| 12 | Jet |
+
 Use the left lane to recruit and change equipment. The right lane increases weapon power and offers weapon or companion gates. Line up early to shoot numbered locks. A gate still showing a lock at the crossing gives no reward. Each run starts on foot with a carbine. Starting squad, HP and base power upgrades carry over.
 
 | Gate pair | Reward | What changes |
@@ -26,17 +39,20 @@ Vehicle power multipliers replace the previous vehicle bonus and stack with the 
 
 ## Checks
 
-- Run `node --test course.test.mjs` from this folder.
+- Run `node --test *.test.mjs` from this folder.
 - In a fresh browser profile finish three runs, reload, and check both red diamonds. Finish another run and confirm they remain. Check reset cancellation, then confirm reset in that disposable profile.
 - The viewer reports geometry counts and measured frame rate. Above 100 soldiers it uses the game's reduced-detail ranks. Live combat simulates the front fighters individually and renders reserve ranks in batches.
 
 ## Suncrest Isle
+
+Finish all three practice runs, then win three full runs to unlock Build Empire. Wins can be separated by losses. Quitting does not count. Older saves with an island keep access. For other old saves, up to three past wins may have been in practice, so only wins beyond the third are guaranteed full wins.
 
 The island costs 600 coins. Each expansion raises the ruler level by one and adds 10% land area. Expansion costs begin at 660 and grow by 18%. The map fits the coastline to the screen. About shows the actual hectares, population, income and castle size.
 
 - Fund a forester at island level 1. At level 2 found a village and fund the market.
 - The settlement gains 9% area per upgrade. Town, city, capital and metropolis unlock at settlement levels 4, 7, 10 and 13.
 - The sawmill needs a forester and settlement level 2. Shipyard, foundry and castle require larger settlements. The castle requires island level 8 and a city.
+- Build a Bakery at island level 3 with a Market, then a Blacksmith at level 4 with a Sawmill. Each matched level adds 20% of one partner level’s base tax. Both workshops gain model details at levels 2 and 3.
 - Collect taxes for up to eight hours into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
 - Special Events is an empty schedule until a live event is added.
 

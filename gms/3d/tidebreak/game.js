@@ -1,7 +1,8 @@
-import {empire} from './empire.js?v=6'
-import {emptyIsland} from './economy.js'
-import {roster,multiplier,weapons} from './arsenal.js?v=4'
-import {createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js'
+import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
+import {empire} from './empire.js?v=7'
+import {emptyIsland} from './economy.js?v=7'
+import {roster,multiplier,weapons,unlocks} from './arsenal.js?v=7'
+import {createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=7'
 import {enable,sound} from "./sound.js?v=6"
 import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=2'
 import {colours} from './models.js?v=2'
@@ -10,7 +11,7 @@ const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebre
 const fresh=()=>({island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
-save.runs??=save.stage-1
+resumeCampaign(save)
 function persist(){try{localStorage.setItem(key,JSON.stringify(save))}catch{$('who').textContent='Device save unavailable'}}
 const icons=['M9 11a3 3 0 1 1 6 0 3 3 0 0 1-6 0M6 21v-2q0-4 6-4t6 4v2M1 18v-3q0-4 6-3l2 2q-4 0-4 4M19 18q0-4-4-4l2-2q6-1 6 3v3M3 8a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M16 8a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0','M12 22L3 13C-4 5 6-1 12 6C18-1 28 5 21 13Z','M13 1L3 14H10L8 23L21 9H14L17 1Z']
 const checkpoints=[...$('route').querySelectorAll('i')]
@@ -27,7 +28,43 @@ function change(next){
  $('result').hidden=mode!=='result'
  if(next==='home')base()
 }
+const gunIds={repeater:1,cannon:2}
+const gearName=id=>gunIds[id]?weapons[gunIds[id]]:roster[id][0]
+const equipment=Object.keys(unlocks).sort((a,b)=>unlocks[a]-unlocks[b])
+let preview=false
+function armoury(){
+ const next=equipment.find(id=>unlocks[id]>save.stage)
+ const count=equipment.filter(id=>unlocks[id]<=save.stage).length
+ $('gearOpen').querySelector('span').textContent=count+' / '+equipment.length
+ $('gearProgress').max=equipment.length
+ $('gearProgress').value=count
+ $('gearStatus').textContent='Stage '+save.stage+'  •  '+(next?'Next up: '+gearName(next):'All gates unlocked')
+ $('gearList').replaceChildren()
+ for(const id of equipment){
+  const gun=gunIds[id]||0,b=document.createElement('button')
+  const ready=unlocks[id]<=save.stage
+  const lane=gun||id==='dragon'?'Right':'Left'
+  b.className=ready?'ready':id===next?'upcoming':''
+  b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+' gate</small><b>'+(ready?'Unlocked':'Stage '+unlocks[id])+'  ›</b>'
+  b.onclick=()=>{
+   preview=true;prior='home';$('gear').close()
+   $('qty').value='1';$('qty').onchange()
+   $('gun').selectedIndex=gun
+   $('model').value=gun?'soldier':id;$('model').onchange()
+   change('lab')
+  }
+  $('gearList').append(b)
+ }
+}
+$('gearOpen').onclick=()=>$('gear').showModal()
+$('gearClose').onclick=()=>$('gear').close()
 function base(){
+ armoury()
+ const lock=$('realmOpen').querySelector('span')
+ lock.hidden=empireReady(save)
+ $('practiceCount').textContent=Math.min(3,save.runs)+' / 3'
+ $('victoryCount').textContent=Math.min(3,save.fullWins)+' / 3'
+ lock.textContent=save.runs<3?save.runs+'/3 done':'Wins '+save.fullWins+'/3'
  $('wallet').innerHTML=coin+save.coins
  $('play').textContent=save.runs<3?'Practice '+(save.runs+1)+'/3  ›  Deploy':'Deploy  ›  Stage '+save.stage
  $('upgrades').replaceChildren()
@@ -47,7 +84,7 @@ $('reset').onclick=()=>$('warning').showModal()
 $('cancel').onclick=()=>$('warning').close()
 $('erase').onclick=()=>{
  $('warning').close()
- Object.assign(save,fresh(),{runs:0});persist()
+ Object.assign(save,fresh(),{runs:0,fullWins:0});persist()
  r=null;menu(false);change('home')
 }
 $('cog').onclick=()=>menu(true)
@@ -90,20 +127,26 @@ async function account(){
  }
 }
 account()
+$('lockClose').onclick=()=>$('empireLock').close()
 empire(save,persist,change)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
-$('back').onclick=()=>{change(prior);render(0);menu(true)}
+$('back').onclick=()=>{change(prior);render(0)
+ if(preview){preview=false;$('gear').showModal()}
+ else menu(true)
+}
 for(let n of [1,5,10,50,100,500,1000,2000])$('qty').add(new Option(n+' ×',n))
 $('qty').onchange=()=>{qty=+$('qty').value;zoom=1}
 for(const [id,[title]] of Object.entries(roster))$('model').add(new Option(title,id))
 $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
- $('details').textContent=roster[id][1]
+ const gun=$('gun').selectedIndex
+ $('details').textContent=boss?roster[id][1]:roster[id][0]+' • '+weapons[gun]+' ×'+multiplier[gun]+(id==='armour'?' • +45 HP and 25% resistance':'')
  zoom=1
  $('gun').disabled=boss;$('gun').hidden=boss
  for(let o of $('qty').options)o.disabled=id!=='soldier'&&+o.value>100
  if(id!=='soldier'&&qty>100){$('qty').value=100;$('qty').onchange()}
 }
+$('gun').onchange=()=>$('model').onchange()
 $('model').onchange()
 colours.forEach((color,i)=>{
  const b=document.createElement('button');b.style.background=color;b.ariaLabel=['Blue','Red','Teal','Violet','Orange'][i]
@@ -158,6 +201,17 @@ function start(){
  change('run')
 }
 $('play').onclick=start
+function resultTip(won){
+ if(won){
+  const prize=equipment.filter(id=>unlocks[id]===save.stage+1).map(gearName)
+  return prize.length?'New gate unlocked • '+prize.join(' & '):''
+ }
+ if(save.stage>=unlocks.cannon&&r.gun<2&&r.d>70)return 'Break the second purple gate for the Sun cannon.'
+ if(!r.guard)return 'Take the green Guard gate to absorb more damage.'
+ if(!r.gun)return 'Shoot the purple Repeater gate on the right.'
+ if(save.stage>=unlocks.dragon&&!r.dragon&&r.d>58)return 'Emberwing adds a fireball every second.'
+ return 'Upgrade at base and dodge the red zones.'
+}
 function finish(won){
  sound(won?3:4,.89,.89)
  const reward=rewardFor(r,won)
@@ -167,9 +221,11 @@ function finish(won){
  const remaining=r.mini?Math.ceil(r.mini.hp)+' HP left':r.d<r.end?Math.floor(100*r.d/r.end)+'% of course':Math.ceil(100*r.boss/r.maxBoss)+'% boss HP left'
  $('margin').textContent=r.elapsed.toFixed(1)+' s  •  '+(won?Math.ceil(r.hp)+' HP left':remaining)
  $('loadout').textContent=r.count+' troops  •  '+weapons[r.gun]+' '+Number(power(r).toFixed(1))
- $('advice').textContent=won?'':r.gun<2&&r.d>70?'Break the second purple gate for the Sun cannon.':!r.guard?'Take the green Guard gate to absorb more damage.':!r.dragon&&r.d>58?'The dragon adds a fireball every second.':'Upgrade at base and dodge the red zones.'
- $('breakdown').textContent=[r.extra?'Includes '+r.extra+' bonus coins':'',save.runs===2?'Practice complete • Long course unlocked':''].filter(Boolean).join(' · ')
- save.coins+=reward;save.runs++;if(won)save.stage++
+ $('advice').textContent=resultTip(won)
+ const opened=completeRun(save,won)
+ const milestone=opened?'Build Empire unlocked':save.runs===3?'Practice complete • Long course unlocked':save.runs>3&&!empireReady(save)?'Empire • '+save.fullWins+'/3 full wins':''
+ $('breakdown').textContent=[r.extra?'Includes '+r.extra+' bonus coins':'',milestone].filter(Boolean).join(' · ')
+ save.coins+=reward
  persist();change('result')
 }
 $('return').onclick=()=>change('home')

@@ -1,17 +1,17 @@
-import {course,roster,multiplier,weapons} from './arsenal.js?v=4'
+import {course,roster,multiplier,weapons} from './arsenal.js?v=7'
 
 export const stats=levels=>[1+levels[0],100+25*levels[1],1+levels[2]*.5]
 export const costFor=level=>40+level*30
 export const rewardFor=(r,won)=>(won?(r.long?540:300)+r.stage*45:r.long?160:100)+r.extra
 
 // Set by course length, not by the player's purchases. The longer course has
-// much larger squads, vehicle multipliers and two opportunities to find a dragon.
-const shortBoss=[11800,26600,35100]
-const longBoss=[200000,445000,503000,555000,650000,765000,895000,1040000,1190000,1370000]
+// larger squads and, at later stages, more vehicles and a second dragon gate.
+const shortBoss=[6400,13600,25400]
+const longBoss=[65000,123000,216000,308000,442000,610000,725000,845000,970000,1120000]
 export function bossHealth(stage,long){
  if(!long)return shortBoss[Math.min(stage,shortBoss.length)-1]
  if(stage<=10)return longBoss[stage-1]
- return Math.max(620000,longBoss.at(-1)-150000*(stage-10))
+ return Math.max(570000,longBoss.at(-1)-110000*(stage-10))
 }
 export function createRun(save){
  const [count,hp,power]=stats(save.levels)

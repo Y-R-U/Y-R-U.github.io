@@ -4,15 +4,16 @@ import {run,lanes,purchases,spend} from './simulate.mjs'
 
 test('stage one rewards loadout and timing even with equal numbers of each gate',()=>{
  const left=run({pattern:lanes.alternateLeft}),right=run({pattern:lanes.alternateRight})
- assert.ok(!left.win&&right.win)
- assert.ok(left.remaining/left.max>.35&&left.remaining/left.max<.45)
- assert.ok(right.life>0&&right.life<60)
+ assert.ok(left.win&&!right.win)
+ assert.ok(left.gun===1&&!left.guard&&right.gun===0&&right.guard)
+ assert.ok(right.remaining/right.max>.1&&right.remaining/right.max<.2)
+ assert.ok(left.life>0&&left.life<60)
  assert.ok(!run({dodge:false}).win)
  for(const pattern of ['L','R'])assert.ok(!run({pattern}).win)
 })
 test('stage two needs upgrades even on high damage routes',()=>{
  for(const runs of [1,3]){
-  const pattern=runs===1?'LLLLLLLLRRRLRRLR':'LLLLLLRLRLRLRLLLLLRRLRRLRRRLRR'
+  const pattern=runs===1?'RRRLLRLLLLLRLRLR':'RRLLRRLRLLRRRRRLLRLLRLLRRRLLLR'
   for(const levels of [[0,0,0],[2,0,0],[1,1,0],[0,2,0],[0,1,1],[0,0,2],[1,0,1]]){
    assert.ok(!run({stage:2,runs,pattern,levels}).win)
   }
@@ -21,8 +22,8 @@ test('stage two needs upgrades even on high damage routes',()=>{
  assert.ok(run({stage:2,levels:purchases(2)}).win)
 })
 test('earlier stages remain beatable after losses switch the course length',()=>{
- for(const [stage,levels] of [[1,[0,0,0]],[2,[2,2,3]],[3,[3,3,4]]]){
-  const result=run({stage,runs:3,levels})
+ for(const hz of [30,60,120])for(let stage=1;stage<=3;stage++){
+  const result=run({stage,runs:3,levels:purchases(stage),hz})
   assert.ok(result.win&&result.approach>50)
  }
 })

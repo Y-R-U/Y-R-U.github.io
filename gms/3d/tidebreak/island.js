@@ -3,7 +3,11 @@ import {build} from './models.js?v=2'
 import {renderer} from './scene.js?v=2'
 
 // Fixed map coordinates also anchor the interactive pins.
-export const plots={forest:[-2.99,-1.28],castle:[0,-2.99],forge:[2.87,-1.35],town:[0,-.18],market:[2.62,1.76],mill:[-2.65,1.68],port:[0,3.12]}
+export const plots={
+ forest:[-2.36,-2.19],castle:[0,-2.99],smith:[2.36,-2.19],
+ mill:[-3.1,.04],town:[0,-.18],forge:[3.1,.04],
+ bakery:[-2.36,2.26],port:[0,3.12],market:[2.36,2.26]
+}
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-6,6,6,-6,.1,100)
 const surface=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
 const light=new T.DirectionalLight(0xfff2c4,2.21)
@@ -51,6 +55,47 @@ function make(e){
   for(const i of [-1,1])B(navy,x+.29*i*s,.401*s,z+.42*s,.122*s,.176*s,.037*s)
   B(rock,x+.269*s,.94*s,z-.18*s,.134*s,.413*s,.157*s)
  }
+ // Add workshops to the same static mesh as the island, including the roof signs.
+ function hearth(x,z,bake){
+  const brick=bake?'#c94a2e':'#34405c',trim=bake?sand:'#db7530'
+  R(brick,x,.37,z,.29,.4,.69)
+  R(brick,x,.92,z,.144,.246,.55)
+  R(trim,x,1.22,z,.19,.19,.132)
+  R('#342c43',x,1.29,z,.118,.118,.014)
+  B('#43192c',x,.27,z+.326,.33,.36,.095)
+  B('#ff4a12',x,.235,z+.383,.24,.235,.045)
+  B('#ffdf52',x,.18,z+.411,.177,.122,.016)
+ }
+ function bakery(x,z,l){
+  house(x+.1,z,1,'#dc581a')
+  hearth(x-.53,z-.12,true)
+  // Glazed loaf and diagonal score marks above the striped awning.
+  add(new T.SphereGeometry(1,10,6).scale(.42,.185,.21),gold,x+.11,1.17,z)
+  for(const i of [-1,0,1])B(cream,x+.11+i*.15,1.33,z,.061,.034,.189,0,.39)
+  for(let j=-2;j<=2;j++)B(j%2?'#008681':cream,x+.1+j*.18,.51,z+.574,.18,.112,.42,.34)
+  if(l>=2){
+   B(wood,x-.44,.243,z+.623,.665,.18,.367)
+   for(const i of [-1,1])R('#433034',x-.44+i*.21,.146,z+.804,.129,.129,.08,8,Math.PI/2)
+   for(let j=-1;j<=1;j++)B(gold,x-.44+j*.185,.354,z+.62,.121,.1,.282)
+  }
+  if(l>=3)hearth(x+.71,z-.13,true)
+ }
+ function smith(x,z,l){
+  const iron='#253959',copper='#fa9135'
+  B(slate,x,.266,z,1.02,.51,.91)
+  R(iron,x,.682,z,.452,.941,.382,4)
+  // Cross the dark roof with a bright hammer.
+  B(gold,x,.912,z,.132,.09,.746,0,-.55)
+  B(cream,x+.127,.938,z-.199,.572,.122,.241,0,-.55)
+  hearth(x-.544,z+.085,false)
+  if(l>=2){
+   for(const i of [-1,1])B(wood,x+.168+i*.392,.342,z+.856,.075,.659,.081)
+   B(copper,x+.168,.673,z+.657,.978,.095,.568,.15)
+   B(wood,x+.168,.147,z+.87,.309,.281,.241)
+   B(iron,x+.168,.343,z+.87,.526,.134,.185)
+  }
+  if(l>=3)hearth(x+.544,z+.085,false)
+ }
  function flag(x,y,z){
   R(wood,x,y+.24,z,.024,.027,.59,6)
   B('#fa3547',x+.177,y+.441,z,.348,.178,.035)
@@ -81,6 +126,12 @@ function make(e){
   if(!l){
    R('#b6dc64',x,.032,z,.572,.571,.06,12)
    for(const i of [-1,1])B(wood,x+.418*i,.144,z+.157,.06,.24,.066)
+   continue
+  }
+  if(id==='bakery'||id==='smith'){
+   B('#c59261',x,.042,z,1.64,.065,1.38)
+   if(id==='bakery')bakery(x,z,l)
+   else smith(x,z,l)
    continue
   }
   if(l>1&&id!=='town'&&id!=='castle'){
@@ -150,7 +201,8 @@ export function mapIsland(e,rect,pins){
  renderer.render(scene,cam)
  for(let [id,pin] of Object.entries(pins)){
   const [xx,z]=plots[id]
-  pin.style.left=x+(xx+(e[id]?(Math.sign(xx)||1)*.735:0))*scale+'px'
+  const offset=id==='smith'||id==='bakery'?1.36:.735
+  pin.style.left=x+(xx+(e[id]?(Math.sign(xx)||1)*offset:0))*scale+'px'
   pin.style.top=y+(z*.8-(e[id]?.52:.26))*scale+'px'
  }
 }
