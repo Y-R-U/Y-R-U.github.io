@@ -1,0 +1,5 @@
+Kenney • Sci-fi Sounds • CC0 1.0 Universal
+https://kenney.nl/assets/sci-fi-sounds
+https://creativecommons.org/publicdomain/zero/1.0/
+Retrieved from https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot at c094967.
+Selected effects converted from Ogg Vorbis to mono MP3 at 32 kHz. Original filenames retained.

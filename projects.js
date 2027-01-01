@@ -28,6 +28,10 @@
  */
 const PROJECTS = [
 
+  { name: "Tidebreak", path: "/gms/3d/tidebreak/", screenshot: "tidebreak", type: "game", wip: true,
+    desc: "Run the island causeway, recruit a squad and punch through weapon gates. Dodge the Tide King’s siege fists and bring your coins back to base.",
+    date: "2027-01-01", creator: "OpenAI GPT-6" },
+
   { name: "WARD", path: "/gms/3d/ward/", screenshot: "ward", type: "game", wip: true,
     desc: "You wake in a hospital bed and they tell you kindly what you did last night. You remember it differently: there were giant mice. Tidy up, go home with your dad, and look for the spot where the light is wrong. Stand in it, and the same rooms, the same garden and the same bush track are waiting in the dark, with a sword in your hand and something by the fire. Every blow lands in both places. A story RPG made for a phone, with full voices, in the works.",
     date: "2026-12-24", creator: "Opus 5.6" },
