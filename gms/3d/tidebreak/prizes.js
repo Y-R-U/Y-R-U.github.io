@@ -1,8 +1,12 @@
-import {prizes,collection,eventState,claim,stock,shop} from './rewards.js?v=9'
+import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=12'
+import {createRun,hpBonus} from './combat.js?v=12'
+import {unlocks} from './arsenal.js?v=12'
+import {itemIcon} from './icons.js?v=12'
 
 const $=id=>document.getElementById(id)
-function row(title,detail,tag){
+function row(id,title,detail,tag,power){
  const button=document.createElement('button')
+ button.innerHTML=itemIcon(id,power)
  for(const [element,text] of [['strong',title],['span',detail],['b',tag]]){
   const el=document.createElement(element)
   el.textContent=text
@@ -18,13 +22,20 @@ export function rewardsUI(save,commit,start){
   $('shopTab').setAttribute('aria-pressed',store)
   if(!store)return
   const info=document.createElement('p')
-  info.textContent=save.coins.toLocaleString()+' coins • Buy once, then switch variants for free. Each replaces its standard gate pickup.'
+  info.textContent=save.coins.toLocaleString('en-AU')+' coins • Buy once. Switch for free.'
   $('store').replaceChildren(info)
   for(const [id,item] of Object.entries(stock)){
-   const owned=save.mods[id],locked=save.stage<item.stage
-   const action=locked?'Stage '+item.stage:owned?owned==='on'?'Unequip':'Equip':'Buy · '+item.price
-   const b=row(item.title,item.description,action)
-   b.disabled=locked||!owned&&save.coins<item.price
+   if(id==='wisp'){
+    const note=document.createElement('p')
+    note.innerHTML='<strong>Starter pets</strong>Start with one pet. Each unequipped pet you own has a 40% chance per run of a bonus gate until its regular gate unlocks.'
+    $('store').append(note)
+   }
+   const owned=save.mods?.[id],lock=shopLock(save,id)
+   const action=lock||(owned?owned==='on'?'Unequip':item.pet?'Start with':'Equip':'Buy '+item.price.toLocaleString('en-AU'))
+   const detail=item.description+(item.pet?' Gate at stage '+unlocks[id]+'.':'')
+   const b=row(id,item.title,detail,action)
+   b.disabled=!!lock||!owned&&save.coins<item.price
+   b.setAttribute('aria-pressed',String(owned==='on'))
    b.classList.toggle('active',owned==='on')
    b.onclick=()=>{if(shop(save,id)){commit();tabs(true)}}
    $('store').append(b)
@@ -40,15 +51,20 @@ export function rewardsUI(save,commit,start){
   $('season').textContent=date.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}).toUpperCase()+' • '+claimed.length+'/3'
   $('eventInfo').textContent=message||(pending?'Choose your prize. This choice is permanent.':'Beat Ironclaw, Stormcoil and the Tide King with a loan squad. Event wins are separate from campaign wins.')
   $('rewards').replaceChildren()
-  for(const [id,[title,detail]] of Object.entries(prizes)){
+  // Show each item's base stats and how it would perform with this campaign's upgrades.
+  const gear={...loadout(save),guard:60*(1+bonus('guard')/100),cannon:2.7*(1+bonus('cannon')/100)}
+  const preview=createRun(save,gear,()=>1)
+  const cannon=Number(preview.multipliers[2].toFixed(3))
+  const guard=Number(hpBonus(preview,'armour').toFixed(1))
+  const effective={
+   guard:'Guard gates • +60 HP base'+(guard!==60?' → +'+guard+' HP':''),
+   cannon:'Sun cannon gates • ×2.7 base'+(cannon!==2.7?' → ×'+cannon:''),
+   beacon:(100+bonus('beacon'))+' coins/hour once you own land'
+  }
+  for(const [id,[title]] of Object.entries(prizes)){
    const got=claimed.includes(id)
    const tag=got?'Claimed':pending?copies[id]?'+2% ›':'Claim ›':copies[id]?'Repeat':'New'
-   const effective={
-    guard:Number((60*(1+bonus(id)/100)).toFixed(1))+' HP at a Guard gate',
-    cannon:'×'+Number((2.7*(1+bonus(id)/100)).toFixed(3))+' at a Sun cannon gate',
-    beacon:(100+bonus(id))+' coins/hour with land'
-   }
-   const b=row(title,copies[id]?effective[id]+' • +'+bonus(id)+'% total':detail,tag)
+   const b=row(id,title,effective[id]+(bonus(id)?' • +'+bonus(id)+'% event bonus':''),tag,cannon)
    b.disabled=got||!pending
    b.classList.toggle('active',got)
    b.onclick=()=>{

@@ -1,7 +1,7 @@
-import {createRun,update,miniZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
+import {createRun,update,petPosition,miniZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {run,lanes,purchases,spend,weaponRoute} from './simulate.mjs'
+import {run,lanes,purchases,spend,weaponRoute,allPets} from './simulate.mjs'
 
 test('stage one rewards loadout and timing even with equal numbers of each gate',()=>{
  const left=run({pattern:lanes.alternateLeft}),right=run({pattern:lanes.alternateRight})
@@ -87,9 +87,9 @@ test('harpoons pierce a lock and arcs hit at most three extra troops with one pr
   if(gun===4)assert.equal(a.shots.find(s=>s.primary).chain.length,3)
  }
 })
-test('late guns are optional and each can win a real stage 9 run',()=>{
+test('late guns are optional and each can win a real stage 24 run',()=>{
  for(const [harpoon,arc,gun] of [[false,false,2],[true,false,3],[false,true,4],[true,true,4]]){
-  const r=run({stage:9,levels:purchases(9),pattern:weaponRoute(harpoon,arc)})
+  const r=run({stage:24,levels:purchases(24),pattern:weaponRoute(harpoon,arc)})
   assert.ok(r.win)
   assert.equal(r.gun,gun)
  }
@@ -127,4 +127,97 @@ test('base and Empire upgrades boost gates as well as starting stats',()=>{
  run.gates=[{at:0,x:-4,add:8}]
  update(run,.01)
  assert.equal(troops(run),11)
+})
+
+test('owned shop pets start one at most and only roll gates in open power slots',()=>{
+ const save={stage:5,runs:4,levels:[2,1,3],mods:{wisp:'on',turtle:'off'}}
+ const run=roll=>createRun(save,undefined,()=>roll)
+ const bonus=run(.39)
+ assert.deepEqual(bonus.pets,['wisp'])
+ assert.equal(bonus.gates.filter(g=>g.item==='turtle').length,1)
+ const regular=run(.4)
+ assert.ok(!regular.gates.some(g=>g.item==='turtle'))
+ assert.ok(regular.gates.every((g,i)=>!g.gun&&!g.item||g.item===bonus.gates[i].item&&g.gun===bonus.gates[i].gun))
+ save.mods.wisp='off'
+ const both=run(0)
+ assert.deepEqual(both.pets,[])
+ assert.deepEqual(both.gates.filter(g=>['wisp','turtle'].includes(g.item)).map(g=>g.item),['wisp','turtle'])
+ save.stage=200
+ assert.equal(run(0).gates.filter(g=>g.item==='wisp').length,1)
+ save.mods={wisp:'on',turtle:'on'}
+ assert.equal(run(0).pets.length,1)
+})
+test('event loan route stays on the old stage 9 unlocks without starter pets',()=>{
+ const loan=createRun({event:true,stage:9,runs:3,levels:[10,10,11],mods:{wisp:'on',turtle:'off'}},undefined,()=>0)
+ assert.deepEqual(loan.pets,[])
+ assert.deepEqual(loan.gates.filter(g=>g.item).map(g=>g.item),['armour','bike','dragon','jeep','tank','dragon','dozer'])
+ assert.deepEqual(loan.gates.filter(g=>g.gun).map(g=>g.gun),[1,2,3,4])
+ assert.equal(loan.maxBoss,1330000)
+ assert.ok(run({event:true,stage:9,runs:3,levels:[10,10,11]}).win)
+})
+test('all seven pets coexist, support the squad, and upgrades keep the original pets',()=>{
+ const a=createRun({stage:200,runs:205,levels:[10,10,10]})
+ const pets=['dragon','angel','phoenix','leech','viper','wisp','turtle']
+ a.gates=pets.map(item=>({x:-4,at:0,item}))
+ const hp=a.hp
+ update(a,.01)
+ assert.deepEqual(a.pets,pets)
+ assert.ok(a.dragon&&a.burn>0&&a.freeze>0&&a.poison>0&&a.shield>0&&a.hp>hp)
+ assert.equal(new Set(pets.map(id=>JSON.stringify(petPosition(a,id)))).size,pets.length)
+ assert.deepEqual(a.shots.filter(s=>s.pet).map(s=>s.pet),pets.slice(1))
+ a.gates=[{x:-4,at:0,item:'dragon'},{x:-4,at:0,item:'rockets'}]
+ update(a,.01)
+ assert.deepEqual(a.pets,pets)
+ assert.equal(a.mount,'rockets')
+ for(let i=0;i<80;i++)update(a,1/60)
+ assert.ok(a.shots.some(s=>s.pet==='rockets'))
+})
+test('frost stalls infantry, road fire kills it, shields halve strikes and poison increases damage',()=>{
+ const fresh=()=>{
+  const a=createRun({stage:200,runs:205,levels:[0,0,0]})
+  a.gates=[];a.minis=[];a.spawn=5;a.fire=1
+  a.foes=[{x:0,z:-5}]
+  return a
+ }
+ const a=fresh()
+ a.freeze=1.2
+ update(a,.1)
+ assert.equal(a.foes[0].z,-5)
+ a.burn=1
+ update(a,.1)
+ assert.equal(a.foes.length,0)
+ a.d=a.end;a.strike=.05;a.aim=a.x;a.shield=1
+ update(a,.1)
+ assert.equal(a.hp,88)
+ for(const [pet,scale] of [['viper',1.2],['wisp',2.5]]){
+  const b=fresh()
+  b.fire=0;b.pets=[pet];b.gates=[{x:-4,at:3,lock:20}]
+  update(b,.01)
+  assert.ok(Math.abs(20-b.gates[0].lock-.68*scale)<1e-8)
+ }
+})
+test('farming routes remain playable through the last unlock and beyond',()=>{
+ for(const stage of [16,20,24,30,35,50,60,75,90,100,125,150,200,250]){
+  const result=run({stage,levels:purchases(stage)})
+  assert.ok(result.win&&result.coins>1000,'Stage '+stage)
+ }
+})
+
+test('a full pet collection can be earned on course with only stage 10 upgrades',()=>{
+ const levels=purchases(10)
+ assert.equal(spend(levels),4630)
+ for(const hz of [30,60,120]){
+  const r=run({stage:200,levels,pattern:allPets,hz})
+  assert.ok(r.win&&r.time<60)
+  assert.deepEqual(r.pets,['wisp','turtle','angel','dragon','phoenix','leech','viper'])
+  assert.equal(r.kit,'rockets')
+  assert.equal(r.coins,9590)
+ }
+})
+
+test('legacy harpoon owners retain the gate before stage 16 even with the variant disabled',()=>{
+ const profile={stage:8,runs:9,levels:[4,4,6]}
+ const hasGate=mods=>createRun({...profile,mods}).gates.some(g=>g.gun===3)
+ assert.equal(hasGate({}),false)
+ for(const harpoon of ['on','off'])assert.equal(hasGate({harpoon}),true)
 })

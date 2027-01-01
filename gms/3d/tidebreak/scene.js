@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {machine,build,soldier,colours} from './models.js?v=8'
+import {machine,build,soldier,colours} from './models.js?v=12'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
@@ -29,7 +29,10 @@ kit.onBeforeCompile=s=>{
  s.vertexShader='uniform float time,motion; attribute float stride;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  float stepPhase=time*14.+instanceMatrix[3].x*18.+instanceMatrix[3].z*2.;
- if(stride>3.5){
+ if(stride>4.5){
+   // A ripple travelling down the lizard's tail.
+   transformed.x+=.14*smoothstep(.42,1.41,-position.z)*sin(time*8.+position.z*3.);
+ }else if(stride>3.5){
    // Sway the serpent above its coiled base.
    float rise=smoothstep(.39,1.49,position.y);
    transformed.x+=.09*rise*sin(time*3.2+position.y*.8);
@@ -159,9 +162,11 @@ function put(mesh,x,y,z,w,h,d,angle=0,col){
  if(col)mesh.setColorAt(i,col)
 }
 export function fx(x,y,z,w,h,d,a,color){if(effects.count<900)put(effects,x,y,z,w,h,d,a,color)}
+const sparkTint=new T.Color(0x148fff)
+const fixedSkins=new Set(['crab','eel','leech','viper','wisp','turtle','phoenix'])
 export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  const id=boss===true?'king':boss||'soldier'
- const key=lite?color+100:id==='soldier'?color*8+gun:id+color+(id==='armour'?gun:'')
+ const key=lite?color+100:id==='soldier'?color*8+gun:fixedSkins.has(id)?id:id+color+(id==='armour'?gun:'')
  let m=map.get(key)
  if(!m){
   const body=id==='soldier'||id==='king'||id==='armour'
@@ -170,6 +175,7 @@ export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
   map.set(key,m)
  }
  put(m,x,y,z,size,size,size,angle)
+ if(id==='wisp')glow(x,y+.8*size,z,size*(2.48+.22*Math.sin(clock.value*6)),sparkTint)
  if(!lite||z>-16){
   const span=id==='crab'||id==='eel'?size*1.65:size
   put(shadows,x+.1*size,Math.min(y,.055)+.014,z,1.71*span,1,1.2*span)

@@ -1,3 +1,4 @@
+import {empireReady} from './campaign.js?v=7'
 import {balance} from './economy.js?v=9'
 
 export const prizes={
@@ -6,18 +7,30 @@ export const prizes={
  beacon:['Storm lighthouse','100 coins/hour once you own land']
 }
 export const stock={
- bike:{title:'Rescue bike',stage:4,price:520,description:'Adds 30 HP when you ride through a Motorbike gate.'},
- harpoon:{title:'Barbed harpoon',stage:8,price:1250,description:'Adds 8% to Harpoon damage while equipped.'}
+ bike:{title:'Rescue bike',stage:4,price:520,description:'Motorbike gates give +30 base HP.'},
+ harpoon:{title:'Barbed harpoon',stage:17,price:1250,description:'Harpoon gates give 8% more damage.'},
+ wisp:{title:'Volt Wisp',pet:true,price:20000,description:'Shocks enemies for 150% of a volley every 1.36 seconds.'},
+ turtle:{title:'Shield Turtle',pet:true,price:40000,description:'Halves damage for 2 seconds every 4 seconds.'}
+}
+export function shopLock(save,id){
+ // Keep purchases from older campaigns available when gate unlock levels change.
+ if(save.mods?.[id])return ''
+ const item=stock[id]
+ if(item.pet)return empireReady(save)?'':'Unlock Empire'
+ return save.stage>=item.stage?'':'Stage '+item.stage
 }
 export function shop(save,id){
- const item=stock[id]
- if(!Object.hasOwn(stock,id)||save.stage<item.stage)return false
+ if(!Object.hasOwn(stock,id)||shopLock(save,id))return false
+ const item=stock[id],price=save.mods?.[id]?0:item.price
+ if(save.coins<price)return false
  const owned=save.mods??={}
- if(!owned[id]){
-  if(save.coins<item.price)return false
-  save.coins-=item.price
- }
+ save.coins-=price
  owned[id]=owned[id]==='on'?'off':'on'
+ if(item.pet&&owned[id]==='on'){
+  for(const [other,entry] of Object.entries(stock)){
+   if(entry.pet&&other!==id&&owned[other]==='on')owned[other]='off'
+  }
+ }
  return true
 }
 // Track individual copies by event family and edition. Partial sets carry over.

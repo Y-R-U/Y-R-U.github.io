@@ -1,7 +1,7 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=8'
-import {islandLife} from './islandlife.js?v=8'
-import {renderer} from './scene.js?v=10'
+import {build} from './models.js?v=12'
+import {islandLife} from './islandlife.js?v=12'
+import {renderer} from './scene.js?v=12'
 
 // Fixed map coordinates also anchor the interactive pins.
 export const plots={

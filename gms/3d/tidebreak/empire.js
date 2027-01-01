@@ -1,5 +1,5 @@
 import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote} from './economy.js?v=9'
-import {mapIsland,plots,stopIsland} from './island.js?v=10'
+import {mapIsland,plots,stopIsland} from './island.js?v=12'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'

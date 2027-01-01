@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=8'
+import {build} from './models.js?v=12'
 
 // Reuse one small cast. A growing population never adds more animated objects.
 export function islandLife(scene,material){

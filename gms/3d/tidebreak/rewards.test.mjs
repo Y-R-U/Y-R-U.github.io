@@ -44,10 +44,13 @@ test('store checks stage, price and free toggles',()=>{
  const s=fresh()
  s.stage=3
  assert.ok(!shop(s,'bike'))
- s.stage=8
+ s.stage=4
  assert.ok(shop(s,'bike')&&loadout(s).bike)
  assert.ok(shop(s,'bike')&&!loadout(s).bike)
  assert.equal(s.coins,1480)
+ s.stage=16
+ assert.ok(!shop(s,'harpoon'))
+ s.stage=17
  s.coins=1
  assert.ok(!shop(s,'harpoon'))
  assert.ok(shop(s,'bike')&&loadout(s).bike)
@@ -56,8 +59,9 @@ import {createRun,update,power} from './combat.js'
 test('campaign reward effects reach the matching pickups and leave event loan gear alone',()=>{
  const s=fresh()
  for(const month of [1,2])for(const key of ['guard','beacon','cannon'])win(s,key,month)
- shop(s,'bike')
- shop(s,'harpoon')
+ s.stage=17
+ assert.ok(shop(s,'bike'))
+ assert.ok(shop(s,'harpoon'))
  const profile={stage:9,runs:4,levels:[0,0,0]}
  const run=createRun(profile,loadout(s))
  const loan=createRun(profile)
@@ -72,4 +76,34 @@ test('campaign reward effects reach the matching pickups and leave event loan ge
  assert.ok(Math.abs(power(run)-3.294*1.15)<1e-8)
  run.gun=3
  assert.ok(Math.abs(power(run)-2.95*1.08*1.15)<1e-8)
+})
+
+test('pets unlock with Empire and only one starter can be active, independently of variants',()=>{
+ let s={...fresh(),coins:60520,fullWins:2}
+ assert.ok(!shop(s,'wisp')&&!shop(s,'turtle')&&!shop(s,'bogus'))
+ assert.equal(s.coins,60520)
+ assert.ok(shop(s,'bike'))
+ s.fullWins=3
+ assert.ok(shop(s,'wisp'))
+ assert.deepEqual(s.mods,{bike:'on',wisp:'on'})
+ assert.equal(s.coins,40000)
+ assert.ok(shop(s,'turtle'))
+ assert.equal(s.coins,0)
+ assert.deepEqual(s.mods,{bike:'on',wisp:'off',turtle:'on'})
+ s=JSON.parse(JSON.stringify(s))
+ assert.ok(shop(s,'wisp'))
+ assert.deepEqual(s.mods,{bike:'on',wisp:'on',turtle:'off'})
+ assert.ok(shop(s,'wisp'))
+ assert.deepEqual(s.mods,{bike:'on',wisp:'off',turtle:'off'})
+ assert.equal(s.coins,0)
+})
+test('old island saves can buy pets and keep their old harpoon without repaying',()=>{
+ const s={...fresh(),coins:39999,mods:{harpoon:'off'}}
+ s.island.land=1
+ assert.ok(shop(s,'harpoon')&&loadout(s).harpoon)
+ assert.ok(!shop(s,'turtle'))
+ assert.equal(s.mods.turtle,undefined)
+ assert.ok(shop(s,'wisp'))
+ assert.equal(s.coins,19999)
+ assert.ok(loadout(s).harpoon)
 })

@@ -8,6 +8,14 @@ export const roster={
  dozer:['Bulldozer','Ram blade • +60% firepower and blocks infantry contact',1.6],
  digger:['Digger','Salvage crew • +65% firepower and 25 bonus coins',1.65],
  jet:['Jet','Strike fighters • double firepower and evade infantry',2],
+ stealth:['Ironwing','Stealth fighter • ×2.25 firepower and evade infantry',2.25],
+ rockets:['Rocket battery','Mobile launcher • ×2.5 firepower and rocket barrages',2.5],
+ angel:['Ice Angel','Freezes advancing enemies for 1.2 seconds'],
+ phoenix:['Phoenix','Ignites the road and scorches bosses'],
+ leech:['Bloodwing','Drains enemies to heal the squad'],
+ viper:['Acid Viper','Poison weakens targets for +20% damage'],
+ wisp:['Volt Wisp','Electric shock • adds 150% volley damage every 1.36 seconds'],
+ turtle:['Shield Turtle','Halves incoming damage for 2 seconds every 4 seconds'],
  dragon:['Emberwing','Flying helper • automatic fireballs every second'],
  ram:['Breakjaw','First mini-boss • spiked siege plough'],
  mortar:['Broadside','Second mini-boss • twin naval cannons'],
@@ -16,17 +24,24 @@ export const roster={
  king:['Tide King','Final boss • dodge the marked siege strikes']
 }
 export const multiplier=[1,1.6,2.5,2.95,3.4]
-export const unlocks={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
-export function course(runs,stage){
+export const petIds=['dragon','angel','phoenix','leech','viper','wisp','turtle']
+export const unlocks={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,jet:50,phoenix:60,stealth:75,leech:90,rockets:100,viper:125,wisp:150,turtle:200}
+// The trial uses the original stage 9 loan kit and route.
+const trial={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
+export function course(runs,stage,event=false,mods){
+ // Owners of the Barbed harpoon from the original shop keep its weapon gate.
+ const ownsHarpoon=mods?.harpoon==='on'||mods?.harpoon==='off'
+ const requirements=event?trial:ownsHarpoon?{...unlocks,harpoon:1}:unlocks
  const long=runs>=3,rows=long?30:16
  const rotation=stage<7?0:(stage-6)%4
  const gates=[],minis=long?[
   {at:43,id:rotation%2?'crab':'ram',hp:620},
   {at:103,id:rotation>=2?'eel':'mortar',hp:2350}
  ]:[]
- const guns={5:1,12:2,16:3,22:4},available=[0,unlocks.repeater,unlocks.cannon,unlocks.harpoon,unlocks.arc]
+ const guns={5:1,12:2,16:3,22:4},available=[0,requirements.repeater,requirements.cannon,requirements.harpoon,requirements.arc]
  const locks=[0,12,42,150,350]
- const special={3:'armour',8:'bike',14:'jeep',17:'tank',21:'dozer',24:'digger',27:'jet'}
+ const special={3:'armour',8:'bike',14:'jeep',17:'tank',21:'dozer',24:'digger',27:'jet',28:'stealth',29:'rockets'}
+ const companions={2:'wisp',6:'turtle',7:'angel',10:'dragon',13:'phoenix',18:'leech',20:'dragon',23:'viper'}
  // Keep every gate and both encounters, but ease pressure over stages 11–15.
  const ease=Math.max(0,Math.min(1,(stage-10)/5))
  const difficulty=Math.min(stage,10)-ease*5
@@ -39,9 +54,9 @@ export function course(runs,stage){
  }
  for(let i=0;i<rows;i++)for(let side of [-1,1]){
   const gun=side>0&&guns[i]&&stage>=available[guns[i]]?guns[i]:0
-  const specialId=side<0?special[i]:i===10||i===20?'dragon':null
-  const item=specialId&&stage>=unlocks[specialId]?specialId:null
-  const lock=gun?locks[gun]:item==='dragon'?32:item&&i>14?10*i:0
+  const specialId=side<0?special[i]:companions[i]
+  const item=specialId&&stage>=requirements[specialId]?specialId:null
+  const lock=gun?locks[gun]:item==='dragon'?32:item&&side>0?Math.max(5,i*6):item&&i>14?10*i:0
   const add=i===9||i===15?3:i>15?2+(i%3):1
   gates.push({x:4*side,at:6+i*5.4,gun,item,lock,add})
  }

@@ -15,16 +15,24 @@ Open the Armoury at base to check upcoming gate unlocks or inspect any model. Gu
 
 | Stage | New gate |
 | --- | --- |
-| 2 | Motorbike |
-| 3 | Sun cannon |
-| 4 | Jeep |
-| 5 | Emberwing |
-| 6 | Tank |
-| 7 | Harpoon |
-| 8 | Bulldozer |
-| 9 | Arc rifle |
-| 10 | Digger |
-| 12 | Jet |
+| 3 | Motorbike |
+| 5 | Sun cannon |
+| 7 | Jeep |
+| 10 | Emberwing |
+| 13 | Tank |
+| 16 | Harpoon |
+| 20 | Bulldozer |
+| 24 | Arc rifle |
+| 30 | Digger |
+| 35 | Ice Angel |
+| 50 | Jet |
+| 60 | Phoenix |
+| 75 | Ironwing stealth fighter |
+| 90 | Bloodwing |
+| 100 | Rocket battery |
+| 125 | Acid Viper |
+| 150 | Volt Wisp |
+| 200 | Shield Turtle |
 
 Use the left lane to recruit and change equipment. The right lane increases weapon power and offers weapon or companion gates. Line up early to shoot numbered locks. A gate still showing a lock at the crossing gives no reward. Each run starts on foot with a carbine. Starting squad, HP and base power upgrades carry over.
 
@@ -41,6 +49,9 @@ Unlocked weapon gates and gold gates show the immediate change in power per sold
 | 17 and 23 | Harpoon, Arc rifle | ×2.95 pierces locks or ×3.4 chains to three extra enemies. |
 | 18 and 22 | Tank, Bulldozer | More HP or protection from infantry contact. |
 | 25 and 28 | Digger, Jet | Salvage 25 coins or take flight and evade infantry. |
+| 29 and 30 | Ironwing, Rocket battery | Evade infantry with ×2.25 power or fire volleys of rockets with ×2.5 power. |
+
+Right-side companion gates add pets to the current squad. Each pet can be collected once per run. Duplicates give a health pickup. Volt Wisp and Shield Turtle occupy rows 3 and 7. Ice Angel freezes approaching enemies for 1.2 seconds from row 8. Phoenix burns the road from row 14. Bloodwing drains life from row 19 and Acid Viper poisons enemies from row 24.
 
 Vehicle power multipliers replace the previous vehicle bonus and stack with the weapon. Each campaign mini-boss defeated adds 25 coins to the result, including a loss. Breakjaw aims a single charge. Broadside targets mirrored lanes. Move to the centre between shots. Ironclaw attacks the edges from stage 7 and Stormcoil attacks the centre from stage 8. Their appearances rotate across four stages. When the King arrives, his faster guards run past him before the final duel.
 
@@ -80,7 +91,9 @@ Academy fractions contribute to volley damage immediately. Only whole soldiers a
 
 ## Armoury shop
 
-Spend coins once and switch each variant on or off for free. The Rescue bike costs 520 at stage 4 and adds 30 HP at the bike gate. The Barbed harpoon costs 1,250 at stage 8 and adds 8% to Harpoon damage.
+Spend coins once and switch each variant on or off for free. The Rescue bike costs 520 at stage 4 and adds 30 HP at the bike gate. The Barbed harpoon costs 1,250 at stage 17 and adds 8% to Harpoon damage. Previous Harpoon purchases retain access to that gate.
+
+Unlock Empire to buy Volt Wisp (20,000) and Shield Turtle (40,000). Both animate at home. Choose one starter or unequip both. Each owned reserve pet has a 40% chance of appearing in an ordinary power slot until its normal stage unlock. The event loan squad stays separate.
 
 ## Stormtide
 

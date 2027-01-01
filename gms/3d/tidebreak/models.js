@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-export {weapons} from './arsenal.js?v=8'
+export {weapons} from './arsenal.js?v=12'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
@@ -199,6 +199,8 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
 
 // Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.
 export function machine(id,paint){
+ if(id==='stealth')return stealth(paint)
+ if(['angel','phoenix','leech','wisp','viper','turtle'].includes(id))return familiar(id,paint)
  if(id==='crab')return ironclaw()
  if(id==='eel')return stormcoil()
  const {box:B,ring:R,add,finish}=build(),cyan='#50ffff',glass='#103458',tyre='#101a31'
@@ -206,8 +208,9 @@ export function machine(id,paint){
  const enemy=id==='ram'||id==='mortar'
  function wheel(x,y,z,r){
   const sign=Math.sign(x)||1
-  R(tyre,x,y,z,r,r,.19,10,0,0,side)
-  R(steel,x+sign*.1,y,z,r*.68,r*.68,.02,8,0,0,side)
+  const segments=id==='rockets'?7:10
+  R(tyre,x,y,z,r,r,.19,segments,0,0,side)
+  R(steel,x+sign*.1,y,z,r*.68,r*.68,.02,segments-2,0,0,side)
   R(gold,x+sign*.118,y,z,r*.35,r*.35,.03,6,0,0,side)
  }
  function barrel(x,y,z,r,l){
@@ -247,6 +250,41 @@ export function machine(id,paint){
     const bone=new T.CylinderGeometry(.016,.049,shaft.length(),5)
     bone.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),shaft.normalize()))
     add(bone,gold,...midpoint.toArray(),0,0,0,2)
+   }
+  }
+ }else if(id==='rockets'){
+  // Six-wheel missile carrier, stabilised launch rack and armoured cab.
+  B(ink,0,.347,0,1.13,.318,1.83)
+  B(paint,0,.555,0,1.234,.202,1.94)
+  B(steel,0,.358,.964,1.18,.132,.128)
+  B(glass,0,.75,.688,1.047,.38,.54,.134)
+  B(paint,0,.954,.66,1.151,.086,.605)
+  B(gold,0,.772,.967,.061,.283,.047,.134)
+  B(ink,0,.747,-.254,.774,.256,1.069)
+  const pitch=1.107
+  // Adjacent sleeves share a radius, so interior end caps stay invisible.
+  function sleeve(color,x,y,z,len){
+   add(new T.CylinderGeometry(.19,.19,len,6,1,true,Math.PI/6),color,x,y,z,pitch)
+  }
+  for(const i of [-1,1]){
+   for(const z of [-.68,-.087,.592])wheel(i*.568,.264,z,.264)
+   B(gold,i*.559,.603,0,.133,.079,1.947)
+   B(cream,i*.415,.551,.984,.172,.081,.037)
+   B(paint,i*.515,.775,.48,.089,.339,.169)
+   B(steel,i*.441,.895,-.328,.11,.498,.398)
+   R(gold,i*.517,.926,-.328,.143,.143,.092,6,0,0,side)
+   // Each launcher carries three rockets. White tips and scarlet collars
+   // show between the rails, with individual exhausts visible from behind.
+   for(const j of [-1,0,1]){
+    const x=.37*j,y=1.197+i*.176,z=-.229-i*.088
+    sleeve(ink,x,y-.236,z-.472,.175)
+    sleeve(paint,x,y,z,.884)
+    sleeve(gold,x,y+.213,z+.426,.077)
+    sleeve(ink,x,y+.25,z+.5,.096)
+    R('#ef2841',x,y+.279,z+.558,.146,.193,.145,6,pitch)
+    R(cream,x,y+.368,z+.736,0,.146,.267,6,pitch)
+    R(steel,x,y-.279,z-.558,.191,.15,.063,6,pitch)
+    R('#ff5b18',x,y-.296,z-.592,.079,.079,.024,5,pitch)
    }
   }
  }else if(id==='jet'){
@@ -470,5 +508,206 @@ function stormcoil(){
  }
  R(gold,0,1.825,.292,.108,.159,.121,6,.29,0,0,4)
  R(white,0,1.919,.31,.002,.095,.117,5,.29,0,0,4)
+ return finish()
+}
+
+// Two-sided facets for folded airfoils and flexible wing membranes.
+function facet(add,color,p,q,r,part=0){
+ const [a,b,c]=[p,q,r].map(point=>new T.Vector3(...point))
+ const g=new T.BufferGeometry().setFromPoints([a,b,c,c,b,a])
+ g.computeVertexNormals()
+ add(g,color,0,0,0,0,0,0,part)
+}
+function stealth(paint){
+ const {box:B,ring:R,add,finish}=build()
+ const night='#18273e',slate='#34425c',aqua='#38faff'
+ const nose=[0,.49,1.345],ridge=[0,.747,.02],keel=[0,.366,-.012],stern=[0,.49,-.982]
+ for(const i of [-1,1]){
+  const shoulder=[i*.394,.52,.373],intake=[i*.406,.521,-.845]
+  const tip=[i*1.284,.54,-.586],wing=[i*1.091,.505,-.723],notch=[i*.765,.52,-.49]
+  for(const [a,b,c,col] of [
+   [nose,shoulder,ridge,slate],[nose,shoulder,keel,night],[ridge,shoulder,intake,night],
+   [ridge,intake,stern,slate],[keel,shoulder,intake,ink],[keel,intake,stern,night],
+   [shoulder,tip,notch,slate],[tip,wing,notch,paint],[shoulder,notch,intake,night]
+  ])facet(add,col,a,b,c)
+  // Dark trapezoidal nacelles, blue plasma slots and canted stabilisers.
+  B(night,i*.337,.534,-.429,.338,.243,1.179)
+  B(steel,i*.336,.552,-1.031,.347,.174,.109)
+  B(ink,i*.337,.557,-1.1,.306,.122,.052)
+  B(aqua,i*.337,.557,-1.135,.237,.051,.033)
+  B(ink,i*.349,.601,.159,.235,.094,.062,.09)
+  const a=[i*.407,.621,-.329],b=[i*.681,.996,-.904],c=[i*.654,.956,-1.11],d=[i*.412,.607,-.953]
+  facet(add,night,a,b,d)
+  facet(add,paint,b,c,d)
+  link(add,paint,[i*.342,.544,.414],[i*1.24,.541,-.566],.035,.012,4)
+  link(add,aqua,[i*.391,.555,.34],[i*.68,.555,.027],.016,.015,4)
+  R(steel,i*.638,.438,-.239,.052,.062,.64,6,Math.PI/2)
+  R(cream,i*.638,.437,.158,.001,.054,.175,6,Math.PI/2)
+ }
+ add(new T.SphereGeometry(1,8,5).scale(.184,.135,.443),'#13acda',0,.684,.322,.194)
+ B(ink,0,.63,-.46,.176,.104,.617,.243)
+ for(let j=0;j<3;j++)B(steel,0,.727-j*.039,-.348-j*.147,.203,.03,.066,.243)
+ return finish()
+}
+
+// Companions keep one mesh per skin. Wing feathers and bat membranes use
+// the same shoulder hinge as Emberwing, and diagonal feet share the walk cycle.
+function familiar(id,paint){
+ const {box:B,ring:R,add,finish}=build()
+ const ice='#50ffff',snow='#e3fbff',blue='#1988eb',night='#1c1747'
+ function orb(c,x,y,z,w,h,d,part=0){
+  const small=Math.max(w,h,d)<.119
+  add(new T.SphereGeometry(1,small?6:8,small?4:5).scale(w,h,d),c,x,y,z,0,0,0,part)
+ }
+ const rod=(c,a,b,r,s,part=0)=>link(add,c,a,b,r,s,5,part)
+ const halo=(c,x,y,z,r,w,rx=0,ry=0,rz=0)=>add(new T.TorusGeometry(r,w,4,14),c,x,y,z,rx,ry,rz)
+ function eyes(x,y,z,r,c=ink){
+  for(const i of [-1,1]){
+   orb(c,i*x,y,z,r,r*1.23,r*.77)
+   B(snow,i*x-.012,y+r*.5,z+r*.659,r*.52,r*.57,r*.28)
+  }
+ }
+ const sides=[-1,1]
+ if(id==='angel'||id==='phoenix'){
+  const bird=id==='phoenix',red='#ea1938',amber='#ff650b',sun='#ffef63'
+  for(const i of sides){
+   // Overlapping, tapered rows of pinions fan out from a bent wing.
+   const root=[i*.18,.84,-.096],bend=[i*.74,1.127,-.181]
+   rod(bird?red:blue,root,bend,.11,.171,2)
+   for(let j=0;j<6;j++){
+    const x=1.555-.139*j,y=1.532-.203*j,z=-.202-.097*j
+    const base=[i*(.704-j*.082),1.095-j*.055,-.156]
+    const mid=[i*(x-.216),y-.138+j*.048,z+.038]
+    rod(bird?red:blue,base,mid,.146,.105,2)
+    rod(bird?amber:ice,mid,[i*x,y,z],.112,0,2)
+    rod(bird?sun:snow,[base[0],base[1],-.068],[mid[0],mid[1],mid[2]+.073],.103,0,2)
+   }
+   rod(gold,root,[i*.783,1.24,-.039],.061,.094,2)
+  }
+  if(bird){
+   orb(red,0,.695,.033,.293,.291,.535)
+   orb(amber,0,.753,.331,.243,.273,.307)
+   orb(red,0,1.038,.462,.268,.271,.275)
+   for(let j=-2;j<=2;j++){
+    const x=j*.244,y=.633+.135*Math.abs(j),z=-1.406+.174*Math.abs(j)
+    rod(amber,[0,.64,-.166],[x,y,z],.133,0)
+    rod(sun,[0,.726,-.166],[x,y+.024,z+.187],.084,0)
+   }
+   for(const i of sides){
+    rod(red,[i*.066,1.153,.412],[i*.156,1.502,.105],.099,0)
+    rod(gold,[i*.049,1.166,.644],[i*.266,1.21,.514],.061,.019)
+    rod(gold,[i*.124,.551,.126],[i*.166,.301,-.056],.061,.043)
+    for(const j of sides)rod(cream,[i*.166,.301,-.056],[i*.166+j*.039,.26,.088],.041,0)
+   }
+   rod(sun,[0,1.194,.45],[0,1.615,.282],.088,0)
+   eyes(.127,1.086,.664,.053)
+   rod(gold,[0,.986,.643],[0,.89,.929],.122,.011)
+  }else{
+   // Hooded ice guardian with a gilded robe and a faceted crystal pendant.
+   R(blue,0,.424,0,.178,.376,.491)
+   R(snow,0,.473,0,.169,.372,.445)
+   R(gold,0,.239,0,.358,.377,.047)
+   R(paint,0,.75,0,.267,.175,.293)
+   R(gold,0,.64,0,.206,.188,.072)
+   orb(snow,0,1.168,0,.362,.383,.333)
+   orb('#182860',0,1.139,.146,.302,.305,.269)
+   eyes(.11,1.162,.39,.045,ice)
+   for(const i of sides){
+    rod(snow,[i*.193,.839,0],[i*.441,.631,.148],.103,.137)
+    orb(gold,i*.453,.607,.171,.085,.086,.086)
+    rod(gold,[i*.24,.882,.132],[0,.749,.265],.04,.037)
+    rod(ice,[i*.248,1.04,.21],[i*.337,.635,.293],.095,0)
+   }
+   B(ice,0,.741,.282,.124,.124,.096,0,0,.785)
+   B(gold,0,1.169,-.324,.136,.136,.043,0,0,.785)
+   B(blue,0,1.169,-.349,.086,.086,.032,0,0,.785)
+   halo(gold,0,1.676,0,.299,.037,Math.PI/2)
+   R(ice,0,1.763,0,0,.077,.117,4)
+  }
+ }else if(id==='leech'){
+  const wine='#921d66',lilac='#8b52dd',ruby='#ff1960'
+  orb(night,0,.658,0,.254,.341,.268)
+  orb(wine,0,.645,.103,.199,.274,.207)
+  orb(night,0,.989,.071,.39,.325,.313)
+  for(const i of sides){
+   rod(lilac,[i*.24,1.129,.061],[i*.349,1.609,-.029],.166,.006)
+   rod(ruby,[i*.225,1.195,.191],[i*.334,1.529,.032],.085,.001)
+   B(ruby,i*.149,1.052,.357,.154,.074,.051,0,i*.229,i*.267)
+   rod(cream,[i*.091,.892,.383],[i*.092,.714,.415],.048,0)
+   rod(lilac,[i*.11,.449,.106],[i*.171,.298,-.055],.068,0)
+   const wrist=[i*.731,1.262,-.046],root=[i*.18,.84,-.031]
+   rod(lilac,root,wrist,.096,.069,2)
+   rod(cream,wrist,[i*.825,1.443,.003],.058,0,2)
+   const rays=[[1.51,.834],[1.221,.496],[.81,.365],[.431,.386],[.18,.84]].map(([x,y])=>[i*x,y,-.162])
+   for(let j=0;j<rays.length-1;j++){
+    const a=rays[j],b=rays[j+1],notch=[(a[0]+b[0])/2,(a[1]+b[1])/2+.137,-.157]
+    facet(add,wine,wrist,a,notch,2)
+    facet(add,'#c83279',wrist,notch,b,2)
+    rod(lilac,wrist,a,j===0?.068:.031,.015,2)
+   }
+  }
+  orb(lilac,0,.939,.363,.111,.06,.063)
+  B(ruby,0,.594,.312,.161,.161,.065,0,0,.785)
+  for(const i of sides)B(ruby,i*.064,.731,-.239,.085,.215,.036,0,0,-i*.62)
+ }else if(id==='wisp'){
+  orb(blue,0,.808,0,.397,.409,.382)
+  orb(ice,0,.821,.086,.353,.371,.347)
+  orb(ink,0,.813,.31,.288,.196,.14)
+  eyes(.116,.823,.439,.048,ice)
+  halo(gold,0,.8,0,.494,.029,1.14,0,.48)
+  halo(ice,0,.8,0,.586,.014,1.231,0,-.774)
+  for(const i of sides){
+   const a=[i*.294,.852,.093],b=[i*.666,1.26,.076],c=[i*.584,.968,.045],d=[i*.91,1.003,.014]
+   facet(add,'#ffed47',a,b,c)
+   facet(add,gold,a,c,[i*.489,.769,.058])
+   facet(add,'#ffff86',c,d,[i*.489,.769,.058])
+   rod(blue,[i*.074,.946,-.15],[i*.348,1.316,-.619],.138,0)
+   orb(ice,i*.52,.526,-.076,.056,.056,.056)
+  }
+  rod(blue,[0,.855,-.175],[0,1.296,-.716],.267,.137)
+  rod(ice,[0,1.296,-.716],[0,1.554,-.709],.138,0)
+ }else{
+  const lizard=id==='viper',green=lizard?'#7ccf21':'#91b345',lime='#d5ff45',jade='#006665'
+  const neck=lizard?.678:.746
+  orb(green,0,.345,0,lizard?.332:.589,.237,.615)
+  orb(green,0,.458,neck,.306,.269,.317)
+  orb(lizard?lime:'#f0dd8b',0,.354,neck+.091,.281,.097,.306)
+  eyes(.193,.545,neck+.185,.074)
+  for(const i of sides){
+   B(ink,i*.081,.427,neck+.302,.048,.031,.03)
+   for(const j of sides){
+    const w=lizard?.407:.464,z=j*.333
+    rod(green,[i*.196,.325,z],[i*w,.192,z-.031],.114,.097,i*j)
+    orb(green,i*w,.124,z,.137,.113,.177,i*j)
+    for(let k=-1;k<=1;k++)rod(cream,[i*w+k*.062,.076,z+.072],[i*w+k*.084,.025,z+.231],.043,0,i*j)
+   }
+  }
+  if(lizard){
+   rod(green,[0,.354,-.328],[.202,.233,-.899],.224,.122,5)
+   rod(green,[.201,.234,-.89],[.08,.154,-1.231],.123,.085,5)
+   rod(lime,[.08,.154,-1.231],[-.251,.219,-1.45],.086,0,5)
+   for(let j=0;j<8;j++){
+    const y=j<2?.644:.554-.017*(j-2)
+    rod(j%2?jade:lime,[0,y-.112,.602-j*.159],[0,y+.212,.458-j*.162],.11,0)
+   }
+   for(const i of sides){
+    rod(jade,[i*.15,.62,.808],[i*.311,.691,.642],.069,.037)
+    rod('#ff2d70',[0,.378,.994],[i*.062,.327,1.177],.019,0)
+    for(let k=0;k<3;k++)orb(lime,i*.302,.406,k*.178-.168,.052,.061,.071)
+   }
+  }else{
+   // Tide shield with a raised brass lip, tessellated shell and crest.
+   R(gold,0,.428,-.086,.682,.652,.139,10)
+   R(jade,0,.61,-.086,.457,.672,.296,10)
+   for(let j=0;j<6;j++){
+    const a=j*Math.PI/3
+    const g=new T.CylinderGeometry(.199,.243,.118,6).rotateZ(-.411).rotateY(a)
+    add(g,j%2?'#10be98':'#129589',.393*Math.cos(a),.726,-.086-.393*Math.sin(a))
+   }
+   R(gold,0,.832,-.086,.227,.281,.167,6)
+   R(ice,0,.954,-.086,.091,.19,.139,6)
+   rod(green,[0,.264,-.561],[0,.226,-.919],.124,0)
+  }
+ }
  return finish()
 }

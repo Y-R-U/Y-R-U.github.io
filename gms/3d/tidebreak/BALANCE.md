@@ -16,20 +16,20 @@ The King enters at 27.9 seconds. On these routes the guard clears and the first 
 | R | 43.43 | 5,160 boss HP left |
 | LLRLRRRLLLRLRRLR | 43.70 | Win with 64 HP |
 
-Alternating from the left takes the Repeater but skips Guard. Starting on the right does the reverse. The last route takes both. Starting at stage 2 it also grabs the Motorbike, and at stage 3 it adds the Sun cannon. Before each unlock, ordinary recruitment and power gates fill those slots.
+Alternating from the left takes the Repeater but skips Guard. Starting on the right does the reverse. The last route takes both. Starting at stage 3 it also grabs the Motorbike, and at stage 5 it adds the Sun cannon. Before each unlock, ordinary recruitment and power gates fill those slots.
 
 ## What the first 345 coins buy
 
-Stage 2 on the short course has 14,700 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
+Stage 2 on the short course has 14,000 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
 
 | Squad / HP / Power | Total spent | Seconds | Result |
 | --- | ---: | ---: | --- |
-| 0 / 0 / 0 | 0 | 46.35 | 6,368 boss HP left |
-| 1 / 1 / 1 | 120 | 47.48 | 2,208 boss HP left |
-| 3 / 0 / 0 | 210 | 46.35 | 3,300 boss HP left |
-| 0 / 3 / 0 | 210 | 49.75 | 4,115 boss HP left |
-| 0 / 0 / 3 | 210 | 46.35 | 528 boss HP left |
-| 2 / 1 / 2 | 260 | 46.08 | Win with 34 HP |
+| 0 / 0 / 0 | 0 | 46.35 | 5,949 boss HP left |
+| 1 / 1 / 1 | 120 | 47.48 | 2,154 boss HP left |
+| 3 / 0 / 0 | 210 | 46.35 | 3,534 boss HP left |
+| 0 / 3 / 0 | 210 | 49.75 | 3,773 boss HP left |
+| 0 / 0 / 3 | 210 | 46.35 | 307 boss HP left |
+| 2 / 1 / 2 | 260 | 46.25 | Win with 30 HP |
 | 1 / 1 / 3 | 290 | 45.40 | Win with 50 HP |
 
 Each Power purchase adds 0.5 starting power, 15% of the original gold gate value and 0.05 to weapon multipliers before item bonuses. Squad adds one soldier and 0.01 to vehicle multipliers. HP adds 25 and raises health pickups by 5% of their base values. Boss health depends on stage and course length, independent of purchases.
@@ -41,39 +41,39 @@ Use the last route in the first table. On the long course append LLLRRLLLRRRLRR.
 | Stage | Squad / HP / Power | Cumulative cost | Seconds | HP left | Coins earned this run |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1 | 0 / 0 / 0 | 0 | 43.70 | 64 | 345 |
-| 2 | 2 / 1 / 2 | 260 | 46.08 | 34 | 390 |
-| 3 | 3 / 2 / 3 | 530 | 46.93 | 41 | 435 |
-| 4 | 3 / 3 / 4 | 760 | 72.08 | 39 | 770 |
-| 5 | 4 / 4 / 5 | 1,180 | 74.82 | 38 | 815 |
-| 6 | 5 / 5 / 6 | 1,690 | 78.72 | 44 | 860 |
-| 7 | 6 / 6 / 7 | 2,290 | 80.25 | 38 | 905 |
-| 8 | 7 / 7 / 8 | 2,980 | 81.43 | 44 | 950 |
-| 9 | 8 / 8 / 9 | 3,760 | 82.47 | 50 | 995 |
-| 10 | 9 / 9 / 10 | 4,630 | 84.50 | 37 | 1,040 |
-| 11 | 9 / 9 / 10 | 4,630 | 78.88 | 113 | 1,085 |
-| 12 | 9 / 9 / 10 | 4,630 | 70.57 | 263 | 1,130 |
+| 2 | 2 / 1 / 2 | 260 | 46.25 | 30 | 390 |
+| 3 | 3 / 2 / 3 | 530 | 47.43 | 29 | 435 |
+| 4 | 3 / 3 / 4 | 760 | 70.90 | 25 | 770 |
+| 5 | 4 / 4 / 5 | 1,180 | 71.92 | 28 | 815 |
+| 6 | 5 / 5 / 6 | 1,690 | 73.12 | 27 | 860 |
+| 7 | 6 / 6 / 7 | 2,290 | 75.67 | 37 | 905 |
+| 8 | 7 / 7 / 8 | 2,980 | 77.02 | 36 | 950 |
+| 9 | 8 / 8 / 9 | 3,760 | 78.22 | 33 | 995 |
+| 10 | 9 / 9 / 10 | 4,630 | 81.27 | 35 | 1,040 |
+| 11 | 9 / 9 / 10 | 4,630 | 76.17 | 98 | 1,085 |
+| 12 | 9 / 9 / 10 | 4,630 | 71.42 | 163 | 1,130 |
 | 13 | 9 / 9 / 10 | 4,630 | 65.80 | 328 | 1,175 |
 | 14 | 9 / 9 / 10 | 4,630 | 61.22 | 397 | 1,220 |
-| 15 | 9 / 9 / 10 | 4,630 | 56.78 | 461 | 1,265 |
+| 15 | 9 / 9 / 10 | 4,630 | 56.97 | 457 | 1,265 |
 
-If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 68.68 and 69.20 seconds with 41, 24 and 39 HP left respectively.
+If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 69.03 and 69.88 seconds with 41, 23 and 23 HP left respectively.
 
-From stages 11–15 the King loses 185,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
+From stages 11–15 the King loses 150,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
 
 ## Mixed encounters and late weapons
 
 From stage 7 the encounter pairs rotate every four stages. Ironclaw and Broadside come first, followed by Breakjaw and Stormcoil, then Ironclaw and Stormcoil, then the original pair. Ironclaw pinches both edges for 20 damage and Stormcoil shocks the central strip for 24. Both have the same 1.55 second warning as the original encounters.
 
-The Harpoon becomes available at stage 7 and passes through locks to hit enemies. The Arc rifle arrives at stage 9 and chains to three extra troops even while breaking a lock. Picking either weapon costs a recruitment opportunity. Holding the Sun cannon remains viable.
+The Harpoon becomes available at stage 16 and passes through locks to hit enemies. The Arc rifle arrives at stage 24 and chains to three extra troops even while breaking a lock. Picking either weapon costs a recruitment opportunity. Holding the Sun cannon remains viable.
 
-| Stage 9 route | Squad | Final gun | Seconds | HP left |
+| Stage 24 route | Squad | Final gun | Seconds | HP left |
 | --- | ---: | --- | ---: | ---: |
-| Original route | 30 | Sun cannon | 82.47 | 50 |
-| Right at row 17 | 27 | Harpoon | 81.62 | 71 |
-| Right at row 23 | 27 | Arc rifle | 78.72 | 140 |
-| Right at both | 24 | Arc rifle | 81.43 | 75 |
+| Original route | 31 | Sun cannon | 56.97 | 459 |
+| Right at row 17 | 28 | Harpoon | 56.45 | 472 |
+| Right at row 23 | 28 | Arc rifle | 55.43 | 496 |
+| Right at both | 25 | Arc rifle | 56.45 | 472 |
 
-These runs use the same 8 / 8 / 9 purchases. Taking both weapons sacrifices three more recruits and gives the King more time to attack. The table excludes any store or event bonuses.
+These runs use the same 9 / 9 / 10 purchases. Taking both weapons sacrifices three more recruits and gives the King more time to attack. The table excludes any store or event bonuses.
 
 ## Shuffled lane orders
 
@@ -82,8 +82,16 @@ Each cell counts wins out of 120 seeded shuffles with the purchases above. The 3
 | Stage | Mostly left | Equal | Mostly right |
 | --- | ---: | ---: | ---: |
 | 1 | 19 | 65 | 11 |
-| 2 | 3 | 22 | 0 |
-| 3 | 8 | 32 | 9 |
-| 4 | 0 | 16 | 0 |
-| 10 | 3 | 44 | 8 |
-| 15 | 79 | 114 | 119 |
+| 2 | 3 | 25 | 9 |
+| 3 | 3 | 15 | 0 |
+| 4 | 0 | 19 | 0 |
+| 10 | 0 | 14 | 1 |
+| 15 | 43 | 93 | 98 |
+
+## Companions and long-term progression
+
+The right lane offers Emberwing at stage 10, Ice Angel at 35, Phoenix at 60, Bloodwing at 90, Acid Viper at 125, Volt Wisp at 150 and Shield Turtle at 200. They travel together and benefit from the same weapon upgrades. A duplicate pet grants a health pickup worth 30 HP before scaling. Ice Angel pauses enemy advances for 1.2 seconds. Phoenix burns the road. Bloodwing heals during combat. Acid Viper increases damage by 20% during its poison window.
+
+A purchased Volt Wisp or Shield Turtle can join at deployment. Only one can start. Each owned reserve pet below its normal unlock has an independent 40% chance per run to appear at a bonus gate in place of ordinary right-lane power. The Stormtide trial keeps its original stage 9 loan course and boss, excluding shop pets and bonus gates.
+
+The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 55.43 seconds with 605 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.

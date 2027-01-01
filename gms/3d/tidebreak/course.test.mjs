@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {course,roster,unlocks} from './arsenal.js'
+import {course,roster,unlocks,petIds} from './arsenal.js'
 
 test('course length depends on completions, independent of wins',()=>{
  for(const stage of [1,4,15])for(const runs of [0,1,2,3,4,10,100]){
@@ -15,7 +15,7 @@ test('course length depends on completions, independent of wins',()=>{
  }
 })
 test('every pickup has a model and both lanes are reachable',()=>{
- const {gates,end}=course(3,12)
+ const {gates,end}=course(3,200)
  for(const [i,g] of gates.entries()){
   assert.ok(g.at>0&&g.at<end)
   assert.equal(g.x,i%2?4:-4)
@@ -24,17 +24,18 @@ test('every pickup has a model and both lanes are reachable',()=>{
   if(g.gun)assert.ok(g.lock>0)
  }
  assert.deepEqual([...new Set(gates.map(g=>g.item).filter(Boolean))].sort(),
-  ['armour','bike','digger','dozer','dragon','jeep','jet','tank'])
+  ['armour','bike','digger','dozer','jeep','jet','tank','stealth','rockets',...petIds].sort())
  assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,2,3,4])
 })
 
 test('every unavailable special becomes a regular gate until its stage unlock',()=>{
- const expected={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
+ const expected={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,jet:50,phoenix:60,stealth:75,leech:90,rockets:100,viper:125,wisp:150,turtle:200}
  assert.deepEqual(unlocks,expected)
  const id=g=>g.item||[null,'repeater','cannon','harpoon','arc'][g.gun]
  for(const runs of [0,3]){
-  const full=course(runs,12).gates
-  for(let stage=1;stage<=12;stage++){
+  const full=course(runs,200).gates
+  if(runs===3)assert.deepEqual([...new Set(full.map(id).filter(Boolean))].sort(),Object.keys(expected).sort())
+  for(let stage=1;stage<=200;stage++){
    const gates=course(runs,stage).gates
    assert.equal(gates.length,full.length)
    for(const [i,g] of gates.entries()){

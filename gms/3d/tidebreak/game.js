@@ -1,13 +1,13 @@
-import {loadout,eventState} from './rewards.js?v=9'
-import {rewardsUI} from './prizes.js?v=9'
+import {loadout,eventState} from './rewards.js?v=12'
+import {rewardsUI} from './prizes.js?v=12'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=10'
+import {empire} from './empire.js?v=12'
 import {emptyIsland} from './economy.js?v=9'
-import {roster,weapons,unlocks} from './arsenal.js?v=8'
-import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=9'
+import {roster,weapons,unlocks,petIds} from './arsenal.js?v=12'
+import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=12'
 import {enable,sound} from "./sound.js?v=6"
-import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=10'
-import {colours} from './models.js?v=8'
+import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=12'
+import {colours} from './models.js?v=12'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
 const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
@@ -34,12 +34,16 @@ function change(next){
 const gunIds={repeater:1,cannon:2,harpoon:3,arc:4}
 const rounded=v=>Number(v.toFixed(2))
 const gearName=id=>gunIds[id]?weapons[gunIds[id]]:roster[id][0]
+const groundPet=id=>id==='turtle'||id==='viper'
+const flies=id=>id==='jet'||id==='stealth'||(petIds.includes(id)&&!groundPet(id))
+const petLabels={dragon:'DRAGON',angel:'ICE',phoenix:'FIRE',leech:'DRAIN',viper:'ACID',wisp:'VOLT',turtle:'SHIELD'}
 const equipment=Object.keys(unlocks).sort((a,b)=>unlocks[a]-unlocks[b])
-let preview=false
+let preview=null
 function armoury(){
  const tiers=weaponTiers(save.levels[2],loadout(save))
- const next=equipment.find(id=>unlocks[id]>save.stage)
- const count=equipment.filter(id=>unlocks[id]<=save.stage).length
+ const available=id=>unlocks[id]<=save.stage||!!(id==='harpoon'&&save.mods.harpoon)
+ const next=equipment.find(id=>!available(id))
+ const count=equipment.filter(available).length
  $('gearOpen').querySelector('span').textContent=count+' / '+equipment.length
  $('gearProgress').max=equipment.length
  $('gearProgress').value=count
@@ -47,12 +51,16 @@ function armoury(){
  $('gearList').replaceChildren()
  for(const id of equipment){
   const gun=gunIds[id]||0,b=document.createElement('button')
-  const ready=unlocks[id]<=save.stage
-  const lane=gun||id==='dragon'?'Right':'Left'
+  const ready=available(id)
+  const pet=petIds.includes(id)
+  const lane=gun||pet?'Right':'Left'
+  b.id='preview-'+id
   b.className=ready?'ready':id===next?'upcoming':''
-  b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+' gate'+(gun?' ×'+rounded(tiers[gun]):'')+'</small><b>'+(ready?'Unlocked':'Stage '+unlocks[id])+'  ›</b>'
+  b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+(pet?' • Pet':' gate')+(gun?' ×'+rounded(tiers[gun]):'')+'</small><b>'+(ready?'Unlocked':pet&&save.mods[id]?'Bonus gate':'Stage '+unlocks[id])+'</b><span class="previewBadge">Preview</span>'
   b.onclick=()=>{
-   preview=true;prior='home';$('gear').close()
+   preview={button:b.id,top:$('gear').scrollTop}
+   prior='home';$('gear').close()
+   rotation=-.52
    $('qty').value='1';$('qty').onchange()
    $('gun').selectedIndex=gun
    $('model').value=gun?'soldier':id;$('model').onchange()
@@ -144,7 +152,13 @@ const refreshIsland=empire(save,persist,change)
 const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
- if(preview){preview=false;$('gear').showModal()}
+ if(preview){
+  const gear=$('gear')
+  gear.showModal()
+  $(preview.button).focus({preventScroll:true})
+  gear.scrollTop=preview.top
+  preview=null
+ }
  else menu(true)
 }
 for(const name of weapons)$('gun').add(new Option(name))
@@ -155,10 +169,10 @@ $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
  const gun=$('gun').selectedIndex
  const ability=gun===3?' • Pierces locks':gun===4?' • Chains to three troops':''
- const kit=createRun(save,loadout(save))
+ const kit=createRun(save,loadout(save),()=>1)
  const mount=roster[id][2]
  const extra=hpBonus(kit,id)
- $('details').textContent=mount?roster[id][0]+' • ×'+rounded(vehiclePower(kit,id))+' power'+(extra?' • +'+rounded(extra)+' HP':''):boss?roster[id][1]:roster[id][0]+' • '+kit.labels[gun]+' ×'+rounded(kit.multipliers[gun])+ability+(id==='armour'?' • +'+rounded(extra)+' HP and 25% resistance':'')
+ $('details').textContent=mount?roster[id][0]+' • ×'+rounded(vehiclePower(kit,id))+' power'+(extra?' • +'+rounded(extra)+' HP':'')+(id==='stealth'?' • Evades infantry':id==='rockets'?' • Rocket barrage':''):boss?roster[id][1]:roster[id][0]+' • '+kit.labels[gun]+' ×'+rounded(kit.multipliers[gun])+ability+(id==='armour'?' • +'+rounded(extra)+' HP and 25% resistance':'')
  zoom=1
  $('gun').disabled=boss;$('gun').hidden=boss
  for(let o of $('qty').options)o.disabled=id!=='soldier'&&+o.value>100
@@ -234,7 +248,7 @@ function blast(x,z,size,color){
 function start(month){
  enable()
  // Identical loan equipment for every competitor. Event results never advance the campaign.
- r=month?createRun({stage:9,runs:3,levels:[10,10,11]}):createRun(save,loadout(save))
+ r=month?createRun({stage:9,runs:3,event:true,levels:[10,10,11]}):createRun(save,loadout(save))
  r.event=month
  checkpoints.forEach((el,i)=>{
   el.hidden=!r.long
@@ -323,9 +337,9 @@ function battle(dt){
    const label=a.labels[g.gun].replace('Tempest cannon','Tempest').replace('Barbed harpoon','Barbed')
    caption=label.toUpperCase()+' ×'+rounded(offer.tier)
   }else if(g.item){
-   value=({dragon:'DRAGON',bike:a.gear.bike?'RESCUE':'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase())
+   value=petLabels[g.item]||({stealth:'STEALTH',rockets:'ROCKETS',bike:a.gear.bike?'RESCUE':'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase())
    const health=hpBonus(a,g.item)
-   caption=health?'+'+rounded(health)+' HP':g.item==='dragon'?'HELPER':'×'+rounded(vehiclePower(a,g.item))
+   caption=health?'+'+rounded(health)+' HP':petIds.includes(g.item)?'PET':'×'+rounded(vehiclePower(a,g.item))
    if(health&&roster[g.item][2])caption+=' ×'+rounded(vehiclePower(a,g.item))
   }else if(g.x<0){
    value='+'+(Math.floor(a.count+g.add*a.recruitScale+1e-8)-troops(a))
@@ -341,12 +355,12 @@ function battle(dt){
  for(let i=0;i<n;i++){
   let row=Math.floor(i/cols),width=Math.min(cols,n-row*cols)
   const id=a.mount==='soldier'&&a.guard?'armour':a.mount
-  const size=id==='soldier'||id==='armour'?1:id==='bike'?.67:id==='jet'?.455:.54
-  const y=id==='jet'?.68+.06*Math.sin(time*4+i):0
+  const size=id==='soldier'||id==='armour'?1:id==='bike'?.67:id==='jet'||id==='stealth'?.455:.54
+  const y=flies(id)?.68+.06*Math.sin(time*4+i):0
   unit(x+(i%cols-(width-1)/2)*scale*1.02,row*scale*(size<1?1.28:1.06),scale*size,Math.PI,id==='bike'&&a.gear.bike?3:a.guard?(a.gear.guard>45?4:2):0,a.gun,id,false,y)
  }
- if(a.dragon)unit(dragonX(a),-.76,.68,Math.PI,4,0,'dragon',false,1.31+.15*Math.sin(time*7))
- write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.dragon?'Emberwing':''].filter(Boolean).join('  •  '))
+ drawPets(a,x)
+ write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.pets.length>1?a.pets.length+' pets':a.pets.length?roster[a.pets[0]][0]:''].filter(Boolean).join('  •  '))
  $('army').hidden=n<10
  if(n>=10){place($('army'),x,scale*1.6,cols*scale*.54);write('army',String(troops(a)))}
  $('king').hidden=!boss||a.boss<=0
@@ -416,11 +430,12 @@ function battle(dt){
  }
  for(let s of a.shots){
   s.life-=dt
+  if(s.pet){petShot(s);continue}
   if(s.dragon){
    const q=1-Math.max(0,s.life)/.32
    for(let j=0;j<8;j++){
     const t=Math.max(0,q-j*.027)
-    glow(s.x+(s.tx-s.x)*t,1.94-t+Math.sin(t*Math.PI),-.76+(s.tz+.76)*t,1.37-j*.14,j?fire:flash)
+    glow(s.x+(s.tx-s.x)*t,s.y+.55-t+Math.sin(t*Math.PI),s.z+(s.tz-s.z)*t,1.37-j*.14,j?fire:flash)
    }
    if(s.life<=0)blast(s.tx,s.tz,4.7,fire)
    continue
@@ -483,14 +498,15 @@ function render(dt){
  begin(mode==='result'?'run':mode,time,r?.d||0,zoom,qty,mode==='run'&&!!r?.event)
  if(mode==='run'||mode==='result')battle(dt)
  if(mode==='home'){
-  unit(0,0,1,-.44+Math.sin(time*.65)*.11,0,0,false,false,.05+Math.sin(time*3)*.012)
+  homePets()
+  unit(0,0,(save.mods.wisp||save.mods.turtle)?0.9:1,-.44+Math.sin(time*.65)*.11,0,0,false,false,.05+Math.sin(time*3)*.012)
  }else if(mode==='lab'){
   let cols=Math.ceil(Math.sqrt(qty)),id=$('model').value,tris=0,hero=0
   for(let i=0;i<qty;i++){
    let row=Math.floor(i/cols),len=Math.min(cols,qty-row*cols)
-   const scale=['soldier','armour'].includes(id)?1:id==='dragon'?.57:.8
-   const spacing=qty===1?1:Math.min(1,1.32/(scale*(id==='dragon'?3.2:2.65)))
-   const flying=id==='dragon'||id==='jet'
+   const scale=['soldier','armour'].includes(id)?1:id==='dragon'?.57:['angel','phoenix','leech'].includes(id)?.65:.8
+   const spacing=qty===1?1:Math.min(1,1.32/(scale*(petIds.includes(id)?3.2:2.65)))
+   const flying=flies(id)
    let count=unit((i%cols-(len-1)/2)*1.36,((cols-1)/2-row)*1.32,scale*spacing,rotation,tint,$('gun').selectedIndex,id,i>=100,flying?.39+Math.sin(time*3)*.051:.055)
    if(!i)hero=count
    tris+=count
@@ -502,7 +518,7 @@ function render(dt){
 addEventListener('resize',()=>{
  if(paused||mode==='result')render(0)
 })
-change('home');requestAnimationFrame(frame)
+
 
 // Bolt segments reuse the scene's instanced boxes. Only the central tracer branches.
 const violet=new Color('#a974ff'),aqua=new Color('#36ffd6')
@@ -544,3 +560,82 @@ function specialShot(s,x,y,z,t,angle){
  }
  if(s.primary&&s.life<=0)blast(s.tx,s.tz,s.gun===4?4.1:3.6,s.gun===4?violet:aqua)
 }
+
+const ice=new Color('#99efff'),acid=new Color('#99ff25'),ruby=new Color('#ff2767')
+const petColour={angel:ice,phoenix:fire,leech:ruby,turtle:aqua,viper:acid,wisp:violet,rockets:amber}
+function homePets(){
+ if(save.mods.wisp){
+  const t=time*1.35,x=.48+.06*Math.sin(t),z=.57+.18*Math.cos(t)
+  unit(x,z,.266,-.35+.36*Math.cos(t),3,0,'wisp',false,.68+.15*Math.sin(2*t))
+  if(save.mods.wisp==='on')wave(x,z,.66+.09*Math.sin(time*4),violet)
+ }
+ if(save.mods.turtle){
+  const t=time*.83,x=-.18+.48*Math.sin(t),z=.56+.08*Math.cos(t)
+  unit(x,z,.28,1.38*Math.cos(t),2,0,'turtle',false,.056+.013*Math.sin(time*8))
+  if(save.mods.turtle==='on')wave(x,z,.93+.07*Math.sin(time*4),aqua)
+ }
+}
+function drawPets(a,x){
+ for(const id of a.pets){
+  const p=petPosition(a,id),size=a.pets.length>3?.46:.58
+  const ground=groundPet(id)
+  unit(p.x,p.z,ground?size*.85:size,Math.PI+.14*Math.sin(time*4+p.x),id==='dragon'?4:2,0,id,false,p.y+(ground?.02*Math.abs(Math.sin(time*9)):0))
+ }
+ if(a.shield>0){
+  const radius=1.36+.08*Math.cos(time*5)
+  wave(x,.65,radius*2,aqua)
+  for(let j=0;j<8;j++){
+   const t=time*2+j*.7854
+   glow(x+radius*Math.sin(t),.65+.22*Math.sin(t*2),.65+radius*Math.cos(t),.8,aqua)
+  }
+ }
+ if(a.freeze>0||a.burn>0){
+  for(let i=0;i<36;i++){
+   const px=(i%6-2.5)*1.46+.49*Math.sin(7*i),pz=-.93-1.48*Math.floor(i/6)+.59*Math.cos(5*i)
+   if(a.freeze>0){
+    fx(px,.07,pz,.86,.045,.1,.64*i,ice)
+    if(i%3===0)glow(px,.35,pz,1.7,ice)
+   }
+   if(a.burn>0){
+    const h=.23+.48*Math.abs(Math.sin(time*9+1.6*i))
+    fx(px,h*.5,pz,.115,h,.13,i,fire)
+    fx(px+.08,h*.34,pz,.094,h*.64,.15,i,amber)
+    glow(px,h*.32,pz,1.12,fire)
+   }
+  }
+ }
+ if(a.poison>0){
+  const target=a.mini||a.foes[0]
+  const px=target?.x??0,pz=target?.z??(a.finalTime?a.z:-9)
+  for(let i=0;i<9;i++){
+   const t=time*2+i*2.4
+   glow(px+Math.sin(t)*1.18,.45+(i%3)*.29,pz+Math.cos(t),1.31,acid)
+  }
+ }
+}
+function petShot(s){
+ const t=clamp(1-s.life/.32,0,1),id=s.pet,col=petColour[id]
+ const x=s.x+(s.tx-s.x)*t,z=s.z+(s.tz-s.z)*t,y=s.y*(1-t)+.5*t
+ if(id==='wisp')bolt(s.x,s.z,s.tx,s.tz,.78,9,Math.floor(t*6)*7,violet)
+ else if(id==='turtle'||id==='angel'){
+  wave(s.x,s.z,1+t*5,col)
+  glow(s.x,s.y+.5,s.z,2.6*(1-t),col)
+ }else if(id==='rockets'){
+  for(const side of [-1,0,1]){
+   const arc=Math.sin(t*Math.PI),px=x+side*arc*1.65,py=y+arc*2.35
+   fx(px,py,z,.133,.14,.86,Math.atan2(s.tx-s.x,s.tz-s.z),white)
+   glow(px,py,z+.5,1.53,fire)
+  }
+ }else{
+  for(let i=0;i<6;i++){
+   const q=Math.max(0,(id==='leech'?1-t:t)-.036*i)
+   glow(s.x+(s.tx-s.x)*q,s.y*(1-q)+.48*q+Math.sin(q*Math.PI)*1.35,s.z+(s.tz-s.z)*q,1.46-i*.16,col)
+  }
+ }
+ if(s.life<=0&&id!=='turtle'&&id!=='angel'){
+  if(id==='leech')wave(s.x,s.z,2.4,aqua)
+  else blast(s.tx,s.tz,id==='rockets'?5:2.6,col)
+ }
+}
+
+change('home');requestAnimationFrame(frame)

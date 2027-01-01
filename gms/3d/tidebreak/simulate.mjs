@@ -6,6 +6,7 @@ export const lanes={
  left:'L',mostlyLeft:'LLLR',alternateLeft:'LR',alternateRight:'RL',mostlyRight:'RRRL',right:'R',
  balanced:'LLRLRRRLLLRLRRLRLLLRRLLLRRRLRR'
 }
+export const allPets='LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL'
 // Only change the two late weapon rows. Both cost a recruitment opportunity.
 export function weaponRoute(harpoon,arc){
  const route=[...lanes.balanced]
@@ -19,8 +20,8 @@ export function purchases(stage){
  if(stage===3)return [3,2,3]
  return [Math.min(stage-1,9),Math.min(stage-1,9),Math.min(stage,10)]
 }
-export function run({stage=1,runs=stage-1,levels=[0,0,0],pattern=lanes.balanced,dodge=true,hz=60,seed=57}={}){
- const a=createRun({stage,runs,levels})
+export function run({stage=1,runs=stage-1,levels=[0,0,0],pattern=lanes.balanced,dodge=true,event=false,hz=60,seed=57}={}){
+ const a=createRun({stage,runs,levels,event})
  const effects={random:()=>((seed=seed*16807%2147483647)/2147483647)}
  let gate=0,approach,first
  while(!a.ending&&a.elapsed<150){
@@ -37,7 +38,7 @@ export function run({stage=1,runs=stage-1,levels=[0,0,0],pattern=lanes.balanced,
  const win=a.boss<=0
  return {win,time:+a.elapsed.toFixed(2),approach,first,life:Math.max(0,Math.ceil(a.hp)),
   remaining:Math.ceil(a.boss),max:a.maxBoss,coins:rewardFor(a,win),squad:a.count,
-  power:+a.power.toFixed(2),kit:a.mount,gun:a.gun,guard:a.guard,dragon:a.dragon,mini:a.mini?.id}
+  power:+a.power.toFixed(2),kit:a.mount,gun:a.gun,guard:a.guard,dragon:a.dragon,pets:a.pets,mini:a.mini?.id}
 }
 export function spend(levels){
  return levels.reduce((n,l)=>n+Array.from({length:l},(_,i)=>costFor(i)).reduce((a,b)=>a+b,0),0)
@@ -75,11 +76,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   earned+=r.coins
  }
  console.table(table)
- console.log('Weapon routes at stage 9')
+ console.log('Weapon routes at stage 24')
  for(const pattern of [lanes.balanced,weaponRoute(true,false),weaponRoute(false,true),weaponRoute(true,true)]){
-  const {time,life,gun,squad}=run({stage:9,levels:purchases(9),pattern})
+  const {time,life,gun,squad}=run({stage:24,levels:purchases(24),pattern})
   console.log({time,life,gun,squad})
  }
+ console.log('All pets at stage 200',run({stage:200,levels:purchases(200),pattern:allPets}))
  console.log('Shuffled wins out of 120 per split (75%, 50%, 25% left)')
  for(const stage of [1,2,3,4,10,15])console.log(stage,sample(stage,purchases(stage)))
 }

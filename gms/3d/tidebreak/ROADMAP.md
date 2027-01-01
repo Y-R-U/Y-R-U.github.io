@@ -10,6 +10,8 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | 4 • Implemented | Equipment shop | Spend earned coins on optional vehicle and weapon variants. Preview the effect first. Let players choose which variant appears in its gate without diluting existing gate choices. |
 | 5 • Implemented | Harbour and castle | Upgrade docks, launch trade boats, and choose a keep improvement. Show costs, time, next model and expected income before purchase. |
 | 6 • Implemented | First special event | Run a themed boss challenge with a choice of three permanent rewards. Track the collection and allow repeat attempts. |
+| 7 • Implemented | Late upgrades | Five uncapped projects and previews of stat gains on all three base buttons. |
+| 8 • Implemented | Companions | Twenty unlocks across 200 stages, two shop pets, seven simultaneous companions, a stealth fighter and a rocket carrier. |
 
 ## Repeat events
 
@@ -18,7 +20,7 @@ Stormtide returns each UTC month. After three practice runs, play with a loan sq
 ## Next playtests
 
 1. Check the new attacks on a real phone. Tune warning time and visibility on smaller displays.
-2. Compare income and run rewards after the first trade fleet. Check whether expensive expansions give enough visible progress.
+2. A minimum island with a first trade fleet costs 7,987 coins and earns 793 per hour. Compare the pace of saving for shop pets against that baseline and active run earnings.
 3. Use those results to choose the next campaign opponent and island district.
 
 ## Checks for each release
