@@ -1,4 +1,4 @@
-import {prizes,collection,eventState,claim,stock,shop} from './rewards.js?v=8'
+import {prizes,collection,eventState,claim,stock,shop} from './rewards.js?v=9'
 
 const $=id=>document.getElementById(id)
 function row(title,detail,tag){

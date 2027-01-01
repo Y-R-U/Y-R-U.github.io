@@ -20,19 +20,19 @@ Alternating from the left takes the Repeater but skips Guard. Starting on the ri
 
 ## What the first 345 coins buy
 
-Stage 2 on the short course has 13,600 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
+Stage 2 on the short course has 14,700 boss HP. Using the last route above, the results change with the same steering and different purchases. Levels below are purchases above the starting values.
 
 | Squad / HP / Power | Total spent | Seconds | Result |
 | --- | ---: | ---: | --- |
-| 0 / 0 / 0 | 0 | 46.35 | 5,268 boss HP left |
-| 1 / 1 / 1 | 120 | 47.38 | 1,739 boss HP left |
-| 3 / 0 / 0 | 210 | 46.35 | 2,490 boss HP left |
-| 0 / 3 / 0 | 210 | 49.47 | 3,241 boss HP left |
-| 0 / 0 / 3 | 210 | 46.35 | 643 boss HP left |
-| 2 / 1 / 2 | 260 | 46.08 | Win with 32 HP |
-| 1 / 1 / 3 | 290 | 45.57 | Win with 44 HP |
+| 0 / 0 / 0 | 0 | 46.35 | 6,368 boss HP left |
+| 1 / 1 / 1 | 120 | 47.48 | 2,208 boss HP left |
+| 3 / 0 / 0 | 210 | 46.35 | 3,300 boss HP left |
+| 0 / 3 / 0 | 210 | 49.75 | 4,115 boss HP left |
+| 0 / 0 / 3 | 210 | 46.35 | 528 boss HP left |
+| 2 / 1 / 2 | 260 | 46.08 | Win with 34 HP |
+| 1 / 1 / 3 | 290 | 45.40 | Win with 50 HP |
 
-Each Power purchase adds 0.5 starting power and increases normal gold gate values by 15% of their original value. Squad still adds one soldier and HP still adds 25. Boss health depends on stage and course length, independent of purchases.
+Each Power purchase adds 0.5 starting power, 15% of the original gold gate value and 0.05 to weapon multipliers before item bonuses. Squad adds one soldier and 0.01 to vehicle multipliers. HP adds 25 and raises health pickups by 5% of their base values. Boss health depends on stage and course length, independent of purchases.
 
 ## A winning progression
 
@@ -41,24 +41,24 @@ Use the last route in the first table. On the long course append LLLRRLLLRRRLRR.
 | Stage | Squad / HP / Power | Cumulative cost | Seconds | HP left | Coins earned this run |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1 | 0 / 0 / 0 | 0 | 43.70 | 64 | 345 |
-| 2 | 2 / 1 / 2 | 260 | 46.08 | 32 | 390 |
-| 3 | 3 / 2 / 3 | 530 | 46.77 | 40 | 435 |
-| 4 | 3 / 3 / 4 | 760 | 71.92 | 32 | 770 |
-| 5 | 4 / 4 / 5 | 1,180 | 74.30 | 30 | 815 |
-| 6 | 5 / 5 / 6 | 1,690 | 77.02 | 44 | 860 |
-| 7 | 6 / 6 / 7 | 2,290 | 78.38 | 34 | 905 |
-| 8 | 7 / 7 / 8 | 2,980 | 79.40 | 37 | 950 |
-| 9 | 8 / 8 / 9 | 3,760 | 80.25 | 40 | 995 |
-| 10 | 9 / 9 / 10 | 4,630 | 81.27 | 42 | 1,040 |
-| 11 | 9 / 9 / 10 | 4,630 | 76.52 | 98 | 1,085 |
-| 12 | 9 / 9 / 10 | 4,630 | 69.20 | 224 | 1,130 |
-| 13 | 9 / 9 / 10 | 4,630 | 64.95 | 277 | 1,175 |
-| 14 | 9 / 9 / 10 | 4,630 | 61.22 | 325 | 1,220 |
-| 15 | 9 / 9 / 10 | 4,630 | 57.47 | 373 | 1,265 |
+| 2 | 2 / 1 / 2 | 260 | 46.08 | 34 | 390 |
+| 3 | 3 / 2 / 3 | 530 | 46.93 | 41 | 435 |
+| 4 | 3 / 3 / 4 | 760 | 72.08 | 39 | 770 |
+| 5 | 4 / 4 / 5 | 1,180 | 74.82 | 38 | 815 |
+| 6 | 5 / 5 / 6 | 1,690 | 78.72 | 44 | 860 |
+| 7 | 6 / 6 / 7 | 2,290 | 80.25 | 38 | 905 |
+| 8 | 7 / 7 / 8 | 2,980 | 81.43 | 44 | 950 |
+| 9 | 8 / 8 / 9 | 3,760 | 82.47 | 50 | 995 |
+| 10 | 9 / 9 / 10 | 4,630 | 84.50 | 37 | 1,040 |
+| 11 | 9 / 9 / 10 | 4,630 | 78.88 | 113 | 1,085 |
+| 12 | 9 / 9 / 10 | 4,630 | 70.57 | 263 | 1,130 |
+| 13 | 9 / 9 / 10 | 4,630 | 65.80 | 328 | 1,175 |
+| 14 | 9 / 9 / 10 | 4,630 | 61.22 | 397 | 1,220 |
+| 15 | 9 / 9 / 10 | 4,630 | 56.78 | 461 | 1,265 |
 
-If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 69.20 and 69.20 seconds with 41, 9 and 34 HP left respectively.
+If the first three attempts include losses, the same upgrades and long route beat stages 1, 2 and 3 in 67.17, 68.68 and 69.20 seconds with 41, 24 and 39 HP left respectively.
 
-From stages 11–15 the King loses 110,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
+From stages 11–15 the King loses 185,000 HP per stage, enemy strength falls and the march speeds up. After that the difficulty stays flat while payouts keep rising. All 30 gate pairs and both mini-bosses remain.
 
 ## Mixed encounters and late weapons
 
@@ -68,10 +68,10 @@ The Harpoon becomes available at stage 7 and passes through locks to hit enemies
 
 | Stage 9 route | Squad | Final gun | Seconds | HP left |
 | --- | ---: | --- | ---: | ---: |
-| Original route | 30 | Sun cannon | 80.25 | 40 |
-| Right at row 17 | 27 | Harpoon | 78.72 | 76 |
-| Right at row 23 | 27 | Arc rifle | 75.83 | 146 |
-| Right at both | 24 | Arc rifle | 78.38 | 84 |
+| Original route | 30 | Sun cannon | 82.47 | 50 |
+| Right at row 17 | 27 | Harpoon | 81.62 | 71 |
+| Right at row 23 | 27 | Arc rifle | 78.72 | 140 |
+| Right at both | 24 | Arc rifle | 81.43 | 75 |
 
 These runs use the same 8 / 8 / 9 purchases. Taking both weapons sacrifices three more recruits and gives the King more time to attack. The table excludes any store or event bonuses.
 
@@ -84,6 +84,6 @@ Each cell counts wins out of 120 seeded shuffles with the purchases above. The 3
 | 1 | 19 | 65 | 11 |
 | 2 | 3 | 22 | 0 |
 | 3 | 8 | 32 | 9 |
-| 4 | 0 | 15 | 0 |
-| 10 | 5 | 60 | 24 |
-| 15 | 73 | 116 | 118 |
+| 4 | 0 | 16 | 0 |
+| 10 | 3 | 44 | 8 |
+| 15 | 79 | 114 | 119 |

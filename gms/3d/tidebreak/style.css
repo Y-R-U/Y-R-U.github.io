@@ -211,3 +211,24 @@ dialog button{width:100%;margin-top:14px}
 #setTotal{margin:14px 0 6px;color:#5deedc;font-size:14px}
 #challenge{font-size:17px}
 #challenge:disabled{background:#283963;color:#cedcf5;box-shadow:none;border-color:#455780}
+#bonusSites{display:grid;gap:6px;margin-top:14px}
+#bonusSites>span{font-size:12px;color:#77f9d3;margin-bottom:3px}
+#bonusSites button{display:grid;grid-template-columns:76px 1fr auto;align-items:center;text-align:left;margin:0;padding:11px 9px;font-size:12px;border-radius:11px;gap:3px;box-shadow:0 2px #041734}
+#bonusSites button:disabled{opacity:.68}
+#bonusSites button span{color:#a0ffeb}
+#bonusSites small{font-size:11px;letter-spacing:0;text-align:right;max-width:88px}
+#upgrades .gain{display:block;color:#88ffe2;font-size:clamp(11px,3vw,14px);line-height:1.25;margin:0 2px 6px;letter-spacing:0}
+#upgrades em{margin:2px 0 0;overflow-wrap:anywhere}
+@media(max-height:620px){#upgrades .gain{margin-bottom:3px;font-size:11px}}
+@media(min-aspect-ratio:13/10){
+ #brand{top:32%}
+ #gearOpen,#side button{width:clamp(62px,11vw,84px);height:80px}
+ #gearOpen{top:auto!important;left:2%!important;bottom:7%}
+ #side{left:calc(2% + clamp(62px,11vw,84px) + 9px);gap:9px}
+ #base{width:clamp(226px,34%,440px)}
+ #upgrades .gain{display:grid;align-items:center;font-size:clamp(10px,1.6vw,13px);min-height:2.5em}
+}
+@media(min-aspect-ratio:13/10) and (max-height:440px){
+ #gearOpen,#side button{height:69px;font-size:11px;padding:4px 2px}
+ #gearOpen svg{width:25px}
+}

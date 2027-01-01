@@ -19,26 +19,34 @@ export const sites={
  forge:{title:'Foundry',level:7,town:6,price:1650,tax:320,people:72,info:'Supply the fleet with cast iron and tools.'},
  castle:{title:'Castle',level:8,town:7,price:3600,tax:520,people:120,info:'Build a royal keep above the city.'},
  treasury:{title:'Treasury',district:'castle',level:8,price:2100,tax:440,people:12,info:'Mint coins in a golden tower.'},
- garden:{title:'Gardens',district:'castle',level:8,price:1350,tax:245,people:140,info:'Open the palace gardens.'}
+ garden:{title:'Gardens',district:'castle',level:8,price:1350,tax:245,people:140,info:'Open the palace gardens.'},
+ academy:{title:'Academy',district:'town',level:9,price:9000,bonus:'Starting squad'},
+ infirmary:{title:'Infirmary',district:'town',level:10,price:10000,bonus:'Starting HP'},
+ arsenal:{title:'Arsenal',district:'forge',level:11,price:11000,bonus:'Weapon power'},
+ exchange:{title:'Exchange',district:'market',level:12,price:12000,bonus:'Taxes'},
+ customs:{title:'Customs',district:'port',level:13,price:13000,bonus:'Taxes'}
 }
 export function population(e){
  return Object.entries(sites).reduce((n,[id,s])=>n+(s.people||0)*(e[id]||0),0)+Math.round(95*(Math.max(0,e.town-1)**2))
 }
+export const taxBonus=e=>(e.exchange||0)+(e.customs||0)
 export function income(e){
  // Old island saves omit newer workshops. Each level pairs with at most one partner level.
- let total=Math.floor(population(e)/10)+(e.land?e.beacon||0:0)
+ let total=Math.floor(population(e)/10)
  for(const [id,s] of Object.entries(sites)){
   const level=e[id]||0
   total+=(s.tax||0)*level
   if(s.partner)total+=Math.min(level,e[s.partner]||0)*sites[s.partner].tax/5
  }
- return total
+ // The event lighthouse earns separately. Keep fractional hourly taxes until collection.
+ return total*(100+taxBonus(e))/100+(e.land?e.beacon||0:0)
 }
 export function quote(e,id){
  const s=sites[id],n=e[id]||0
- const cost=id==='land'?(n?Math.ceil(660*1.18**(n-1)):s.price):Math.ceil(s.price*(id==='town'?1.26:1.48)**n)
+ // Bonus projects unlock once. Quadratic costs keep growing without a level cap.
+ const cost=s.bonus?s.price/100*(100+12*n+n*n):id==='land'?(n?Math.ceil(660*1.18**(n-1)):s.price):Math.ceil(s.price*(id==='town'?1.26:1.48)**n)
  const need=[]
- const level=id==='land'?0:s.level+n
+ const level=id==='land'?0:s.level+(s.bonus?0:n)
  if(e.land<level)need.push('Island Lv '+level)
  if(e.town<(s.town||0))need.push('Settlement Lv '+s.town)
  if(e.forest<(s.forest||0))need.push('Forester')

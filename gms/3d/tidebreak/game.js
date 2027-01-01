@@ -1,10 +1,10 @@
-import {loadout,eventState} from './rewards.js?v=8'
-import {rewardsUI} from './prizes.js?v=8'
+import {loadout,eventState} from './rewards.js?v=9'
+import {rewardsUI} from './prizes.js?v=9'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=8'
-import {emptyIsland} from './economy.js?v=8'
-import {roster,multiplier,weapons,unlocks} from './arsenal.js?v=8'
-import {miniZones,createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=8'
+import {empire} from './empire.js?v=9'
+import {emptyIsland} from './economy.js?v=9'
+import {roster,weapons,unlocks} from './arsenal.js?v=8'
+import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,dragonX,costFor,rewardFor} from './combat.js?v=9'
 import {enable,sound} from "./sound.js?v=6"
 import {wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=8'
 import {colours} from './models.js?v=8'
@@ -31,10 +31,12 @@ function change(next){
  if(next==='home')base()
 }
 const gunIds={repeater:1,cannon:2,harpoon:3,arc:4}
+const rounded=v=>Number(v.toFixed(2))
 const gearName=id=>gunIds[id]?weapons[gunIds[id]]:roster[id][0]
 const equipment=Object.keys(unlocks).sort((a,b)=>unlocks[a]-unlocks[b])
 let preview=false
 function armoury(){
+ const tiers=weaponTiers(save.levels[2],loadout(save))
  const next=equipment.find(id=>unlocks[id]>save.stage)
  const count=equipment.filter(id=>unlocks[id]<=save.stage).length
  $('gearOpen').querySelector('span').textContent=count+' / '+equipment.length
@@ -47,7 +49,7 @@ function armoury(){
   const ready=unlocks[id]<=save.stage
   const lane=gun||id==='dragon'?'Right':'Left'
   b.className=ready?'ready':id===next?'upcoming':''
-  b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+' gate</small><b>'+(ready?'Unlocked':'Stage '+unlocks[id])+'  ›</b>'
+  b.innerHTML='<span>'+ (ready?'✓':unlocks[id])+'</span><strong>'+gearName(id)+'</strong><small>'+lane+' gate'+(gun?' ×'+rounded(tiers[gun]):'')+'</small><b>'+(ready?'Unlocked':'Stage '+unlocks[id])+'  ›</b>'
   b.onclick=()=>{
    preview=true;prior='home';$('gear').close()
    $('qty').value='1';$('qty').onchange()
@@ -71,9 +73,15 @@ function base(){
  $('wallet').innerHTML=coin+save.coins
  $('play').textContent=save.runs<3?'Practice '+(save.runs+1)+'/3  ›  Deploy':'Deploy  ›  Stage '+save.stage
  $('upgrades').replaceChildren()
- stats(save.levels).forEach((v,i)=>{
+ stats(save.levels,save.island).forEach((v,i)=>{
+  const next=[...save.levels]
+  next[i]++
+  const after=stats(next,save.island)[i]
+  const gain=Number((after-v).toFixed(3))
+  v=Number(v.toFixed(3))
   const b=document.createElement('button'),cost=costFor(save.levels[i])
-  b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+['SQUAD','BASE HP','POWER'][i]+'<em>'+v+'</em><b>'+coin+cost+'</b>'
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+['SQUAD','BASE HP','POWER'][i]+'<em>'+v+'</em><span class="gain">+'+gain+[' squad',' HP',' power'][i]+'</span><b>'+coin+cost+'</b>'
+  b.setAttribute('aria-label',['Squad','Base HP','Power'][i]+' '+v+', add '+gain+' for '+cost+' coins')
   b.disabled=save.coins<cost
   b.onclick=()=>{save.coins-=cost;save.levels[i]++;persist();base()}
   $('upgrades').append(b)
@@ -146,7 +154,10 @@ $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
  const gun=$('gun').selectedIndex
  const ability=gun===3?' • Pierces locks':gun===4?' • Chains to three troops':''
- $('details').textContent=boss?roster[id][1]:roster[id][0]+' • '+weapons[gun]+' ×'+multiplier[gun]+ability+(id==='armour'?' • +45 HP and 25% resistance':'')
+ const kit=createRun(save,loadout(save))
+ const mount=roster[id][2]
+ const extra=hpBonus(kit,id)
+ $('details').textContent=mount?roster[id][0]+' • ×'+rounded(vehiclePower(kit,id))+' power'+(extra?' • +'+rounded(extra)+' HP':''):boss?roster[id][1]:roster[id][0]+' • '+kit.labels[gun]+' ×'+rounded(kit.multipliers[gun])+ability+(id==='armour'?' • +'+rounded(extra)+' HP and 25% resistance':'')
  zoom=1
  $('gun').disabled=boss;$('gun').hidden=boss
  for(let o of $('qty').options)o.disabled=id!=='soldier'&&+o.value>100
@@ -228,7 +239,7 @@ function finish(won){
  $('prize').innerHTML=coin+'+'+reward+' coins'
  const remaining=r.mini?Math.ceil(r.mini.hp)+' HP left':r.d<r.end?Math.floor(100*r.d/r.end)+'% of course':Math.ceil(100*r.boss/r.maxBoss)+'% boss HP left'
  $('margin').textContent=r.elapsed.toFixed(1)+' s  •  '+(won?Math.ceil(r.hp)+' HP left':remaining)
- $('loadout').textContent=r.count+' troops  •  '+r.labels[r.gun]+' '+Number(power(r).toFixed(1))
+ $('loadout').textContent=troops(r)+' troops  •  '+r.labels[r.gun]+' '+Number(power(r).toFixed(1))
  $('return').textContent='Back to base'
  if(r.event){
   if(won)save.pendingStorm=r.event
@@ -279,17 +290,28 @@ function battle(dt){
  for(let f of a.foes)unit(f.x,f.z,.43,0,1)
  for(let g of a.gates){
   if(g.used||g.at-a.d>=37)continue
-  const name=g.item?({dragon:'DRAGON',bike:'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase()):''
-  const value=g.lock>0?String(Math.ceil(g.lock)):g.item?name:g.gun?'×'+Number(a.multipliers[g.gun].toFixed(2)):'+'+g.add
   const type=g.item?3:g.gun>=3?g.gun+1:g.gun?2:g.x<0?0:1
-  let caption=''
-  if(g.item)caption=g.lock>0?name:g.item==='dragon'?'HELPER':g.item==='armour'?'+'+Number(a.gear.guard.toFixed(1))+' HP':'×'+roster[g.item][2]
-  if(g.gun===2&&a.gear.cannon>2.5)caption='TEMPEST'
-  if(g.gun===3&&a.gear.harpoon)caption='BARBED'
-  if(g.item==='bike'&&a.gear.bike)caption='RESCUE +30 HP'
+  let value,caption=''
+  if(g.gun){
+   const offer=weaponOffer(a,g.gun)
+   value='+'+rounded(offer.gain)
+   const label=a.labels[g.gun].replace('Tempest cannon','Tempest').replace('Barbed harpoon','Barbed')
+   caption=label.toUpperCase()+' ×'+rounded(offer.tier)
+  }else if(g.item){
+   value=({dragon:'DRAGON',bike:a.gear.bike?'RESCUE':'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase())
+   const health=hpBonus(a,g.item)
+   caption=health?'+'+rounded(health)+' HP':g.item==='dragon'?'HELPER':'×'+rounded(vehiclePower(a,g.item))
+   if(health&&roster[g.item][2])caption+=' ×'+rounded(vehiclePower(a,g.item))
+  }else if(g.x<0){
+   value='+'+(Math.floor(a.count+g.add*a.recruitScale+1e-8)-troops(a))
+  }else value='+'+rounded(goldGain(a,g))
+  if(g.lock>0){
+   caption='LOCK • '+(g.gun?a.labels[g.gun].toUpperCase():value)
+   value=String(Math.ceil(g.lock))
+  }
   gate(g.x,a.d-g.at,value,type,caption)
  }
- let n=a.hp<=0?0:visible(a.count),cols=Math.max(1,Math.ceil(Math.sqrt(n))),scale=Math.min(.67,(2.45+.67*Math.max(0,Math.log10(a.count/10)))/cols)
+ let n=a.hp<=0?0:visible(troops(a)),cols=Math.max(1,Math.ceil(Math.sqrt(n))),scale=Math.min(.67,(2.45+.67*Math.max(0,Math.log10(a.count/10)))/cols)
  let x=clamp(a.x,-5.22+cols*scale*.52,5.22-cols*scale*.52)
  for(let i=0;i<n;i++){
   let row=Math.floor(i/cols),width=Math.min(cols,n-row*cols)
@@ -301,7 +323,7 @@ function battle(dt){
  if(a.dragon)unit(dragonX(a),-.76,.68,Math.PI,4,0,'dragon',false,1.31+.15*Math.sin(time*7))
  write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.dragon?'Emberwing':''].filter(Boolean).join('  •  '))
  $('army').hidden=n<10
- if(n>=10){place($('army'),x,scale*1.6,cols*scale*.54);write('army',String(a.count))}
+ if(n>=10){place($('army'),x,scale*1.6,cols*scale*.54);write('army',String(troops(a)))}
  $('king').hidden=!boss||a.boss<=0
  if(a.mini){
   const m=a.mini
@@ -409,7 +431,7 @@ function battle(dt){
  }
  a.particles=a.particles.filter(p=>p.life>0);a.shots=a.shots.filter(s=>s.life>0)
  progress.value=a.d/a.end
- write('size','Squad '+a.count);write('health',Math.max(0,Math.ceil(a.hp))+' HP')
+ write('size','Squad '+troops(a));write('health',Math.max(0,Math.ceil(a.hp))+' HP')
  write('power',a.labels[a.gun]+' '+ +power(a).toFixed(1))
  write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':'TIDE KING'):'')
 }

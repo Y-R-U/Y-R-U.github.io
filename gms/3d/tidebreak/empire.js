@@ -1,11 +1,14 @@
-import {sites,rank,format,area,townArea,income,population,invest,balance,collect,quote} from './economy.js?v=8'
-import {mapIsland,plots,stopIsland} from './island.js?v=8'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote} from './economy.js?v=9'
+import {mapIsland,plots,stopIsland} from './island.js?v=9'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
 const number=n=>n>=1000000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):format(n)
 export function empire(save,persist,change){
  const pins={}
+ const upgrades=document.createElement('div')
+ upgrades.id='bonusSites'
+ $('facts').after(upgrades)
  let selected='land',ticker,scenic=false,preview=false
  const tabs=document.createElement('div'),look=document.createElement('button')
  tabs.id='districtSites'
@@ -67,7 +70,12 @@ export function empire(save,persist,change){
   let detail=s.info
   if(id==='land'&&l)detail=format(area(l))+' ha  →  '+format(area(l+1))+' ha  •  +10% land'
   if(id==='town'&&l)detail=format(townArea(l))+' ha  •  +9% area'+(l<13?'  •  '+rank(l+3)+' at Lv '+(4+3*Math.floor((l-1)/3)):'')
-  if(id!=='land'){
+  if(s.bonus){
+   const tax=s.bonus==='Taxes',current=tax?taxBonus(e):l
+   detail=s.bonus+' +'+format(current)+'% → +'+format(current+1)+'% • No level cap'
+   if(tax)detail+=' • +'+format(income({...e,[id]:l+1})-income(e))+' / hour excluding lighthouse'
+   detail+=' • Following level '+number(quote({...e,[id]:l+1},id).cost)
+  }else if(id!=='land'){
    if(l&&id!=='town')detail=id==='castle'?'Keep area '+format(1.12**(l-1))+' → '+format(1.12**l)+' ha':'Expand the '+title(id).toLowerCase()+' to Lv '+(l+1)
    if(l&&s.upgrades?.[l-1])detail=s.upgrades[l-1]
    if(s.partner){
@@ -121,17 +129,21 @@ export function empire(save,persist,change){
    const line=document.createElement('div')
    line.innerHTML=label+'<b>'+value+'</b>';rows.append(line)
   }
+  upgrades.innerHTML='<strong>Unlimited upgrades</strong><span>+1% per level • Taxes +'+format(taxBonus(e))+'%</span>'
   const list=$('directory');list.replaceChildren()
   for(const [id,s] of Object.entries(sites)){
    if(id==='land')continue
    const b=document.createElement('button'),n=e[id]
    const info=n?'Lv '+n:quote(e,id).need[0]||'Available'
-   b.textContent=s.title+'  •  '+info
+   if(s.bonus){
+    b.innerHTML='<b>'+s.title+'</b><span>'+s.bonus+' +'+format(n||0)+'%</span><small>'+info+'</small>'
+   }else b.textContent=s.title+'  •  '+info
    b.disabled=!e.land
    b.onclick=()=>{if(scenic)$('viewMap').click();select(id);$('islandInfo').close()}
-   list.append(b)
+   if(s.bonus)upgrades.append(b)
+   else list.append(b)
   }
-  stopIsland();$('islandInfo').showModal()
+  stopIsland();$('islandInfo').showModal();$('islandInfo').scrollTop=0
  }
  $('realmBack').onclick=()=>{
   stopIsland();clearInterval(ticker);$('empire').hidden=true;change('home');empireMusic(false)

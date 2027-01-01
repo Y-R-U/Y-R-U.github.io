@@ -1,4 +1,4 @@
-import {createRun,update,miniZones} from './combat.js'
+import {createRun,update,miniZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {run,lanes,purchases,spend,weaponRoute} from './simulate.mjs'
@@ -93,4 +93,38 @@ test('late guns are optional and each can win a real stage 9 run',()=>{
   assert.ok(r.win)
   assert.equal(r.gun,gun)
  }
+})
+
+test('each weapon improves with Power and always beats a single normal gold gate',()=>{
+ for(const level of [0,1,2,10,35,100]){
+  const run=createRun({stage:12,runs:8,levels:[0,0,level]})
+  const better=createRun({stage:12,runs:8,levels:[0,0,level+1]})
+  if(level===2){
+   assert.equal(run.multipliers[1],1.7)
+   assert.equal(run.gates[1].add,1.3)
+  }
+  run.x=run.target=4
+  run.spawn=10
+  for(const gun of [1,2,3,4]){
+   assert.ok(better.multipliers[gun]>run.multipliers[gun])
+   const before=power(run),gold=goldGain(run,run.gates[1])
+   const offer=weaponOffer(run,gun)
+   const gate={at:0,x:4,gun}
+   run.gates=[gate,{x:4,at:50,add:run.gatePower}]
+   update(run,.01)
+   assert.ok(power(run)-before>=gold*1.1-1e-8)
+   assert.ok(Math.abs(power(run)-before-offer.gain)<1e-8)
+  }
+ }
+})
+test('base and Empire upgrades boost gates as well as starting stats',()=>{
+ const island={academy:10,infirmary:10,arsenal:10}
+ const run=createRun({stage:12,runs:8,levels:[1,1,2],island})
+ assert.deepEqual([run.count,run.hp,run.power],[2.2,137.5,2.2])
+ assert.equal(run.gates[1].add,1.43)
+ assert.ok(Math.abs(hpBonus(run,'armour')-45*1.05*1.1)<1e-8)
+ assert.ok(Math.abs(vehiclePower(run,'bike')-1.16)<1e-8)
+ run.gates=[{at:0,x:-4,add:8}]
+ update(run,.01)
+ assert.equal(troops(run),11)
 })

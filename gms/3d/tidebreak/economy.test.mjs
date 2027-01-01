@@ -110,3 +110,44 @@ test('a banked beacon starts earning on claiming land, with the bonus scoped to 
  e.beacon=110
  assert.equal(income(e),146)
 })
+test('uncapped upgrades need their parent and island milestone only, even after 1000 levels',()=>{
+ for(const [id,district,level] of [['academy','town',9],['infirmary','town',10],['arsenal','forge',11],['exchange','market',12],['customs','port',13]]){
+  const s=wallet(),e=s.island
+  delete e[id]
+  s.coins=1e14
+  e.land=level
+  assert.equal(invest(s,id,0),false)
+  e[district]=1
+  e.land--
+  assert.equal(invest(s,id,0),false)
+  e.land++
+  let last=0
+  for(let i=0;i<=1000;i++){
+   const {cost,need}=quote(e,id)
+   assert.ok(cost>last&&Number.isSafeInteger(cost))
+   assert.equal(need.length,0)
+   const balance=s.coins
+   assert.ok(invest(s,id,0))
+   assert.equal(s.coins,balance-cost)
+   last=cost
+  }
+  assert.equal(e[id],1001)
+  assert.equal(e.land,level)
+ }
+})
+test('tax bonuses add without compounding or boosting lighthouse income on old saves',()=>{
+ const s=wallet(),e=s.island
+ for(const key of ['exchange','customs','academy','infirmary','arsenal'])delete e[key]
+ Object.assign(e,{land:13,town:5,market:1,port:1,forge:1})
+ const normal=income(e)
+ e.beacon=110
+ const base=normal+110
+ for(const id of ['academy','infirmary','arsenal'])assert.ok(invest(s,id,0))
+ assert.equal(income(e),base)
+ assert.ok(invest(s,'exchange',hour))
+ assert.equal(e.bank,base)
+ assert.equal(income(e),normal*101/100+110)
+ assert.ok(invest(s,'customs',hour)&&invest(s,'exchange',hour))
+ assert.equal(income(e),normal*103/100+110)
+ assert.equal(collect(s,2*hour),Math.floor(base+normal*103/100+110))
+})

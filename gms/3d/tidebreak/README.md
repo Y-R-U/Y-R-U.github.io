@@ -28,6 +28,10 @@ Open the Armoury at base to check upcoming gate unlocks or inspect any model. Gu
 
 Use the left lane to recruit and change equipment. The right lane increases weapon power and offers weapon or companion gates. Line up early to shoot numbered locks. A gate still showing a lock at the crossing gives no reward. Each run starts on foot with a carbine. Starting squad, HP and base power upgrades carry over.
 
+The buttons at base show the next stat increase including island bonuses. Each Power purchase also adds 0.05 to special weapon multipliers before gear bonuses and 15% of the original value to normal power gates. Each Squad purchase adds 0.01 to vehicle multipliers. Each HP purchase adds 5% of the original health pickup value.
+
+Unlocked weapon gates and gold gates show the immediate change in power per soldier with current gear. A weapon replaces the existing weapon while keeping the stronger multiplier. If needed it adds enough base power to beat one single-value gold gate by 10%. Larger multi-value gates can still be stronger. Gate previews update with each pickup. These are the starting values.
+
 | Gate pair | Reward | What changes |
 | --- | --- | --- |
 | 4 | Guard | Plating, +45 HP and 25% less damage. Armour persists through vehicle changes. |
@@ -59,6 +63,20 @@ The island costs 600 coins. Each expansion raises the ruler level by one and add
 - Collect taxes for up to eight hours into the same wallet as run rewards. Purchases settle elapsed time at the old tax rate. The clock and save are client-side.
 - Open Market for a trading stall, Bakery for a miller, and Shipyard for a merchant fleet. Each Castle level adds space for a Treasury or Gardens upgrade. Preview shows an upgrade before payment.
 - Five animated characters and three moving ships are the visual limits. The island renders at about 15 frames per second while active with motion enabled. More levels still increase population and taxes.
+
+## Unlimited upgrades
+
+The About screen links to five projects. Once a project unlocks, further upgrades require only coins. Each new level adds one percentage point. At current level n the next price equals the starting price times (1 + 0.12n + 0.01n²).
+
+| Site | Parent | Island | Starting price | Effect |
+| --- | --- | ---: | ---: | --- |
+| Academy | Settlement | 9 | 9,000 | Starting squad and recruits |
+| Infirmary | Settlement | 10 | 10,000 | Base HP and health pickups |
+| Arsenal | Foundry | 11 | 11,000 | Starting power and power pickups |
+| Exchange | Market | 12 | 12,000 | Normal tax income |
+| Customs | Shipyard | 13 | 13,000 | Normal tax income |
+
+Academy fractions contribute to volley damage immediately. Only whole soldiers appear on the road. Exchange and Customs bonuses add together and exclude lighthouse rewards. Stormtide loan squads have fixed upgrades.
 
 ## Armoury shop
 

@@ -17,6 +17,7 @@ scene.add(light,new T.HemisphereLight(0xfffffb,0xabccff,1.68))
 scene.background=new T.Color(0x078aba)
 cam.position.set(0,16,12);cam.lookAt(0,0,0)
 let mesh,signature,timer,life
+const landmarks={academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
 const sand='#ffe69a',pine='#006b60',wood='#995535',cream='#fff0bd',slate='#445b79',navy='#14509a',gold='#ffc143'
 function make(e){
  let seed=4733
@@ -25,6 +26,8 @@ function make(e){
  // The camera pulls back after the initial expansions to keep the full coast visible.
  const size=Math.min(1.08,.85*1.1**(Math.max(0,e.land-1)*.5))
  const rock='#8b6557'
+ const built=Object.entries(landmarks).filter(([id])=>e[id])
+ const reserved=(x,z)=>built.some(([,p])=>Math.abs(x-p[0])<.68&&Math.abs(z-p[1])<.62)
  // All coastal shelves use the same outline to keep a continuous beach.
  function shelf(r,h,y,c){
   const g=new T.CylinderGeometry(r,r*1.028,h,72)
@@ -140,7 +143,7 @@ function make(e){
  if(e.town)B('#ecc476',.628,.05,1.57,3.18,.021,.228)
  for(let i=0;i<54;i++){
   const t=rnd()*6.28,x=Math.cos(t)*size*4.19,z=Math.sin(t)*size*3.87
-  if(Math.abs(x)<1.1||Math.abs(z)<.55)continue
+  if(Math.abs(x)<1.1||Math.abs(z)<.55||reserved(x,z))continue
   if(i%3)tree(x,z,.32+rnd()*.4)
   else R(slate,x,.108,z,.113,.269,.274,6)
  }
@@ -168,7 +171,8 @@ function make(e){
   if(l>1&&id!=='town'&&id!=='castle'){
    for(let j=0;j<Math.min(7,l-1);j++){
     const t=j*.632+.18
-    house(x+Math.cos(t)*.824,z-Math.sin(t)*.807,.313,navy)
+    const xx=x+Math.cos(t)*.824,zz=z-Math.sin(t)*.807
+    if(!reserved(xx,zz))house(xx,zz,.313,navy)
    }
   }
   if(id==='forest'){
@@ -181,7 +185,7 @@ function make(e){
    const n=Math.min(52,3+l*3)
    for(let i=0;i<n;i++){
     const t=i*2.397,r=.23+Math.sqrt(i)*.232,xx=x+Math.cos(t)*r,zz=z+Math.sin(t)*r
-    if(zz>1.21||zz< -1.27)continue
+    if(zz>1.21||zz< -1.27||reserved(xx,zz))continue
     if(l>=7&&i%4===0){
      let h=.54+rnd()*.86
      B(cream,xx,h/2,zz,.32,h,.34)
@@ -244,6 +248,34 @@ function make(e){
    }else for(let j=0;j<2;j++)R(rock,x+.37+j*.241,.72,z-.137,.11,.153,1.44)
   }
  }
+ // One permanent footprint per district, independent of the purchased level.
+ for(const [id,[x,z]] of built){
+  const h=.48+Math.min(.41,Math.log2(e[id])*.084)
+  B(slate,x,.069,z,.951,.137,.848)
+  B(id==='arsenal'?slate:cream,x,h/2+.1,z,.79,h,.682)
+  for(let i=-1;i<=1;i++)B(navy,x+.217*i,.28,z+.353,.115,.224,.044)
+  const y=h+.154
+  if(id==='academy'){
+   R('#2967db',x,y+.14,z,.193,.716,.34,4)
+   flag(x,y+.25,z)
+  }else if(id==='infirmary'){
+   B('#03776e',x,y,z,.92,.134,.844)
+   B(cream,x,y+.079,z,.65,.05,.18)
+   B(cream,x,y+.079,z,.18,.05,.651)
+  }else if(id==='arsenal'){
+   B('#bd3c24',x,y,z,.91,.122,.793)
+   for(let i=-1;i<=1;i++){
+    R('#1d2946',x+.21*i,y+.2,z,.096,.115,.627,7,.63)
+    R(gold,x+.21*i,y+.412,z+.154,.108,.108,.067,7,.63)
+   }
+  }else if(id==='exchange'){
+   R('#8b5aa1',x,y+.058,z,.342,.71,.178,4)
+   for(let i=0;i<3;i++)R(gold,x+.083*i,y+.177+.094*i,z,.272,.272,.083,8)
+  }else{
+   for(let i=-2;i<=2;i++)B(i%2?cream:navy,x+i*.183,y,z,.183,.105,.828,.22)
+   R('#eb4426',x+.216,y+.242,z-.224,.091,.091,.376)
+  }
+ }
  return finish()
 }
 export function stopIsland(){
@@ -253,7 +285,7 @@ export function stopIsland(){
 export function mapIsland(e,rect,pins){
  stopIsland()
  // The camera can move when the selection changes. Only rebuild geometry after construction.
- const key=JSON.stringify(e,['land',...Object.keys(plots),'beacon','garden','treasury','stall','miller','trade'])
+ const key=JSON.stringify(e,['land',...Object.keys(plots),...Object.keys(landmarks),'beacon','garden','treasury','stall','miller','trade'])
  if(key!==signature){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose()}
   mesh=new T.Mesh(make(e),surface);scene.add(mesh)
