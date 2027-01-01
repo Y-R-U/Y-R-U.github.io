@@ -1,5 +1,6 @@
-import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=16'
-import {createRun,hpBonus} from './combat.js?v=16'
+import {capacity} from './pets.js?v=17'
+import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=17'
+import {createRun,hpBonus} from './combat.js?v=17'
 import {sites} from './economy.js?v=16'
 import {unlocks} from './arsenal.js?v=16'
 import {itemIcon} from './icons.js?v=12'
@@ -17,6 +18,8 @@ function row(id,title,detail,tag,power){
 }
 export function rewardsUI(save,commit,start,openPetStore){
  function tabs(store){
+  $('petPanel').hidden=true
+  $('petTab').setAttribute('aria-pressed',false)
   $('bossPanel').hidden=true
   $('bossTab').setAttribute('aria-pressed',false)
   $('gatePanel').hidden=store
@@ -30,7 +33,7 @@ export function rewardsUI(save,commit,start,openPetStore){
   for(const [id,item] of Object.entries(stock)){
    if(id==='wisp'){
     const note=document.createElement('p')
-    note.innerHTML='<strong>Starter pets</strong>Start with one pet. Each unequipped pet you own has a 40% chance per run of a bonus gate until its regular gate unlocks.'
+    note.innerHTML='<strong>Starter pets</strong>Starter slots • '+capacity(save)+'. Each unequipped pet you own has a 40% chance per run of a bonus gate until its regular gate unlocks.'
     $('store').append(note)
     const link=document.createElement('button')
     link.id='petStoreLink'

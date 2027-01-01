@@ -1,3 +1,4 @@
+import {equipPet} from './pets.js?v=17'
 import {balance} from './economy.js?v=16'
 
 export const prizes={
@@ -24,12 +25,11 @@ export function shop(save,id){
  if(save.coins<price)return false
  const owned=save.mods??={}
  save.coins-=price
- owned[id]=owned[id]==='on'?'off':'on'
- if(item.pet&&owned[id]==='on'){
-  for(const [other,entry] of Object.entries(stock)){
-   if(entry.pet&&other!==id&&owned[other]==='on')owned[other]='off'
-  }
+ if(item.pet){
+  owned[id]??='off'
+  return equipPet(save,id)
  }
+ owned[id]=owned[id]==='on'?'off':'on'
  return true
 }
 // Track individual copies by event family and edition. Partial sets carry over.

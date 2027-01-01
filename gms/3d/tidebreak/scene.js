@@ -155,15 +155,17 @@ const towers=new T.Mesh(lookout.finish(),paint);scene.add(towers)
 const islands=new T.Mesh(rocks.finish(),paint);scene.add(islands)
 const sea=new T.Mesh(new T.PlaneGeometry(240,240),new T.ShaderMaterial({
  uniforms:{time:clock,storm:{value:0}},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 p;uniform float time,storm;void main(){
+ fragmentShader:`varying vec3 p;uniform float time,storm;uniform vec3 coast[4];void main(){
  vec2 a=p.xz;float s=time*.75;
  float f=sin(a.x*3.+sin(a.y*4.+s))+sin(a.y*6.+s)+cos(7.*a.x+3.*a.y-s);
  float edge=abs(a.x)-5.9;
- vec3 c=mix(vec3(.015,.29,.53),vec3(.02,.78,.79),.52+.12*f+.3*cos(a.y*.7+a.x*.55));
- c=mix(c,vec3(.9,1.,1.),smoothstep(2.5,2.95,f)+.58*(1.-smoothstep(.05,.85,edge+f*.16)));
+ vec3 c=mix(coast[0],coast[1],.52+.12*f+.3*cos(a.y*.7+a.x*.55));
+ c=mix(c,coast[2],smoothstep(2.5,2.95,f)+.58*(1.-smoothstep(.05,.85,edge+f*.16)));
  c=mix(c,c*vec3(.76,.4,.83)+vec3(.09,.01,.12),storm);
- gl_FragColor=vec4(mix(c,mix(vec3(.57,.87,1.),vec3(.22,.18,.51),storm),smoothstep(27.,65.,length(p-cameraPosition))),1.);}`}))
+ gl_FragColor=vec4(mix(c,mix(coast[3],vec3(.22,.18,.51),storm),smoothstep(27.,65.,length(p-cameraPosition))),1.);}`}))
 sea.rotation.x=-Math.PI/2;sea.position.y=-.89;scene.add(sea)
+import {courseScenery} from './biomes.js?v=17'
+const scenery=courseScenery({scene,islands,road,sea,sun,rim,build,paint})
 const base=build()
 for(let [y,t,b,h,color] of [[-.55,2.05,2.3,1,'#17315b'],[-.11,2.21,2.22,.12,'#ffa924'],[-.05,2.14,2.2,.12,'#3e6182'],[.014,1.66,1.7,.02,'#ffc23a'],[.03,1.59,1.6,.023,'#234065']])base.ring(color,0,y,0,t,b,h,48)
 const podium=new T.Mesh(base.finish(),paint);scene.add(podium)
@@ -250,7 +252,7 @@ export function gate(x,z,str,type,caption){
  }
  m.visible=true;m.position.set(x,0,z);m.children[0].material=label(str,type,caption)
 }
-export function begin(mode,t,dist,zoom,qty,storm=false){
+export function begin(mode,t,dist,zoom,qty,storm=false,stage=1){
  let play=mode==='run',lab=mode==='lab',ratio=innerWidth/innerHeight
  clock.value=t;motion.value=play||lab&&qty>1?1:0
  towers.visible=!play&&!lab;bridge.visible=play;podium.visible=!play&&(!lab||qty===1)
@@ -261,6 +263,7 @@ export function begin(mode,t,dist,zoom,qty,storm=false){
  sea.material.uniforms.storm.value=storm?1:0
  sun.color.set(storm?0xcab4ff:0xfff3db)
  rim.color.set(storm?0x52eaff:0x9feaff)
+ scenery(play&&!storm?stage:0,dist)
  scene.fog.near=lab?180:play?32:7;scene.fog.far=lab?300:play?64:34
  rail.position.z=dist%8;floor.offset.y=dist/10.8
  cam.aspect=ratio;cam.clearViewOffset()
@@ -315,3 +318,23 @@ const flares=batch(new T.PlaneGeometry().rotateX(-.66),glowMat,120)
 const waves=batch(new T.RingGeometry(.454,.5,36).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),16)
 export function glow(x,y,z,d,c){if(flares.count<120)put(flares,x,y,z,d,d,d,0,c)}
 export function wave(x,z,d,c){if(waves.count<16)put(waves,x,.09,z,d,1,d,0,c)}
+
+// Reuse one accessory mesh per evolution tier across the whole squad.
+export function crest(level,x,y,z,size){
+ const tier=level>=10?3:level>=6?2:1
+ const key='crest'+tier
+ let mesh=map.get(key)
+ if(!mesh){
+  const {ring,finish}=build(),metal=['','#35dbff','#bc63ff','#ffb411'][tier]
+  ring(metal,0,0,0,.42,.37,.11,10)
+  ring('#252960',0,.06,0,.405,.405,.04,10)
+  for(let i=0;i<5;i++){
+   const t=i*1.257,px=.34*Math.cos(t),pz=.34*Math.sin(t)
+   ring(metal,px,.13,pz,.018,.127,.14*tier,4)
+   if(tier>1)ring(tier===3?'#ed2856':'#52feff',px,.14+.07*tier,pz,.045,.068,.09,5)
+  }
+  mesh=batch(finish(),paint,8)
+  map.set(key,mesh)
+ }
+ put(mesh,x,y,z,size,size,size,clock.value*.95)
+}

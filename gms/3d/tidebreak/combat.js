@@ -1,3 +1,4 @@
+import {capacity} from './pets.js?v=17'
 import {course,roster,multiplier,weapons,petIds,unlocks,bossFor} from './arsenal.js?v=16'
 
 const boost=(island,id)=>1+(island?.[id]||0)/100
@@ -28,11 +29,10 @@ export function weaponTiers(level,gear){
 function shopPets(save,route,random){
  const pets=[]
  if(save.event)return pets
- const owned=['wisp','turtle'].filter(id=>save.mods?.[id]==='on'||save.mods?.[id]==='off')
- const starter=owned.find(id=>save.mods[id]==='on')
- if(starter)pets.push(starter)
+ const owned=petIds.filter(id=>save.mods?.[id]==='on'||save.mods?.[id]==='off')
+ pets.push(...owned.filter(id=>save.mods[id]==='on').slice(0,capacity(save)))
  for(const id of owned){
-  if(id===starter||save.stage>=unlocks[id]||random()>=.4)continue
+  if(pets.includes(id)||save.stage>=unlocks[id]||random()>=.4)continue
   const options=route.gates.filter((g,i)=>i>=5&&g.x>0&&!g.item&&!g.gun)
   const g=options[Math.floor(random()*options.length)]
   g.item=id;g.lock=12
@@ -59,7 +59,7 @@ export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')*(save.event?1:boost(save.island,'lab'))
  for(const gate of route.gates)if(gate.x>0&&!gate.item&&!gate.gun)gate.add=+(gate.add*gatePower).toFixed(5)
  return {...route,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
- pets,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,dragon:false,extra:0,breath:0,finalTime:0,mini:null,
+ pets,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,training:save.event?{}:save.training||{},dragon:pets.includes('dragon'),extra:0,breath:0,finalTime:0,mini:null,
  blasts:Array.from({length:12},()=>({life:0})),cursor:0,shotNo:0,count,hp,power,x:-4,target:-4,d:0,gun:0,fire:0,foes:[],particles:[],shots:[],spawn:0,elapsed:0,
  strike:0,aim:0,wait:1,z:-24,notice:'‹  DRAG TO STEER  ›',until:3,hit:0}
 }
@@ -126,15 +126,16 @@ function support(a,volley){
   const pos=id==='rockets'?{x:a.x,y:1,z:0}:petPosition(a,id)
   const target=a.foes.find(f=>!f.dead)||a.mini||{x:0,z:a.d>=a.end?a.z:frontLine(a)}
   a.shots.push({...pos,pet:id,tx:target.x,tz:target.z,life:.32})
-  if(id==='angel')a.freeze=1.2
-  if(id==='phoenix')a.burn=1.7
-  if(id==='turtle')a.shield=2.04
-  if(id==='viper')a.poison=2.04
+  const factor=1+.04*(a.training[id]||0)
+  if(id==='angel')a.freeze=1.2*factor
+  if(id==='phoenix')a.burn=1.7*factor
+  if(id==='turtle')a.shield=2.04*factor
+  if(id==='viper')a.poison=2.04*factor
   if(id==='leech'&&(a.foes.length||a.mini||a.finalTime>=5.9)){
-   a.hp+=5*a.hpScale
-   extra+=volley*.65
+   a.hp+=5*a.hpScale*factor
+   extra+=volley*.65*factor
   }
-  if(id==='wisp')extra+=volley*1.5
+  if(id==='wisp')extra+=volley*1.5*factor
   if(id==='rockets')extra+=volley*2
  }
  return extra
@@ -294,7 +295,7 @@ export function update(a,dt,fx={}){
   const laser=a.gun===10&&a.shotNo%8===0
   if(a.gun===5)a.burn=Math.max(a.burn,.85)
   if(a.gun===9)a.gravity=.6
-  let damage=(volley*(dragon?2.8:1)+extra)*(a.poison>0?1.2:1)*(laser?4:1),target,chain,targets
+  let damage=(volley*(dragon?2.8+.072*(a.training.dragon||0):1)+extra)*(a.poison>0?1.2:1)*(laser?4:1),target,chain,targets
   if(lock){
    lock.lock=Math.max(0,lock.lock-damage);target={x:lock.x,z:a.d-lock.at}
    burst(target.x,target.z,amber);sound(6,.32)

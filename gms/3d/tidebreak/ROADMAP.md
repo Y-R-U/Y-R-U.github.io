@@ -15,8 +15,8 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | 9 • Implemented | Final bosses | Kraken, Iron Colossus, Storm Dragon and Necromancer with milestone encounters every ten stages and previews in the Armoury. |
 | 10 • Implemented | Empire districts | Shipped quarry, gold mine, jewel cutter, bank and research lab. Four Outer Isles add farms, livestock, fisheries, restaurants, roads, bridges and villagers. |
 | 11 • Implemented | Advanced weapons | Flamethrower (40), railgun (65), plasma cannon (85), missile swarm (110), gravity cannon (150) and orbital laser (250). Each has a model, attack effect and replay test. |
-| 12 | Pet progression | Train and evolve individual companions. Add rare, epic and legendary variants, a sanctuary, breeding and costly extra starter slots. |
-| 13 | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local enemies and bosses. |
+| 12 • Implemented | Pet progression | Train and evolve individual companions. Add rare, epic and legendary variants, a sanctuary, breeding and costly extra starter slots. |
+| 13 • First pass | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local troop colours. Regional boss mechanics remain open. |
 | 14 | Challenges | Halloween and Christmas collections, boss rush, endless survival, daily and weekly objectives and rare building, weapon and pet rewards. |
 
 ## Repeat events

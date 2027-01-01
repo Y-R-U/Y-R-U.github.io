@@ -273,3 +273,15 @@ dialog button{width:100%;margin-top:14px}
 #bossPanel small{font-size:10px;color:var(--sun);letter-spacing:1px}
 #bossPanel span{grid-column:2;grid-row:1/3;align-self:center;padding:5px 8px;background:#225687;border:1px solid #71caff85;border-radius:8px;font-size:12px}
 #bossPanel em{grid-column:1/-1;font:500 13px/1.3 system-ui;color:#c4e2fb}
+#armTabs{gap:5px}
+#armTabs button{padding:10px 4px;font-size:13px}
+#petPanel div{background:#0b2444;border-radius:11px;border:1px solid #62bdff55;padding:10px;margin:8px 0;font:600 13px/1.4 system-ui;color:#c8e6ff}
+#petPanel strong{display:block;color:white;font-size:15px;margin-bottom:3px}
+#petPanel small{float:right;font-size:12px;letter-spacing:0}
+#petPanel b,#petPanel [data-rank=Legendary] small{color:#ffdc69}
+#petPanel [data-rank=Epic] small{color:#efabff}
+#petPanel [data-rank=Rare] small{color:#54ecff}
+#petPanel button,#petPanel select{width:auto;min-height:40px;padding:9px;margin:7px 5px 0 0;border-radius:10px;font:800 12px system-ui;box-shadow:none}
+#petPanel select{max-width:47%}
+#petPanel button:enabled:last-child{background:#006c69;color:#abfff4}
+#petPanel button:disabled{opacity:1;color:#acc2da}

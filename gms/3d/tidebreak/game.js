@@ -1,18 +1,20 @@
-import {reserves} from './crowd.js'
-import {loadout,eventState} from './rewards.js?v=16'
-import {rewardsUI} from './prizes.js?v=16'
+import {reserves} from './crowd.js?v=17'
+import {regionFor} from './biomes.js?v=17'
+import {petPanel} from './sanctuary.js?v=17'
+import {loadout,eventState} from './rewards.js?v=17'
+import {rewardsUI} from './prizes.js?v=17'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=16'
+import {empire} from './empire.js?v=17'
 import {emptyIsland} from './economy.js?v=16'
-import {advancedShot,gravityWell} from "./weaponfx.js?v=16"
+import {advancedShot,gravityWell} from "./weaponfx.js?v=17"
 import {gunIds,bossFor,roster,weapons,unlocks,petIds} from './arsenal.js?v=16'
-import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=16'
+import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=17'
 import {enable,sound} from "./sound.js?v=6"
-import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=16'
+import {crest,restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=17'
 import {colours} from './models.js?v=16'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
-const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
+const fresh=()=>({training:{},events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
 const save=fresh()
 try{Object.assign(save,JSON.parse(localStorage.getItem(key)))}catch{}
 save.island={...emptyIsland(),...save.island}
@@ -31,7 +33,7 @@ function change(next){
  for(let id of ['home','run','lab'])$(id).hidden=mode!==id
  $('shade').hidden=mode!=='home';$('cog').hidden=mode==='lab'||mode==='result'||mode==='empire'
  $('result').hidden=mode!=='result'
- if(next==='home')base()
+ if(next==='home'&&!preview)base()
 }
 const abilities=['','','','Pierces locks','Chains to three troops','Ignites the road','Pierces formations','Explodes on impact','Targets several enemies','Pulls troops together','Orbital strike every eighth volley']
 const shortGun=['','','','','','Flame','Rail','Plasma','Missiles','Gravity','Orbital']
@@ -52,7 +54,8 @@ function inspect(b,id,gun=0){
  change('lab')
 }
 $('bossTab').onclick=()=>{
- for(const tab of ['bossTab','listTab','shopTab'])$(tab).setAttribute('aria-pressed',tab==='bossTab')
+ $('petPanel').hidden=true
+ for(const tab of ['bossTab','listTab','shopTab','petTab'])$(tab).setAttribute('aria-pressed',tab==='bossTab')
  $('gatePanel').hidden=$('store').hidden=true
  const panel=$('bossPanel'),current=bossFor(save.stage)
  panel.hidden=false
@@ -172,6 +175,7 @@ async function account(){
 account()
 $('lockClose').onclick=()=>$('empireLock').close()
 const {drawMap:refreshIsland,openPetStore}=empire(save,persist,change)
+petPanel(save,()=>{persist();base();sound(5,.45)},inspect)
 const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start,openPetStore)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
@@ -279,6 +283,7 @@ function start(month){
   el.classList.remove('cleared')
   if(r.long)el.style.left=r.minis[i].at/r.end*100+'%'
  })
+ if(!month&&save.stage>10)r.notice=regionFor(save.stage).name.toUpperCase()
  $('level').textContent=month?'STORMTIDE':'STAGE '+save.stage
  change('run')
 }
@@ -341,17 +346,17 @@ function squadBadge(a,x){
  badge.style.left='clamp('+inset+'px,'+badge.style.left+',calc(100% - '+inset+'px))'
 }
 function battle(dt){
- const a=r,boss=a.d>=a.end
+ const a=r,boss=a.d>=a.end,enemy=a.event?1:regionFor(a.stage).enemy
  // Dense ranks feed the active fighters. The distant ranks share a cheaper mesh.
  if(a.finalTime<5.9){
   const front=frontLine(a)
   const tail=-47+a.finalTime*7.02
   const leader=a.mini||(boss?{x:0,z:a.z}:null)
   const hits=a.blasts.filter(b=>b.life>0&&b.z<front+2)
-  reserves(front,tail,a.d+a.finalTime*5,time,leader,boss,hits,unit)
+  reserves(front,tail,a.d+a.finalTime*5,time,leader,boss,hits,unit,enemy)
  }
  for(let f of a.foes){
-  unit(f.x,f.z,.43,0,f.summoned?3:1)
+  unit(f.x,f.z,.43,0,f.summoned?3:enemy)
   if(f.summoned)glow(f.x,.51,f.z,.92,acid)
  }
  for(let g of a.gates){
@@ -530,11 +535,11 @@ function frame(now){
  render(dt)
 }
 function render(dt){
- begin(mode==='result'?'run':mode,time,r?.d||0,zoom,qty,mode==='run'&&!!r?.event)
+ begin(mode==='result'?'run':mode,time,r?.d||0,zoom,qty,(mode==='run'||mode==='result')&&!!r?.event,r?.stage||1)
  if(mode==='run'||mode==='result')battle(dt)
  if(mode==='home'){
   homePets()
-  unit(0,0,(save.mods.wisp||save.mods.turtle)?0.9:1,-.44+Math.sin(time*.65)*.11,0,0,false,false,.05+Math.sin(time*3)*.012)
+  unit(0,0,petIds.some(id=>save.mods[id])?.9:1,-.44+Math.sin(time*.65)*.11,0,0,false,false,.05+Math.sin(time*3)*.012)
  }else if(mode==='lab'){
   let cols=Math.ceil(Math.sqrt(qty)),id=$('model').value,tris=0,hero=0
   for(let i=0;i<qty;i++){
@@ -543,7 +548,8 @@ function render(dt){
    const spacing=qty===1?1:Math.min(1,1.32/(scale*(petIds.includes(id)?3.2:2.65)))
    const flying=flies(id)
    let count=unit((i%cols-(len-1)/2)*1.36,((cols-1)/2-row)*1.32,scale*spacing,rotation,tint,$('gun').selectedIndex,id,i>=100,flying?.39+Math.sin(time*3)*.051:.055)
-   if(!i)hero=count
+   if(qty===1&&petIds.includes(id))evolution(save.training[id],0,.055+(flying?.335:0),0,scale)
+  if(!i)hero=count
    tris+=count
   }
   $('metrics').textContent=hero+' tris / model · '+tris.toLocaleString()+' total'+(qty>100?' (LOD)':'')+(fps?' · '+fps+' fps':'')
@@ -598,22 +604,31 @@ function specialShot(s,x,y,z,t,angle){
 
 const ice=new Color('#99efff'),acid=new Color('#99ff25'),ruby=new Color('#ff2767')
 const petColour={angel:ice,phoenix:fire,leech:ruby,turtle:aqua,viper:acid,wisp:violet,rockets:amber}
+function evolution(level,x,y,z,size){
+ if(!(level>=3))return
+ const c=level>=10?amber:level>=6?violet:blue
+ const height=y+size*1.49
+ crest(level,x,height,z,size)
+ glow(x,height+.12*size,z,1.15*size,c)
+}
 function homePets(){
- if(save.mods.wisp){
-  const t=time*1.35,x=.48+.06*Math.sin(t),z=.57+.18*Math.cos(t)
-  unit(x,z,.266,-.35+.36*Math.cos(t),3,0,'wisp',false,.68+.15*Math.sin(2*t))
-  if(save.mods.wisp==='on')wave(x,z,.66+.09*Math.sin(time*4),violet)
- }
- if(save.mods.turtle){
-  const t=time*.83,x=-.18+.48*Math.sin(t),z=.56+.08*Math.cos(t)
-  unit(x,z,.28,1.38*Math.cos(t),2,0,'turtle',false,.056+.013*Math.sin(time*8))
-  if(save.mods.turtle==='on')wave(x,z,.93+.07*Math.sin(time*4),aqua)
+ const owned=petIds.filter(id=>save.mods[id])
+ for(const [i,id] of owned.entries()){
+  const ground=groundPet(id),t=time*.83+i*2.4
+  const size=owned.length>3?.195:.26
+  const x=ground?.6*Math.sin(t):.72*Math.cos(t)
+  const z=ground?.64+.09*Math.cos(t):.36+.45*Math.sin(t)
+  const y=ground?.055:.76+.18*Math.sin(t*2)
+  unit(x,z,size,ground?1.38*Math.cos(t):-.35+.36*Math.cos(t),id==='wisp'?3:2,0,id,false,y)
+  evolution(save.training[id],x,y,z,size)
+  if(save.mods[id]==='on')wave(x,z,size*3,aqua)
  }
 }
 function drawPets(a,x){
  for(const id of a.pets){
   const p=petPosition(a,id),size=a.pets.length>3?.46:.58
   const ground=groundPet(id)
+  evolution(a.training[id],p.x,p.y,p.z,ground?size*.85:size)
   unit(p.x,p.z,ground?size*.85:size,Math.PI+.14*Math.sin(time*4+p.x),id==='dragon'?4:2,0,id,false,p.y+(ground?.02*Math.abs(Math.sin(time*9)):0))
  }
  if(a.shield>0){

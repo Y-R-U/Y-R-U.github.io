@@ -1,5 +1,5 @@
 import {Color} from '../../lib/three/0.160.0/three.module.js'
-import {fx,glow,wave} from './scene.js?v=16'
+import {fx,glow,wave} from './scene.js?v=17'
 
 const white=new Color('#fffdeb'),ice=new Color('#50eaff'),orange=new Color('#ff5c16')
 const violet=new Color('#9948ff'),pink=new Color('#ff2aa8'),gold=new Color('#ffbe25')

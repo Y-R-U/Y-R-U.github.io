@@ -2,7 +2,7 @@ import * as T from '../../lib/three/0.160.0/three.module.js'
 import {build} from './models.js?v=16'
 import {islandLife} from './islandlife.js?v=16'
 import {outerPlots,makeOuter} from './outer.js?v=16'
-import {renderer} from './scene.js?v=16'
+import {renderer} from './scene.js?v=17'
 
 // Fixed map coordinates also anchor the interactive pins.
 export const plots={

@@ -118,3 +118,9 @@ Storm Guard replaces the Guard pickup with 60 HP and the Tempest cannon replaces
 Run `node --test *.test.mjs` for course, unlock, cost and tax checks.
 
 [Combat timings and lane comparisons](BALANCE.md) include the upgrade budget and replay instructions.
+
+## Pet sanctuary and regions
+
+Armoury → Pets opens the island projects for pet training. The sanctuary at island 12 adds 4% per skill level up to 40%. Rare, Epic and Legendary crowns appear at levels 3, 6 and 10. The hatchery at 16 converts a pair of Rare or better companions into a starter of the first species, leaving both parents available. Buy Twin lodges at 18 and the Sky tower at 22 for a second and third starter. The Exotic Pet Store is required for these projects. Loan squads ignore training.
+
+After Suncrest, the campaign visits Palm Keys, Cinder Strait, Frost Sound, Golden Narrows and Neon Reach in ten-stage chapters. The cycle repeats from stage 61. Regional terrain shares the renderer and keeps one landmark strip in memory.

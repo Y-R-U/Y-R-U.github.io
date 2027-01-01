@@ -25,7 +25,7 @@ for(let attempt=0;attempt<40000&&strip.length<1570;attempt++){
  strip.push(runner)
 }
 
-export function reserves(front,tail,travel,time,leader,king,hits,unit){
+export function reserves(front,tail,travel,time,leader,king,hits,unit,enemy=1){
  const shift=travel%length
  for(const p of strip){
   const depth=(p.z-shift+length)%length
@@ -53,6 +53,6 @@ export function reserves(front,tail,travel,time,leader,king,hits,unit){
    const u=1-b.life/b.duration
    if(d<b.size*b.size*.23*u)height=Math.max(height,Math.sin(u*Math.PI)*b.size*.31)
   }
-  unit(x,z-height*.77,p.scale,turn+height*4,1,0,false,depth>2.45,height)
+  unit(x,z-height*.77,p.scale,turn+height*4,enemy,0,false,depth>2.45,height)
  }
 }
