@@ -1,7 +1,7 @@
 import {createRun,update,petPosition,miniZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {run,lanes,purchases,spend,weaponRoute,allPets} from './simulate.mjs'
+import {run,lanes,purchases,spend,weaponRoute,allPets,singleWeaponRoute} from './simulate.mjs'
 
 test('stage one rewards loadout and timing even with equal numbers of each gate',()=>{
  const left=run({pattern:lanes.alternateLeft}),right=run({pattern:lanes.alternateRight})
@@ -105,7 +105,7 @@ test('each weapon improves with Power and always beats a single normal gold gate
   }
   run.x=run.target=4
   run.spawn=10
-  for(const gun of [1,2,3,4]){
+  for(const gun of [1,2,3,4,5,6,7,8,9,10]){
    assert.ok(better.multipliers[gun]>run.multipliers[gun])
    const before=power(run),gold=goldGain(run,run.gates[1])
    const offer=weaponOffer(run,gun)
@@ -294,4 +294,54 @@ test('campaign lab boosts gate power only and leaves event gear unchanged',()=>{
  assert.equal(event.gatePower,1.3)
  assert.equal(event.bossId,'king')
  assert.equal(event.milestone,false)
+})
+
+function volley(gun,shotNo=0){
+ const a=createRun({stage:250,runs:249,levels:[0,0,0]})
+ a.spawn=10;a.gun=gun;a.shotNo=shotNo
+ a.gates=[{x:-4,at:4,lock:10000}]
+ a.foes=Array.from({length:5},(_,i)=>({x:i-2,z:-5,hp:1000}))
+ update(a,.01)
+ return a
+}
+test('flames keep burning between shots and gravity draws enemies into the well',()=>{
+ const flame=volley(5)
+ assert.ok(flame.burn>0)
+ flame.gun=0
+ update(flame,.05)
+ assert.equal(flame.foes.length,0)
+ const gravity=volley(9)
+ const f=gravity.foes[0],distance=()=>Math.hypot(f.x,f.z+6)
+ const start=distance()
+ update(gravity,.1)
+ assert.ok(distance()<start)
+})
+test('railgun retains full force through a gate and multiple armoured guards',()=>{
+ const a=volley(6)
+ const damage=10000-a.gates[0].lock
+ assert.ok(damage>0)
+ assert.ok(a.foes.every(f=>Math.abs(1000-f.hp-damage)<.00001))
+})
+test('plasma has a finite splash radius and only the primary tracer carries missile targets',()=>{
+ const plasma=volley(7)
+ assert.deepEqual(plasma.foes.map(f=>f.hp<1000),[true,true,true,false,false])
+ const missiles=volley(8)
+ assert.deepEqual(missiles.foes.map(f=>f.hp<1000),[true,true,true,true,false])
+ const shot=missiles.shots.find(s=>s.primary)
+ assert.equal(shot.targets.length,4)
+ assert.equal(new Set(shot.targets.map(t=>t.x)).size,4)
+})
+test('orbital laser fires on every eighth volley and quadruples its damage',()=>{
+ const base=10000-volley(10).gates[0].lock
+ for(let n=1;n<=16;n++){
+  const a=volley(10,n-1)
+  assert.equal(a.shots[0].laser,n%8===0)
+  assert.ok(Math.abs(10000-a.gates[0].lock-base*(n%8?1:4))<1e-8)
+ }
+})
+test('all six advanced weapons can carry the squad through the stage 250 milestone',()=>{
+ for(const gun of [5,6,7,8,9,10]){
+  const r=run({stage:250,levels:purchases(250),pattern:singleWeaponRoute(gun)})
+  assert.ok(r.win&&r.gun===gun)
+ }
 })

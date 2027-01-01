@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {area,rank,quote,emptyIsland,balance,collect,invest,income,storageHours} from './economy.js'
+import {area,rank,quote,emptyIsland,balance,collect,invest,income,storageHours,foodBonus} from './economy.js'
 
 const wallet=()=>({coins:500000,island:emptyIsland()})
 const hour=3600000
@@ -196,4 +196,33 @@ test('bank extends offline storage without paying for time beyond the old cap',(
  assert.equal(storageHours(e),12)
  assert.equal(collect(s,49*hour),11*rate)
  assert.equal(collect(s,72*hour),12*rate)
+})
+
+test('outer islands need a shipyard, matching milestones and all suppliers for dining',()=>{
+ const s=wallet(),e=s.island
+ for(const key of ['farm','ranch','fishery','restaurant'])delete e[key]
+ e.land=12
+ const old=income(e)
+ assert.deepEqual(quote(e,'farm').need,['Shipyard'])
+ assert.equal(foodBonus(e),0)
+ assert.equal(income(e),old)
+ e.port=1
+ assert.deepEqual(quote(e,'restaurant').need,['Farm','Livestock','Fishery'])
+ for(const [id,level] of [['farm',6],['ranch',8],['fishery',10],['restaurant',12]]){
+  e.land=level-1
+  assert.equal(invest(s,id,hour),false)
+  e.land=level
+  const before=income(e)
+  assert.ok(invest(s,id,hour))
+  assert.ok(income(e)>before)
+ }
+ assert.equal(foodBonus(e),570)
+ assert.equal(invest(s,'restaurant',hour),false)
+ e.land=13
+ assert.ok(invest(s,'restaurant',hour))
+ assert.equal(foodBonus(e),570)
+ for(const source of ['farm','ranch','fishery'])assert.ok(invest(s,source,hour))
+ assert.equal(foodBonus(e),1140)
+ assert.ok(invest(s,'fishery',hour))
+ assert.equal(foodBonus(e),1140)
 })

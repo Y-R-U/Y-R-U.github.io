@@ -1,11 +1,20 @@
-import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours} from './economy.js?v=15'
-import {mapIsland,plots,stopIsland} from './island.js?v=15'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours,foodBonus} from './economy.js?v=16'
+import {outerPlots} from './outer.js?v=16'
+import {mapIsland,plots,stopIsland} from './island.js?v=16'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
 const number=n=>n>=1000000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):format(n)
 export function empire(save,persist,change){
  const pins={}
+ const isles=document.createElement('button')
+ isles.id='isles'
+ $('mapArea').append(isles)
+ const offshore=()=>!!sites[selected].isle
+ isles.onclick=()=>{
+  if(scenic)$('viewMap').click()
+  select(offshore()?'land':Object.keys(outerPlots).find(id=>!realm()[id])||'restaurant')
+ }
  const upgrades=document.createElement('div')
  upgrades.id='bonusSites'
  $('facts').after(upgrades)
@@ -26,7 +35,7 @@ export function empire(save,persist,change){
   if(!active()||document.hidden||$('islandInfo').open)return
   let e=realm()
   if(preview)e={...e,[selected]:(e[selected]||0)+1}
-  mapIsland(e,$('mapArea').getBoundingClientRect(),pins)
+  mapIsland(e,$('mapArea').getBoundingClientRect(),pins,offshore())
  }
  function refreshBank(){
   const e=realm(),due=Math.floor(balance(e,Date.now()))
@@ -36,8 +45,12 @@ export function empire(save,persist,change){
  }
  function update(){
   const e=realm(),id=selected,l=e[id]||0,s=sites[id],{cost,need}=quote(e,id)
+  const outer=offshore()
+  isles.hidden=!e.land
+  isles.textContent=outer?'‹ Suncrest':'Outer Isles ›'
+  $('mapArea').classList.toggle('archipelago',outer)
   $('funds').innerHTML=coin+number(save.coins)
-  $('realmLevel').textContent=e.land?'ISLAND  •  LV '+e.land:'UNCLAIMED ISLAND'
+  $('realmLevel').textContent=e.land?(outer?'ISLES  •  ':'ISLAND  •  ')+'LV '+e.land:'UNCLAIMED ISLAND'
   $('taxes').hidden=!e.land
   $('taxes').querySelector('span').textContent='Up to '+storageHours(e)+' hours'
   const district=s.district||id
@@ -61,13 +74,20 @@ export function empire(save,persist,change){
   $('land').hidden=!e.land
   $('land').classList.toggle('focus',id==='land')
   for(let [key,pin] of Object.entries(pins)){
+   pin.hidden=!!sites[key].isle!==outer
+   if(pin.hidden)continue
    const site=quote(e,key)
    pin.className='pin'+(e[key]?' built':'')+(key===district?' focus':'')+(site.need.length?' locked':save.coins>=site.cost?' ready':'')
    pin.textContent=e[key]?e[key]:site.need.length?'◆':'+'
+   if(outer){
+    pin.classList.add('islePin')
+    pin.textContent=sites[key].title+' '+(e[key]?'· '+e[key]:site.need.length?'◆':'+')
+   }
    pin.setAttribute('aria-label',sites[key].title)
    pin.title=title(key)
   }
   $('project').textContent=id==='land'&&!l?'Suncrest Isle':title(id)+(preview?' → Lv '+(l+1):l?'  •  Lv '+l:'')
+  if(outer)$('project').textContent=s.isle+(preview?' → Lv '+(l+1):l?'  •  Lv '+l:'')
   let detail=s.info
   if(id==='land'&&l)detail=format(area(l))+' ha  →  '+format(area(l+1))+' ha  •  +10% land'
   if(id==='town'&&l)detail=format(townArea(l))+' ha  •  +9% area'+(l<13?'  •  '+rank(l+3)+' at Lv '+(4+3*Math.floor((l-1)/3)):'')
@@ -81,6 +101,10 @@ export function empire(save,persist,change){
   }else if(id!=='land'){
    if(l&&id!=='town')detail=id==='castle'?'Keep area '+format(1.12**(l-1))+' → '+format(1.12**l)+' ha':'Expand the '+title(id).toLowerCase()+' to Lv '+(l+1)
    if(l&&s.upgrades?.[l-1])detail=s.upgrades[l-1]
+   if(outer){
+    if(id==='restaurant')detail='Each matching food supplier adds 20% tax per restaurant level.'
+    else if(l>=3)detail='Expand '+s.title.toLowerCase()+' supplies for Spice Bay.'
+   }
    if(s.partner){
     detail+=' +20% '+sites[s.partner].title+' tax per paired level'
    }
@@ -91,12 +115,12 @@ export function empire(save,persist,change){
   $('projectInfo').textContent=(preview?'Instant • ':'')+detail
   $('need').textContent=need.length?'Requires '+need.join(' + '):cost>save.coins?number(cost-save.coins)+' more coins needed':''
   $('fund').disabled=!!need.length||cost>save.coins
-  const action=id==='land'?(l?'Expand island':'Buy island'):l?(id==='town'?'Expand':'Upgrade'):'Build'
+  const action=outer&&!l?'Buy isle':id==='land'?(l?'Expand island':'Buy island'):l?(id==='town'?'Expand':'Upgrade'):'Build'
   $('fund').innerHTML=action+' &nbsp; '+coin+number(cost)
   refreshBank()
  }
  function select(id){
-  const redraw=preview
+  const redraw=preview||offshore()!==!!sites[id].isle
   selected=id;preview=false;update()
   if(redraw)drawMap()
  }
@@ -105,7 +129,7 @@ export function empire(save,persist,change){
   $('plots').hidden=scenic
   $('viewMap').textContent=scenic?'Show pins':'Hide pins'
  }
- for(const key in plots){
+ for(const key in {...plots,...outerPlots}){
   const btn=document.createElement('button')
   pins[key]=btn;btn.onclick=()=>select(key)
   $('plots').append(btn)
@@ -124,6 +148,8 @@ export function empire(save,persist,change){
   const e=realm(),rows=$('facts')
   rows.replaceChildren()
   for(const [label,value] of [
+   ['Outer Isles',Object.keys(outerPlots).filter(id=>e[id]).length+' / 4'],
+   ...(e.restaurant?[['Food deliveries','+'+format(foodBonus(e))+' / hour before bonuses']]:[]),
    ['Island level',e.land||'Unclaimed'],['Land area',format(area(e.land))+' ha'],
    ...(e.beacon?[['Lighthouse',e.land?'+'+format(e.beacon)+' / hour':'Awaiting island']]:[]),
    ['Population',format(population(e))],['Tax income',format(income(e))+' / hour'],
@@ -141,7 +167,7 @@ export function empire(save,persist,change){
    const info=n?'Lv '+n:quote(e,id).need[0]||'Available'
    if(s.bonus){
     b.innerHTML='<b>'+s.title+'</b><span>'+s.bonus+' +'+format(n||0)+'%</span><small>'+info+'</small>'
-   }else b.textContent=s.title+'  •  '+info
+   }else b.textContent=(s.isle?s.isle+' • ':'')+s.title+'  •  '+info
    b.disabled=!e.land
    b.onclick=()=>{if(scenic)$('viewMap').click();select(id);$('islandInfo').close()}
    if(s.bonus)upgrades.append(b)

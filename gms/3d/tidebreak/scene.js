@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {machine,build,soldier,colours} from './models.js?v=15'
+import {machine,build,soldier,colours} from './models.js?v=16'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
@@ -187,7 +187,7 @@ const titans=new Set(['kraken','colossus','stormdragon','necromancer'])
 const fixedSkins=new Set([...titans,'crab','eel','leech','viper','wisp','turtle','phoenix'])
 export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  const id=boss===true?'king':boss||'soldier'
- const key=lite?color+100:id==='soldier'?color*8+gun:fixedSkins.has(id)?id:id+color+(id==='armour'?gun:'')
+ const key=lite?color+100:id==='soldier'?color*16+gun:fixedSkins.has(id)?id:id+color+(id==='armour'?gun:'')
  let m=map.get(key)
  if(!m){
   const body=id==='soldier'||id==='king'||id==='armour'
@@ -204,18 +204,26 @@ export function unit(x,z,size,angle,color,gun=0,boss=false,lite=false,y=0){
  return m.geometry.attributes.position.count/3
 }
 const signs=[],labels=new Map()
+const gateStyles=[
+ ['#56efff','#005bfa','SQUAD'],['#fff884','#ff9100','POWER'],
+ ['#ff99ff','#7023eb','WEAPON'],['#45ffca','#007e6b','SPECIAL'],
+ ['#4ef9ff','#2651b9','HARPOON'],['#df88ff','#321eb3','ARC RIFLE'],
+ ['#ffbd48','#da1f0e','FLAMETHROWER'],['#92fff1','#006775','RAILGUN'],
+ ['#ccff54','#018134','PLASMA CANNON'],['#ff8796','#98133b','MISSILE SWARM'],
+ ['#ea5fff','#240546','GRAVITY CANNON'],['#fff7b3','#e26026','ORBITAL LASER']
+]
 function label(str,type,caption){
- let key=type+str+caption
+ let key=type+':'+str+':'+caption
  if(labels.has(key))return labels.get(key)
  let map=tex(256,176,c=>{
-  const [a,b]=[['#56efff','#005bfa'],['#fff884','#ff9100'],['#ff99ff','#7023eb'],['#45ffca','#007e6b'],['#4ef9ff','#2651b9'],['#df88ff','#321eb3']][type]
+  const [a,b,title]=gateStyles[type]
   let g=c.createLinearGradient(0,0,0,176);g.addColorStop(0,a);g.addColorStop(1,b)
   c.fillStyle=g;c.fillRect(0,0,256,176)
   c.strokeStyle='#fffc';c.lineWidth=6;c.strokeRect(4,4,248,168)
   c.fillStyle='#fff4';c.beginPath();c.moveTo(0,0);c.lineTo(130,0);c.lineTo(0,120);c.fill()
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
   c.fillStyle='white';c.strokeStyle='#081935'
-  for(let [txt,y,font] of [[str,73,96],[caption||['SQUAD','POWER',str.startsWith('×')?'WEAPON':'LOCK','SPECIAL','HARPOON','ARC RIFLE'][type],143,30]]){
+  for(let [txt,y,font] of [[str,73,96],[caption||(type===2&&!str.startsWith('×')?'LOCK':title),143,30]]){
    c.font='1000 '+font+'px system-ui';c.lineWidth=font*.13;c.strokeText(txt,128,y,228);c.fillText(txt,128,y,228)
   }
  })

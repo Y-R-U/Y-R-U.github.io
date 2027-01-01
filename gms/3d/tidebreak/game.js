@@ -1,14 +1,15 @@
 import {reserves} from './crowd.js'
-import {loadout,eventState} from './rewards.js?v=15'
-import {rewardsUI} from './prizes.js?v=15'
+import {loadout,eventState} from './rewards.js?v=16'
+import {rewardsUI} from './prizes.js?v=16'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=15'
-import {emptyIsland} from './economy.js?v=15'
-import {bossFor,roster,weapons,unlocks,petIds} from './arsenal.js?v=15'
-import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=15'
+import {empire} from './empire.js?v=16'
+import {emptyIsland} from './economy.js?v=16'
+import {advancedShot,gravityWell} from "./weaponfx.js?v=16"
+import {gunIds,bossFor,roster,weapons,unlocks,petIds} from './arsenal.js?v=16'
+import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=16'
 import {enable,sound} from "./sound.js?v=6"
-import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=15'
-import {colours} from './models.js?v=15'
+import {restoreGraphics,wave,glow,begin,draw,unit,gate,fx,place,renderer} from './scene.js?v=16'
+import {colours} from './models.js?v=16'
 import {Color} from '../../lib/three/0.160.0/three.module.js'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>',key='tidebreak.v1'
 const fresh=()=>({events:{},pendingStorm:null,mods:{},island:emptyIsland(),coins:0,stage:1,levels:[0,0,0]})
@@ -32,7 +33,8 @@ function change(next){
  $('result').hidden=mode!=='result'
  if(next==='home')base()
 }
-const gunIds={repeater:1,cannon:2,harpoon:3,arc:4}
+const abilities=['','','','Pierces locks','Chains to three troops','Ignites the road','Pierces formations','Explodes on impact','Targets several enemies','Pulls troops together','Orbital strike every eighth volley']
+const shortGun=['','','','','','Flame','Rail','Plasma','Missiles','Gravity','Orbital']
 const rounded=v=>Number(v.toFixed(2))
 const gearName=id=>gunIds[id]?weapons[gunIds[id]]:roster[id][0]
 const groundPet=id=>id==='turtle'||id==='viper'
@@ -189,7 +191,7 @@ for(const [id,[title]] of Object.entries(roster))$('model').add(new Option(title
 $('model').onchange=()=>{
  const id=$('model').value,boss=!['soldier','armour'].includes(id)
  const gun=$('gun').selectedIndex
- const ability=gun===3?' • Pierces locks':gun===4?' • Chains to three troops':''
+ const ability=abilities[gun]?' • '+abilities[gun]:''
  const kit=createRun(save,loadout(save),()=>1)
  const mount=roster[id][2]
  const extra=hpBonus(kit,id)
@@ -295,7 +297,7 @@ function resultTip(won){
 function finish(won){
  sound(won?3:4,.89,.89)
  const reward=rewardFor(r,won)
- $('report').textContent=(r.event?'STORMTIDE':'STAGE '+save.stage)+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':'TIDE KING')
+ $('report').textContent=(r.event?'STORMTIDE':'STAGE '+save.stage)+'  /  '+(r.mini?roster[r.mini.id][0].toUpperCase():r.d<r.end?'CAUSEWAY':roster[r.bossId][0].toUpperCase())
  document.querySelector('#result h2').textContent=won?'Victory':'Overrun'
  $('prize').innerHTML=coin+'+'+reward+' coins'
  const remaining=r.mini?Math.ceil(r.mini.hp)+' HP left':r.d<r.end?Math.floor(100*r.d/r.end)+'% of course':Math.ceil(100*r.boss/r.maxBoss)+'% boss HP left'
@@ -359,7 +361,7 @@ function battle(dt){
   if(g.gun){
    const offer=weaponOffer(a,g.gun)
    value='+'+rounded(offer.gain)
-   const label=a.labels[g.gun].replace('Tempest cannon','Tempest').replace('Barbed harpoon','Barbed')
+   const label=shortGun[g.gun]||a.labels[g.gun].replace('Tempest cannon','Tempest').replace('Barbed harpoon','Barbed')
    caption=label.toUpperCase()+' ×'+rounded(offer.tier)
   }else if(g.item){
    value=petLabels[g.item]||({stealth:'STEALTH',rockets:'ROCKETS',bike:a.gear.bike?'RESCUE':'BIKE',dozer:'DOZER'}[g.item]||roster[g.item][0].toUpperCase())
@@ -370,7 +372,7 @@ function battle(dt){
    value='+'+(Math.floor(a.count+g.add*a.recruitScale+1e-8)-troops(a))
   }else value='+'+rounded(goldGain(a,g))
   if(g.lock>0){
-   caption='LOCK • '+(g.gun?a.labels[g.gun].toUpperCase():value)
+   caption='LOCK • '+(g.gun?(shortGun[g.gun]||a.labels[g.gun]).toUpperCase():value)
    value=String(Math.ceil(g.lock))
   }
   gate(g.x,a.d-g.at,value,type,caption)
@@ -385,6 +387,7 @@ function battle(dt){
   unit(x+(i%cols-(width-1)/2)*scale*1.02,row*scale*(size<1?1.28:1.06),scale*size,Math.PI,id==='bike'&&a.gear.bike?3:a.guard?(a.gear.guard>45?4:2):0,a.gun,id,false,y)
  }
  drawPets(a,x)
+ if(a.gravity>0)gravityWell(time)
  write('kit',[a.guard?(a.gear.guard>45?'Storm Guard':'Guard'):'',a.mount==='soldier'?'':a.mount==='bike'&&a.gear.bike?'Rescue bike':roster[a.mount][0],a.pets.length>1?a.pets.length+' pets':a.pets.length?roster[a.pets[0]][0]:''].filter(Boolean).join('  •  '))
  squadBadge(a,x)
  $('king').hidden=!boss||a.boss<=0
@@ -472,6 +475,10 @@ function battle(dt){
   const angle=Math.atan2(dx,dz),big=s.gun===2,mid=s.gun===1
   const c=big?(a.gear.cannon>2.5?violet:fire):mid?blue:amber,w=big?.14:mid?.084:.054
   let x=s.x+dx*q,y=.54+(boss?1.3*q:0),z=dz*q
+  if(s.gun>=5){
+   advancedShot(s,x,y,z,q,angle,time,blast)
+   continue
+  }
   if(s.gun>=3){
    specialShot(s,x,y,z,q,angle)
    continue
@@ -500,7 +507,7 @@ function battle(dt){
  a.particles=a.particles.filter(p=>p.life>0);a.shots=a.shots.filter(s=>s.life>0)
  progress.value=a.d/a.end
  write('size','Squad '+troops(a))
- write('power',a.labels[a.gun]+' '+ +power(a).toFixed(1))
+ write('power',(shortGun[a.gun]||a.labels[a.gun])+' '+ +power(a).toFixed(1))
  write('hint',a.mini?.attack<1.55?(a.mini.id==='crab'?'MOVE TO THE CENTRE':a.mini.id==='eel'?'MOVE TO EITHER EDGE':'DODGE THE RED ZONE'):a.elapsed<a.until?a.notice:boss?(a.finalTime<5.9?'CLEAR THE GUARD':roster[a.bossId][0].toUpperCase()):'')
 }
 let sampleStart=0, frames=0, fps=0

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {bossFor,course,roster,unlocks,petIds} from './arsenal.js'
+import {bossFor,course,roster,unlocks,petIds,gunIds,weapons,multiplier} from './arsenal.js'
 
 test('course length depends on completions, independent of wins',()=>{
  for(const stage of [1,4,15])for(const runs of [0,1,2,3,4,10,100]){
@@ -15,7 +15,7 @@ test('course length depends on completions, independent of wins',()=>{
  }
 })
 test('every pickup has a model and both lanes are reachable',()=>{
- const {gates,end}=course(3,200)
+ const {gates,end}=course(3,250)
  for(const [i,g] of gates.entries()){
   assert.ok(g.at>0&&g.at<end)
   assert.equal(g.x,i%2?4:-4)
@@ -25,17 +25,20 @@ test('every pickup has a model and both lanes are reachable',()=>{
  }
  assert.deepEqual([...new Set(gates.map(g=>g.item).filter(Boolean))].sort(),
   ['armour','bike','digger','dozer','jeep','jet','tank','stealth','rockets',...petIds].sort())
- assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,2,3,4])
+ assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,5,2,6,3,7,4,8,9,10])
 })
 
 test('every unavailable special becomes a regular gate until its stage unlock',()=>{
- const expected={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,jet:50,phoenix:60,stealth:75,leech:90,rockets:100,viper:125,wisp:150,turtle:200}
+ const expected={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,turtle:200,orbital:250}
  assert.deepEqual(unlocks,expected)
- const id=g=>g.item||[null,'repeater','cannon','harpoon','arc'][g.gun]
+ const key=Object.fromEntries(Object.entries(gunIds).map(([name,id])=>[id,name]))
+ assert.equal(weapons.length,Object.keys(gunIds).length+1)
+ assert.equal(weapons.length,multiplier.length)
+ const id=g=>g.item||key[g.gun]
  for(const runs of [0,3]){
-  const full=course(runs,200).gates
+  const full=course(runs,250).gates
   if(runs===3)assert.deepEqual([...new Set(full.map(id).filter(Boolean))].sort(),Object.keys(expected).sort())
-  for(let stage=1;stage<=200;stage++){
+  for(let stage=1;stage<=250;stage++){
    const gates=course(runs,stage).gates
    assert.equal(gates.length,full.length)
    for(const [i,g] of gates.entries()){

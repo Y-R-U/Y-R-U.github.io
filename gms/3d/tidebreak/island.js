@@ -1,7 +1,8 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=15'
-import {islandLife} from './islandlife.js?v=15'
-import {renderer} from './scene.js?v=15'
+import {build} from './models.js?v=16'
+import {islandLife} from './islandlife.js?v=16'
+import {outerPlots,makeOuter} from './outer.js?v=16'
+import {renderer} from './scene.js?v=16'
 
 // Fixed map coordinates also anchor the interactive pins.
 export const plots={
@@ -345,28 +346,36 @@ export function stopIsland(){
  clearInterval(timer)
  timer=undefined
 }
-export function mapIsland(e,rect,pins){
+export function mapIsland(e,rect,pins,outer=false){
  stopIsland()
  // The camera can move when the selection changes. Only rebuild geometry after construction.
- const key=JSON.stringify(e,['land',...Object.keys(plots),...Object.keys(landmarks),'beacon','garden','treasury','stall','miller','trade'])
+ const key=outer?'outer'+JSON.stringify(e,Object.keys(outerPlots)):JSON.stringify(e,['land',...Object.keys(plots),...Object.keys(landmarks),'beacon','garden','treasury','stall','miller','trade'])
  if(key!==signature){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose()}
-  mesh=new T.Mesh(make(e),surface);scene.add(mesh)
+  mesh=new T.Mesh(outer?makeOuter(e):make(e),surface);scene.add(mesh)
   signature=key
  }
  life??=islandLife(scene,surface,landmarks.lab)
- const scale=Math.min(rect.width/(e.trade?13.7:12.7),rect.height/(e.trade?11.9:10.9))
- const x=rect.left+rect.width/2,y=rect.top+rect.height/2
+ const scale=outer?Math.min(rect.width/13.3,(rect.height-38)/10.9):Math.min(rect.width/(e.trade?13.7:12.7),rect.height/(e.trade?11.9:10.9))
+ const x=rect.left+rect.width/2,y=rect.top+rect.height/2+(outer?18:0)
  Object.assign(cam,{left:-x/scale,right:(innerWidth-x)/scale,top:y/scale,bottom:(y-innerHeight)/scale})
  cam.updateProjectionMatrix()
  const frame=()=>{
-  life(e,performance.now()/1000)
+  life(e,performance.now()/1000,outer?outerPlots:null)
   renderer.render(scene,cam)
  }
  frame()
- if((e.town||e.smith||e.trade)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ const moving=outer?Object.keys(outerPlots).some(id=>e[id]):e.town||e.smith||e.trade
+ if(moving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   timer=setInterval(frame,66)
  for(let [id,pin] of Object.entries(pins)){
+  if(pin.hidden)continue
+  if(outer){
+   const [xx,z]=outerPlots[id]
+   pin.style.left=x+xx*scale+'px'
+   pin.style.top=y+(z*.8+1.522)*scale+'px'
+   continue
+  }
   const [xx,z]=plots[id]
   const offset=id==='smith'||id==='bakery'?1.36:.735
   pin.style.left=x+(xx+(e[id]?(Math.sign(xx)||1)*offset:0))*scale+'px'

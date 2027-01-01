@@ -1,5 +1,6 @@
 // Offline balance replay. Uses the game's real steering, collision, enemy and auto-fire code.
 import {createRun,update,rewardFor,costFor} from './combat.js'
+import {course,weapons} from './arsenal.js'
 import {pathToFileURL} from 'node:url'
 
 export const lanes={
@@ -12,6 +13,15 @@ export function weaponRoute(harpoon,arc){
  const route=[...lanes.balanced]
  if(harpoon)route[16]='R'
  if(arc)route[22]='R'
+ return route.join('')
+}
+// Keep the ordinary and companion choices fixed. Take only one weapon to
+// directly exercise its upgrades and preserve it through the last boss.
+export function singleWeaponRoute(gun){
+ const route=[...lanes.balanced]
+ for(const [i,g] of course(249,250).gates.entries()){
+  if(g.gun)route[Math.floor(i/2)]=g.gun===gun?'R':'L'
+ }
  return route.join('')
 }
 export function purchases(stage){
@@ -82,6 +92,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   console.log({time,life,gun,squad})
  }
  console.log('All pets at stage 200',run({stage:200,levels:purchases(200),pattern:allPets}))
+ console.log('Stage 250 single weapon routes')
+ for(let gun=5;gun<weapons.length;gun++){
+  const {time,life,squad}=run({stage:250,levels:purchases(250),pattern:singleWeaponRoute(gun)})
+  console.log(weapons[gun],{time,life,squad})
+ }
  console.log('Shuffled wins out of 120 per split (75%, 50%, 25% left)')
  for(const stage of [1,2,3,4,10,15])console.log(stage,sample(stage,purchases(stage)))
 }

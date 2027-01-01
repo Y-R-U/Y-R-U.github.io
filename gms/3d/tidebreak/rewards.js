@@ -1,4 +1,4 @@
-import {balance} from './economy.js?v=15'
+import {balance} from './economy.js?v=16'
 
 export const prizes={
  guard:['Storm Guard','Guard gates grant 60 HP'],

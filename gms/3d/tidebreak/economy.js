@@ -20,6 +20,10 @@ export const sites={
  smith:{title:'Blacksmith',level:4,partner:'mill',price:760,tax:144,people:30,info:'Craft axes for the sawmill.',upgrades:['Add a covered anvil.','Build a second furnace.']},
  jeweller:{title:'Jewel cutter',district:'smith',level:11,partner:'mine',price:8400,tax:790,people:42,info:'Cut and set gemstones.',upgrades:['Open the ruby studio.','Add a sapphire gallery.']},
  port:{title:'Shipyard',level:5,town:4,price:980,tax:220,people:48,info:'Build the south quay.',upgrades:['Extend the dock.','Add a freight crane.']},
+ farm:{title:'Farm',isle:'Harvest Key',level:6,price:2400,tax:340,people:45,info:'Plant cornfields and build a bridge.',upgrades:['Add a grain silo.','Plant a pumpkin patch.']},
+ ranch:{title:'Livestock',isle:'Clover Cay',level:8,price:3800,tax:490,people:38,info:'Raise dairy cows in fenced pastures.',upgrades:['Buy a second cow.','Build a hay store.']},
+ fishery:{title:'Fishery',isle:'Reef Point',level:10,price:5200,tax:640,people:56,info:'Launch a fishing boat.',upgrades:['Add a second fishing boat.','Set lobster traps.']},
+ restaurant:{title:'Restaurants',isle:'Spice Bay',level:12,price:9600,tax:950,people:92,info:'Serve fresh produce by the sea.',upgrades:['Open the terrace.','Add a beach café.']},
  trade:{title:'Trade fleet',district:'port',level:5,price:1090,tax:240,people:34,info:'Launch a merchant ship.',upgrades:['Launch a second ship.','Launch a third ship.']},
  forge:{title:'Foundry',level:7,town:6,price:1650,tax:320,people:72,info:'Supply the fleet with cast iron and tools.'},
  castle:{title:'Castle',level:8,town:7,price:3600,tax:520,people:120,info:'Build a royal keep above the city.'},
@@ -35,6 +39,8 @@ export const sites={
 export function population(e){
  return Object.entries(sites).reduce((n,[id,s])=>n+(s.people||0)*(e[id]||0),0)+Math.round(95*(Math.max(0,e.town-1)**2))
 }
+export const suppliers=['farm','ranch','fishery']
+export const foodBonus=e=>suppliers.reduce((sum,id)=>sum+Math.min(e.restaurant||0,e[id]||0)*sites.restaurant.tax/5,0)
 export const taxBonus=e=>(e.exchange||0)+(e.customs||0)
 export function income(e){
  // Old island saves omit newer workshops. Each level pairs with at most one partner level.
@@ -45,7 +51,7 @@ export function income(e){
   if(s.partner)total+=Math.min(level,e[s.partner]||0)*sites[s.partner].tax/5
  }
  // The event lighthouse earns separately. Keep fractional hourly taxes until collection.
- return total*(100+taxBonus(e))/100+(e.land?e.beacon||0:0)
+ return (total+foodBonus(e))*(100+taxBonus(e))/100+(e.land?e.beacon||0:0)
 }
 export function quote(e,id){
  const s=sites[id],n=e[id]||0
@@ -57,6 +63,8 @@ export function quote(e,id){
  if(e.town<(s.town||0))need.push('Settlement Lv '+s.town)
  if(s.market&&(e.market||0)<s.market)need.push('Market Lv '+s.market)
  if(e.forest<(s.forest||0))need.push('Forester')
+ if(s.isle&&!e.port)need.push('Shipyard')
+ if(id==='restaurant')for(const source of suppliers)if(!e[source])need.push(sites[source].title)
  if(s.partner&&!e[s.partner])need.push(sites[s.partner].title)
  if(s.district==='castle'){
   // One new wing per keep level. Players can build the other one on the next expansion.

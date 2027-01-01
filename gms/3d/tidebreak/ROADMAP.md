@@ -13,8 +13,8 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | 7 • Implemented | Late upgrades | Five uncapped projects and previews of stat gains on all three base buttons. |
 | 8 • Implemented | Companions | Twenty unlocks across 200 stages, two shop pets, seven simultaneous companions, a stealth fighter and a rocket carrier. |
 | 9 • Implemented | Final bosses | Kraken, Iron Colossus, Storm Dragon and Necromancer with milestone encounters every ten stages and previews in the Armoury. |
-| 10 • In progress | Empire districts | Shipped quarry, gold mine, jewel cutter, bank and research lab. Next come farms, livestock, fisheries, restaurants, roads, bridges, villagers and additional islands. |
-| 11 | Advanced weapons | Flamethrower (40), railgun (65), plasma cannon (85), missile swarm (110), gravity cannon (150) and orbital laser (250). Each needs a distinct effect, model and performance check. |
+| 10 • Implemented | Empire districts | Shipped quarry, gold mine, jewel cutter, bank and research lab. Four Outer Isles add farms, livestock, fisheries, restaurants, roads, bridges and villagers. |
+| 11 • Implemented | Advanced weapons | Flamethrower (40), railgun (65), plasma cannon (85), missile swarm (110), gravity cannon (150) and orbital laser (250). Each has a model, attack effect and replay test. |
 | 12 | Pet progression | Train and evolve individual companions. Add rare, epic and legendary variants, a sanctuary, breeding and costly extra starter slots. |
 | 13 | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local enemies and bosses. |
 | 14 | Challenges | Halloween and Christmas collections, boss rush, endless survival, daily and weekly objectives and rare building, weapon and pet rewards. |

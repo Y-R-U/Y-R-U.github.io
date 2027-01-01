@@ -1,7 +1,7 @@
-import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=15'
-import {createRun,hpBonus} from './combat.js?v=15'
-import {sites} from './economy.js?v=15'
-import {unlocks} from './arsenal.js?v=15'
+import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=16'
+import {createRun,hpBonus} from './combat.js?v=16'
+import {sites} from './economy.js?v=16'
+import {unlocks} from './arsenal.js?v=16'
 import {itemIcon} from './icons.js?v=12'
 
 const $=id=>document.getElementById(id)

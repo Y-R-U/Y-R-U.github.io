@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=15'
+import {build} from './models.js?v=16'
 
 // Reuse one small cast. A growing population never adds more animated objects.
 export function islandLife(scene,material,lab){
@@ -73,7 +73,18 @@ export function islandLife(scene,material,lab){
   legs.rotation.x=.67*pace
   if(!i)bread.visible=out
  }
- return (e,t)=>{
+ return (e,t,routes)=>{
+  if(routes){
+   people[4].body.visible=sparks.visible=core.visible=rotor.visible=false
+   for(const ship of ships)ship.visible=false
+   let i=0
+   for(const id in routes){
+    const [x,z]=routes[id]
+    walk(i,e[id],x*.813,z*.813,x*.173,z*.173,4.3+i*.21,t+i*1.34)
+    i++
+   }
+   return
+  }
   walk(0,e.bakery,-1.51,2.09,1.45,2.09,4.8,t)
   walk(1,e.town,-.86,1.57,e.market?2.12:.85,1.57,4,t+1.3)
   walk(2,e.stall,1.24,1.86,3.07,1.83,3.5,t+.2)

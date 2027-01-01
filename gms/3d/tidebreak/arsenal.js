@@ -22,7 +22,7 @@ export const roster={
  crab:['Ironclaw','Pincer strike • move to the centre'],
  eel:['Stormcoil','Electric surge • stay on the outside lanes'],
  kraken:['Kraken','Alternating tentacle slams • cross to the clear half'],
- colossus:['Colossus','Break the armour to weaken its hammer strikes'],
+ colossus:['Iron Colossus','Break the armour to weaken its hammer strikes'],
  stormdragon:['Storm Dragon','Lightning sweeps across three lanes • follow the flashes'],
  necromancer:['Necromancer','Summons waves of drowned guards • dodge the curse'],
  king:['Tide King','Final boss • dodge the marked siege strikes']
@@ -34,9 +34,14 @@ export function bossFor(stage){
  if(stage<16||stage%2)return 'king'
  return milestoneBosses[Math.floor((stage-16)/2)%4]
 }
-export const multiplier=[1,1.6,2.5,2.95,3.4]
+export const gunIds={repeater:1,cannon:2,harpoon:3,arc:4,flamethrower:5,railgun:6,plasma:7,missiles:8,gravity:9,orbital:10}
+export const weapons=['Carbine','Repeater','Sun cannon','Harpoon','Arc rifle','Flamethrower','Railgun','Plasma cannon','Missiles','Gravity gun','Orbital laser']
+export const multiplier=[1,1.6,2.5,2.95,3.4,3.8,4.2,4.6,5,5.4,6]
+// Rows and lock strength indexed by gun ID. Keep each weapon on a fixed row.
+const rowsByGun=[0,6,13,17,23,10,16,20,25,27,29]
+const locks=[0,12,42,150,350,80,140,220,420,500,600]
 export const petIds=['dragon','angel','phoenix','leech','viper','wisp','turtle']
-export const unlocks={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,jet:50,phoenix:60,stealth:75,leech:90,rockets:100,viper:125,wisp:150,turtle:200}
+export const unlocks={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,turtle:200,orbital:250}
 // The trial uses the original stage 9 loan kit and route.
 const trial={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
 export function course(runs,stage,event=false,mods){
@@ -49,8 +54,10 @@ export function course(runs,stage,event=false,mods){
   {at:43,id:rotation%2?'crab':'ram',hp:620},
   {at:103,id:rotation>=2?'eel':'mortar',hp:2350}
  ]:[]
- const guns={5:1,12:2,16:3,22:4},available=[0,requirements.repeater,requirements.cannon,requirements.harpoon,requirements.arc]
- const locks=[0,12,42,150,350]
+ const guns={}
+ for(const [key,id] of Object.entries(gunIds)){
+  if(stage>=requirements[key])guns[rowsByGun[id]-1]=id
+ }
  const special={3:'armour',8:'bike',14:'jeep',17:'tank',21:'dozer',24:'digger',27:'jet',28:'stealth',29:'rockets'}
  const companions={2:'wisp',6:'turtle',7:'angel',10:'dragon',13:'phoenix',18:'leech',20:'dragon',23:'viper'}
  // Keep every gate and both encounters, but ease pressure over stages 11–15.
@@ -64,7 +71,7 @@ export function course(runs,stage,event=false,mods){
   m.maxHit=Math.ceil(m.hp/10)
  }
  for(let i=0;i<rows;i++)for(let side of [-1,1]){
-  const gun=side>0&&guns[i]&&stage>=available[guns[i]]?guns[i]:0
+  const gun=side>0?guns[i]||0:0
   const specialId=side<0?special[i]:companions[i]
   const item=specialId&&stage>=requirements[specialId]?specialId:null
   const lock=gun?locks[gun]:item==='dragon'?32:item&&side>0?Math.max(5,i*6):item&&i>14?10*i:0
@@ -73,4 +80,3 @@ export function course(runs,stage,event=false,mods){
  }
  return {long,gates,minis,difficulty,speed:3.3+ease*.8,end:long?168:92}
 }
-export const weapons=['Carbine','Repeater','Sun cannon','Harpoon','Arc rifle']

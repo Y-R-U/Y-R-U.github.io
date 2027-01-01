@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-export {weapons} from './arsenal.js?v=15'
+export {weapons} from './arsenal.js?v=16'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
@@ -165,7 +165,8 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
   B(gun?gold:suit,-.245,.724,.55,.253,.102,.384)
   B(ink,-.245,.812,.576,.144,.077,.26)
   B(glow,-.245,.823,.663,.079,.061,.092)
-  if(gun===3){
+  if(gun>=5)advancedGun(gun,B,R)
+  else if(gun===3){
    // Spear launcher with an exposed bolt, swept barbs and split guide rails.
    const aqua='#00dfd4'
    for(const i of [-1,1]){
@@ -187,14 +188,83 @@ export function soldier(suit,gun=0,boss=false,lite=false,guard=false){
     B(glow,-.245+i*.127,.696,1.249,.089,.094,.116,0,-.32*i)
    }
   }else for(let i of gun===1?[-1,1]:[0]){
-   let x=-.245+i*.083,r=gun===2?.169:.076
-   R(ink,x,.696,.908,r,r,.373,8,Math.PI/2)
-   R(gun?gold:light,x,.696,1.051,r*1.19,r*1.19,.123,8,Math.PI/2)
-   R(ink,x,.696,1.121,r*.91,r*.91,.023,8,Math.PI/2)
-   R(gun?'#ff6500':glow,x,.696,1.136,r*.53,r*.53,.012,8,Math.PI/2)
+   let x=-.245+i*.083,r=gun===2?.169:.076,sides=gun===1?6:8
+   R(ink,x,.696,.908,r,r,.373,sides,Math.PI/2)
+   R(gun?gold:light,x,.696,1.051,r*1.19,r*1.19,.123,sides,Math.PI/2)
+   R(ink,x,.696,1.121,r*.91,r*.91,.023,sides,Math.PI/2)
+   R(gun?'#ff6500':glow,x,.696,1.136,r*.53,r*.53,.012,sides,Math.PI/2)
   }
  }
  return finish()
+}
+
+// Keep the special weapon assemblies under 220 triangles including optics.
+// Faces forward along +Z with the receiver centred over the hand.
+function advancedGun(gun,B,R){
+ const x=-.245,y=.696,face=Math.PI/2
+ const sleeve=(c,z,r,h,t=r)=>R(c,x,y,z,t,r,h,6,face)
+ const sides=[-1,1]
+ if(gun===5){
+  // Fuel tanks, flared heat shield and amber pilot flame.
+  for(const i of sides){
+   R('#ff4111',i*.226,.689,-.513,.104,.104,.451,6)
+   R(steel,i*.226,.926,-.513,.068,.094,.055,6)
+  }
+  sleeve(ink,.936,.094,.399)
+  sleeve('#ff701b',1.051,.111,.176,.17)
+  sleeve(ink,1.141,.157,.037)
+  sleeve('#ffd01b',1.202,.092,.143,0)
+ }else if(gun===6){
+  // Extra-long linear accelerator with two exposed turquoise rails.
+  for(const i of sides){
+   B(steel,x+i*.097,y,1.127,.082,.191,.784)
+   B('#28fff7',x+i*.096,y+.102,1.119,.061,.03,.694)
+   B(ink,x+i*.114,y,1.46,.102,.213,.097)
+   B(light,x+i*.113,y,1.521,.094,.145,.041)
+  }
+  for(let j=0;j<4;j++)B(gold,x,y,.799+j*.144,.297,.062,.041)
+  B('#aaffff',x,y,1.053,.043,.077,.57)
+ }else if(gun===7){
+  // Green plasma bottle inside an open four-rib cage.
+  sleeve(ink,.832,.161,.165)
+  sleeve('#70ff23',1.018,.135,.314)
+  for(const a of sides)for(const b of sides)B(steel,x+a*.117,y+b*.117,1.018,.058,.058,.359)
+  sleeve(ink,1.194,.195,.117)
+  sleeve('#a3ff1b',1.271,.151,.053,.124)
+  sleeve(cream,1.31,.094,.034)
+ }else if(gun===8){
+  // Four red-tipped micro-rockets in a box pod.
+  B(ink,x,y,.931,.421,.416,.421)
+  for(const i of sides){
+   B('#e02953',x,y+i*.201,.93,.429,.051,.25)
+   for(const j of sides){
+    R(light,x+i*.103,y+j*.101,1.179,.094,.094,.109,6,face)
+    R('#ff2046',x+i*.103,y+j*.101,1.31,0,.095,.171,5,face)
+   }
+  }
+ }else if(gun===9){
+  // A suspended black core surrounded by two pairs of magnet claws.
+  sleeve(ink,.843,.173,.215)
+  sleeve('#dd55ff',1.064,.107,.165,.14)
+  sleeve(ink,1.166,.141,.111,.083)
+  for(let j=0;j<4;j++){
+   const a=j*face,dx=Math.sin(a),dy=Math.cos(a)
+   B('#7630c9',x+dx*.197,y+dy*.197,1.028,.098,.101,.407,0,0,-a)
+   B('#ff65ff',x+dx*.172,y+dy*.172,1.238,.086,.141,.079,0,0,-a)
+  }
+ }else{
+  // Solar lens and three folded white reflectors.
+  sleeve(gold,.982,.115,.451)
+  sleeve(ink,1.211,.168,.097)
+  sleeve('#fff65c',1.279,.136,.053)
+  R('#ffffff',x,y,1.324,.069,.069,.055,5,face)
+  for(let j=0;j<3;j++){
+   const a=j*2*Math.PI/3,dx=Math.sin(a),dy=Math.cos(a)
+   B(cream,x+dx*.155,y+dy*.155,1.052,.144,.068,.571,-.254,0,-a)
+   B(gold,x+dx*.229,y+dy*.229,1.329,.15,.083,.075,-.254,0,-a)
+   B('#ff7f00',x+dx*.198,y+dy*.198,1.091,.067,.02,.265,-.254,0,-a)
+  }
+ }
 }
 
 // Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.

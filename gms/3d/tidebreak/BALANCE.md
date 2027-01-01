@@ -94,7 +94,7 @@ The right lane offers Emberwing at stage 10, Ice Angel at 35, Phoenix at 60, Blo
 
 A purchased Volt Wisp or Shield Turtle can join at deployment. Only one can start. Each owned reserve pet below its normal unlock has an independent 40% chance per run to appear at a bonus gate in place of ordinary right-lane power. The Stormtide trial keeps its original stage 9 loan course and boss, excluding shop pets and bonus gates.
 
-The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 57.13 seconds with 612 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
+The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 58.32 seconds with 605 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
 
 ## Milestone fights
 
@@ -103,8 +103,32 @@ Every tenth stage cycles through the four challengers. Every milestone retains b
 | Stage | Boss | Attack | Seconds | HP left |
 | --- | --- | --- | ---: | ---: |
 | 10 | Kraken | Alternating half-road slams | 81.27 | 35 |
-| 20 | Colossus | Break the armour to reduce hammer damage from 38 to 18 | 61.03 | 362 |
+| 20 | Iron Colossus | Break the armour to reduce hammer damage from 38 to 18 | 61.03 | 362 |
 | 30 | Storm Dragon | Three lightning strikes in sequence, then reverse | 59.00 | 410 |
 | 40 | Necromancer | Nine guards rise after each curse | 60.18 | 382 |
 
-The table uses the same balanced route and 9 / 9 / 10 purchases, without island buffs. Colossus armour covers the first 25% of total HP. It takes 60% of normal damage until that layer breaks. Campaign gold gates gain a further 1% of their upgraded value per laboratory level.
+The table uses the same balanced route and 9 / 9 / 10 purchases, without island buffs. Iron Colossus armour covers the first 25% of total HP. It takes 60% of normal damage until that layer breaks. Campaign gold gates gain a further 1% of their upgraded value per laboratory level.
+
+## Advanced weapon gates
+
+Each new weapon uses a fixed right-lane gate. The original Repeater, Sun cannon, Harpoon and Arc rifle remain on their original rows. Taking a lower-tier weapon later switches its effect and preserves the higher multiplier, with the minimum power bonus still applied. The loan event uses the original four weapons.
+
+| Weapon | Unlock stage | Row | Base multiplier | Effect |
+| --- | ---: | ---: | ---: | --- |
+| Flamethrower | 40 | 10 | ×3.8 | Maintains road fire for 0.85 seconds after each volley |
+| Railgun | 65 | 16 | ×4.2 | Full damage through locks and every guard |
+| Plasma cannon | 85 | 20 | ×4.6 | Splash damage within 2.4 units of the first guard |
+| Missiles | 110 | 25 | ×5 | Up to four independent targets |
+| Gravity gun | 150 | 27 | ×5.4 | Draws troops into the middle of the road |
+| Orbital laser | 250 | 29 | ×6 | Every eighth volley deals quadruple damage |
+
+At stage 250, the simulation takes a single weapon and picks the left side at all other weapon gates. The other choices match the balanced route. Squad sizes differ because some weapon gates face vehicle upgrades and others face recruitment. Each test uses levels 9 / 9 / 10 and no island or shop purchases.
+
+| Weapon | Squad | Seconds | HP left |
+| --- | ---: | ---: | ---: |
+| Flamethrower | 38 | 57.47 | 477 |
+| Railgun | 38 | 56.97 | 472 |
+| Plasma cannon | 38 | 56.12 | 500 |
+| Missiles | 41 | 54.75 | 521 |
+| Gravity gun | 37 | 55.08 | 517 |
+| Orbital laser | 41 | 52.88 | 537 |

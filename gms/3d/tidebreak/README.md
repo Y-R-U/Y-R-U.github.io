@@ -25,14 +25,19 @@ Open the Armoury at base to check upcoming gate unlocks or inspect any model. Gu
 | 24 | Arc rifle |
 | 30 | Digger |
 | 35 | Ice Angel |
+| 40 | Flamethrower |
 | 50 | Jet |
 | 60 | Phoenix |
+| 65 | Railgun |
 | 75 | Ironwing stealth fighter |
+| 85 | Plasma cannon |
 | 90 | Bloodwing |
 | 100 | Rocket battery |
+| 110 | Missile swarm |
 | 125 | Acid Viper |
-| 150 | Volt Wisp |
+| 150 | Volt Wisp and Gravity gun |
 | 200 | Shield Turtle |
+| 250 | Orbital laser |
 
 Use the left lane to recruit and change equipment. The right lane increases weapon power and offers weapon or companion gates. Line up early to shoot numbered locks. A gate still showing a lock at the crossing gives no reward. Each run starts on foot with a carbine. Starting squad, HP and base power upgrades carry over.
 
@@ -50,6 +55,8 @@ Unlocked weapon gates and gold gates show the immediate change in power per sold
 | 18 and 22 | Tank, Bulldozer | More HP or protection from infantry contact. |
 | 25 and 28 | Digger, Jet | Salvage 25 coins or take flight and evade infantry. |
 | 29 and 30 | Ironwing, Rocket battery | Evade infantry with ×2.25 power or fire volleys of rockets with ×2.5 power. |
+
+Advanced right gates offer sustained fire on row 10, piercing shots on 16, plasma splash on 20, missiles on 25, gravity on 27 and an orbital strike every eight volleys on 29.
 
 Right-side companion gates add pets to the current squad. Each pet can be collected once per run. Duplicates give a health pickup. Volt Wisp and Shield Turtle occupy rows 3 and 7. Ice Angel freezes approaching enemies for 1.2 seconds from row 8. Phoenix burns the road from row 14. Bloodwing drains life from row 19 and Acid Viper poisons enemies from row 24.
 
@@ -76,6 +83,10 @@ The island costs 600 coins. Each expansion raises the ruler level by one and add
 - Five animated characters and three moving ships are the visual limits. The island renders at about 15 frames per second while active with motion enabled. More levels still increase population and taxes.
 
 The Forester opens a Quarry at island level 6 and a Gold mine at 8. At 11 the Blacksmith can fund a Jewel cutter. Pair mine levels with the quarry and jewel cutters with the mine for extra hourly taxes.
+
+## Outer Isles
+
+Build the Shipyard, then buy Harvest Key, Clover Cay and Reef Point at levels 6, 8 and 10. Each level of farms, livestock and fisheries paired with a matching level of restaurants on Spice Bay (12) adds 190 coins per hour before tax bonuses.
 
 ## Unlimited upgrades
 

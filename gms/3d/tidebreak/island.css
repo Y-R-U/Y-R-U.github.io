@@ -1,0 +1,19 @@
+#empire #isles{
+ position:absolute;left:0;top:9px;padding:7px 9px;font-size:12px;border-radius:11px;
+ background:linear-gradient(#197e8e,#06426a);border-color:#96ffe5;box-shadow:0 2px 0 #032441
+}
+#isles::after{content:'';position:absolute;inset:-6px}
+#empire .pin.islePin{
+ width:max-content;min-width:84px;max-width:120px;height:auto;
+ padding:7px 10px;border-radius:12px;font-size:12px;border-width:1px;line-height:1.15;
+ color:white;background:#07304eea;box-shadow:0 3px 0 #042338
+}
+#empire .pin.islePin.ready{background:#026a59}
+#empire .pin.islePin.locked{color:#dae8ff;background:#202e4ced}
+#empire .pin.islePin.focus{background:#135581;outline-width:2px}
+#empire .pin.islePin::after{inset:-8px -4px}
+@media(max-width:420px),(max-height:710px){
+ #empire #realmLevel{font-size:10px;letter-spacing:1px}
+ #empire #isles,#empire #viewMap{top:5px;font-size:11px;padding:6px 7px}
+ #empire .pin.islePin{padding:6px 8px;font-size:11px}
+}

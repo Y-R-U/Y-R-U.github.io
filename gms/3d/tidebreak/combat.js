@@ -1,4 +1,4 @@
-import {course,roster,multiplier,weapons,petIds,unlocks,bossFor} from './arsenal.js?v=15'
+import {course,roster,multiplier,weapons,petIds,unlocks,bossFor} from './arsenal.js?v=16'
 
 const boost=(island,id)=>1+(island?.[id]||0)/100
 export const stats=(levels,island)=>[
@@ -59,7 +59,7 @@ export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')*(save.event?1:boost(save.island,'lab'))
  for(const gate of route.gates)if(gate.x>0&&!gate.item&&!gate.gun)gate.add=+(gate.add*gatePower).toFixed(5)
  return {...route,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
- pets,freeze:0,burn:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,dragon:false,extra:0,breath:0,finalTime:0,mini:null,
+ pets,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,dragon:false,extra:0,breath:0,finalTime:0,mini:null,
  blasts:Array.from({length:12},()=>({life:0})),cursor:0,shotNo:0,count,hp,power,x:-4,target:-4,d:0,gun:0,fire:0,foes:[],particles:[],shots:[],spawn:0,elapsed:0,
  strike:0,aim:0,wait:1,z:-24,notice:'‹  DRAG TO STEER  ›',until:3,hit:0}
 }
@@ -106,7 +106,7 @@ export function miniZones(m){
  const lanes=m.id==='ram'?[m.aim]:[m.aim,-m.aim]
  return lanes.map(x=>({x,width:2.52}))
 }
-const shotPitch=[1.06,1.06,1.32,.82,1.81]
+const shotPitch=[1.06,1.06,1.32,.82,1.81,.75,1.49,.94,.7,.64,1.67]
 const miniDamage={ram:17,mortar:10,crab:20,eel:24}
 // Space companions in two staggered ranks. Ground helpers use the front row.
 export function petPosition(a,id){
@@ -206,7 +206,7 @@ const noop=()=>{}
 export function update(a,dt,fx={}){
  const {sound=noop,burst=noop,blast=noop,checkpoint=noop,red,fire,blue,amber,flash,random=Math.random}=fx
  a.elapsed+=dt;a.x+=(a.target-a.x)*(1-Math.exp(-(a.mount==='bike'?21:13)*dt));a.hit-=dt
- a.freeze-=dt;a.burn-=dt;a.shield-=dt;a.poison-=dt
+ a.freeze-=dt;a.burn-=dt;a.gravity-=dt;a.shield-=dt;a.poison-=dt
  const advance=a.freeze>0?0:dt
  if(!a.mini||a.mini.z< -3.1)a.d=Math.min(a.end,a.d+a.speed*dt)
  const boss=a.d>=a.end
@@ -263,7 +263,12 @@ export function update(a,dt,fx={}){
  for(let f of a.foes){
   if(f.rise>0){f.rise-=dt;continue}
   if(a.burn>0&&f.z>=-10){f.dead=true;burst(f.x,f.z,fire,3);continue}
-  f.z+=4*advance;f.x+=(a.x-f.x)*advance*.64
+  if(a.gravity>0){
+   const pull=1-Math.exp(-6*advance)
+   f.x-=f.x*pull;f.z+=(-6-f.z)*pull
+  }else{
+   f.z+=4*advance;f.x+=(a.x-f.x)*advance*.64
+  }
   if(f.z>=-.35){
    if(a.mount!=='dozer'&&a.mount!=='jet'&&a.mount!=='stealth'&&a.mount!=='rockets')hurt(a,4)
    f.dead=true;burst(f.x,f.z,red)
@@ -286,7 +291,10 @@ export function update(a,dt,fx={}){
   if(a.gun===2&&a.shotNo%5===0)sound(3,.39,1.68)
   const volley=a.count*power(a)*.68,dragon=a.dragon&&a.breath<=0
   const extra=support(a,volley)
-  let damage=(volley*(dragon?2.8:1)+extra)*(a.poison>0?1.2:1),target,chain
+  const laser=a.gun===10&&a.shotNo%8===0
+  if(a.gun===5)a.burn=Math.max(a.burn,.85)
+  if(a.gun===9)a.gravity=.6
+  let damage=(volley*(dragon?2.8:1)+extra)*(a.poison>0?1.2:1)*(laser?4:1),target,chain,targets
   if(lock){
    lock.lock=Math.max(0,lock.lock-damage);target={x:lock.x,z:a.d-lock.at}
    burst(target.x,target.z,amber);sound(6,.32)
@@ -302,13 +310,37 @@ export function update(a,dt,fx={}){
     if(chain.length===3)break
    }
   }
-  // A harpoon passes straight through a lock without using up its volley.
-  if(!lock||a.gun===3){
+  // Plasma bursts around the first guard. A missile salvo picks up to four
+  // independent targets. Both effects can cover the squad while opening a gate.
+  let impact
+  if(a.gun===7||a.gun===8){
+   for(const f of a.foes){
+    if(f.dead||f.rise>0)continue
+    impact??={x:f.x,z:f.z}
+    if(a.gun===7){
+     if((f.x-impact.x)**2+(f.z-impact.z)**2>2.4**2)continue
+    }else{
+     targets??=[]
+     targets.push({x:f.x,z:f.z})
+    }
+    f.hp=(f.hp??(1+.15*(a.difficulty-1)))-damage*.5
+    if(f.hp<=0){f.dead=true;burst(f.x,f.z,fire,5)}
+    if(targets?.length===4)break
+   }
+  }
+  // Harpoons bypass the lock. Railgun beams also retain full strength
+  // through each guard, even if a guard survives the hit.
+  const rail=a.gun===6
+  if(!lock||a.gun===3||rail){
    for(let f of a.foes){
     if(f.dead||f.rise>0)continue
     target=f;f.hp=(f.hp??(1+.15*(a.difficulty-1)))-damage
-    if(f.hp>0){damage=0;break}
-    damage=-f.hp;f.dead=true;burst(f.x,f.z,red,5)
+    if(f.hp>0){
+     if(rail)continue
+     damage=0;break
+    }
+    if(!rail)damage=-f.hp
+    f.dead=true;burst(f.x,f.z,red,5)
     if(damage<.01)break
    }
    if(a.burn>0)damage+=volley*.2
@@ -326,6 +358,8 @@ export function update(a,dt,fx={}){
     burst(0,a.z+1,amber)
    }
   }
+  if(a.gun===7&&impact)target=impact
+  target??=impact
   target??={x:a.x*.4+Math.sin(a.shotNo)*.55,z:frontLine(a)}
   if(dragon){
    a.breath=.99
@@ -336,7 +370,7 @@ export function update(a,dt,fx={}){
    const spread=(i-(tracers-1)/2)
    const x=a.x+spread*Math.min(.53,2.19/tracers)
    const primary=i===Math.floor(tracers/2)
-   a.shots.push({primary,gun:a.gun,chain:primary?chain:undefined,x,tx:target.x+spread*(lock?.08:.26),tz:target.z,life:.16})
+   a.shots.push({primary,gun:a.gun,chain:primary?chain:undefined,targets:primary?targets:undefined,laser:primary&&laser,x,tx:target.x+spread*(lock?.08:.26),tz:target.z,life:.16})
    burst(x,-.39,flash,2)
   }
  }
