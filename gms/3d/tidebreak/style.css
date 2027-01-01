@@ -264,3 +264,6 @@ dialog button{width:100%;margin-top:14px}
 #army[data-health=low]{--hp:#ff4b66;border-color:#ff8190}
 #hpTrack{overflow:hidden;background:#445671;border-radius:4px;margin-top:3px}
 #hpFill{height:5px;background:var(--hp);transform-origin:left}
+#store #petStoreLink{display:block;text-align:center;background:#234975;border:1px solid #73d7ff;color:#b3faff;font-size:14px;padding:10px 4px}
+#store #petStoreLink span{display:block;font-size:11px;margin-top:4px}
+#empire #districtSites button{min-width:0;overflow-wrap:anywhere;padding-inline:2px}

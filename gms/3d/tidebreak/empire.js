@@ -1,5 +1,5 @@
-import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote} from './economy.js?v=9'
-import {mapIsland,plots,stopIsland} from './island.js?v=12'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote} from './economy.js?v=14'
+import {mapIsland,plots,stopIsland} from './island.js?v=14'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
@@ -45,7 +45,7 @@ export function empire(save,persist,change){
    for(const [key,item] of Object.entries(sites)){
     if(key!==district&&item.district!==district)continue
     const btn=document.createElement('button')
-    btn.textContent=item.title
+    btn.textContent=key==='petstore'?'Pet Store':item.title
     btn.setAttribute('aria-pressed',String(key===id))
     btn.onclick=()=>select(key)
     tabs.append(btn)
@@ -162,5 +162,9 @@ export function empire(save,persist,change){
   if(document.hidden)stopIsland()
   else if(active()){refreshBank();ticker=setInterval(refreshBank,1000);drawMap()}
  })
- return drawMap
+ function openPetStore(){
+  $('realmOpen').click()
+  if(active()&&realm().land)select('petstore')
+ }
+ return {drawMap,openPetStore}
 }

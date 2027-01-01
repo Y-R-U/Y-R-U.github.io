@@ -151,3 +151,19 @@ test('tax bonuses add without compounding or boosting lighthouse income on old s
  assert.equal(income(e),normal*103/100+110)
  assert.equal(collect(s,2*hour),Math.floor(base+normal*103/100+110))
 })
+test('Exotic Pet Store requires a developed market, city and two more island levels per expansion',()=>{
+ const save=wallet(),e=save.island
+ Object.assign(e,{land:9,market:2,town:6})
+ assert.deepEqual(quote(e,'petstore').need,['Island Lv 10','Settlement Lv 7','Market Lv 3'])
+ assert.equal(invest(save,'petstore'),false)
+ Object.assign(e,{market:3,town:7})
+ for(const level of [10,12,14]){
+  e.land=level-1
+  assert.equal(invest(save,'petstore'),false)
+  e.land=level
+  const before=income(e)
+  assert.ok(invest(save,'petstore'))
+  assert.ok(income(e)>=before+390)
+ }
+ assert.equal(e.petstore,3)
+})

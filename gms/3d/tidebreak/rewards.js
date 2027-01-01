@@ -1,5 +1,4 @@
-import {empireReady} from './campaign.js?v=7'
-import {balance} from './economy.js?v=9'
+import {balance} from './economy.js?v=14'
 
 export const prizes={
  guard:['Storm Guard','Guard gates grant 60 HP'],
@@ -9,14 +8,14 @@ export const prizes={
 export const stock={
  bike:{title:'Rescue bike',stage:4,price:520,description:'Motorbike gates give +30 base HP.'},
  harpoon:{title:'Barbed harpoon',stage:17,price:1250,description:'Harpoon gates give 8% more damage.'},
- wisp:{title:'Volt Wisp',pet:true,price:20000,description:'Shocks enemies for 150% of a volley every 1.36 seconds.'},
- turtle:{title:'Shield Turtle',pet:true,price:40000,description:'Halves damage for 2 seconds every 4 seconds.'}
+ wisp:{title:'Volt Wisp',pet:true,store:1,price:20000,description:'Shocks enemies for 150% of a volley every 1.36 seconds.'},
+ turtle:{title:'Shield Turtle',pet:true,store:3,price:40000,description:'Halves damage for 2 seconds every 4 seconds.'}
 }
 export function shopLock(save,id){
  // Keep purchases from older campaigns available when gate unlock levels change.
  if(save.mods?.[id])return ''
  const item=stock[id]
- if(item.pet)return empireReady(save)?'':'Unlock Empire'
+ if(item.pet)return (save.island.petstore||0)>=item.store?'':'Store Lv '+item.store
  return save.stage>=item.stage?'':'Stage '+item.stage
 }
 export function shop(save,id){

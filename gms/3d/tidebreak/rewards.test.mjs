@@ -78,15 +78,20 @@ test('campaign reward effects reach the matching pickups and leave event loan ge
  assert.ok(Math.abs(power(run)-2.95*1.08*1.15)<1e-8)
 })
 
-test('pets unlock with Empire and only one starter can be active, independently of variants',()=>{
+test('pets unlock with store levels and only one starter can be active, independently of variants',()=>{
  let s={...fresh(),coins:60520,fullWins:2}
  assert.ok(!shop(s,'wisp')&&!shop(s,'turtle')&&!shop(s,'bogus'))
  assert.equal(s.coins,60520)
  assert.ok(shop(s,'bike'))
  s.fullWins=3
+ assert.ok(!shop(s,'wisp'))
+ s.island.petstore=1
  assert.ok(shop(s,'wisp'))
  assert.deepEqual(s.mods,{bike:'on',wisp:'on'})
  assert.equal(s.coins,40000)
+ s.island.petstore=2
+ assert.ok(!shop(s,'turtle'))
+ s.island.petstore=3
  assert.ok(shop(s,'turtle'))
  assert.equal(s.coins,0)
  assert.deepEqual(s.mods,{bike:'on',wisp:'off',turtle:'on'})
@@ -97,13 +102,13 @@ test('pets unlock with Empire and only one starter can be active, independently 
  assert.deepEqual(s.mods,{bike:'on',wisp:'off',turtle:'off'})
  assert.equal(s.coins,0)
 })
-test('old island saves can buy pets and keep their old harpoon without repaying',()=>{
- const s={...fresh(),coins:39999,mods:{harpoon:'off'}}
+test('old island saves keep previously purchased pets and harpoon without repaying',()=>{
+ const s={...fresh(),coins:39999,mods:{harpoon:'off',wisp:'off'}}
  s.island.land=1
  assert.ok(shop(s,'harpoon')&&loadout(s).harpoon)
  assert.ok(!shop(s,'turtle'))
  assert.equal(s.mods.turtle,undefined)
  assert.ok(shop(s,'wisp'))
- assert.equal(s.coins,19999)
+ assert.equal(s.coins,39999)
  assert.ok(loadout(s).harpoon)
 })

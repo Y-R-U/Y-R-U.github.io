@@ -93,7 +93,7 @@ Academy fractions contribute to volley damage immediately. Only whole soldiers a
 
 Spend coins once and switch each variant on or off for free. The Rescue bike costs 520 at stage 4 and adds 30 HP at the bike gate. The Barbed harpoon costs 1,250 at stage 17 and adds 8% to Harpoon damage. Previous Harpoon purchases retain access to that gate.
 
-Unlock Empire to buy Volt Wisp (20,000) and Shield Turtle (40,000). Both animate at home. Choose one starter or unequip both. Each owned reserve pet has a 40% chance of appearing in an ordinary power slot until its normal stage unlock. The event loan squad stays separate.
+The Exotic Pet Store requires island level 10, settlement level 7 and market level 3. Build it for 6,000 coins to unlock Volt Wisp (20,000). Upgrade at island levels 12 and 14 to unlock Shield Turtle (40,000). The Armoury shop links to the building. Existing owners keep their purchases. Both animate at home. Choose one starter or unequip both. Each owned reserve pet has a 40% chance of appearing in an ordinary power slot until its normal stage unlock. The event loan squad stays separate.
 
 ## Stormtide
 

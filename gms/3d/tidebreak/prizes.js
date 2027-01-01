@@ -1,5 +1,6 @@
-import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=12'
+import {prizes,collection,eventState,claim,stock,shop,shopLock,loadout} from './rewards.js?v=14'
 import {createRun,hpBonus} from './combat.js?v=12'
+import {sites} from './economy.js?v=14'
 import {unlocks} from './arsenal.js?v=12'
 import {itemIcon} from './icons.js?v=12'
 
@@ -14,7 +15,7 @@ function row(id,title,detail,tag,power){
  }
  return button
 }
-export function rewardsUI(save,commit,start){
+export function rewardsUI(save,commit,start,openPetStore){
  function tabs(store){
   $('gatePanel').hidden=store
   $('store').hidden=!store
@@ -29,10 +30,19 @@ export function rewardsUI(save,commit,start){
     const note=document.createElement('p')
     note.innerHTML='<strong>Starter pets</strong>Start with one pet. Each unequipped pet you own has a 40% chance per run of a bonus gate until its regular gate unlocks.'
     $('store').append(note)
+    const link=document.createElement('button')
+    link.id='petStoreLink'
+    const site=sites.petstore
+    link.textContent='Exotic Pet Store • Lv '+(save.island.petstore||0)+'  ›'
+    const requirements=document.createElement('span')
+    requirements.innerHTML='Market Lv '+site.market+' • Settlement Lv '+site.town+'<br>Island levels '+site.level+', '+(site.level+site.step)+' and '+(site.level+2*site.step)
+    link.append(requirements)
+    link.onclick=()=>{$('gear').close();openPetStore()}
+    $('store').append(link)
    }
    const owned=save.mods?.[id],lock=shopLock(save,id)
    const action=lock||(owned?owned==='on'?'Unequip':item.pet?'Start with':'Equip':'Buy '+item.price.toLocaleString('en-AU'))
-   const detail=item.description+(item.pet?' Gate at stage '+unlocks[id]+'.':'')
+   const detail=(lock&&item.pet?item.price.toLocaleString('en-AU')+' coins • ':'')+item.description+(item.pet?' Gate at stage '+unlocks[id]+'.':'')
    const b=row(id,item.title,detail,action)
    b.disabled=!!lock||!owned&&save.coins<item.price
    b.setAttribute('aria-pressed',String(owned==='on'))

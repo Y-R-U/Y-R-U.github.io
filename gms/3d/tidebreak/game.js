@@ -1,9 +1,9 @@
 import {reserves} from './crowd.js'
-import {loadout,eventState} from './rewards.js?v=12'
-import {rewardsUI} from './prizes.js?v=12'
+import {loadout,eventState} from './rewards.js?v=14'
+import {rewardsUI} from './prizes.js?v=14'
 import {resumeCampaign,empireReady,completeRun} from './campaign.js?v=7'
-import {empire} from './empire.js?v=12'
-import {emptyIsland} from './economy.js?v=9'
+import {empire} from './empire.js?v=14'
+import {emptyIsland} from './economy.js?v=14'
 import {roster,weapons,unlocks,petIds} from './arsenal.js?v=12'
 import {weaponTiers,weaponOffer,goldGain,hpBonus,vehiclePower,troops,miniZones,createRun,update,stats,power,frontLine,petPosition,costFor,rewardFor} from './combat.js?v=12'
 import {enable,sound} from "./sound.js?v=6"
@@ -149,8 +149,8 @@ async function account(){
 }
 account()
 $('lockClose').onclick=()=>$('empireLock').close()
-const refreshIsland=empire(save,persist,change)
-const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start)
+const {drawMap:refreshIsland,openPetStore}=empire(save,persist,change)
+const openEvent=rewardsUI(save,()=>{persist();base();sound(5,.45)},start,openPetStore)
 $('viewer').onclick=()=>{prior=mode;menu(false);change('lab')}
 $('back').onclick=()=>{change(prior);render(0)
  if(preview){

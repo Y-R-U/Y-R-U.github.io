@@ -10,6 +10,7 @@ export const sites={
  town:{title:'Settlement',level:2,price:320,tax:54,people:60,info:'Found a village to open trade sites.'},
  market:{title:'Market',level:2,town:1,price:290,tax:90,people:16,info:'Fund shopkeepers in the market square.'},
  stall:{title:'Trading stall',district:'market',level:3,price:430,tax:94,people:12,info:'Set up a fruit stall.',upgrades:['Hang a silk canopy.','Stock exotic spices.']},
+ petstore:{title:'Exotic Pet Store',district:'market',level:10,town:7,market:3,step:2,price:6000,tax:390,people:24,info:'Unlock Volt Wisp in the Armoury shop.',upgrades:['Build a habitat for Shield Turtle. Purchase unlocks at Lv 3.','Unlock Shield Turtle in the Armoury shop.']},
  bakery:{title:'Bakery',level:3,partner:'market',price:380,tax:72,people:24,info:'Open a village bakehouse.',upgrades:['Add a bread cart.','Build a second oven.']},
  miller:{title:'Miller',district:'bakery',level:4,price:620,tax:126,people:22,info:'Grind flour in a windmill.',upgrades:['Fill a grain silo.','Add a second silo.']},
  mill:{title:'Sawmill',level:3,town:2,forest:1,price:540,tax:135,people:26,info:'Process local timber and sell lumber.'},
@@ -46,16 +47,17 @@ export function quote(e,id){
  // Bonus projects unlock once. Quadratic costs keep growing without a level cap.
  const cost=s.bonus?s.price/100*(100+12*n+n*n):id==='land'?(n?Math.ceil(660*1.18**(n-1)):s.price):Math.ceil(s.price*(id==='town'?1.26:1.48)**n)
  const need=[]
- const level=id==='land'?0:s.level+(s.bonus?0:n)
+ const level=id==='land'?0:s.level+(s.bonus?0:n*(s.step||1))
  if(e.land<level)need.push('Island Lv '+level)
  if(e.town<(s.town||0))need.push('Settlement Lv '+s.town)
+ if(s.market&&(e.market||0)<s.market)need.push('Market Lv '+s.market)
  if(e.forest<(s.forest||0))need.push('Forester')
  if(s.partner&&!e[s.partner])need.push(sites[s.partner].title)
  if(s.district==='castle'){
   // One new wing per keep level. Players can build the other one on the next expansion.
   const wings=(e.garden||0)+(e.treasury||0)
   if(e.castle<=wings)need.push('Castle Lv '+(wings+1))
- }else if(s.district&&!e[s.district])need.push(sites[s.district].title)
+ }else if(s.district&&!s.market&&!e[s.district])need.push(sites[s.district].title)
  return {cost,need}
 }
 const hour=3600000

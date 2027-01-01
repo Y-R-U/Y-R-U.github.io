@@ -17,7 +17,7 @@ scene.add(light,new T.HemisphereLight(0xfffffb,0xabccff,1.68))
 scene.background=new T.Color(0x078aba)
 cam.position.set(0,16,12);cam.lookAt(0,0,0)
 let mesh,signature,timer,life
-const landmarks={academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
+const landmarks={petstore:[2.7,3.23],academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
 const sand='#ffe69a',pine='#006b60',wood='#995535',cream='#fff0bd',slate='#445b79',navy='#14509a',gold='#ffc143'
 function make(e){
  let seed=4733
@@ -255,7 +255,18 @@ function make(e){
   B(id==='arsenal'?slate:cream,x,h/2+.1,z,.79,h,.682)
   for(let i=-1;i<=1;i++)B(navy,x+.217*i,.28,z+.353,.115,.224,.044)
   const y=h+.154
-  if(id==='academy'){
+  if(id==='petstore'){
+   // A violet roof with a gold paw, ears and a turquoise habitat.
+   B('#743cc1',x,y,z,.98,.14,.87)
+   R(gold,x,y+.09,z+.07,.15,.15,.065,7)
+   for(let i=-1;i<=1;i++)R(gold,x+.177*i,y+.09,z-.16+.05*Math.abs(i),.066,.066,.065,6)
+   if(e.petstore>=2)for(const side of [-1,1])R('#fb96dc',x+.36*side,y+.153,z-.23,.016,.127,.29,4)
+   if(e.petstore>=3){
+    R('#0db8c7',x,y+.16,z,.215,.389,.25,8)
+    R(gold,x,y+.342,z,.151,.171,.13,6)
+    R('#82fff5',x,y+.508,z,.016,.116,.221,6)
+   }
+  }else if(id==='academy'){
    R('#2967db',x,y+.14,z,.193,.716,.34,4)
    flag(x,y+.25,z)
   }else if(id==='infirmary'){
