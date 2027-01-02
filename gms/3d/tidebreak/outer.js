@@ -1,4 +1,4 @@
-import {build} from './models.js?v=16'
+import {build} from './models.js?v=19'
 
 // Fixed anchors for the bridge axes, paths, map labels and delivery routes.
 export const outerPlots={farm:[-3.14,-3.02],ranch:[3.14,-3.02],fishery:[-3.14,3.02],restaurant:[3.14,3.02]}

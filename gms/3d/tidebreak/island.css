@@ -17,3 +17,17 @@
  #empire #isles,#empire #viewMap{top:5px;font-size:11px;padding:6px 7px}
  #empire .pin.islePin{padding:6px 8px;font-size:11px}
 }
+#empire #havenOpen{
+ position:absolute;top:9px;left:50%;transform:translateX(-50%);
+ padding:7px 10px;font-size:12px;border-radius:11px;
+ background:linear-gradient(#9a51b4,#4b277e);border-color:#f4beff;box-shadow:0 2px 0 #032441
+}
+#havenOpen:after{content:'';position:absolute;inset:-5px}
+#empire #mapArea:has(#havenOpen:not([hidden])) #realmLevel{
+ position:absolute;bottom:5px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ padding:4px 9px;border-radius:12px;background:#08244cbf;font-size:10px
+}
+#empire #trainPets{font-size:12px;background:#632d91;padding:8px 6px;box-shadow:0 2px 0 #031930}
+@media(max-width:420px),(max-height:710px){
+ #empire #havenOpen{top:5px;padding:6px 7px;font-size:11px}
+}

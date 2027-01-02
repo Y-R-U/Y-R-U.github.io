@@ -1,10 +1,12 @@
-import {modes,bestScore,missions,claimMission} from './challenges.js?v=18'
-import {seasonalUI} from './seasonal.js?v=18'
+import {honoursPanel,calendar,medals} from './honours.js?v=19'
+import {modes,bestScore,missions,claimMission} from './challenges.js?v=19'
+import {seasonalUI} from './seasonal.js?v=19'
 
 const $=id=>document.getElementById(id)
 export function trials(save,commit,start,storm){
  const dialog=$('events')
- const tabs=['stormPanel','quests','seasonal']
+ const tabs=['stormPanel','quests','seasonal','honours']
+ const awards=honoursPanel(save,commit)
  seasonalUI(save,commit,start)
  function draw(){
   const panel=$('quests')
@@ -38,11 +40,12 @@ export function trials(save,commit,start,storm){
    $(key+'Tab').setAttribute('aria-pressed',key===id)
   }
   if(id==='quests')draw()
+  if(id==='honours')awards()
   dialog.scrollTop=0
  }
  for(const id of tabs)$(id+'Tab').onclick=()=>show(id)
  function open(id){
-  show(id||(save.pendingSeason?'seasonal':save.pendingStorm?'stormPanel':missions(save).some(t=>t.ready)?'quests':'stormPanel'))
+  show(id||(save.pendingSeason?'seasonal':save.pendingStorm?'stormPanel':missions(save).some(t=>t.ready)?'quests':calendar(save).ready||medals(save).some(m=>m.ready)?'honours':'stormPanel'))
   storm()
   dialog.scrollTop=0
  }

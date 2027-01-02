@@ -1,5 +1,5 @@
-import {equipPet} from './pets.js?v=17'
-import {balance} from './economy.js?v=18'
+import {equipPet} from './pets.js?v=19'
+import {balance} from './economy.js?v=19'
 
 export const prizes={
  guard:['Storm Guard','Guard gates grant 60 HP'],

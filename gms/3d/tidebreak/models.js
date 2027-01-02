@@ -1,5 +1,5 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-export {weapons} from './arsenal.js?v=16'
+export {weapons} from './arsenal.js?v=19'
 export const colours=['#1272ff','#ed1746','#00c1a4','#9346ff','#ff891b']
 const ink='#13203b',steel='#425574',light='#a8c6dc',gold='#ffad29',cream='#fff4ce'
 // Bake the kit into one non-indexed mesh. Local height shading keeps seams dark.
@@ -269,6 +269,7 @@ function advancedGun(gun,B,R){
 
 // Vehicles share a chassis, wheel hubs, paint scheme and optics. Each is baked once.
 export function machine(id,paint){
+ if(id==='heli'||id==='mech'||id==='hover')return heavy(id,paint)
  if(id==='kraken'||id==='colossus'||id==='stormdragon'||id==='necromancer')return titan(id)
  if(id==='stealth')return stealth(paint)
  if(['angel','phoenix','leech','wisp','viper','turtle'].includes(id))return familiar(id,paint)
@@ -936,6 +937,111 @@ function titan(id){
   oval(ghost,.946,1.722,.64,.131,.15,.137,8)
   oval(ghost,-.919,1.285,.594,.204,.205,.204,8)
   for(let j=-1;j<=1;j++)rod(ghost,[-.931+.105*j,1.363,.592],[-.831+j*.194,1.784-.169*Math.abs(j),.556],.106,0,8)
+ }
+ return finish()
+}
+
+// One baked mesh per vehicle. On the helicopter only the two rotor assemblies
+// spin, on the walker the articulated stride tags move the plated legs.
+function heavy(id,paint){
+ const {box:B,ring:R,add,finish}=build()
+ const cyan='#46fbff',glass='#11638a',night='#142541',flame='#ff5729',side=Math.PI/2
+ function cannon(x,y,z,r,len,part=0){
+  const tip=z+len*.5
+  R(ink,x,y,z,r,r,len,6,side,0,0,part)
+  R(gold,x,y,tip-.056,r*1.286,r*1.286,.143,6,side,0,0,part)
+  R(cyan,x,y,tip+.023,r*.761,r*.761,.035,6,side,0,0,part)
+ }
+ if(id==='heli'){
+  add(new T.SphereGeometry(1,10,7).scale(.378,.374,.709),paint,0,.616,.206)
+  add(new T.SphereGeometry(1,8,5).scale(.341,.322,.381),glass,0,.733,.551)
+  B(night,0,.747,.836,.052,.491,.075,.389)
+  B(cyan,0,.513,.908,.168,.063,.057)
+  R(paint,0,.79,-.747,.203,.071,1.083,7,1.808)
+  B(paint,0,.996,-1.171,.083,.526,.215,-.32)
+  B(gold,0,1.204,-1.244,.089,.097,.216,-.32)
+  B(ink,0,.877,-.981,.801,.047,.184)
+  R(steel,0,.952,0,.206,.301,.194)
+  R(gold,0,1.109,0,.057,.075,.219,6)
+  R(ink,0,1.221,0,.137,.154,.115,7)
+  for(const i of [-1,1]){
+   // Skids, sponsons, three-tube rocket pods and turbine outlets.
+   B(steel,i*.293,.226,.056,.062,.366,.123,0,0,i*.319)
+   B(ink,i*.325,.069,.079,.083,.095,1.153)
+   B(ink,i*.325,.124,.734,.077,.085,.236,-.562)
+   B(paint,i*.429,.563,.134,.616,.086,.369,0,i*.154)
+   R(night,i*.633,.481,.206,.183,.177,.605,8,side)
+   R(gold,i*.633,.481,.443,.186,.186,.047,8,side)
+   for(let j=0;j<3;j++){
+    const a=j*2*Math.PI/3
+    R(flame,i*.633+.083*Math.sin(a),.481+.082*Math.cos(a),.555,0,.061,.141,6,side)
+   }
+   R(steel,i*.22,.841,-.176,.113,.142,.589,7,side)
+   R(ink,i*.22,.841,-.486,.102,.102,.066,7,side)
+   R(flame,i*.22,.841,-.522,.071,.071,.034,6,side)
+  }
+  cannon(0,.307,.674,.079,.526)
+  for(let k=0;k<4;k++){
+   const a=k*side
+   B(night,.621*Math.sin(a),1.226,.621*Math.cos(a),.103,.026,1.112,0,a,0,12)
+   B(gold,1.164*Math.sin(a),1.226,1.164*Math.cos(a),.114,.029,.148,0,a,0,12)
+   B(cream,-.099,.94+.112*Math.cos(a),-1.193+.112*Math.sin(a),.037,.247,.065,a,0,0,13)
+  }
+  R(gold,-.106,.94,-1.193,.063,.062,.155,6,0,0,side)
+ }else if(id==='mech'){
+  R(ink,0,.757,0,.339,.263,.221,8)
+  B(paint,0,1.033,0,.813,.463,.529)
+  B(steel,0,.961,.26,.501,.211,.085)
+  R(ink,0,1.418,0,.374,.308,.377,8)
+  R(paint,0,1.642,0,.204,.399,.188,8)
+  B(gold,0,1.49,.324,.519,.117,.057)
+  B('#ffffa4',0,1.487,.359,.365,.049,.019)
+  for(let k=-1;k<=1;k++)B(ink,k*.093,1.318,.305,.058,.119,.039)
+  for(const i of [-1,1]){
+   const x=i*.253,leg=i<0?10:11
+   B(ink,x,.552,-.038,.258,.446,.275,.32,0,0,leg)
+   B(steel,x,.295,.03,.279,.349,.295,-.29,0,0,leg)
+   B(paint,x,.343,.203,.314,.276,.129,-.183,0,0,leg)
+   B(gold,x,.345,.279,.198,.066,.041,0,0,0,leg)
+   B(night,x,.089,.127,.341,.178,.561,0,0,0,leg)
+   B(cyan,x,.088,.405,.177,.049,.026,0,0,0,leg)
+   B(ink,i*.516,1.049,0,.264,.472,.303)
+   B(paint,i*.549,1.303,0,.431,.356,.56,0,0,-i*.215)
+   B(gold,i*.558,1.333,.29,.314,.068,.033,0,0,-i*.213)
+   for(let k=-1;k<2;k++)B(night,i*.551,1.489,k*.134,.243,.043,.073,0,0,-i*.215)
+   B(steel,i*.612,.826,.223,.379,.331,.491,0,0,0,7)
+   cannon(i*.619,.826,.513,.142,.437,7)
+   B(night,x,1.097,-.33,.238,.643,.284)
+   B(cyan,x,1.074,-.484,.144,.323,.045)
+   B(gold,i*.195,1.107,.283,.349,.074,.042,0,0,i*.421)
+  }
+ }else{
+  // A twin-hulled destroyer, layered armour belts and a forward battery.
+  R(night,0,.543,.018,.162,.383,1.814,7,side)
+  B(paint,0,.742,-.121,.765,.216,1.218)
+  B(gold,0,.836,.065,.819,.063,.642)
+  B(glass,0,.958,-.326,.498,.268,.63,-.268)
+  B(light,0,1.101,-.398,.563,.089,.534)
+  B(cyan,0,1.001,-.017,.479,.07,.084)
+  B(ink,0,1.217,-.541,.044,.238,.046)
+  B(gold,0,1.345,-.541,.357,.067,.072)
+  R(ink,0,.972,.359,.187,.256,.246,8)
+  for(const i of [-1,1]){
+   const x=i*.627
+   cannon(i*.101,.997,.716,.064,.666)
+   B(steel,x*.788,.558,-.197,.517,.264,1.462)
+   R(paint,x,.486,.103,.199,.305,1.679,6,side)
+   R(light,x,.486,1.083,.021,.201,.323,6,side)
+   B(cyan,x,.717,-.021,.112,.059,1.367)
+   B(night,i*.778,.442,-.047,.127,.106,1.432)
+   B(cyan,i*.845,.448,-.186,.044,.037,1.021)
+   B(paint,i*.647,.796,-.724,.102,.607,.304,-.38,0,-i*.29)
+   B(gold,i*.715,1.032,-.82,.108,.101,.305,-.38,0,-i*.29)
+   R(ink,x,.486,-.756,.291,.291,.149,7,side)
+   R(cyan,x,.486,-.854,.216,.192,.089,7,side)
+   R('#9ffbff',x,.486,-.973,.137,.01,.325,6,side,0,0,14)
+   for(let j=0;j<4;j++)B(night,i*.375,.845,-.241-j*.118,.14,.059,.055)
+  }
  }
  return finish()
 }

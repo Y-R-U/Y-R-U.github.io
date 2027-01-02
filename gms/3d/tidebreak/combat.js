@@ -1,5 +1,5 @@
-import {capacity} from './pets.js?v=17'
-import {course,roster,multiplier,weapons,petIds,unlocks,bossFor} from './arsenal.js?v=16'
+import {capacity} from './pets.js?v=19'
+import {course,roster,multiplier,weapons,petIds,unlocks,bossFor,phaseMoves} from './arsenal.js?v=19'
 
 const boost=(island,id)=>1+(island?.[id]||0)/100
 export const stats=(levels,island)=>[
@@ -67,8 +67,9 @@ export function createRun(save,gear={guard:45,cannon:2.5},random=Math.random){
  // Flat starting power alone gets diluted by the 30-row course.
  const gatePower=(1+powerLevel*.15)*boost(save.island,'arsenal')*(save.event?1:boost(save.island,'lab'))
  for(const gate of route.gates)if(gate.x>0&&!gate.item&&!gate.gun)gate.add=+(gate.add*gatePower).toFixed(5)
- return {...route,regent:!save.event&&bossId==='king'?regent(save.stage):null,aurora:!save.event&&!!save.challenges?.aurora,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
- pets,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,training:save.event?{}:save.training||{},dragon:pets.includes('dragon'),extra:0,breath:0,finalTime:0,mini:null,
+ return {...route,phase:1,phaseFlash:0,phaseMove:'',secondZone:null,phaseOpening:false,followUp:false,
+ regent:!save.event&&bossId==='king'?regent(save.stage):null,aurora:!save.event&&!!save.challenges?.aurora,bossId,milestone,armour,maxArmour:armour,summonFlash:0,strikeWidth:3.2,strikeDuration:1.22,side:1,sweep:0,
+ pets,stomp:0,vehicleWait:0,freeze:0,burn:0,gravity:0,poison:0,shield:0,event:!!save.event,gear,hpScale,mountBonus,recruitScale,gatePower,multipliers,labels,stage:save.stage,boss,maxBoss:boss,mount:'soldier',guard:false,training:save.event?{}:save.training||{},dragon:pets.includes('dragon'),extra:0,breath:0,finalTime:0,mini:null,
  blasts:Array.from({length:12},()=>({life:0})),cursor:0,shotNo:0,count,hp,power,x:-4,target:-4,d:0,gun:0,fire:0,foes:[],particles:[],shots:[],spawn:0,elapsed:0,
  strike:0,aim:0,wait:1,z:-24,notice:'‹  DRAG TO STEER  ›',until:3,hit:0}
 }
@@ -89,6 +90,7 @@ function equip(a,id){
  }
  else{
   a.mount=id
+  a.vehicleWait=0
   if(id==='digger')a.extra+=25
  }
  const name=id==='armour'&&a.gear.guard>45?'Storm Guard':id==='bike'&&a.gear.bike?'Rescue bike':roster[id][0]
@@ -115,6 +117,7 @@ export function miniZones(m){
  const lanes=m.id==='ram'?[m.aim]:[m.aim,-m.aim]
  return lanes.map(x=>({x,width:2.52}))
 }
+const safeFromInfantry=new Set(['dozer','jet','stealth','rockets','heli','hover'])
 const shotPitch=[1.06,1.06,1.32,.82,1.81,.75,1.49,.94,.7,.64,1.67]
 const miniDamage={ram:17,mortar:10,crab:20,eel:24}
 // Space companions in two staggered ranks. Ground helpers use the front row.
@@ -138,7 +141,7 @@ function support(a,volley){
   const factor=1+.04*(a.training[id]||0)
   if(id==='angel')a.freeze=1.2*factor
   if(id==='phoenix')a.burn=1.7*factor
-  if(id==='turtle')a.shield=2.04*factor
+  if(id==='turtle')a.shield=Math.max(a.shield,2.04*factor)
   if(id==='viper')a.poison=2.04*factor
   if(id==='leech'&&(a.foes.length||a.mini||a.finalTime>=5.9)){
    a.hp+=5*a.hpScale*factor
@@ -149,7 +152,38 @@ function support(a,volley){
  }
  return extra
 }
+// Use one source of truth for the danger strips and impact checks.
+function strikeZones(a){
+ const main={x:a.aim,width:a.strikeWidth}
+ return a.secondZone?[main,a.secondZone]:[main]
+}
+export const bossZones=a=>a.strike>0?strikeZones(a):[]
+function warnPhaseTwo(a){
+ const id=a.bossId,side=a.side
+ a.side*=-1
+ a.strike=a.strikeDuration=1.25
+ a.secondZone=null
+ let hint
+ if(id==='kraken'||id==='stormdragon'){
+  a.aim=-3.2
+  a.strikeWidth=3.6
+  a.secondZone={x:3.2,width:3.6}
+  a.followUp=id==='stormdragon'
+  hint='MOVE TO CENTRE'
+ }else if(id==='colossus'){
+  a.aim=0;a.strikeWidth=5.8;a.followUp=true
+  hint='MOVE TO AN EDGE'
+ }else{
+  // The king targets the occupied side. The curse alternates regardless of aim.
+  const danger=id==='king'?(a.x>=0?1:-1):side
+  a.aim=danger*3.3;a.strikeWidth=3.4
+  a.secondZone={x:0,width:3.4}
+  hint=danger===1?'MOVE LEFT':'MOVE RIGHT'
+ }
+ notify(a,'II • '+hint)
+}
 function warnStrike(a){
+ if(a.phase===2)return warnPhaseTwo(a)
  a.strikeDuration=1.22
  a.aim=a.x
  let hint='MOVE OUT OF RED'
@@ -181,14 +215,27 @@ function warnStrike(a){
 function resolveStrike(a,sound,blast,burst,red){
  const id=a.bossId
  const damage=id==='kraken'?36:id==='stormdragon'?18:id==='colossus'?(a.armour?38:18):24
- if(Math.abs(a.x-a.aim)<a.strikeWidth/2){
+ const zones=strikeZones(a)
+ if(zones.some(({x,width})=>Math.abs(a.x-x)<width/2)){
   const hp=a.hp
   hurt(a,damage)
   notify(a,'−'+Math.round(hp-a.hp)+' HP')
  }else notify(a,'DODGED')
  sound(3,id==='stormdragon'?.45:.8)
- blast(a.aim,0,a.strikeWidth+2.18,red);burst(a.aim,0,red,42)
- if(id==='stormdragon'){
+ for(const {x,width} of zones){
+  blast(x,0,width+2.18,red);burst(x,0,red,zones.length===1?42:21)
+ }
+ a.phaseOpening=false
+ if(a.followUp){
+  a.followUp=false
+  a.secondZone=null
+  a.aim=id==='colossus'?a.x:0
+  a.strikeWidth=id==='colossus'?3.6:5.2
+  a.strike=a.strikeDuration=.85
+  notify(a,id==='colossus'?'HAMMER • DODGE':'LIGHTNING • MOVE OUT')
+  return
+ }
+ if(id==='stormdragon'&&a.phase===1){
   if(a.sweep){
    a.sweep--
    a.aim=a.sweep?0:-3.35*a.side
@@ -201,12 +248,18 @@ function resolveStrike(a,sound,blast,burst,red){
  if(id==='necromancer'){
   a.summonFlash=.7
   // A brief rise keeps the summoned guards visible even against a high-level squad.
-  for(let i=-4;i<=4;i++)a.foes.push({x:i*.85,z:-5.8-Math.abs(i)*.24,hp:a.maxBoss*.002,summoned:true,rise:.55})
+  const ranks=a.phase===2?2:1
+  for(let j=0;j<ranks;j++)for(let i=-4;i<=4;i++){
+   a.foes.push({x:i*.85,z:-5.8-Math.abs(i)*.24-j*1.6,hp:a.maxBoss*.002,summoned:true,rise:.55+j*.45})
+  }
  }
- a.wait=1.85
+ a.wait=a.phase===2?1.1:1.85
 }
 function hitBoss(a,damage,blast,blue){
  // Count the armour inside total HP so a big volley can break it and carry through.
+ // Limit only the opening phase-II volley sequence, so a high-level squad
+ // sees the first new telegraph and strike even after a huge opening hit.
+ if(a.phaseOpening)damage=Math.min(damage,a.maxBoss/18)
  if(a.milestone)damage=Math.min(damage,a.maxBoss/14)
  if(a.armour>0){
   const absorbed=Math.min(a.armour,damage*.6)
@@ -218,12 +271,23 @@ function hitBoss(a,damage,blast,blue){
   }
  }
  a.boss=Math.max(0,a.boss-damage)
+ if(a.phase===1&&a.boss<=a.maxBoss/2&&a.stage>15&&!a.challenge&&!a.event){
+  a.phase=2
+  a.phaseFlash=.85
+  a.phaseMove=phaseMoves[a.bossId]
+  a.boss=a.maxBoss/2
+  a.sweep=0
+  a.side=1
+  a.phaseOpening=true
+  warnPhaseTwo(a)
+  blast(0,a.z+1,8,blue)
+ }
  a.hit=.075
 }
 const noop=()=>{}
 export function update(a,dt,fx={}){
  const {sound=noop,burst=noop,blast=noop,checkpoint=noop,red,fire,blue,amber,flash,random=Math.random}=fx
- a.elapsed+=dt;a.x+=(a.target-a.x)*(1-Math.exp(-(a.mount==='bike'?21:13)*dt));a.hit-=dt
+ a.elapsed+=dt;a.x+=(a.target-a.x)*(1-Math.exp(-(a.mount==='bike'||a.mount==='heli'?21:13)*dt));a.hit-=dt
  a.freeze-=dt;a.burn-=dt;a.gravity-=dt;a.shield-=dt;a.poison-=dt
  const advance=a.freeze>0?0:dt
  if(!a.mini||a.mini.z< -3.1)a.d=Math.min(a.end,a.d+a.speed*dt)
@@ -269,6 +333,18 @@ export function update(a,dt,fx={}){
    burst(g.x,0,g.x<0?blue:amber,24)
   }else if(aligned&&g.lock>0&&z>-7.5&&!lock)lock=g
  }
+ a.stomp=Math.max(0,a.stomp-dt)
+ a.vehicleWait-=dt
+ if(a.mount==='hover'&&a.vehicleWait<=0){
+  a.shield=Math.max(a.shield,1.5)
+  a.vehicleWait=4
+ }
+ if(a.mount==='mech'&&a.vehicleWait<=0){
+  a.stomp=.55
+  a.vehicleWait=2.04
+  blast(a.x,0,7.5,amber)
+  sound(3,.3,.84)
+ }
  // Soldiers move faster than the King. His reinforcement column has a finite tail.
  if(a.finalTime<5.6){
   a.spawn-=dt
@@ -280,6 +356,9 @@ export function update(a,dt,fx={}){
  }
  for(let f of a.foes){
   if(f.rise>0){f.rise-=dt;continue}
+  if(a.stomp>0&&f.z>=-8*(1-a.stomp/.55)){
+   f.dead=true;burst(f.x,f.z,amber,4);continue
+  }
   if(a.burn>0&&f.z>=-10){f.dead=true;burst(f.x,f.z,fire,3);continue}
   if(a.gravity>0){
    const pull=1-Math.exp(-6*advance)
@@ -288,13 +367,14 @@ export function update(a,dt,fx={}){
    f.z+=4*advance;f.x+=(a.x-f.x)*advance*.64
   }
   if(f.z>=-.35){
-   if(a.mount!=='dozer'&&a.mount!=='jet'&&a.mount!=='stealth'&&a.mount!=='rockets')hurt(a,4)
+   if(!safeFromInfantry.has(a.mount))hurt(a,4)
    f.dead=true;burst(f.x,f.z,red)
   }
  }
  if(boss){
   a.z=Math.min(-2.6,a.z+1.72*advance)
   if(a.z>=-2.61)hurt(a,32*dt)
+  if(a.phaseFlash>0)a.phaseFlash=Math.max(0,a.phaseFlash-dt)
   if(a.summonFlash>0)a.summonFlash=Math.max(0,a.summonFlash-dt)
   if(a.strike>0){
    a.strike-=dt
@@ -362,6 +442,7 @@ export function update(a,dt,fx={}){
     if(damage<.01)break
    }
    if(a.burn>0)damage+=volley*.2
+   if(a.stomp>0&&(mini?.z>=-8||boss&&a.z>=-8))damage+=volley*.25
    if(damage>0&&mini&&mini.z>=-18){
     target=mini;mini.hp-=Math.min(damage,mini.maxHit)
     burst(mini.x,mini.z,amber)

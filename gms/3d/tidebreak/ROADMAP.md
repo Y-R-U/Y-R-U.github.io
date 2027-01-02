@@ -18,6 +18,14 @@ Keep each release small enough to play through and tune on a phone. Alternate co
 | 12 • Implemented | Pet progression | Train and evolve individual companions. Add rare, epic and legendary variants, a sanctuary, breeding and costly extra starter slots. |
 | 13 • Implemented | Environments | Tropical, volcanic, frozen, desert and futuristic regions with local troop colours. Regional kings vary their targeting and timing after stage 15. |
 | 14 • Implemented | Challenges | Halloween and Christmas collections, boss rush, endless survival, daily and weekly objectives and rare building, weapon and pet rewards. |
+| 15 • Implemented | Living Empire | Merchants and customers exchange goods. Farmers, smiths and fishers work at their sites. |
+| 16 • Implemented | Sanctuary | Four physical facilities with resident pets, previews and training access. |
+| 17 • Implemented | Boss phases | At half health from stage 16, the five bosses change their attack patterns. |
+| 18 • Implemented | Trade | Four resources, four shipping routes and a three-ship fleet. |
+| 19 • Implemented | Vehicles | Helicopter, Siege Mech and Sky Destroyer. |
+| 20 • Implemented | Awards | Daily supplies and nine collectible medals. |
+| 21 • Implemented | Decoration | Three roof styles, a monument, lanterns and an orchard. |
+| 22 • Browser checked | Rendering | Batched villagers, smaller instance updates and optional battery saver. Physical phone profiling remains. |
 
 ## Repeat events
 
@@ -28,7 +36,7 @@ Stormtide returns each UTC month. After three practice runs, play with a loan sq
 1. Check the new attacks on a real phone. Tune warning time and visibility on smaller displays.
 2. A minimum island with a first trade fleet costs 7,987 coins and earns 793 per hour. Compare the pace of saving for shop pets against that baseline and active run earnings.
 3. Check boss rush dodges, late survival waves and region transitions on a physical phone.
-4. Review the combined income of four Outer Isles against sanctuary and training prices. The sanctuary currently uses project cards in Armoury → Pets, with no dedicated island plot.
+4. Review the combined income of four Outer Isles against sanctuary and training prices. Compare shipping against taxes and combat earnings after the third fleet upgrade.
 
 ## Checks for each release
 

@@ -1,4 +1,4 @@
-import {balance} from './economy.js?v=18'
+import {balance} from './economy.js?v=19'
 
 const families={
  halloween:{title:'Halloween',month:'10',opens:'October',items:{

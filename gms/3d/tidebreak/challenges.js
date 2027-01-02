@@ -1,7 +1,7 @@
 // Challenges use the live combat loop with a fixed loan squad. No campaign
 // equipment or island bonuses cross the boundary in either direction.
-import {createRun,update} from './combat.js?v=18'
-import {roster} from './arsenal.js?v=16'
+import {createRun,update} from './combat.js?v=19'
+import {roster} from './arsenal.js?v=19'
 
 export const modes={
  rush:{title:'Boss Rush',goal:'Defeat five bosses in a row. Dodge their strikes and recover 12 HP between fights.'},

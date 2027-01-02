@@ -1,5 +1,5 @@
-import {petIds,roster,unlocks} from './arsenal.js?v=16'
-import {projects,requirement,buildFacility,train,tuition,breed,parents,hatchCost,rank,available,capacity,equipPet} from './pets.js?v=17'
+import {petIds,roster,unlocks} from './arsenal.js?v=19'
+import {projects,requirement,buildFacility,train,tuition,breed,parents,hatchCost,rank,available,capacity,equipPet} from './pets.js?v=19'
 
 const $=id=>document.getElementById(id)
 const amount=n=>n.toLocaleString('en-AU')

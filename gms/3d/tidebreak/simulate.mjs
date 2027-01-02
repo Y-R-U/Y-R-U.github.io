@@ -1,5 +1,5 @@
 // Offline balance replay. Uses the game's real steering, collision, enemy and auto-fire code.
-import {createRun,update,rewardFor,costFor} from './combat.js'
+import {createRun,update,rewardFor,costFor,bossZones} from './combat.js'
 import {course,weapons} from './arsenal.js'
 import {pathToFileURL} from 'node:url'
 
@@ -7,7 +7,7 @@ export const lanes={
  left:'L',mostlyLeft:'LLLR',alternateLeft:'LR',alternateRight:'RL',mostlyRight:'RRRL',right:'R',
  balanced:'LLRLRRRLLLRLRRLRLLLRRLLLRRRLRR'
 }
-export const allPets='LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL'
+export const allPets='LLRLRRRRLLRLRRLRLLRRRRLRRRRLLL'
 // Only change the two late weapon rows. Both cost a recruitment opportunity.
 export function weaponRoute(harpoon,arc){
  const route=[...lanes.balanced]
@@ -33,20 +33,25 @@ export function purchases(stage){
 export function run({stage=1,runs=stage-1,levels=[0,0,0],pattern=lanes.balanced,dodge=true,event=false,hz=60,seed=57}={}){
  const a=createRun({stage,runs,levels,event})
  const effects={random:()=>((seed=seed*16807%2147483647)/2147483647)}
- let gate=0,approach,first
+ let gate=0,approach,first,phaseTwo
  while(!a.ending&&a.elapsed<150){
   while(a.gates[2*gate]?.used)gate++
   if(gate*2<a.gates.length)a.target=pattern[gate%pattern.length]==='L'?-4:4
-  // React to the King's warning after about 0.38 seconds. No special mini-boss dodging.
-  else if(dodge&&a.strike>0&&a.strike<.84)a.target=a.aim>0?-4:4
+  // React to final-boss warnings after 0.38 seconds. No special mini-boss dodging.
+  else if(dodge&&a.strike>0&&a.strike<a.strikeDuration-.38){
+   const zones=bossZones(a)
+   const away=a.aim>0?-4:4
+   a.target=[away,-away,0].find(x=>zones.every(zone=>Math.abs(x-zone.x)>zone.width/2))??0
+  }
   update(a,1/hz,effects)
   if(a.finalTime)approach??=a.elapsed
   if(a.boss<a.maxBoss)first??=a.elapsed
+  if(a.phase===2)phaseTwo??=a.elapsed
   a.shots.length=0
  }
  if(!a.ending)throw Error('Replay timed out')
  const win=a.boss<=0
- return {win,time:+a.elapsed.toFixed(2),approach,first,life:Math.max(0,Math.ceil(a.hp)),
+ return {win,time:+a.elapsed.toFixed(2),approach,first,phaseTwo,life:Math.max(0,Math.ceil(a.hp)),
   remaining:Math.ceil(a.boss),max:a.maxBoss,coins:rewardFor(a,win),squad:a.count,
   power:+a.power.toFixed(2),kit:a.mount,gun:a.gun,guard:a.guard,dragon:a.dragon,pets:a.pets,mini:a.mini?.id}
 }

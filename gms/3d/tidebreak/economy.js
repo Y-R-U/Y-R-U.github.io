@@ -1,3 +1,4 @@
+import {cargo} from './commerce.js?v=19'
 export const emptyIsland=()=>Object.fromEntries([...Object.keys(sites),'bank','stamp','beacon'].map(k=>[k,0]))
 export const names=['Village','Town','City','Capital','Metropolis']
 export const rank=n=>n?names[Math.min(4,Math.floor((n-1)/3))]:'Unsettled'
@@ -84,7 +85,9 @@ export function invest(save,id,now=Date.now()){
  const e=save.island,{cost,need}=quote(e,id)
  if(need.length||cost>save.coins||!Number.isSafeInteger(cost))return false
  e.bank=balance(e,now);e.stamp=now
+ if(e.trade)cargo(e,now)
  save.coins-=cost;e[id]=(e[id]||0)+1
+ if(id==='trade'&&e.trade===1)cargo(e,now)
  return true
 }
 export function collect(save,now=Date.now()){

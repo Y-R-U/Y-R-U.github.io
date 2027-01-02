@@ -1,6 +1,8 @@
-import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours,foodBonus} from './economy.js?v=18'
-import {outerPlots} from './outer.js?v=16'
-import {mapIsland,plots,stopIsland} from './island.js?v=17'
+import {projects,requirement,buildFacility,capacity,available} from './pets.js?v=19'
+import {pens,tenants} from './haven.js?v=19'
+import {sites,rank,format,area,townArea,income,taxBonus,population,invest,balance,collect,quote,storageHours,foodBonus} from './economy.js?v=19'
+import {outerPlots} from './outer.js?v=19'
+import {mapIsland,plots,stopIsland} from './island.js?v=19'
 import {empireReady} from './campaign.js?v=7'
 import {sound,empireMusic} from './sound.js?v=6'
 const $=id=>document.getElementById(id),coin='<i class="coin"></i>'
@@ -10,7 +12,31 @@ export function empire(save,persist,change){
  const isles=document.createElement('button')
  isles.id='isles'
  $('mapArea').append(isles)
- const offshore=()=>!!sites[selected].isle
+ const haven=document.createElement('button')
+ haven.id='havenOpen'
+ $('mapArea').append(haven)
+ const training=document.createElement('button')
+ training.id='trainPets'
+ training.textContent='Pets ›'
+ training.setAttribute('aria-label','Open pet training and breeding')
+ $('land').before(training)
+ const facility=id=>Object.hasOwn(projects,id)
+ const offshore=()=>!!sites[selected]?.isle
+ function openSanctuary(){
+  if(!active())$('realmOpen').click()
+  if(!active()||!realm().land)return
+  if($('islandInfo').open)$('islandInfo').close()
+  if(scenic)$('viewMap').click()
+  select(Object.keys(projects).find(id=>!realm()[id])||'sanctuary')
+ }
+ function trainPets(){
+  $('realmBack').click()
+  $('gearOpen').click()
+  $('petTab').click()
+  $('gear').scrollTop=0
+ }
+ training.onclick=trainPets
+ haven.onclick=()=>facility(selected)?select('land'):openSanctuary()
  isles.onclick=()=>{
   if(scenic)$('viewMap').click()
   select(offshore()?'land':Object.keys(outerPlots).find(id=>!realm()[id])||'restaurant')
@@ -29,22 +55,35 @@ export function empire(save,persist,change){
  const active=()=>!$('empire').hidden
  function title(id){
   const e=realm()
+  if(facility(id))return projects[id].name
   return id==='town'&&e.town?rank(e.town):sites[id].title
  }
  function drawMap(){
   if(!active()||document.hidden||$('islandInfo').open)return
   let e=realm()
   if(preview)e={...e,[selected]:(e[selected]||0)+1}
-  mapIsland(e,$('mapArea').getBoundingClientRect(),pins,offshore())
+  mapIsland(e,$('mapArea').getBoundingClientRect(),pins,offshore(),facility(selected)?{...save,island:e}:null)
  }
  function refreshBank(){
   const e=realm(),due=Math.floor(balance(e,Date.now()))
+  const ready=!!e.cargo?.ships.some(s=>s.due<=Date.now())
+  $('guildOpen').dataset.ready=ready
+  $('guildOpen').textContent=ready?'Guild •':'Guild'
   $('collect').disabled=!due
   $('collect').innerHTML='Collect '+coin+number(due)
   $('income').textContent=number(income(e))+' coins / hour'
  }
+ function price(e,id){
+  if(!facility(id))return quote(e,id)
+  const reason=requirement(save,id)
+  return {cost:projects[id].cost,need:reason?[reason]:[]}
+ }
  function update(){
-  const e=realm(),id=selected,l=e[id]||0,s=sites[id],{cost,need}=quote(e,id)
+  const e=realm(),id=selected,l=e[id]||0,s=sites[id],{cost,need}=price(e,id)
+  const sanctuary=facility(id)
+  haven.hidden=!e.land
+  haven.textContent=sanctuary?'‹ Suncrest':'Sanctuary'
+  training.hidden=!sanctuary||!!l
   const outer=offshore()
   isles.hidden=!e.land
   isles.textContent=outer?'‹ Suncrest':'Outer Isles ›'
@@ -53,9 +92,9 @@ export function empire(save,persist,change){
   $('realmLevel').textContent=e.land?(outer?'ISLES  •  ':'ISLAND  •  ')+'LV '+e.land:'UNCLAIMED ISLAND'
   $('taxes').hidden=!e.land
   $('taxes').querySelector('span').textContent='Up to '+storageHours(e)+' hours'
-  const district=s.district||id
+  const district=s?.district||id
   tabs.replaceChildren()
-  if(e[district]&&id!=='land'){
+  if(!sanctuary&&e[district]&&id!=='land'){
    for(const [key,item] of Object.entries(sites)){
     if(key!==district&&item.district!==district)continue
     const btn=document.createElement('button')
@@ -66,7 +105,7 @@ export function empire(save,persist,change){
    }
   }
   tabs.hidden=tabs.childElementCount<2
-  look.hidden=!e.land||id==='land'||!!need.length
+  look.hidden=!e.land||id==='land'||(sanctuary?!!l:!!need.length)
   look.textContent=preview?'Current':'Preview'
   look.setAttribute('aria-pressed',String(preview))
   $('viewMap').hidden=!e.land||preview
@@ -74,17 +113,32 @@ export function empire(save,persist,change){
   $('land').hidden=!e.land
   $('land').classList.toggle('focus',id==='land')
   for(let [key,pin] of Object.entries(pins)){
-   pin.hidden=!!sites[key].isle!==outer
+   pin.hidden=facility(key)!==sanctuary||!!sites[key]?.isle!==outer
    if(pin.hidden)continue
-   const site=quote(e,key)
+   const site=price(e,key)
    pin.className='pin'+(e[key]?' built':'')+(key===district?' focus':'')+(site.need.length?' locked':save.coins>=site.cost?' ready':'')
    pin.textContent=e[key]?e[key]:site.need.length?'◆':'+'
    if(outer){
     pin.classList.add('islePin')
     pin.textContent=sites[key].title+' '+(e[key]?'· '+e[key]:site.need.length?'◆':'+')
    }
-   pin.setAttribute('aria-label',sites[key].title)
+   if(sanctuary){
+    pin.classList.add('islePin')
+    pin.textContent=pens[key][2]+' '+(e[key]?'✓':site.need.length?'◆':'+')
+   }
+   pin.setAttribute('aria-label',facility(key)?title(key):sites[key].title)
    pin.title=title(key)
+  }
+  if(sanctuary){
+   const project=projects[id]
+   $('project').textContent=project.name
+   const count=Object.keys(tenants).filter(pet=>available(save,pet)).length
+   $('projectInfo').textContent=(preview?'Preview • ':'')+project.effect
+   $('need').textContent=l?count+' species • '+capacity(save)+' starter slots':need[0]|| (cost>save.coins?number(cost-save.coins)+' more coins needed':'')
+   $('fund').disabled=!l&&(!!need.length||cost>save.coins)
+   $('fund').innerHTML=l?'Training &amp; breeding ›':'Build &nbsp; '+coin+number(cost)
+   refreshBank()
+   return
   }
   $('project').textContent=id==='land'&&!l?'Suncrest Isle':title(id)+(preview?' → Lv '+(l+1):l?'  •  Lv '+l:'')
   if(outer)$('project').textContent=s.isle+(preview?' → Lv '+(l+1):l?'  •  Lv '+l:'')
@@ -120,7 +174,7 @@ export function empire(save,persist,change){
   refreshBank()
  }
  function select(id){
-  const redraw=preview||offshore()!==!!sites[id].isle
+  const redraw=preview||offshore()!==!!sites[id]?.isle||facility(selected)!==facility(id)
   selected=id;preview=false;update()
   if(redraw)drawMap()
  }
@@ -129,14 +183,17 @@ export function empire(save,persist,change){
   $('plots').hidden=scenic
   $('viewMap').textContent=scenic?'Show pins':'Hide pins'
  }
- for(const key in {...plots,...outerPlots}){
+ for(const key in {...plots,...outerPlots,...pens}){
   const btn=document.createElement('button')
   pins[key]=btn;btn.onclick=()=>select(key)
   $('plots').append(btn)
  }
  $('land').onclick=()=>select('land')
  $('fund').onclick=()=>{
-  if(!invest(save,selected))return
+  if(facility(selected)){
+   if(realm()[selected])return trainPets()
+   if(!buildFacility(save,selected))return
+  }else if(!invest(save,selected))return
   preview=false; sound(5,.55,1.35);persist()
   if(selected==='land'&&realm().land===1)selected='forest'
   update();drawMap()
@@ -198,5 +255,5 @@ export function empire(save,persist,change){
   $('realmOpen').click()
   if(active()&&realm().land)select('petstore')
  }
- return {drawMap,openPetStore}
+ return {drawMap,openPetStore,openSanctuary,refresh:()=>{update();drawMap()}}
 }

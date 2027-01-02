@@ -7,6 +7,9 @@ export const roster={
  tank:['Tank','Heavy armour • +50% firepower and 55 HP',1.5],
  dozer:['Bulldozer','Ram blade • +60% firepower and blocks infantry contact',1.6],
  digger:['Digger','Salvage crew • +65% firepower and 25 bonus coins',1.65],
+ heli:['Helicopter','Flight • ×1.55 firepower, fast steering and evade infantry',1.55],
+ mech:['Siege Mech','Stomp • ×1.6 firepower and shockwaves every 2 seconds',1.6],
+ hover:['Sky Destroyer','Flight • ×1.85 firepower and a shield every 4 seconds',1.85],
  jet:['Jet','Strike fighters • double firepower and evade infantry',2],
  stealth:['Ironwing','Stealth fighter • ×2.25 firepower and evade infantry',2.25],
  rockets:['Rocket battery','Mobile launcher • ×2.5 firepower and rocket barrages',2.5],
@@ -27,6 +30,10 @@ export const roster={
  necromancer:['Necromancer','Summons waves of drowned guards • dodge the curse'],
  king:['Tide King','Final boss • dodge the marked siege strikes']
 }
+export const phaseMoves={
+ king:'Twin siege',kraken:'Tidal crush',colossus:'Fault line',
+ stormdragon:'Thunder cage',necromancer:'Drowned legion'
+}
 const milestoneBosses=['kraken','colossus','stormdragon','necromancer']
 export function bossFor(stage){
  if(stage%10===0)return milestoneBosses[(stage/10-1)%4]
@@ -41,7 +48,7 @@ export const multiplier=[1,1.6,2.5,2.95,3.4,3.8,4.2,4.6,5,5.4,6]
 const rowsByGun=[0,6,13,17,23,10,16,20,25,27,29]
 const locks=[0,12,42,150,350,80,140,220,420,500,600]
 export const petIds=['dragon','angel','phoenix','leech','viper','wisp','turtle']
-export const unlocks={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,turtle:200,orbital:250}
+export const unlocks={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,heli:32,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,mech:80,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,hover:175,turtle:200,orbital:250}
 // The trial uses the original stage 9 loan kit and route.
 const trial={armour:1,repeater:1,bike:2,cannon:3,jeep:4,dragon:5,tank:6,harpoon:7,dozer:8,arc:9,digger:10,jet:12}
 export function course(runs,stage,event=false,mods){
@@ -58,7 +65,7 @@ export function course(runs,stage,event=false,mods){
  for(const [key,id] of Object.entries(gunIds)){
   if(stage>=requirements[key])guns[rowsByGun[id]-1]=id
  }
- const special={3:'armour',8:'bike',14:'jeep',17:'tank',21:'dozer',24:'digger',27:'jet',28:'stealth',29:'rockets'}
+ const special={3:'armour',8:'bike',14:'jeep',17:'tank',19:'heli',21:'dozer',22:'mech',24:'digger',25:'hover',27:'jet',28:'stealth',29:'rockets'}
  const companions={2:'wisp',6:'turtle',7:'angel',10:'dragon',13:'phoenix',18:'leech',20:'dragon',23:'viper'}
  // Keep every gate and both encounters, but ease pressure over stages 11–15.
  const ease=Math.max(0,Math.min(1,(stage-10)/5))

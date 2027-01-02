@@ -69,11 +69,11 @@ The Harpoon becomes available at stage 16 and passes through locks to hit enemie
 | Stage 24 route | Squad | Final gun | Seconds | HP left |
 | --- | ---: | --- | ---: | ---: |
 | Original route | 31 | Sun cannon | 56.97 | 459 |
-| Right at row 17 | 28 | Harpoon | 56.45 | 472 |
+| Right at row 17 | 28 | Harpoon | 56.62 | 468 |
 | Right at row 23 | 28 | Arc rifle | 55.43 | 496 |
-| Right at both | 25 | Arc rifle | 56.45 | 472 |
+| Right at both | 25 | Arc rifle | 56.62 | 468 |
 
-These runs use the same 9 / 9 / 10 purchases. Taking both weapons sacrifices three more recruits and gives the King more time to attack. The table excludes any store or event bonuses.
+These runs use the same 9 / 9 / 10 purchases. Taking both weapons sacrifices three more recruits and gives the Kraken more time to attack. The table excludes any store or event bonuses.
 
 ## Shuffled lane orders
 
@@ -92,22 +92,46 @@ Each cell counts wins out of 120 seeded shuffles with the purchases above. The 3
 
 The right lane offers Emberwing at stage 10, Ice Angel at 35, Phoenix at 60, Bloodwing at 90, Acid Viper at 125, Volt Wisp at 150 and Shield Turtle at 200. They travel together and benefit from the same weapon upgrades. A duplicate pet grants a health pickup worth 30 HP before scaling. Ice Angel pauses enemy advances for 1.2 seconds. Phoenix burns the road. Bloodwing heals during combat. Acid Viper increases damage by 20% during its poison window.
 
-A purchased Volt Wisp or Shield Turtle can join at deployment. Only one can start. Each owned reserve pet below its normal unlock has an independent 40% chance per run to appear at a bonus gate in place of ordinary right-lane power. The Stormtide trial keeps its original stage 9 loan course and boss, excluding shop pets and bonus gates.
+A purchased Volt Wisp or Shield Turtle can join at deployment. One can start by default. Twin lodges and the Sky tower raise capacity to two and three respectively. Each owned reserve pet below its normal unlock has an independent 40% chance per run to appear at a bonus gate in place of ordinary right-lane power. The Stormtide trial keeps its original stage 9 loan course and boss, excluding shop pets and bonus gates.
 
-The stage 200 route `LLRLRRRRLLRLRRLRLLRRRLLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 58.32 seconds with 605 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
+The stage 200 route `LLRLRRRRLLRLRRLRLLRRRRLRRRRLLL` collects all seven companions and ends on the Rocket battery. At 60 Hz it wins in 58.48 seconds with 623 HP left and earns 9,590 coins. The same 9 / 9 / 10 upgrades cost 4,630 coins total. No purchases from the shop or island are required. This route also passes at 30 and 120 Hz.
 
 ## Milestone fights
 
-Every tenth stage cycles through the four challengers. Every milestone retains both mini-bosses and limits each volley to one fourteenth of the final boss's starting HP. The first milestone keeps stage 10's tuned 1,340,000 HP. Later milestones use 708,000 HP, 20% above the normal course. Even stages from 16 onward also draw from the challengers. The Tide King still appears on odd stages and in the Stormtide trial.
+Every tenth stage cycles through the four challengers. Every milestone retains both mini-bosses and limits each volley to one fourteenth of the final boss's starting HP. The first milestone keeps stage 10's tuned 1,340,000 HP. Later milestones use 708,000 HP, 20% above the normal course. Even stages from 16 onward also draw from the challengers. The Tide King and regional regents cover odd campaign stages. Stormtide retains the original Tide King.
 
 | Stage | Boss | Attack | Seconds | HP left |
 | --- | --- | --- | ---: | ---: |
 | 10 | Kraken | Alternating half-road slams | 81.27 | 35 |
 | 20 | Iron Colossus | Break the armour to reduce hammer damage from 38 to 18 | 61.03 | 362 |
 | 30 | Storm Dragon | Three lightning strikes in sequence, then reverse | 59.00 | 410 |
-| 40 | Necromancer | Nine guards rise after each curse | 60.18 | 382 |
+| 40 | Necromancer | Nine guards rise, then eighteen in phase two | 61.22 | 357 |
 
 The table uses the same balanced route and 9 / 9 / 10 purchases, without island buffs. Iron Colossus armour covers the first 25% of total HP. It takes 60% of normal damage until that layer breaks. Campaign gold gates gain a further 1% of their upgraded value per laboratory level.
+
+## Phase two
+
+Starting at campaign stage 16, the final boss changes attacks at half HP. A volley crossing that threshold stops at 50%. The old warning is cancelled and the player gets 1.25 seconds to react. Damage is capped at one eighteenth of total HP per volley until that first new strike resolves. Two overlapping warnings deal at most one hit. Event and challenge fights retain their original attacks.
+
+| Boss | Move | Response |
+| --- | --- | --- |
+| Kraken | Tidal crush | Stay between both tentacles in the centre. |
+| King or regent | Twin siege | Cross to the open side when the centre and your side light up. |
+| Iron Colossus | Fault line | Leave the centre, then dodge the hammer aimed at your new position. |
+| Storm Dragon | Thunder cage | Move between the edge strikes, then escape the centre burst. |
+| Necromancer | Drowned legion | Cross to the safe side and clear two ranks of guards after each curse. |
+
+The hammer and centre burst give 0.85 seconds of follow-up warning. The replay waits 0.38 seconds after each warning before selecting a clear destination among left, centre and right. At 60 Hz the first phase changes occurred at 51.87 seconds on stages 16 and 17, 54.92 on stage 20, 52.88 on stage 30 and 53.57 on stage 40.
+
+## Late vehicles
+
+| Left gate | Stage | Vehicle | Base multiplier | Ability |
+| --- | ---: | --- | ---: | --- |
+| 20 | 32 | Helicopter | ×1.55 | Fast steering and immunity to infantry contact |
+| 23 | 80 | Siege Mech | ×1.6 | Shockwave on pickup and every 2.04 seconds, reaching eight units ahead |
+| 26 | 175 | Sky Destroyer | ×1.85 | Flight and 1.5 seconds of shielding every four seconds |
+
+The Destroyer and Shield Turtle share a single half-damage shield. A new pulse keeps the longer duration. The Mech clears nearby infantry and adds 25% of a volley against nearby bosses during each 0.55-second shockwave.
 
 ## Advanced weapon gates
 
@@ -126,9 +150,9 @@ At stage 250, the simulation takes a single weapon and picks the left side at al
 
 | Weapon | Squad | Seconds | HP left |
 | --- | ---: | ---: | ---: |
-| Flamethrower | 38 | 57.47 | 477 |
-| Railgun | 38 | 56.97 | 472 |
-| Plasma cannon | 38 | 56.12 | 500 |
-| Missiles | 41 | 54.75 | 521 |
-| Gravity gun | 37 | 55.08 | 517 |
-| Orbital laser | 41 | 52.88 | 537 |
+| Flamethrower | 32 | 59.52 | 448 |
+| Railgun | 32 | 58.83 | 447 |
+| Plasma cannon | 35 | 57.13 | 475 |
+| Missiles | 35 | 56.28 | 488 |
+| Gravity gun | 31 | 56.62 | 480 |
+| Orbital laser | 35 | 54.23 | 527 |

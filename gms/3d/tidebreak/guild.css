@@ -1,0 +1,40 @@
+#guild{width:min(94%,413px);max-height:93dvh;overflow:auto;touch-action:pan-y;padding:15px;background:linear-gradient(#163f68,#071c3a);text-align:left}
+#guild header{font-size:21px}
+#guildClose{margin:0 0 0 auto;padding:7px 14px;font-size:20px}
+#guildGold{color:#ffda64;font-size:14px;margin:4px 0 10px}
+#guild nav{display:flex;gap:8px;margin:12px 0}
+#guild nav button{flex:1;font-size:14px;padding:10px;margin:0}
+#guild nav [aria-pressed=true]{background:#0a756f;border-color:#71ffdb}
+#guild p,#honours p{font:600 13px/1.42 system-ui;color:#c7e5ff}
+#ledger>button:not(.gold),#honours button{display:grid;align-items:center;grid-template-columns:36px 1fr auto;text-align:left;gap:4px 8px;background:linear-gradient(110deg,#174a6b,#122849);padding:10px 8px;border-radius:12px;border-color:#6bd6e0;box-shadow:none;width:100%;margin:8px 0;font-size:14px}
+#ledger>button:disabled,#honours button:disabled{opacity:1;border-color:#7098b961;background:#0b2545}
+#ledger svg{width:32px;grid-row:1/3}
+#ledger button span,#honours button span{font:600 12px/1.35 system-ui;color:#b4d7f4}
+#ledger button b,#honours button b{font-size:12px;grid-area:1/3/3/4;color:#ffdb67}
+#ledger button:disabled b,#honours button:disabled b{color:#99bed9}
+#hold{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#hold div{text-align:center;background:#071934a6;padding:9px 0;border-radius:12px;font-size:12px}
+#hold svg,#hold b,#hold span{display:block;margin:auto}
+#hold svg{width:24px}
+#hold b{font-size:19px;margin:3px 0}
+#hold span{font-size:11px;color:#8bffee;margin-top:2px}
+#arrivals{font-size:13px;color:#95ffef}
+#arrivals div{display:flex;justify-content:space-between;color:white;margin:5px 0}
+#guildOpen{background:linear-gradient(#007e80,#06436a)}
+@media(max-width:390px){#realmTop button,#realmTop .pill{padding:10px 7px;font-size:12px}}
+#events #eventTabs button{font-size:clamp(10px,3vw,13px);padding:11px 1px}
+#honours h3{color:#92fff1;font-size:16px;margin:14px 0 9px}
+#honours button svg,#honours .coin{grid-row:1/3;align-self:center}
+#honours .coin{justify-self:center}
+#honours .days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.days span{padding:8px 0;border:1px solid #6c88a6;border-radius:9px;font-size:11px;background:#101f40;color:#c6e2ff}
+.days span.current{background:#05766c;border-color:#82ffe4;color:white}
+.days b{color:#ffdc68;display:block;margin-top:6px}
+#guild #guildClose{width:42px;height:42px;padding:0;flex:none}
+#guild header{justify-content:space-between}
+#ledger>button:not(.gold){grid-template-columns:32px 1fr auto}
+#ledger button b{max-width:82px;text-align:right}
+#events #eventTabs button{min-height:42px}
+#graphics{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px}
+#graphics select{flex:1;padding:9px}
+#guildOpen[data-ready=true]{color:#ffdc67;border-color:#ffdc67}

@@ -1,8 +1,10 @@
+import {makeHaven,pens,havenLife} from './haven.js?v=19'
+import {decorate,styles} from './decor.js?v=19'
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {build} from './models.js?v=16'
-import {islandLife} from './islandlife.js?v=16'
-import {outerPlots,makeOuter} from './outer.js?v=16'
-import {renderer} from './scene.js?v=17'
+import {build} from './models.js?v=19'
+import {islandLife} from './islandlife.js?v=19'
+import {outerPlots,makeOuter} from './outer.js?v=19'
+import {renderer} from './scene.js?v=19'
 
 // Fixed map coordinates also anchor the interactive pins.
 export const plots={
@@ -17,7 +19,9 @@ light.position.set(-6,10,4)
 scene.add(light,new T.HemisphereLight(0xfffffb,0xabccff,1.68))
 scene.background=new T.Color(0x078aba)
 cam.position.set(0,16,12);cam.lookAt(0,0,0)
-let mesh,signature,timer,life
+let mesh,signature,timer,life,pets
+const workers=new T.Group(),residents=new T.Group()
+scene.add(workers,residents)
 const landmarks={
  quarry:[-4.34,.03],mine:[-3.85,-1.25],jeweller:[4.34,.07],vault:[.07,.79],lab:[1.98,-3.54],
  petstore:[2.7,3.23],academy:[-1.91,-.25],infirmary:[1.91,-.25],arsenal:[3.83,-1.14],exchange:[1.43,3.47],customs:[-1.38,3.47]}
@@ -198,13 +202,13 @@ function make(e){
     }else house(xx,zz,.32+rnd()*.142,[navy,'#bf432c','#258697'][i%3])
    }
   }else if(id==='castle'){
-   const w=Math.min(1.24,.91+l*.069)
+   const w=Math.min(1.24,.91+l*.069),roof=styles[e.decor?.roof]?.roof||navy
    B(slate,0,.267,z,2*w,.518,1.24*w)
-   house(0,z,.98*w,navy)
+   house(0,z,.98*w,roof)
    for(const i of [-1,1])for(const j of [-1,1]){
     const xx=.821*i*w,zz=z+j*.486*w
     R(cream,xx,.62*w,zz,.251*w,.317*w,1.28*w)
-    R(navy,xx,1.55*w,zz,.012,.353*w,.704*w)
+    R(roof,xx,1.55*w,zz,.012,.353*w,.704*w)
     B(slate,xx,1.034*w,zz+.254*w,.078,.216,.028)
    }
    B(wood,0,.254,z+.64*w,.313,.479,.064)
@@ -340,36 +344,49 @@ function make(e){
    R('#eb4426',x+.216,y+.242,z-.224,.091,.091,.376)
   }
  }
+ decorate(e,B,R,add)
  return finish()
 }
 export function stopIsland(){
  clearInterval(timer)
  timer=undefined
 }
-export function mapIsland(e,rect,pins,outer=false){
+export function mapIsland(e,rect,pins,outer=false,petSave=null){
  stopIsland()
  // The camera can move when the selection changes. Only rebuild geometry after construction.
- const key=outer?'outer'+JSON.stringify(e,Object.keys(outerPlots)):JSON.stringify(e,['land',...Object.keys(plots),...Object.keys(landmarks),'beacon','garden','treasury','stall','miller','trade'])
+ const keys=petSave?Object.keys(pens):outer?Object.keys(outerPlots):['land',...Object.keys(plots),...Object.keys(landmarks),'beacon','garden','treasury','stall','miller','trade','decor']
+ const key=(petSave?'haven':outer?'outer':'main')+JSON.stringify(keys.map(id=>e[id]))
  if(key!==signature){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose()}
-  mesh=new T.Mesh(outer?makeOuter(e):make(e),surface);scene.add(mesh)
+  mesh=new T.Mesh(petSave?makeHaven(e):outer?makeOuter(e):make(e),surface);scene.add(mesh)
   signature=key
  }
- life??=islandLife(scene,surface,landmarks.lab)
- const scale=outer?Math.min(rect.width/13.3,(rect.height-38)/10.9):Math.min(rect.width/(e.trade?13.7:12.7),rect.height/(e.trade?11.9:10.9))
- const x=rect.left+rect.width/2,y=rect.top+rect.height/2+(outer?18:0)
+ workers.visible=!petSave
+ residents.visible=!!petSave
+ if(petSave)pets??=havenLife(residents,surface)
+ else life??=islandLife(workers,surface,landmarks.lab)
+ const inset=petSave||outer
+ const scale=inset?Math.min(rect.width/13.3,Math.max(1,rect.height-55)/10.9):Math.min(rect.width/(e.trade?13.7:12.7),rect.height/(e.trade?11.9:10.9))
+ const x=rect.left+rect.width/2,y=rect.top+rect.height/2+(inset?9:0)
  Object.assign(cam,{left:-x/scale,right:(innerWidth-x)/scale,top:y/scale,bottom:(y-innerHeight)/scale})
  cam.updateProjectionMatrix()
  const frame=()=>{
-  life(e,performance.now()/1000,outer?outerPlots:null)
+  if(petSave)pets(petSave,performance.now()/1000)
+  else life(e,performance.now()/1000,outer?outerPlots:null)
   renderer.render(scene,cam)
  }
  frame()
- const moving=outer?Object.keys(outerPlots).some(id=>e[id]):e.town||e.smith||e.trade
+ const moving=petSave?petSave.island.sanctuary:outer?Object.keys(outerPlots).some(id=>e[id]):e.town||e.smith||e.trade
  if(moving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   timer=setInterval(frame,66)
  for(let [id,pin] of Object.entries(pins)){
   if(pin.hidden)continue
+  if(petSave){
+   const [xx,z]=pens[id]
+   pin.style.left=x+xx*scale+'px'
+   pin.style.top=y+(z*.8+(z>0?1.44:-2.41))*scale+'px'
+   continue
+  }
   if(outer){
    const [xx,z]=outerPlots[id]
    pin.style.left=x+xx*scale+'px'

@@ -24,18 +24,21 @@ Open the Armoury at base to check upcoming gate unlocks or inspect any model. Gu
 | 20 | Bulldozer |
 | 24 | Arc rifle |
 | 30 | Digger |
+| 32 | Helicopter |
 | 35 | Ice Angel |
 | 40 | Flamethrower |
 | 50 | Jet |
 | 60 | Phoenix |
 | 65 | Railgun |
 | 75 | Ironwing stealth fighter |
+| 80 | Siege Mech |
 | 85 | Plasma cannon |
 | 90 | Bloodwing |
 | 100 | Rocket battery |
 | 110 | Missile swarm |
 | 125 | Acid Viper |
 | 150 | Volt Wisp and Gravity gun |
+| 175 | Sky Destroyer |
 | 200 | Shield Turtle |
 | 250 | Orbital laser |
 
@@ -132,3 +135,24 @@ Special events → Challenges opens after practice. Boss Rush pays 100 coins per
 Halloween runs throughout October against the Necromancer. Christmas runs throughout December against the Storm Dragon. Each has three prizes and a separate collection. Each army prize adds 25 starting HP, each weapon adds 5% to the Repeater multiplier and each building pays 100 coins per hour after buying land. These amounts grow with repeats and sets. Previews are available all year.
 
 After stage 15 the Tide King adopts a local attack in each new region. The Reef King changes sides, Cinder marks a wider zone, Frost targets the centre, Dune attacks faster and Neon scans across three lanes. The four milestone opponents keep their own attacks.
+
+## Island guild and sanctuary
+
+Open Build Empire → Guild for trade and decorations. Build a trade fleet at the Shipyard to start production. Existing fleets start when first opening the Guild or funding another project. A Forester produces 12 timber per level each hour, a Quarry 8 stone, a Farm 10 grain and a Jewel cutter 4 gems. Each store holds 24 hours of its current output. The first three fleet levels each provide one ship. Loaded vessels leave the island and return with cargo when their timer ends. Unload to collect coins. Device time determines readiness, just as it does for taxes.
+
+| Route | Cargo | Minutes | Coins |
+| --- | --- | ---: | ---: |
+| Harbour ferry | 2 timber | 10 | 240 |
+| Citadel run | 4 timber, 4 stone | 30 | 1,100 |
+| Spice convoy | 10 grain, 6 stone | 60 | 2,900 |
+| Crown passage | 16 timber, 16 grain, 8 gems | 120 | 8,100 |
+
+Select Decorate for three castle designs, lanterns, cherry trees and the guardian statue. A purchased style stays in your inventory. Toggle individual decorations or switch roofs for free. Hide pins to watch residents shopping, fishing, working the fields and forging.
+
+Select Sanctuary on the island map to preview and build the four pet facilities. Training and breeding share their progress with Armoury → Pets.
+
+## Awards and combat changes
+
+Special events → Awards holds nine permanent medals and a repeating seven-day supply track after practice. Claims use UTC days. Missing days preserves the next reward. Campaign bosses change attacks at half HP from stage 16. The helicopter unlocks at 32, Siege Mech at 80 and Sky Destroyer at 175. See BALANCE.md for combat replays.
+
+Battery saver in Settings caps the rendering resolution at one physical pixel per CSS pixel. It keeps the same soldiers and game rules. This setting is local to the device.

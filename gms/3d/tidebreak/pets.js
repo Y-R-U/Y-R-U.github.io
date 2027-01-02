@@ -1,4 +1,4 @@
-import {petIds,unlocks} from './arsenal.js?v=16'
+import {petIds,unlocks} from './arsenal.js?v=19'
 
 export const projects={
  sanctuary:{name:'Pet sanctuary',land:12,store:1,cost:25000,effect:'Train all unlocked companions and evolve their skills.'},

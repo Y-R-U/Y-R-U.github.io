@@ -1,9 +1,19 @@
 import * as T from '../../lib/three/0.160.0/three.module.js'
-import {machine,build,soldier,colours} from './models.js?v=16'
+import {machine,build,soldier,colours} from './models.js?v=19'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.08,490)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,alpha:false})
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
-const clock={value:0},motion={value:0},map=new Map(),temp=new T.Object3D(),point=new T.Vector3()
+const quality=document.getElementById('quality')
+try{quality.value=localStorage.getItem('tidebreak.quality')==='eco'?'eco':'full'}catch{}
+function resolution(){
+ renderer.setPixelRatio(Math.min(devicePixelRatio,quality.value==='eco'?1:1.75))
+}
+quality.onchange=()=>{
+ try{localStorage.setItem('tidebreak.quality',quality.value)}catch{}
+ resolution()
+ window.dispatchEvent(new Event('resize'))
+}
+resolution()
+const clock={value:0},motion={value:0},map=new Map(),point=new T.Vector3()
 const sky=0x92dfff
 scene.background=new T.Color(sky)
 scene.fog=new T.Fog(sky,30,72)
@@ -29,7 +39,22 @@ kit.onBeforeCompile=s=>{
  s.vertexShader='uniform float time,motion; attribute float stride;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  float stepPhase=time*14.+instanceMatrix[3].x*18.+instanceMatrix[3].z*2.;
- if(stride>8.5){
+ if(stride>13.5){
+   // Thruster plumes pulse along the exhaust axis.
+   transformed.z+=.07*sin(time*17.+position.x*1.72);
+ }else if(stride>12.5){
+   float a=time*21.;
+   vec2 tail=position.yz-vec2(.94,-1.193);
+   transformed.yz=vec2(.94,-1.193)+mat2(cos(a),sin(a),-sin(a),cos(a))*tail;
+ }else if(stride>11.5){
+   float a=time*12.;
+   transformed.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xz;
+ }else if(stride>9.5){
+   // Alternate leg assemblies, keeping each planted until its return stroke.
+   float phase=time*6.8+instanceMatrix[3].x+(stride<10.5?0.:3.141593);
+   transformed.z+=.15*sin(phase);
+   transformed.y+=.142*max(0.,cos(phase));
+ }else if(stride>8.5){
    // Storm wings hinge at the back. Keep the lower trailing edges clear.
    float angle=.32*sin(time*5.);
    vec2 wing=vec2(abs(position.x)-.34,position.y-1.);
@@ -164,7 +189,7 @@ const sea=new T.Mesh(new T.PlaneGeometry(240,240),new T.ShaderMaterial({
  c=mix(c,c*vec3(.76,.4,.83)+vec3(.09,.01,.12),storm);
  gl_FragColor=vec4(mix(c,mix(coast[3],vec3(.22,.18,.51),storm),smoothstep(27.,65.,length(p-cameraPosition))),1.);}`}))
 sea.rotation.x=-Math.PI/2;sea.position.y=-.89;scene.add(sea)
-import {courseScenery} from './biomes.js?v=17'
+import {courseScenery} from './biomes.js?v=19'
 const scenery=courseScenery({scene,islands,road,sea,sun,rim,build,paint})
 const base=build()
 for(let [y,t,b,h,color] of [[-.55,2.05,2.3,1,'#17315b'],[-.11,2.21,2.22,.12,'#ffa924'],[-.05,2.14,2.2,.12,'#3e6182'],[.014,1.66,1.7,.02,'#ffc23a'],[.03,1.59,1.6,.023,'#234065']])base.ring(color,0,y,0,t,b,h,48)
@@ -173,14 +198,19 @@ const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(
  let g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#081027ca');g.addColorStop(.65,'#08122e71');g.addColorStop(1,'#00132900');c.fillStyle=g;c.fillRect(0,0,64,64)
 })})
 function batch(g,m,n){
- let mesh=new T.InstancedMesh(g,m,n);mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);return mesh
+ let mesh=new T.InstancedMesh(g,m,n);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);return mesh
 }
 const shadows=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadow,3100)
 const effects=batch(new T.BoxGeometry(),new T.MeshBasicMaterial(),900)
 function put(mesh,x,y,z,w,h,d,angle=0,col){
- let i=mesh.count++
- temp.position.set(x,y,z);temp.rotation.set(0,angle,0);temp.scale.set(w,h,d);temp.updateMatrix()
- mesh.setMatrixAt(i,temp.matrix)
+ // Yaw is the only rotation in these batches. Write the scaled axes directly.
+ const i=mesh.count++,offset=i*16,m=mesh.instanceMatrix.array
+ const c=Math.cos(angle),s=Math.sin(angle)
+ m[offset]=c*w;m[offset+2]=-s*w
+ m[offset+5]=h
+ m[offset+8]=s*d;m[offset+10]=c*d
+ m[offset+12]=x;m[offset+13]=y;m[offset+14]=z
+ // InstancedMesh initializes all remaining entries to the identity matrix.
  if(col)mesh.setColorAt(i,col)
 }
 export function fx(x,y,z,w,h,d,a,color){if(effects.count<900)put(effects,x,y,z,w,h,d,a,color)}
@@ -293,7 +323,10 @@ export function draw(){
   if(m.count){
    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16)
    m.instanceMatrix.needsUpdate=true
-   if(m.instanceColor)m.instanceColor.needsUpdate=true
+   if(m.instanceColor){
+    m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,m.count*3)
+    m.instanceColor.needsUpdate=true
+   }
   }
  }
  renderer.render(scene,cam)

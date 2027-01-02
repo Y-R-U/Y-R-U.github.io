@@ -24,12 +24,12 @@ test('every pickup has a model and both lanes are reachable',()=>{
   if(g.gun)assert.ok(g.lock>0)
  }
  assert.deepEqual([...new Set(gates.map(g=>g.item).filter(Boolean))].sort(),
-  ['armour','bike','digger','dozer','jeep','jet','tank','stealth','rockets',...petIds].sort())
+  ['armour','bike','digger','dozer','jeep','jet','tank','stealth','rockets','heli','mech','hover',...petIds].sort())
  assert.deepEqual(gates.filter(g=>g.gun).map(g=>g.gun),[1,5,2,6,3,7,4,8,9,10])
 })
 
 test('every unavailable special becomes a regular gate until its stage unlock',()=>{
- const expected={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,turtle:200,orbital:250}
+ const expected={armour:1,repeater:1,bike:3,cannon:5,jeep:7,dragon:10,tank:13,harpoon:16,dozer:20,arc:24,digger:30,heli:32,angel:35,flamethrower:40,jet:50,phoenix:60,railgun:65,stealth:75,mech:80,plasma:85,leech:90,rockets:100,missiles:110,viper:125,gravity:150,wisp:150,hover:175,turtle:200,orbital:250}
  assert.deepEqual(unlocks,expected)
  const key=Object.fromEntries(Object.entries(gunIds).map(([name,id])=>[id,name]))
  assert.equal(weapons.length,Object.keys(gunIds).length+1)

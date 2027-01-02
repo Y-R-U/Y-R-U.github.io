@@ -1,4 +1,4 @@
-import {createRun,update,petPosition,miniZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
+import {createRun,update,petPosition,miniZones,bossZones,vehiclePower,hpBonus,troops,power,goldGain,weaponOffer} from './combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {run,lanes,purchases,spend,weaponRoute,allPets,singleWeaponRoute} from './simulate.mjs'
@@ -364,4 +364,107 @@ test('regional kings warn on the same lanes that take damage and leave milestone
   assert.equal(a.hp,76)
  }
  assert.equal(createRun({stage:20,runs:20,levels:[0,0,0]}).regent,null)
+})
+
+function enrage(stage){
+ const a=arena(stage)
+ a.boss=a.maxBoss/2+1
+ a.armour=0
+ a.count=100
+ a.fire=0
+ update(a,.01)
+ return a
+}
+test('phase two replaces a pending strike at half health and uses the marked lanes',()=>{
+ for(const stage of [16,17,20,22,30]){
+  const preview=enrage(stage)
+  assert.equal(preview.phase,2)
+  assert.equal(preview.boss,preview.maxBoss/2)
+  assert.ok(preview.phaseFlash>0&&preview.phaseMove&&preview.strike===1.25)
+  const zones=bossZones(preview)
+  assert.equal(zones.length,stage===20?1:2)
+  let safe=0
+  for(const x of [-4,0,4]){
+   const a=enrage(stage)
+   a.x=a.target=x
+   const marked=zones.some(z=>Math.abs(x-z.x)<z.width/2)
+   impact(a)
+   assert.equal(a.hp<100,marked)
+   if(!marked)safe++
+   if(stage===22)assert.equal(a.foes.filter(f=>f.summoned).length,18)
+   if(stage===20||stage===30){
+    assert.equal(a.strikeDuration,.85)
+    assert.equal(bossZones(a).length,1)
+    assert.equal(a.aim,stage===20?x:0)
+   }else assert.deepEqual(bossZones(a),[])
+  }
+  assert.ok(safe>=1&&safe<3)
+ }
+})
+test('a huge volley cannot skip phase two and events, challenges and early courses stay single phase',()=>{
+ for(const mode of ['campaign','early','event','challenge']){
+  const a=arena(mode==='early'?15:17)
+  a.event=mode==='event'
+  a.challenge=mode==='challenge'
+  a.count=1e9;a.fire=0
+  update(a,.01)
+  if(mode!=='campaign'){
+   assert.equal(a.phase,1)
+   assert.equal(a.boss,0)
+   continue
+  }
+  assert.equal(a.boss,a.maxBoss/2)
+  while(a.phaseOpening){assert.ok(a.boss>0);update(a,.01)}
+  for(let i=0;i<20&&!a.ending;i++)update(a,.01)
+  assert.equal(a.boss,0)
+ }
+})
+test('replays reach and clear both phases across the late boss rotation',()=>{
+ for(const hz of [30,60,120])for(const stage of [16,17,20,30,40]){
+  const result=run({stage,levels:purchases(stage),hz})
+  assert.ok(result.win&&result.phaseTwo>result.first&&result.phaseTwo<result.time)
+ }
+})
+
+test('Helicopter evades contact, steers quickly and gives way to later mounts',()=>{
+ const a=createRun({stage:32,runs:32,levels:[0,0,0]})
+ a.gates=[{at:0,x:-4,item:'heli'}]
+ a.foes=[{x:-4,z:-.4}]
+ a.spawn=5
+ update(a,.02)
+ assert.equal(a.hp,100)
+ assert.equal(a.mount,'heli')
+ assert.equal(vehiclePower(a,a.mount),1.55)
+ a.target=4
+ update(a,.05)
+ assert.ok(a.x>1)
+ a.gates=[{at:0,x:4,item:'tank'}]
+ update(a,.1)
+ assert.equal(a.mount,'tank')
+})
+test('Mech pulses on pickup and clears infantry as the shockwave advances',()=>{
+ const a=createRun({stage:80,runs:80,levels:[0,0,0]})
+ a.gates=[{at:0,x:-4,item:'mech'}]
+ a.foes=[{x:-4,z:-5}]
+ a.spawn=5;a.fire=5
+ update(a,.01)
+ assert.equal(a.stomp,.55)
+ assert.equal(a.foes.length,1)
+ for(let i=0;i<60;i++)update(a,1/60)
+ assert.equal(a.stomp,0)
+ assert.equal(a.foes.length,0)
+ for(let i=0;i<70;i++)update(a,1/60)
+ assert.ok(a.stomp>0)
+})
+test('Sky Destroyer recharges its shield and never shortens an active pet shield',()=>{
+ const a=createRun({stage:175,runs:175,levels:[0,0,0]})
+ a.gates=[{at:0,x:-4,item:'hover'}]
+ a.shield=2
+ update(a,.01)
+ assert.equal(a.mount,'hover')
+ assert.equal(a.shield,1.99)
+ for(let i=0;i<180;i++)update(a,1/60)
+ assert.ok(a.shield<=0)
+ for(let i=0;i<65;i++)update(a,1/60)
+ assert.ok(a.shield>1&&a.shield<=1.5)
 })
